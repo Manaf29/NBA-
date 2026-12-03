@@ -2,7 +2,7 @@
 // Les équipes de l'IA décident selon la valeur du joueur, son coût, leurs besoins et leur masse salariale.
 
 import { masseSalariale, seuilsCap, valeurMarche, type Contrat } from './contrats';
-import type { Aleatoire } from './rng';
+import { bruitStable, type Aleatoire } from './rng';
 import type { Ligue } from './saison';
 import type { Joueur } from './types';
 
@@ -41,15 +41,36 @@ export function noter(ligue: Ligue, t: Omit<Transaction, 'saison'>) {
 }
 
 /** Retraites : l'âge, le niveau et l'envie décident. Un vieux joueur encore très fort continue. */
+/** Longévité propre à chaque joueur (corps, hygiène de vie, envie) : de −2,5 à +3 ans ; les légendes en plus. */
+const LONGEVITE_CONNUE: Record<string, number> = { 'lebron-james': 3, 'stephen-curry': 3, 'kevin-durant': 2, 'al-horford': 2, 'chris-paul': 1, 'mike-conley': 1 };
+export function longevite(j: Pick<Joueur, 'id'>): number {
+  return LONGEVITE_CONNUE[j.id] ?? bruitStable(j.id, 'longevite') * 2.75 + 0.25;
+}
+
+/**
+ * Chance de prendre sa retraite cet été : propre à chacun. L'âge compte, mais aussi le niveau (une star encore au
+ * sommet continue), la longévité du joueur, le contrat qui court encore, et le fait de trouver ou non un club.
+ */
+export function chanceRetraite(j: Joueur): number {
+  if (j.age >= 45) return 1;
+  const ageEff = j.age - longevite(j) - (j.general >= 88 ? 2.5 : j.general >= 85 ? 1.5 : j.general >= 80 ? 0.8 : 0);
+  let p = 0;
+  if (ageEff >= 40) p = 0.6 + (ageEff - 40) * 0.15;
+  else if (ageEff >= 38) p = 0.4 + Math.max(0, 80 - j.general) * 0.04;
+  else if (ageEff >= 36) p = 0.2 + Math.max(0, 77 - j.general) * 0.04;
+  else if (ageEff >= 34) p = 0.08 + Math.max(0, 74 - j.general) * 0.035;
+  else if (ageEff >= 32) p = 0.03 + Math.max(0, 70 - j.general) * 0.03;
+  else if (j.age >= 31 && j.general < 63) p = 0.3;
+  // Encore sous contrat la saison prochaine (et bien payé) : on va souvent au bout.
+  if (j.contrat && j.contrat.annees >= 2 && j.contrat.salaire >= 8e6 && j.age < 43) p *= 0.45;
+  if (j.equipeId === AGENT_LIBRE) p = p * 1.4 + (j.age >= 33 ? 0.12 : 0);
+  return Math.max(0, Math.min(1, p));
+}
+
 export function retraites(ligue: Ligue, rng: Aleatoire, exclure: (j: Joueur) => boolean = () => false): void {
   for (const j of Object.values(ligue.joueurs)) {
     if (exclure(j)) continue;
-    let p = 0;
-    if (j.age >= 41) p = 0.95;
-    else if (j.age >= 38) p = j.general >= 82 ? 0.3 : 0.75;
-    else if (j.age >= 35) p = j.general >= 80 ? 0.08 : j.general >= 72 ? 0.3 : 0.6;
-    else if (j.age >= 32 && j.general < 66) p = 0.35;
-    if (j.equipeId === AGENT_LIBRE) p = Math.min(1, p * 1.5 + (j.age >= 33 ? 0.2 : 0));
+    const p = chanceRetraite(j);
     if (p > 0 && rng.chance(p)) {
       ligue.retraites.push({ joueurId: j.id, nom: j.nom, saison: ligue.saison, age: j.age, equipeId: j.equipeId, general: j.general });
       noter(ligue, { type: 'retraite', joueurId: j.id, nom: j.nom, equipeId: j.equipeId, texte: `${j.nom} prend sa retraite à ${j.age} ans.` });
@@ -211,6 +232,11 @@ export function departsEtranger(ligue: Ligue, rng: Aleatoire, exclure: (j: Joueu
  * Effectifs trop longs (plus de 15 contrats standard) : l'équipe coupe ses joueurs les moins utiles,
  * en protégeant les choix de 1er tour et les gros contrats.
  */
+/** Joueurs en trop dans ton effectif (contrats standard, 15 au maximum au début de la saison). */
+export function excedentEffectif(ligue: Ligue): number {
+  return Math.max(0, sousContrat(Object.values(ligue.joueurs).filter((j) => j.equipeId === ligue.equipeJoueur)).length - EFFECTIF_MAX);
+}
+
 export function ajusterEffectifs(ligue: Ligue, sauf?: string): void {
   for (const e of ligue.equipes) {
     if (e.id === sauf) continue;

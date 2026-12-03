@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { jourAllStar, voteFans, type AllStar, type LigneAllStar, type MatchExhibition } from '../../moteur/allstar';
+import { jourAllStar, villeAllStar, voteFans, type AllStar, type LigneAllStar, type MatchExhibition } from '../../moteur/allstar';
+import { COMMISSAIRE } from '../../moteur/commissaire';
 import { formaterDate, nomSaison } from '../../moteur/saison';
 import type { Conference } from '../../moteur/types';
 import { Carte, NomEquipe, NomJoueur, useJeu } from '../commun';
@@ -126,8 +127,14 @@ export function AllStarVue() {
       >
         {avantAllStar && (
           <p>
-            Prochain All-Star Weekend : <strong>{formaterDate(ligue, jourAllStar(ligue))}</strong>. Titulaires élus par les fans, remplaçants par les
+            Prochain All-Star Weekend : <strong>{formaterDate(ligue, jourAllStar(ligue))}</strong> à{' '}
+            <strong>{ligue.equipes.find((e) => e.id === villeAllStar(ligue, ligue.saison))?.ville}</strong> (ville choisie par le commissaire {COMMISSAIRE}). Titulaires élus par les fans, remplaçants par les
             coachs ; match des rookies, concours à 3 points, concours de dunk et All-Star Game.
+          </p>
+        )}
+        {a?.hote && (
+          <p className="sous-titre">
+            À {ligue.equipes.find((e) => e.id === a.hote)?.ville}, chez les {ligue.equipes.find((e) => e.id === a.hote)?.nom}.
           </p>
         )}
         {!a && !avantAllStar && <p className="sous-titre">Pas encore d’All-Star Weekend dans cette partie.</p>}

@@ -88,12 +88,13 @@ describe('saison complète', () => {
     for (const p of ligue.playin) expect(p.vainqueur).toBeTruthy();
   });
 
-  it('playoffs : 15 séries, chacune gagnée en 4 victoires, avec 4 à 7 matchs', () => {
+  it('playoffs : 15 séries, en 5 matchs aux deux premiers tours, en 7 ensuite', () => {
     expect(ligue.series).toHaveLength(15);
     for (const s of ligue.series) {
-      expect(Math.max(s.vHaut, s.vBas)).toBe(4);
-      expect(s.matchs.length).toBeGreaterThanOrEqual(4);
-      expect(s.matchs.length).toBeLessThanOrEqual(7);
+      const k = s.tour <= 2 ? 3 : 4;
+      expect(Math.max(s.vHaut, s.vBas)).toBe(k);
+      expect(s.matchs.length).toBeGreaterThanOrEqual(k);
+      expect(s.matchs.length).toBeLessThanOrEqual(2 * k - 1);
       expect(s.vHaut + s.vBas).toBe(s.matchs.length);
     }
     const finale = ligue.series.find((s) => s.tour === 4)!;

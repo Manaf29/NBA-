@@ -123,6 +123,14 @@ export function objectifSaison(ligue: Ligue, equipeId: string, personnalite: Per
   return PAR_NIVEAU[Math.max(0, Math.min(6, n))];
 }
 
+/** Nom du propriétaire de n'importe quel club (stable dans la partie ; le tien est dans ligue.proprio). */
+export function nomProprietaire(ligue: Ligue, equipeId: string): string {
+  if (equipeId === ligue.equipeJoueur && ligue.proprio) return ligue.proprio.nom;
+  const rng = new Aleatoire((hacher('proprio' + equipeId) ^ ligue.graine) >>> 0);
+  const o = ORIGINES_US;
+  return `${o.prenoms[rng.entier(0, o.prenoms.length - 1)]} ${o.noms[rng.entier(0, o.noms.length - 1)]}`;
+}
+
 /** Proprio d'un club (personnalité stable par équipe et par partie). */
 export function creerProprio(ligue: Ligue, equipeId: string): Proprio {
   const rng = new Aleatoire((hacher('proprio' + equipeId) ^ ligue.graine) >>> 0);

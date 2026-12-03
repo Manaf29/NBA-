@@ -92,6 +92,8 @@ export interface Blessure {
   joursRestants: number;
 }
 
+export type RaisonTransfert = 'tempsDeJeu' | 'ambiance' | 'ambitions' | 'salaire';
+
 export interface Joueur {
   id: string;
   nom: string;
@@ -132,7 +134,9 @@ export interface Joueur {
   /** frustration (0-100) : rôle ou temps de jeu en dessous de ses attentes */
   frustration?: number;
   /** a demandé son transfert (saison, jour) */
-  demandeTransfert?: { saison: number; jour: number };
+  demandeTransfert?: { saison: number; jour: number; raison?: RaisonTransfert };
+  /** ce qui nourrit sa frustration (temps de jeu, ambiance, ambitions, salaire) */
+  griefs?: Partial<Record<RaisonTransfert, number>>;
 }
 
 export interface Equipe {

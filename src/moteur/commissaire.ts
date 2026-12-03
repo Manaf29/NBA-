@@ -49,6 +49,9 @@ export interface ReunionAnnuelle {
   tenue: boolean;
 }
 
+/** Le commissaire de la NBA. */
+export const COMMISSAIRE = 'Adam Silver';
+
 export const MAJORITE = 0.75;
 
 /** Valeur actuelle d'une règle, sous forme de texte. */

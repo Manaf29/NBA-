@@ -42,7 +42,7 @@ describe('vestiaire et entretiens', () => {
     expect(evaluerTrade(l, o)).toBeDefined();
   });
 
-  it('une promesse de minutes non tenue se paie cher', () => {
+  it('une promesse de minutes non tenue déçoit, sans tout casser', () => {
     const l = nouvellePartie('BOS', 24);
     const j = Object.values(l.joueurs)
       .filter((x) => x.equipeId === 'BOS')
@@ -59,7 +59,7 @@ describe('vestiaire et entretiens', () => {
     l.jour = 36;
     verifierPromesses(l);
     expect(j.moral).toBeLessThan(moral);
-    expect((j.frustration ?? 0)).toBeGreaterThanOrEqual(30);
+    expect((j.frustration ?? 0)).toBeGreaterThanOrEqual(20);
     expect(etatVestiaire(l).promesses).toHaveLength(0);
     expect(etatVestiaire(l).journal.at(-1)!.texte).toMatch(/non tenue/);
   });

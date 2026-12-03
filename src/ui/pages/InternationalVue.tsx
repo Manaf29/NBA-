@@ -5,11 +5,11 @@ import {
   basculerCompetition,
   classementGroupe,
   competitionActive,
-  competitionDeLAnnee,
+  competitionsDeLAnnee,
   disputerTournoi,
   drapeau,
   nation,
-  preparerTournoi,
+  preparerTournois,
   rangNation,
   type Competition,
   type EquipeTournoi,
@@ -124,7 +124,7 @@ function Resultats({ t }: { t: Tournoi }) {
   const e = t.equipes.find((x) => x.pays === pays);
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <Carte titre={`${INFOS_COMPETITION[t.comp].emoji} ${INFOS_COMPETITION[t.comp].nom} ${t.annee} · ${drapeau(t.hote)} ${nation(t.hote)?.nom}`}>
+      <Carte titre={`${INFOS_COMPETITION[t.comp].emoji} ${INFOS_COMPETITION[t.comp].nom} ${t.annee} · ${[t.hote, ...(t.coHotes ?? [])].map((c) => `${drapeau(c)} ${nation(c)?.nom}`).join(', ')}`}>
         <div className="stat-cle">
           {[0, 1, 2].map((i) => (
             <div key={i}>
@@ -192,25 +192,75 @@ function Resultats({ t }: { t: Tournoi }) {
   );
 }
 
+function Avenir({ t }: { t: Tournoi }) {
+  const { ligue, actualiser } = useJeu();
+  const [pays, setPays] = useState<string | null>(null);
+  const mes = t.equipes.flatMap((e) => e.joueurs.filter((s) => s.id && ligue.joueurs[s.id]?.equipeId === ligue.equipeJoueur).map((s) => ({ s, e })));
+  const hotes = [t.hote, ...(t.coHotes ?? [])].map((c) => `${drapeau(c)} ${nation(c)?.nom}`).join(', ');
+  return (
+    <Carte titre={`${INFOS_COMPETITION[t.comp].emoji} ${INFOS_COMPETITION[t.comp].nom} ${t.annee} · ${hotes}`}>
+      <p className="sous-titre">
+        {t.equipes.length} sélections qualifiées. La « force » tient compte des notes, de la fatigue des playoffs, du moral, de la cohésion et de
+        l’habitude du jeu FIBA.
+      </p>
+      {mes.length > 0 && (
+        <p>
+          Tes joueurs convoqués :{' '}
+          {mes.map(({ s, e }, i) => (
+            <span key={s.id}>
+              {i > 0 && ', '}
+              <NomJoueur id={s.id!} /> ({drapeau(e.pays)})
+            </span>
+          ))}
+        </p>
+      )}
+      <Groupes t={t} />
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+        <select className="btn" value={pays ?? ''} onChange={(ev) => setPays(ev.target.value || null)}>
+          <option value="">Voir un effectif…</option>
+          {[...t.equipes]
+            .sort((a, b) => b.force - a.force)
+            .map((e) => (
+              <option key={e.pays} value={e.pays}>
+                {drapeau(e.pays)} {nation(e.pays)?.nom} ({e.force.toFixed(1).replace('.', ',')})
+              </option>
+            ))}
+        </select>
+        <button
+          className="btn btn-principal"
+          onClick={async () => {
+            disputerTournoi(ligue, t);
+            await actualiser();
+          }}
+        >
+          Disputer la compétition
+        </button>
+      </div>
+      {pays && t.equipes.find((e) => e.pays === pays) && <Effectif e={t.equipes.find((e) => e.pays === pays)!} joue={false} />}
+    </Carte>
+  );
+}
+
+const cleT = (t: Tournoi) => `${t.comp}-${t.annee}`;
+
 export function InternationalVue() {
   const { ligue, actualiser } = useJeu();
   const annee = ligue.saison;
-  const comp = competitionDeLAnnee(annee);
-  const avenir = ligue.phase === 'terminee' ? preparerTournoi(ligue) : null;
+  const comps = competitionsDeLAnnee(annee);
+  const ete = ligue.phase === 'terminee' ? preparerTournois(ligue) : [];
+  const aVenir = ete.filter((t) => !t.joue);
   const tournois = (ligue.international?.tournois ?? []).filter((t) => t.joue);
-  const [vu, setVu] = useState<number | null>(null);
-  const affiche = vu !== null ? tournois.find((t) => t.annee === vu) : tournois.at(-1);
-  const [pays, setPays] = useState<string | null>(null);
-  const mesSelectionnes = avenir
-    ? avenir.equipes.flatMap((e) => e.joueurs.filter((s) => s.id && ligue.joueurs[s.id]?.equipeId === ligue.equipeJoueur).map((s) => ({ s, e })))
-    : [];
+  const [vu, setVu] = useState<string | null>(null);
+  const affiche = vu !== null ? tournois.find((t) => cleT(t) === vu) : tournois.at(-1);
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <Carte titre="🌐 Compétitions internationales">
         <p className="sous-titre">
-          Chaque été, entre les playoffs et l’intersaison : Coupe du monde FIBA (2027, 2031…), Jeux olympiques (2028, 2032…), EuroBasket (2029,
-          2033…). Tes joueurs sélectionnés en reviennent avec du moral en plus… ou de la fatigue, parfois une blessure.
+          Comme dans la réalité, chaque compétition revient tous les 4 ans, l’été, entre les playoffs et l’intersaison : Coupe du monde FIBA (2027 au
+          Qatar, 2031 en France…), Jeux olympiques (2028 à Los Angeles, 2032 à Brisbane…), championnats continentaux (EuroBasket, AmeriCup,
+          AfroBasket, Asia Cup : 2029, 2033…), et un été sans rien (2030, 2034…). Ensuite, les pays hôtes changent à chaque édition. Tes joueurs
+          sélectionnés en reviennent avec du moral en plus… ou de la fatigue, parfois une blessure.
         </p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {(Object.keys(INFOS_COMPETITION) as Competition[]).map((c) => (
@@ -226,64 +276,36 @@ export function InternationalVue() {
             </button>
           ))}
         </div>
-        {!avenir && (
+        {ligue.phase !== 'terminee' && (
           <p>
-            {comp ? (
+            {comps.length ? (
               <>
-                Prochain rendez-vous : <strong>{INFOS_COMPETITION[comp].nom} {annee}</strong>, l’été prochain
-                {competitionActive(ligue, comp) ? '.' : ' (désactivée).'}
+                L’été {annee} : <strong>{comps.map((c) => INFOS_COMPETITION[c].nom).join(', ')}</strong>
+                {comps.some((c) => !competitionActive(ligue, c)) ? ' (certaines désactivées).' : '.'}
               </>
             ) : (
               <>Pas de grande compétition l’été {annee}.</>
             )}
           </p>
         )}
+        {aVenir.length > 1 && (
+          <button
+            className="btn btn-principal"
+            onClick={async () => {
+              for (const t of aVenir) disputerTournoi(ligue, t);
+              setVu(null);
+              await actualiser();
+            }}
+          >
+            Disputer toutes les compétitions de l’été
+          </button>
+        )}
+        {aVenir.length > 0 && <p className="sous-titre">Si tu ouvres l’intersaison avant, elles se jouent d’elles-mêmes.</p>}
       </Carte>
 
-      {avenir && !avenir.joue && (
-        <Carte titre={`${INFOS_COMPETITION[avenir.comp].emoji} ${INFOS_COMPETITION[avenir.comp].nom} ${avenir.annee} · ${drapeau(avenir.hote)} ${nation(avenir.hote)?.nom}`}>
-          <p className="sous-titre">
-            {avenir.equipes.length} sélections qualifiées. La « force » tient compte des notes, de la fatigue des playoffs, du moral, de la cohésion
-            et de l’habitude du jeu FIBA.
-          </p>
-          {mesSelectionnes.length > 0 && (
-            <p>
-              Tes joueurs convoqués :{' '}
-              {mesSelectionnes.map(({ s, e }, i) => (
-                <span key={s.id}>
-                  {i > 0 && ', '}
-                  <NomJoueur id={s.id!} /> ({drapeau(e.pays)})
-                </span>
-              ))}
-            </p>
-          )}
-          <Groupes t={avenir} />
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
-            <select className="btn" value={pays ?? ''} onChange={(ev) => setPays(ev.target.value || null)}>
-              <option value="">Voir un effectif…</option>
-              {[...avenir.equipes]
-                .sort((a, b) => b.force - a.force)
-                .map((e) => (
-                  <option key={e.pays} value={e.pays}>
-                    {drapeau(e.pays)} {nation(e.pays)?.nom} ({e.force.toFixed(1).replace('.', ',')})
-                  </option>
-                ))}
-            </select>
-            <button
-              className="btn btn-principal"
-              onClick={async () => {
-                disputerTournoi(ligue, avenir);
-                setVu(null);
-                await actualiser();
-              }}
-            >
-              Disputer la compétition
-            </button>
-          </div>
-          {pays && avenir.equipes.find((e) => e.pays === pays) && <Effectif e={avenir.equipes.find((e) => e.pays === pays)!} joue={false} />}
-          <p className="sous-titre">Si tu ouvres l’intersaison avant, la compétition se joue d’elle-même.</p>
-        </Carte>
-      )}
+      {aVenir.map((t) => (
+        <Avenir key={cleT(t)} t={t} />
+      ))}
 
       {tournois.length > 0 && (
         <Carte titre="Palmarès international">
@@ -302,7 +324,7 @@ export function InternationalVue() {
               </thead>
               <tbody>
                 {[...tournois].reverse().map((t) => (
-                  <tr key={t.annee}>
+                  <tr key={cleT(t)}>
                     <td className="gauche">{t.annee}</td>
                     <td className="gauche">
                       {INFOS_COMPETITION[t.comp].emoji} {INFOS_COMPETITION[t.comp].nom}
@@ -318,7 +340,7 @@ export function InternationalVue() {
                     </td>
                     <td className="gauche">{t.mvp?.nom}</td>
                     <td>
-                      <button className="btn" onClick={() => setVu(t.annee)}>
+                      <button className="btn" onClick={() => setVu(cleT(t))}>
                         Détails
                       </button>
                     </td>
@@ -330,7 +352,7 @@ export function InternationalVue() {
         </Carte>
       )}
 
-      {affiche && <Resultats key={affiche.annee} t={affiche} />}
+      {affiche && <Resultats key={cleT(affiche)} t={affiche} />}
     </div>
   );
 }

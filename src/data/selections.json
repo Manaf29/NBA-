@@ -766,5 +766,222 @@
    "Abdi",
    "Yusuf"
   ]
+ },
+ {
+  "code": "RW",
+  "nom": "Rwanda",
+  "zone": "afrique",
+  "force": 55,
+  "prenoms": [
+   "Kenny",
+   "Dieudonné",
+   "Olivier",
+   "Steven",
+   "William"
+  ],
+  "noms": [
+   "Gasana",
+   "Ndizeye",
+   "Shyaka",
+   "Hagumintwari",
+   "Kaje"
+  ]
+ },
+ {
+  "code": "UG",
+  "nom": "Ouganda",
+  "zone": "afrique",
+  "force": 55,
+  "prenoms": [
+   "Ishmail",
+   "Adong",
+   "Tony",
+   "Robinson",
+   "James"
+  ],
+  "noms": [
+   "Wainright",
+   "Okello",
+   "Drew",
+   "Opio",
+   "Okot"
+  ]
+ },
+ {
+  "code": "CV",
+  "nom": "Cap-Vert",
+  "zone": "afrique",
+  "force": 56,
+  "prenoms": [
+   "Edy",
+   "Walter",
+   "Ivan",
+   "Joel",
+   "Betinho"
+  ],
+  "noms": [
+   "Tavares",
+   "Almeida",
+   "Gomes",
+   "Fortes",
+   "Varela"
+  ]
+ },
+ {
+  "code": "MA",
+  "nom": "Maroc",
+  "zone": "afrique",
+  "force": 55,
+  "prenoms": [
+   "Soufiane",
+   "Zakaria",
+   "Abdelhakim",
+   "Mehdi",
+   "Younes"
+  ],
+  "noms": [
+   "Kourdou",
+   "El Mabrouk",
+   "Zaouai",
+   "Idrissi",
+   "Benali"
+  ]
+ },
+ {
+  "code": "CG",
+  "nom": "Congo",
+  "zone": "afrique",
+  "force": 54,
+  "prenoms": [
+   "Prince",
+   "Christ",
+   "Rodrigue",
+   "Yannick",
+   "Junior"
+  ],
+  "noms": [
+   "Ibara",
+   "Mabiala",
+   "Moukouri",
+   "Ngoma",
+   "Bazolo"
+  ]
+ },
+ {
+  "code": "TW",
+  "nom": "Taïwan",
+  "zone": "asie",
+  "force": 58,
+  "prenoms": [
+   "Liang-Yu",
+   "Chen-Wei",
+   "Kuan-Chun",
+   "Yi-Hsiang"
+  ],
+  "noms": [
+   "Lin",
+   "Liu",
+   "Chen",
+   "Hu",
+   "Tseng"
+  ]
+ },
+ {
+  "code": "SA",
+  "nom": "Arabie saoudite",
+  "zone": "asie",
+  "force": 55,
+  "prenoms": [
+   "Mohammed",
+   "Abdulaziz",
+   "Khalid",
+   "Faisal"
+  ],
+  "noms": [
+   "Al-Marwani",
+   "Al-Harbi",
+   "Al-Qahtani",
+   "Al-Otaibi"
+  ]
+ },
+ {
+  "code": "ID",
+  "nom": "Indonésie",
+  "zone": "asie",
+  "force": 55,
+  "prenoms": [
+   "Derrick",
+   "Abraham",
+   "Arki",
+   "Yudha",
+   "Lester"
+  ],
+  "noms": [
+   "Michael",
+   "Damar",
+   "Wisnu",
+   "Saputra",
+   "Prosper"
+  ]
+ },
+ {
+  "code": "IN",
+  "nom": "Inde",
+  "zone": "asie",
+  "force": 53,
+  "prenoms": [
+   "Amjyot",
+   "Vishesh",
+   "Arvind",
+   "Pranav",
+   "Sahaij"
+  ],
+  "noms": [
+   "Singh",
+   "Bhriguvanshi",
+   "Kumar",
+   "Prince",
+   "Sekhon"
+  ]
+ },
+ {
+  "code": "KZ",
+  "nom": "Kazakhstan",
+  "zone": "asie",
+  "force": 55,
+  "prenoms": [
+   "Rustam",
+   "Anton",
+   "Nikolay",
+   "Alexandr",
+   "Dmitriy"
+  ],
+  "noms": [
+   "Murzagaliyev",
+   "Bykov",
+   "Bazhin",
+   "Kozlov",
+   "Gavrilov"
+  ]
+ },
+ {
+  "code": "SY",
+  "nom": "Syrie",
+  "zone": "asie",
+  "force": 55,
+  "prenoms": [
+   "Tarek",
+   "Omar",
+   "Amir",
+   "Abdulwahab",
+   "Wael"
+  ],
+  "noms": [
+   "Aljabi",
+   "Idlbi",
+   "Hamwi",
+   "Al-Hamwi",
+   "Jamaleddine"
+  ]
  }
 ]

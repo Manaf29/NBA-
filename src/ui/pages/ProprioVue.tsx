@@ -71,7 +71,7 @@ export function ProprioVue() {
           )}
         </Carte>
       )}
-      <Carte titre="Ton proprio">
+      <Carte titre="Ton propriétaire">
         <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
           <div style={{ fontSize: 48 }}>🎩</div>
           <div style={{ flex: 1, minWidth: 200 }}>
@@ -165,7 +165,7 @@ export function ProprioVue() {
           l’an prochain dépend du proprio, de sa confiance et de ton directeur financier.
         </p>
       </Carte>
-      <Carte titre="Évaluations du proprio">
+      <Carte titre="Évaluations du propriétaire">
         {p.evaluations.length === 0 ? (
           <p className="sous-titre">Première évaluation à la fin des playoffs.</p>
         ) : (

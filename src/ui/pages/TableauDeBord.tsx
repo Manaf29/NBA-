@@ -289,17 +289,17 @@ export function TableauDeBord() {
       {!enVacances(ligue) && <CarteCauserie />}
       {ligue.phase === 'terminee' &&
         (() => {
-          const t = ligue.international?.tournois.find((x) => x.annee === ligue.saison && !x.joue);
-          if (!t) return null;
-          const mes = t.equipes.flatMap((e) => e.joueurs.filter((s) => s.id && ligue.joueurs[s.id]?.equipeId === moi));
+          const ts = (ligue.international?.tournois ?? []).filter((x) => x.annee === ligue.saison && !x.joue);
+          if (!ts.length) return null;
+          const mes = ts.flatMap((t) => t.equipes.flatMap((e) => e.joueurs.filter((s) => s.id && ligue.joueurs[s.id]?.equipeId === moi)));
           return (
-            <Carte titre={`${INFOS_COMPETITION[t.comp].emoji} ${INFOS_COMPETITION[t.comp].nom} ${t.annee}`}>
+            <Carte titre={`${INFOS_COMPETITION[ts[0].comp].emoji} ${ts.map((t) => INFOS_COMPETITION[t.comp].nom).join(', ')} ${ts[0].annee}`}>
               <p>
-                {t.equipes.length} sélections, à {nation(t.hote)?.nom}.{' '}
+                {ts.length === 1 ? `${ts[0].equipes.length} sélections, en ${nation(ts[0].hote)?.nom}.` : 'Les championnats continentaux de l’été.'}{' '}
                 {mes.length ? `${mes.length} de tes joueurs sont convoqués : ${mes.map((s) => s.nom).join(', ')}.` : 'Aucun de tes joueurs n’est convoqué.'}
               </p>
               <button className="btn btn-principal" onClick={() => aller({ page: 'international' })}>
-                Suivre la compétition
+                Suivre {ts.length > 1 ? 'les compétitions' : 'la compétition'}
               </button>
             </Carte>
           );

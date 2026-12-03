@@ -2,7 +2,7 @@
 
 Tout est noté ici avant de commencer. On fait tout d'un coup, lot par lot, avec une version jouable à chaque lot.
 
-## Lot A — Réalisme du moteur
+## Lot A — Réalisme du moteur ✅ fait
 
 1. **Retraite des joueurs, au cas par cas** : chaque joueur a sa propre envie de continuer (santé, niveau, statut,
    titres, salaire, rôle). Certains arrêtent à 34-36 ans, d'autres jouent jusqu'à 42-43. Les superstars encore au
@@ -28,6 +28,18 @@ Tout est noté ici avant de commencer. On fait tout d'un coup, lot par lot, avec
 11. **Compétitions internationales** : une fois tous les 4 ans chacune, comme en vrai (calendrier vérifié) ; pays
     hôtes réels quand ils sont connus, puis ils changent d'une édition à l'autre.
 12. **Noms** : chaque propriétaire a un nom (et son titre), le commissaire aussi (Adam Silver).
+
+Ce qui a été fait (lot A) : retraite selon une longévité propre à chaque joueur (LeBron ≈ 40 % de chances d'arrêter
+le premier été, 43-44 ans au plus ; Curry, Durant ≈ 3-4 %) ; coachs jusqu'à 76 ans ; demande de transfert −5 % ;
+4 raisons de frustration (temps de jeu, mal-être, ambitions, salaire) avec la raison affichée ; promesse non tenue
+−6 de moral (au lieu de −15), entretiens moins fréquents ; draft de l'IA selon la philosophie de chaque front office
+et le rang du choix ; playoffs 5-5-7-7 (domicile 2-2-1 / 2-2-1-1-1) ; concours à 3 pts selon le % et le volume
+(5 tirs par match minimum) ; vote des fans équilibré (popularité plafonnée, stats et bilan) ; ville de l'All-Star
+choisie chaque année par Adam Silver (Phoenix en 2027) ; nom de chaque propriétaire (fiche équipe) ; 15 contrats
+maximum pour lancer la saison (ton assistant coupe, ou tu choisis toi-même) ; option sans blessures (fréquence
+actuelle : un titulaire ≈ 0,75 blessure par saison, ≈ 15 jours) ; cycle FIBA réel avec AmeriCup, AfroBasket et
+Asia Cup en 2029, hôtes réels (Qatar 2027, Los Angeles 2028, Espagne + Estonie, Grèce, Slovénie 2029, France 2031,
+Brisbane 2032) puis un pays différent à chaque édition.
 
 ## Lot B — Nouvelles fonctions
 

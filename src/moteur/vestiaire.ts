@@ -9,7 +9,9 @@ import { publier } from './actualites';
 import { Aleatoire, hacher } from './rng';
 import { jourDeadline } from './trades';
 import type { Ligue } from './saison';
-import type { Joueur } from './types';
+import type { Joueur, RaisonTransfert } from './types';
+import { valeurMarche } from './contrats';
+import { personnalite } from './freeagency';
 
 export type SujetEntretien = 'tempsDeJeu' | 'moral' | 'transfert';
 export type OptionEntretien = 'promettre' | 'expliquer' | 'fermer' | 'encourager' | 'exiger' | 'convaincre' | 'accepter' | 'refuser';
@@ -42,9 +44,9 @@ export function etatVestiaire(ligue: Ligue): EtatVestiaire {
 }
 
 const cle = (saison: number, jour: number) => saison * 1000 + jour;
-export const DELAI_ENTRETIEN = 10;
+export const DELAI_ENTRETIEN = 21;
 /** Frustration à partir de laquelle le joueur demande à te voir, puis son transfert. */
-export const SEUIL_ENTRETIEN = 40;
+export const SEUIL_ENTRETIEN = 50;
 export const SEUIL_TRANSFERT = 75;
 
 function borne(x: number, min: number, max: number) {
@@ -55,8 +57,25 @@ function moral(j: Joueur, d: number) {
   j.moral = borne(j.moral + d, 20, 95);
 }
 
-function frustration(j: Joueur, d: number) {
+function frustration(j: Joueur, d: number, raison?: RaisonTransfert) {
   j.frustration = borne((j.frustration ?? 0) + d, 0, 100);
+  if (raison && d > 0) {
+    const g = (j.griefs ??= {});
+    g[raison] = (g[raison] ?? 0) + d;
+  }
+}
+
+export const LIBELLE_RAISON: Record<RaisonTransfert, { court: string; texte: string }> = {
+  tempsDeJeu: { court: 'temps de jeu', texte: 'frustré par son temps de jeu' },
+  ambiance: { court: 'mal-être', texte: 'il ne se sent plus bien dans le groupe' },
+  ambitions: { court: 'ambitions', texte: 'les ambitions du club ne correspondent plus aux siennes' },
+  salaire: { court: 'salaire', texte: 'il s’estime sous-payé' },
+};
+
+/** Ce qui pèse le plus dans sa frustration. */
+export function raisonPrincipale(j: Joueur): RaisonTransfert {
+  const g = j.griefs ?? {};
+  return ((Object.keys(g) as RaisonTransfert[]).sort((a, b) => (g[b] ?? 0) - (g[a] ?? 0))[0] ?? 'tempsDeJeu') as RaisonTransfert;
 }
 
 /** Effectif réellement en NBA (sans les joueurs envoyés en G-League ni les two-way). */
@@ -86,16 +105,39 @@ export function minutesReelles(ligue: Ligue, j: Joueur): number | null {
 export function humeurApresMatch(ligue: Ligue): void {
   const moi = ligue.equipeJoueur;
   const k = multFrustration(ligue);
+  const b = bilansSaison(ligue)[moi];
   for (const j of rotation(ligue, moi)) {
     if (j.blessure) continue;
     const reel = minutesReelles(ligue, j);
     if (reel === null) continue;
     const ecart = minutesAttendues(ligue, j) - reel;
+    let griefs = 0;
     if (ecart > 4) {
-      frustration(j, ecart * 0.25 * k);
+      frustration(j, ecart * 0.25 * k, 'tempsDeJeu');
       moral(j, -Math.min(0.5, ecart * 0.03));
-    } else frustration(j, -1);
-    if (j.moral < 35) frustration(j, 0.6);
+      griefs++;
+    }
+    // Mal-être : un moral au plus bas finit par donner envie d'aller voir ailleurs.
+    if (j.moral < 35) {
+      frustration(j, 0.5 * k, 'ambiance');
+      griefs++;
+    }
+    const perso = personnalite(j);
+    // Ambitions : un joueur installé qui veut gagner supporte mal une équipe qui perd.
+    if (b && b.v + b.d >= 15 && b.v / (b.v + b.d) < 0.4 && j.general >= 78 && j.age >= 26 && perso.ambition > 0.55) {
+      frustration(j, 0.35 * perso.ambition * k, 'ambitions');
+      griefs++;
+    }
+    // Salaire : bien en dessous de sa valeur, un joueur attaché à l'argent le fait savoir.
+    if (j.contrat && j.general >= 74 && perso.argent > 0.55 && j.contrat.type !== 'rookie' && j.contrat.salaire < valeurMarche(j, ligue.saison) * 0.6) {
+      frustration(j, 0.2 * perso.argent * k, 'salaire');
+      griefs++;
+    }
+    if (!griefs) {
+      frustration(j, -1);
+      // Les griefs s'effacent quand tout va bien.
+      if (j.griefs) for (const r of Object.keys(j.griefs) as RaisonTransfert[]) j.griefs[r] = Math.max(0, (j.griefs[r] ?? 0) - 1);
+    }
   }
 }
 
@@ -111,12 +153,13 @@ export function journeeVestiaire(ligue: Ligue): void {
   for (const j of rotation(ligue, moi)) {
     if (j.demandeTransfert || (j.frustration ?? 0) < SEUIL_TRANSFERT || j.general < 72) continue;
     if (!rng.chance(0.25)) continue;
-    j.demandeTransfert = { saison: ligue.saison, jour: ligue.jour };
+    const raison = raisonPrincipale(j);
+    j.demandeTransfert = { saison: ligue.saison, jour: ligue.jour, raison };
     for (const c of rotation(ligue, moi)) if (c.id !== j.id) moral(c, -1);
     publier(ligue, {
       type: 'rumeur',
       titre: `${j.nom} demande officiellement son transfert`,
-      texte: `Frustré par son rôle chez les ${nomEq(ligue, moi)}, ${j.nom} a fait savoir qu’il souhaitait partir. Sa valeur sur le marché baisse : tout le monde sait qu’il veut s’en aller.`,
+      texte: `${j.nom} a fait savoir qu’il souhaitait quitter les ${nomEq(ligue, moi)} : ${LIBELLE_RAISON[raison].texte}. Tout le monde sait désormais qu’il veut s’en aller.`,
       equipes: [moi],
       joueurs: [j.id],
       importance: 3,
@@ -132,11 +175,11 @@ export function journeeVestiaire(ligue: Ligue): void {
     });
     if (candidats.length) {
       const j = candidats[Math.floor(rng.suivant() * candidats.length)];
-      j.demandeTransfert = { saison: ligue.saison, jour: ligue.jour };
+      j.demandeTransfert = { saison: ligue.saison, jour: ligue.jour, raison: 'ambitions' };
       publier(ligue, {
         type: 'rumeur',
         titre: `${j.nom} veut quitter les ${nomEq(ligue, j.equipeId)}`,
-        texte: `Lassé des défaites, ${j.nom} a demandé son transfert. Les équipes qui jouent le titre sont à l’affût, et son prix baisse.`,
+        texte: `Lassé des défaites, ${j.nom} a demandé son transfert. Les équipes qui jouent le titre sont à l’affût.`,
         equipes: [j.equipeId],
         joueurs: [j.id],
         importance: 3,
@@ -196,15 +239,15 @@ export function verifierPromesses(ligue: Ligue): void {
       } else if (mj === 0 && j.blessure) {
         noterJournal(ligue, j, `${j.nom} était blessé : la promesse de minutes est reportée sans rancune.`);
       } else {
-        moral(j, -15);
-        frustration(j, 35);
-        noterJournal(ligue, j, `Promesse non tenue : ${j.nom} attendait ${p.minutes} minutes, il n’en a eu que ${mpm.toFixed(1).replace('.', ',')}. Il se sent trahi.`);
+        moral(j, -6);
+        frustration(j, 15, 'tempsDeJeu');
+        noterJournal(ligue, j, `Promesse non tenue : ${j.nom} attendait ${p.minutes} minutes, il n’en a eu que ${mpm.toFixed(1).replace('.', ',')}. Il est déçu.`);
       }
     } else {
       // Promesse de transfert non tenue : le joueur est toujours là.
-      moral(j, -15);
-      frustration(j, 25);
-      for (const c of rotation(ligue, ligue.equipeJoueur)) if (c.id !== j.id) moral(c, -2);
+      moral(j, -6);
+      frustration(j, 12, j.demandeTransfert?.raison ?? 'tempsDeJeu');
+      for (const c of rotation(ligue, ligue.equipeJoueur)) if (c.id !== j.id) moral(c, -1);
       noterJournal(ligue, j, `Tu avais promis à ${j.nom} de l’échanger : il est toujours là, et tout le vestiaire le sait.`);
     }
   }

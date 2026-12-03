@@ -42,6 +42,7 @@ import { Recompenses } from './pages/Recompenses';
 import { Evolutions } from './pages/Evolutions';
 import { Direct } from './pages/Direct';
 import type { ResultatMatch } from '../moteur/types';
+import { excedentEffectif } from '../moteur/intersaison';
 import { TableauDeBord } from './pages/TableauDeBord';
 import { InternationalVue } from './pages/InternationalVue';
 
@@ -61,7 +62,7 @@ const ONGLETS: { page: Vue['page']; nom: string }[] = [
   { page: 'entrainement', nom: 'Entraînement' },
   { page: 'trainingcamp', nom: 'Training camp' },
   { page: 'staff', nom: 'Staff' },
-  { page: 'proprio', nom: 'Proprio' },
+  { page: 'proprio', nom: 'Propriétaire' },
   { page: 'expansion', nom: 'Expansion' },
   { page: 'allstar', nom: 'All-Star' },
   { page: 'ceremonie', nom: 'Awards' },
@@ -291,7 +292,18 @@ export function App() {
                 <button
                   className="btn btn-principal"
                   onClick={async () => {
-                    lancerSaison(ligue);
+                    const trop = excedentEffectif(ligue);
+                    if (trop > 0) {
+                      const ok = window.confirm(
+                        `Tu as ${trop} joueur(s) de trop : 15 contrats au maximum pour commencer la saison (les two-way ne comptent pas).\n\n` +
+                          `OK : ton assistant coupe les ${trop} moins utiles.\nAnnuler : tu choisis toi-même (libérer, échanger, two-way) dans l’effectif.`,
+                      );
+                      if (!ok) {
+                        aller({ page: 'equipe' });
+                        return;
+                      }
+                    }
+                    lancerSaison(ligue, { couperAuto: true });
                     await actualiser();
                     aller({ page: 'tableau' });
                   }}

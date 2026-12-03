@@ -11,7 +11,7 @@ import { Aleatoire, hacher } from './rng';
 import type { Ligue } from './saison';
 import type { Joueur, Poste } from './types';
 
-export type Competition = 'cdm' | 'jo' | 'euro';
+export type Competition = 'cdm' | 'jo' | 'euro' | 'americup' | 'afro' | 'asie';
 export type Zone = 'europe' | 'ameriques' | 'afrique' | 'asie';
 
 export interface Nation {
@@ -31,7 +31,13 @@ export const INFOS_COMPETITION: Record<Competition, { nom: string; emoji: string
   cdm: { nom: 'Coupe du monde FIBA', emoji: '🌍', equipes: 32, prestige: 0.7 },
   jo: { nom: 'Jeux olympiques', emoji: '🏅', equipes: 12, prestige: 1 },
   euro: { nom: 'EuroBasket', emoji: '🇪🇺', equipes: 24, prestige: 0.55 },
+  americup: { nom: 'AmeriCup', emoji: '🌎', equipes: 12, prestige: 0.3 },
+  afro: { nom: 'AfroBasket', emoji: '🌍', equipes: 16, prestige: 0.35 },
+  asie: { nom: 'Asia Cup', emoji: '🌏', equipes: 16, prestige: 0.35 },
 };
+
+/** Zone d'une compétition continentale (null : compétition mondiale). */
+export const ZONE_COMPETITION: Record<Competition, Zone | null> = { cdm: null, jo: null, euro: 'europe', americup: 'ameriques', afro: 'afrique', asie: 'asie' };
 
 /** Drapeau (emoji) à partir du code ISO du pays. */
 export function drapeau(code: string): string {
@@ -79,6 +85,8 @@ export interface Tournoi {
   saison: number;
   comp: Competition;
   hote: string;
+  /** co-organisateurs (phase de groupes à domicile) */
+  coHotes?: string[];
   equipes: EquipeTournoi[];
   groupes: string[][];
   matchs: MatchInter[];
@@ -103,10 +111,19 @@ export function etatInternational(ligue: Ligue): EtatInternational {
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
-/** Compétition de l'été qui suit la saison (2027 : Coupe du monde, 2028 : JO, 2029 : EuroBasket, 2030 : rien). */
-export function competitionDeLAnnee(annee: number): Competition | null {
+/**
+ * Compétitions d'un été, comme dans la réalité (cycle FIBA de 4 ans) : Coupe du monde (2027, 2031…),
+ * JO (2028, 2032…), les championnats continentaux la même année (EuroBasket, AmeriCup, AfroBasket, Asia Cup :
+ * 2029, 2033…), et rien en 2030, 2034…
+ */
+export function competitionsDeLAnnee(annee: number): Competition[] {
   const r = ((annee % 4) + 4) % 4;
-  return r === 3 ? 'cdm' : r === 0 ? 'jo' : r === 1 ? 'euro' : null;
+  return r === 3 ? ['cdm'] : r === 0 ? ['jo'] : r === 1 ? ['euro', 'americup', 'afro', 'asie'] : [];
+}
+
+/** La compétition phare de l'été (null s'il n'y en a pas). */
+export function competitionDeLAnnee(annee: number): Competition | null {
+  return competitionsDeLAnnee(annee)[0] ?? null;
 }
 
 export function competitionActive(ligue: Ligue, comp: Competition): boolean {
@@ -121,14 +138,23 @@ export function basculerCompetition(ligue: Ligue, comp: Competition): void {
   e.desactivees = [...d];
 }
 
-const HOTES: Record<string, string> = { 'cdm-2027': 'QA', 'jo-2028': 'US', 'euro-2029': 'GR', 'jo-2032': 'AU' };
+/** Hôtes réels déjà désignés ; ensuite, un pays différent à chaque édition. */
+const HOTES: Record<string, string> = { 'cdm-2027': 'QA', 'jo-2028': 'US', 'euro-2029': 'ES', 'cdm-2031': 'FR', 'jo-2032': 'AU' };
+const CO_HOTES: Record<string, string[]> = { 'euro-2029': ['EE', 'GR', 'SI'] };
 
-function hote(comp: Competition, annee: number, graine: number): string {
+function hote(ligue: Ligue, comp: Competition, annee: number): string {
   const connu = HOTES[`${comp}-${annee}`];
   if (connu) return connu;
-  const rng = new Aleatoire((hacher(`hote-${comp}-${annee}`) ^ graine) >>> 0);
-  const possibles = NATIONS_LISTE.filter((n) => n.force >= 60 && (comp !== 'euro' || n.zone === 'europe'));
+  const zone = ZONE_COMPETITION[comp];
+  // Pas un pays qui a déjà accueilli cette compétition lors des 3 dernières éditions.
+  const recents = (ligue.international?.tournois ?? []).filter((t) => t.comp === comp).slice(-3).map((t) => t.hote);
+  const rng = new Aleatoire((hacher(`hote-${comp}-${annee}`) ^ ligue.graine) >>> 0);
+  const possibles = NATIONS_LISTE.filter((n) => n.force >= (zone ? 57 : 60) && (!zone || n.zone === zone) && !recents.includes(n.code));
   return possibles[rng.entier(0, possibles.length - 1)].code;
+}
+
+export function estHote(t: Tournoi, pays: string): boolean {
+  return t.hote === pays || (t.coHotes ?? []).includes(pays);
 }
 
 // ---------- Joueurs locaux (hors NBA) ----------
@@ -183,7 +209,9 @@ function chanceForfait(ligue: Ligue, j: Joueur, comp: Competition): number {
   if (po && po.mj >= 16) p += 0.12; // longue campagne de playoffs
   // Réservoir immense : les stars américaines boudent souvent la Coupe du monde, beaucoup moins les JO.
   if (j.pays === 'US') p += comp === 'jo' ? 0.15 : j.general >= 84 ? 0.75 : 0.35;
-  return clamp(p * (1.6 - INFOS_COMPETITION[comp].prestige), 0, 0.9);
+  // AmeriCup, AfroBasket, Asia Cup : les joueurs NBA y vont rarement (calendrier, assurances).
+  if (comp === 'americup' || comp === 'afro' || comp === 'asie') p += 0.45 + (j.general >= 78 ? 0.25 : 0);
+  return clamp(p * (1.6 - INFOS_COMPETITION[comp].prestige), 0, 0.97);
 }
 
 export function convoquer(ligue: Ligue, code: string, comp: Competition, annee: number, rng: Aleatoire): EquipeTournoi {
@@ -245,14 +273,20 @@ export function forceSelection(ligue: Ligue, e: EquipeTournoi, tournoisPrecedent
 // ---------- Qualifiés ----------
 
 /** Les qualifiés : quotas par zone, l'hôte toujours qualifié. */
-function qualifies(comp: Competition, h: string, forces: Record<string, number>, rng: Aleatoire): string[] {
+function qualifies(comp: Competition, h: string, coHotes: string[], forces: Record<string, number>, rng: Aleatoire): string[] {
+  const zc = ZONE_COMPETITION[comp];
   const quotas: Record<Zone, number> =
-    comp === 'cdm' ? { europe: 12, ameriques: 7, afrique: 5, asie: 8 } : comp === 'jo' ? { europe: 5, ameriques: 3, afrique: 1, asie: 2 } : { europe: 24, ameriques: 0, afrique: 0, asie: 0 };
-  const liste = [h];
+    comp === 'cdm'
+      ? { europe: 12, ameriques: 7, afrique: 5, asie: 8 }
+      : comp === 'jo'
+        ? { europe: 5, ameriques: 3, afrique: 1, asie: 2 }
+        : { europe: 0, ameriques: 0, afrique: 0, asie: 0, [zc!]: INFOS_COMPETITION[comp].equipes };
+  const liste = [h, ...coHotes.filter((c) => c !== h)];
+  const nbHotes = liste.length;
   const zoneHote = nation(h)!.zone;
   for (const z of Object.keys(quotas) as Zone[]) {
-    const quota = quotas[z] - (z === zoneHote && comp !== 'jo' ? 1 : 0);
-    const candidats = NATIONS_LISTE.filter((n) => n.zone === z && n.code !== h)
+    const quota = quotas[z] - (z === zoneHote && comp !== 'jo' ? nbHotes : 0);
+    const candidats = NATIONS_LISTE.filter((n) => n.zone === z && !liste.includes(n.code))
       // Les qualifications ont leur part d'aléa.
       .map((n) => ({ c: n.code, s: forces[n.code] + rng.normale(0, 1.5) }))
       .sort((a, b) => b.s - a.s);
@@ -266,30 +300,46 @@ function qualifies(comp: Competition, h: string, forces: Record<string, number>,
   return liste.slice(0, INFOS_COMPETITION[comp].equipes);
 }
 
-/** Prépare la compétition de l'été (convocations, groupes) ; null s'il n'y en a pas ou si elle est désactivée. */
+/** Prépare les compétitions de l'été (convocations, groupes) : aucune si l'été est vide ou si elles sont désactivées. */
+export function preparerTournois(ligue: Ligue): Tournoi[] {
+  const annee = ligue.saison; // saison 2027 = 2026-27 : l'été qui suit, c'est 2027
+  return competitionsDeLAnnee(annee)
+    .filter((c) => competitionActive(ligue, c))
+    .map((c) => preparerCompetition(ligue, c, annee));
+}
+
+/** La compétition phare de l'été (compatibilité). */
 export function preparerTournoi(ligue: Ligue): Tournoi | null {
-  const annee = ligue.saison; // saison 2027 = 2026-27 : l’été qui suit, c’est 2027;
-  const comp = competitionDeLAnnee(annee);
-  if (!comp || !competitionActive(ligue, comp)) return null;
+  return preparerTournois(ligue)[0] ?? null;
+}
+
+/** Tournois de l'été en cours (préparés, joués ou non). */
+export function tournoisDeLEte(ligue: Ligue): Tournoi[] {
+  return (ligue.international?.tournois ?? []).filter((t) => t.annee === ligue.saison);
+}
+
+function preparerCompetition(ligue: Ligue, comp: Competition, annee: number): Tournoi {
   const etat = etatInternational(ligue);
-  const existant = etat.tournois.find((t) => t.annee === annee);
+  const existant = etat.tournois.find((t) => t.annee === annee && t.comp === comp);
   if (existant) return existant;
-  const rng = new Aleatoire((hacher(`tournoi-${annee}`) ^ ligue.graine) >>> 0);
-  const h = hote(comp, annee, ligue.graine);
+  const rng = new Aleatoire((hacher(`tournoi-${comp}-${annee}`) ^ ligue.graine) >>> 0);
+  const h = hote(ligue, comp, annee);
+  const coHotes = CO_HOTES[`${comp}-${annee}`] ?? [];
   const precedents = etat.tournois.filter((t) => t.joue);
+  const zone = ZONE_COMPETITION[comp];
   // Force estimée de toutes les nations, puis les qualifiés.
   const selections: Record<string, EquipeTournoi> = {};
   const forces: Record<string, number> = {};
   for (const n of NATIONS_LISTE) {
-    if (comp === 'euro' && n.zone !== 'europe') continue;
+    if (zone && n.zone !== zone) continue;
     selections[n.code] = convoquer(ligue, n.code, comp, annee, rng);
     forces[n.code] = forceSelection(ligue, selections[n.code], precedents);
     selections[n.code].force = forces[n.code];
   }
-  const qual = qualifies(comp, h, forces, rng);
+  const qual = qualifies(comp, h, coHotes, forces, rng);
   // Groupes en serpentin selon la force.
   const tries = [...qual].sort((a, b) => forces[b] - forces[a]);
-  const nbGroupes = comp === 'cdm' ? 8 : comp === 'jo' ? 3 : 4;
+  const nbGroupes = qual.length === 32 ? 8 : qual.length === 12 ? 3 : 4;
   const groupes: string[][] = Array.from({ length: nbGroupes }, () => []);
   tries.forEach((c, i) => {
     const ligne = Math.floor(i / nbGroupes);
@@ -301,6 +351,7 @@ export function preparerTournoi(ligue: Ligue): Tournoi | null {
     saison: ligue.saison,
     comp,
     hote: h,
+    ...(coHotes.length ? { coHotes } : {}),
     equipes: qual.map((c) => selections[c]),
     groupes,
     matchs: [],
@@ -317,7 +368,8 @@ export function preparerTournoi(ligue: Ligue): Tournoi | null {
 function jouerMatch(t: Tournoi, a: string, b: string, tour: string, forme: Record<string, number>, rng: Aleatoire, eliminatoire: boolean): MatchInter {
   const ea = t.equipes.find((e) => e.pays === a)!;
   const eb = t.equipes.find((e) => e.pays === b)!;
-  const terrain = (a === t.hote ? 2.5 : 0) - (b === t.hote ? 2.5 : 0);
+  const dom = (p: string) => (p === t.hote ? 2.5 : estHote(t, p) ? 1.8 : 0);
+  const terrain = dom(a) - dom(b);
   const ecart = (ea.force + forme[a] - eb.force - forme[b]) * 1.35 + terrain;
   let marge = Math.round(rng.normale(ecart, 10.5));
   let prolongation = false;
@@ -384,7 +436,7 @@ export function classementGroupe(t: Tournoi, i: number) {
 /** Dispute toute la compétition : poules, puis élimination directe jusqu'à la finale et la petite finale. */
 export function disputerTournoi(ligue: Ligue, t: Tournoi): void {
   if (t.joue) return;
-  const rng = new Aleatoire((hacher(`jeu-${t.annee}`) ^ ligue.graine) >>> 0);
+  const rng = new Aleatoire((hacher(`jeu-${t.comp}-${t.annee}`) ^ ligue.graine) >>> 0);
   const forme: Record<string, number> = {};
   for (const e of t.equipes) forme[e.pays] = rng.normale(0, 1.2);
   const matchs: MatchInter[] = [];
@@ -398,11 +450,15 @@ export function disputerTournoi(ligue: Ligue, t: Tournoi): void {
   });
   // Qualifiés pour la phase finale (8 au JO, 16 sinon).
   let tableau: string[];
-  if (t.comp === 'jo') {
+  if (t.groupes.length === 3) {
     const troisiemes = classements.map((c) => c[2]).sort((a, b) => b.v - a.v || b.diff - a.diff);
     const q = [...classements.map((c) => c[0]), ...classements.map((c) => c[1]), troisiemes[0], troisiemes[1]];
     tableau = [q[0], q[7], q[3], q[4], q[1], q[6], q[2], q[5]].map((l) => l.pays);
-  } else if (t.comp === 'cdm') {
+  } else if (t.groupes.length === 4 && t.groupes[0].length === 4) {
+    // 16 équipes en 4 poules : les deux premiers en quarts (1er contre 2e d'une autre poule).
+    const c = classements;
+    tableau = [c[0][0], c[1][1], c[2][0], c[3][1], c[1][0], c[0][1], c[3][0], c[2][1]].map((l) => l.pays);
+  } else if (t.groupes.length === 8) {
     // 1er d'un groupe contre 2e d'un autre.
     tableau = [];
     for (let i = 0; i < 8; i += 2) tableau.push(classements[i][0].pays, classements[i + 1][1].pays, classements[i + 1][0].pays, classements[i][1].pays);
@@ -478,7 +534,7 @@ export function disputerTournoi(ligue: Ligue, t: Tournoi): void {
   annoncer(ligue, t);
   // Les anciens tournois perdent le détail des effectifs (sauvegarde légère), sauf les médaillés.
   const etat = etatInternational(ligue);
-  for (const ancien of etat.tournois.slice(0, -3)) {
+  for (const ancien of etat.tournois.slice(0, -6)) {
     ancien.equipes = ancien.equipes.map((e) => (ancien.classement.indexOf(e.pays) <= 2 ? e : { ...e, joueurs: e.joueurs.filter((s) => s.id), forfaits: [] }));
   }
 }
@@ -516,7 +572,7 @@ export function appliquerEffetsInternationaux(ligue: Ligue): void {
     if (!j) continue;
     j.moral = clamp(j.moral + x.moral, 20, 95);
     j.forme = clamp(j.forme + x.forme, -10, 10);
-    if (x.blessure && !j.blessure) j.blessure = { nom: 'Blessure en sélection', joursRestants: x.blessure };
+    if (x.blessure && !j.blessure && ligue.reglages?.blessures !== false) j.blessure = { nom: 'Blessure en sélection', joursRestants: x.blessure };
   }
   etat.effets = [];
 }
@@ -530,7 +586,7 @@ function annoncer(ligue: Ligue, t: Tournoi): void {
   const nbaOr = equipeOr.joueurs.filter((s) => s.id).map((s) => s.id!);
   publier(ligue, {
     type: 'evenement',
-    titre: `${info.emoji} ${info.nom} ${t.annee} : ${nom(or)} sacré${t.classement[0] === t.hote ? ' à domicile' : ''}`,
+    titre: `${info.emoji} ${info.nom} ${t.annee} : ${nom(or)} sacré${estHote(t, t.classement[0]) ? ' à domicile' : ''}`,
     texte:
       `En finale, ${nom(finale.a)} ${finale.sa}-${finale.sb} ${nom(finale.b)}${finale.prolongation ? ' (après prolongation)' : ''}. ` +
       `Bronze pour ${nom(t.classement[2])}. ` +

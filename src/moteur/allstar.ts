@@ -52,6 +52,8 @@ export interface ConcoursDunk {
 
 export interface AllStar {
   saison: number;
+  /** équipe dont la ville accueille le week-end */
+  hote?: string;
   jour: number;
   selections: Record<Conference, SelectionConference>;
   rookies: MatchExhibition;
@@ -61,6 +63,31 @@ export interface AllStar {
 }
 
 const GRANDS_MARCHES = new Set(['LAL', 'LAC', 'NYK', 'BKN', 'GSW', 'MIA', 'CHI', 'BOS', 'PHI', 'DAL', 'HOU', 'TOR']);
+
+/** Villes déjà attribuées dans la réalité (saison 2027 = 2026-27, All-Star en février 2027). */
+const HOTES_CONNUS: Record<number, string> = { 2026: 'LAC', 2027: 'PHX' };
+
+/**
+ * Ville du All-Star Weekend d'une saison : choisie par le commissaire, une nouvelle ville chaque année
+ * (pas une ville qui l'a eu dans les 10 dernières éditions).
+ */
+export function villeAllStar(ligue: Ligue, saison: number): string {
+  const recents: string[] = [];
+  let hote = '';
+  for (let s = 2026; s <= saison; s++) {
+    const ids = ligue.equipes.map((e) => e.id);
+    hote = HOTES_CONNUS[s] && ids.includes(HOTES_CONNUS[s]) ? HOTES_CONNUS[s] : '';
+    if (!hote) {
+      // Une seule ville par marché (pas les deux clubs de Los Angeles ou de New York à la suite).
+      const villeDe = (id: string) => ligue.equipes.find((e) => e.id === id)?.ville;
+      const possibles = ids.filter((id) => !recents.slice(-10).some((r) => villeDe(r) === villeDe(id))).sort();
+      const rng = new Aleatoire((hacher('ville-allstar' + s) ^ ligue.graine) >>> 0);
+      hote = possibles[rng.entier(0, possibles.length - 1)] ?? ids[0];
+    }
+    recents.push(hote);
+  }
+  return hote;
+}
 
 /** Jour du All-Star Weekend : vers 70 % de la saison régulière (après la trade deadline). */
 export function jourAllStar(ligue: Ligue): number {
@@ -85,13 +112,18 @@ export function selectionsAllStar(ligue: Ligue, id: string, avant = Infinity): n
 /** Vote des fans : stats de la saison, notoriété (stats passées, sélections, grand marché) et un peu de passion. */
 export function voteFans(ligue: Ligue, conf: Conference): { id: string; voix: number }[] {
   const rng = new Aleatoire((hacher('fans' + conf + ligue.saison) ^ ligue.graine) >>> 0);
+  const bilans = Object.fromEntries(classementLigue(ligue.equipes, Object.values(ligue.resultats)).map((l) => [l.equipeId, l]));
   return lignes(ligue)
     .filter((x) => ligue.equipes.find((e) => e.id === x.j.equipeId)?.conference === conf)
     .map((x) => {
+      // Les fans votent pour ceux qu'ils connaissent (notoriété), mais un joueur moins connu qui cartonne
+      // (stats et bilan de son équipe) récolte autant de voix : la popularité ne double pas les voix à elle seule.
       const prod = production(x.m) * Math.min(1, x.m.min / 28);
-      const notoriete = x.j.reference.pts * 0.5 + selectionsAllStar(ligue, x.j.id, ligue.saison) * 1.5 + (GRANDS_MARCHES.has(x.j.equipeId) ? 3 : 0);
-      const score = Math.max(0, prod * 0.75 + notoriete) * Math.exp(rng.normale(0, 0.12));
-      return { id: x.j.id, voix: Math.round(Math.pow(score, 2.4) * 120) };
+      const equipe = bilans[x.j.equipeId];
+      const collectif = equipe ? (equipe.pct - 0.5) * 8 : 0;
+      const notoriete = Math.min(9, x.j.reference.pts * 0.25 + selectionsAllStar(ligue, x.j.id, ligue.saison) * 0.8 + (GRANDS_MARCHES.has(x.j.equipeId) ? 1.5 : 0));
+      const score = Math.max(0, prod + collectif + notoriete * 0.7) * Math.exp(rng.normale(0, 0.1));
+      return { id: x.j.id, voix: Math.round(Math.pow(score, 1.7) * 2500) };
     })
     .sort((a, b) => b.voix - a.voix);
 }
@@ -176,18 +208,26 @@ function exhibition(rng: Aleatoire, ligue: Ligue, a: string[], b: string[], nomA
   return { nomA, nomB, scoreA, scoreB, boxA, boxB, mvp };
 }
 
+/** Note d'un tireur : adresse à 3 pts, avec un bonus pour le volume (un 45 % sur 9 tirs vaut mieux qu'un 47 % sur 5). */
+export function scoreTireur(m: Moyennes): number {
+  return m.tpPct * 100 + Math.min(m.tpa, 11) * 0.9;
+}
+
 /** Concours à 3 points : 8 tireurs, 27 tirs (dont les ballons « money » à 2 points), finale à 3. */
 function concoursTirs(rng: Aleatoire, ligue: Ligue, tous: { j: Joueur; m: Moyennes }[]): ConcoursTirs {
+  // Les meilleurs tireurs de la saison : le pourcentage d'abord, pondéré par le volume (au moins 5 tirs à 3 pts par match).
   const tireurs = tous
-    .filter((x) => x.m.tpa >= 4 && x.m.mj >= 20)
-    .sort((a, b) => b.m.tpm * (0.5 + b.m.tpPct) - a.m.tpm * (0.5 + a.m.tpPct))
+    .filter((x) => x.m.tpa >= 5 && x.m.mj >= 20)
+    .sort((a, b) => scoreTireur(b.m) - scoreTireur(a.m))
     .slice(0, 8)
     .map((x) => x.j);
+  const pctSaison = Object.fromEntries(tous.map((x) => [x.j.id, x.m.tpPct]));
   const serie = (j: Joueur) => {
     let score = 0;
+    const adresse = 0.42 + ((pctSaison[j.id] ?? 0.37) - 0.37) * 1.3 + (j.attributs.tir3 - 75) * 0.004;
     for (let rack = 0; rack < 5; rack++)
       for (let b = 0; b < 5; b++) {
-        const p = Math.max(0.2, Math.min(0.8, 0.42 + (j.attributs.tir3 - 75) * 0.014 - rack * 0.01));
+        const p = Math.max(0.2, Math.min(0.8, adresse - rack * 0.01));
         if (rng.chance(p)) score += b === 4 || rack === 4 ? 2 : 1; // dernier ballon de chaque rack + rack « money »
       }
     for (let k = 0; k < 2; k++) if (rng.chance(0.45 + (j.attributs.tir3 - 75) * 0.01)) score += 3; // ballons « Starry » à 3 points
@@ -254,6 +294,7 @@ export function jouerAllStar(ligue: Ligue): AllStar {
   const rookies = exhibition(rng, ligue, jeunes((j) => !!j.rookie), jeunes((j) => !j.rookie && (j.experience ?? 9) <= 1), 'Rookies', 'Sophomores', 1.2);
   const as: AllStar = {
     saison: ligue.saison,
+    hote: villeAllStar(ligue, ligue.saison),
     jour: ligue.jour,
     selections,
     rookies,

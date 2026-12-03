@@ -436,14 +436,23 @@ export function choixIA(ligue: Ligue, equipeId: string): Prospect {
   const postes: Poste[] = ['PG', 'SG', 'SF', 'PF', 'C'];
   const faible = [...postes].sort((a, b) => meilleurAuPoste(a) - meilleurAuPoste(b))[0];
   const rng = new Aleatoire((hacher(`${equipeId}${ligue.saison}${dispo.length}`) ^ ligue.graine) >>> 0);
+  // Chaque front office a sa philosophie (meilleur talent disponible, besoins, ou entre les deux) ;
+  // plus le choix est haut, plus le talent pèse, sans que ce soit une règle absolue.
+  const philo = bruitStable(equipeId, 'philosophie-draft'); // -1 : talent pur … +1 : besoins
+  const rangChoix = choixCourant(d)?.numero ?? 30;
+  const poidsBesoin = Math.max(0.2, (rangChoix <= 5 ? 0.45 : rangChoix <= 14 ? 0.85 : 1.2) * (1 + philo * 0.5));
+  const jeunesAuPoste = (p: Poste) => effectif.filter((j) => j.poste === p && j.age <= 24 && j.potentiel >= 75).length;
   let meilleur = dispo[0];
   let score = -Infinity;
   for (const p of dispo) {
     const vu = p.noteVue + bruitStable(equipeId + p.joueur.id, 'recrue') * 2.5;
     const pot = p.potVue + bruitStable(equipeId + p.joueur.id, 'pot') * 3.5;
     let s = vu * (1 - poidsPotentiel) + pot * poidsPotentiel;
-    if (p.joueur.poste === faible) s += 1.5;
-    if (p.joueur.poste === 'PG' && meilleurAuPoste('PG') < 76) s += 2; // pas de vrai meneur : priorité
+    let besoin = 0;
+    if (p.joueur.poste === faible) besoin += 1.5 + Math.max(0, 74 - meilleurAuPoste(faible)) * 0.1;
+    if (p.joueur.poste === 'PG' && meilleurAuPoste('PG') < 76) besoin += 1.5; // pas de vrai meneur : priorité
+    besoin -= jeunesAuPoste(p.joueur.poste) * 0.8; // déjà un jeune à fort potentiel à ce poste : moins de fit
+    s += besoin * poidsBesoin;
     s += rng.normale(0, 0.6);
     if (s > score) {
       score = s;

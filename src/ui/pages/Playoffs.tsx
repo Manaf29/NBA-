@@ -1,4 +1,4 @@
-import { nomSaison, type Serie } from '../../moteur/saison';
+import { LIBELLE_FORMAT_PLAYOFFS, nomSaison, type Serie } from '../../moteur/saison';
 import type { Conference } from '../../moteur/types';
 import { Carte, LigneMatch, NomEquipe, useJeu } from '../commun';
 
@@ -54,7 +54,7 @@ export function Playoffs() {
           La saison régulière est en cours. À la fin des 82 matchs, les 7e à 10e de chaque conférence disputent le play-in
           (7e contre 8e, 9e contre 10e, puis un match décisif), et les 6 premiers sont directement qualifiés pour les playoffs.
         </p>
-        <p className="sous-titre">Toutes les séries de playoffs se jouent au meilleur des 7 matchs (format 2-2-1-1-1).</p>
+        <p className="sous-titre">{LIBELLE_FORMAT_PLAYOFFS[ligue.reglages?.formatPlayoffs ?? '5577']} (domicile : 2-2-1 en 5 matchs, 2-2-1-1-1 en 7).</p>
       </Carte>
     );
   }

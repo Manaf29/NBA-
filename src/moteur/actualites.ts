@@ -4,6 +4,8 @@
 
 import { Aleatoire, hacher } from './rng';
 import { MEDIAS } from './recompenses';
+import { villeAllStar } from './allstar';
+import { COMMISSAIRE } from './commissaire';
 import { moyennes } from './stats';
 import type { Ligue } from './saison';
 import type { LigneStats, ResultatMatch } from './types';
@@ -499,6 +501,17 @@ export function actusFinDeSaison(ligue: Ligue): void {
 
 /** Début de saison : bilan du mercato estival (plus gros contrats et trades de l'été). */
 export function actusDebutSaison(ligue: Ligue): void {
+  const hote = ligue.equipes.find((e) => e.id === villeAllStar(ligue, ligue.saison));
+  if (hote) {
+    publier(ligue, {
+      type: 'evenement',
+      titre: `${COMMISSAIRE} : l’All-Star Weekend aura lieu à ${hote.ville}`,
+      texte: `Le commissaire de la NBA a confirmé que ${hote.ville} et les ${hote.nom} accueilleront le All-Star Weekend en février.`,
+      equipes: [hote.id],
+      joueurs: [],
+      importance: 1,
+    });
+  }
   const ete = ligue.transactions.filter((t) => t.saison === ligue.saison);
   const signatures = ete
     .filter((t) => t.type === 'signature' && (t.salaire ?? 0) > 0 && ligue.joueurs[t.joueurId])

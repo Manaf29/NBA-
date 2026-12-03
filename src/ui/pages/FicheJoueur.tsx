@@ -10,6 +10,7 @@ import { nomSaison } from '../../moteur/saison';
 import { moyennes } from '../../moteur/stats';
 import { libelleContrat } from '../contrat';
 import { INFOS_COMPETITION, MEDAILLE, carriereInternationale, drapeau } from '../../moteur/international';
+import { LIBELLE_RAISON } from '../../moteur/vestiaire';
 import { Carte, NomEquipe, Note, Potentiel, couleurNote, dateSaison, f1, pct, useJeu } from '../commun';
 
 const COULEUR_STYLE: Record<string, string> = { Offensif: 'orange', Défensif: 'vert', Équilibré: '' };
@@ -131,7 +132,7 @@ export function FicheJoueur({ id }: { id: string }) {
         )}
         {j.demandeTransfert && (
           <p>
-            <span className="badge rouge">Demande de transfert</span> Il veut quitter son équipe : sa valeur d’échange est réduite.
+            <span className="badge rouge">Demande de transfert</span> Il veut quitter son équipe{j.demandeTransfert.raison ? ` : ${LIBELLE_RAISON[j.demandeTransfert.raison].texte}` : ''}.
           </p>
         )}
         {j.equipeId === ligue.equipeJoueur && (
@@ -144,7 +145,7 @@ export function FicheJoueur({ id }: { id: string }) {
         <Carte titre={`${drapeau(j.pays ?? 'US')} En sélection`}>
           <ul className="liste-simple">
             {carriereInternationale(ligue, j.id).map(({ t, s, rang }) => (
-              <li key={t.annee}>
+              <li key={t.comp + t.annee}>
                 {MEDAILLE[rang] || `${rang}e`} <strong>{INFOS_COMPETITION[t.comp].nom} {t.annee}</strong> ·{' '}
                 {s.mj ? `${(s.pts / s.mj).toFixed(1).replace('.', ',')} pts, ${(s.reb / s.mj).toFixed(1).replace('.', ',')} reb, ${(s.ast / s.mj).toFixed(1).replace('.', ',')} pd` : 'n’a pas joué'}
                 {t.mvp?.id === j.id && ' · MVP'}

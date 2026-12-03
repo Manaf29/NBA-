@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MAJORITE, REGLES, proposer, reunionAnnuelle, tenirReunionAnnuelle, valeurActuelle, voter, type CleRegle, type ReunionAnnuelle } from '../../moteur/commissaire';
+import { COMMISSAIRE, MAJORITE, REGLES, proposer, reunionAnnuelle, tenirReunionAnnuelle, valeurActuelle, voter, type CleRegle, type ReunionAnnuelle } from '../../moteur/commissaire';
 import { nomSaison } from '../../moteur/saison';
 import { Carte, NomEquipe, useJeu } from '../commun';
 
@@ -59,7 +59,7 @@ export function Commissaire() {
           ))}
         </ul>
         <p className="sous-titre">
-          Chaque été, le commissaire réunit les propriétaires : il met deux changements au vote, et tu peux en proposer un. Il faut les trois quarts
+          Chaque été, le commissaire {COMMISSAIRE} réunit les propriétaires : il met deux changements au vote, et tu peux en proposer un. Il faut les trois quarts
           des voix. Chaque propriétaire vote selon l’intérêt de son club ; ta réputation et ta popularité convainquent les indécis.
         </p>
       </Carte>

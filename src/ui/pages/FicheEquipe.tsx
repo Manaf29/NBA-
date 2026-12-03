@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { classementConference } from '../../moteur/classement';
+import { nomProprietaire } from '../../moteur/proprio';
 import { coachDe, resumeCoach } from '../../moteur/coachsia';
 import { choisirCinq } from '../../moteur/match';
 import { effectif, equipeParId, nomSaison } from '../../moteur/saison';
@@ -51,6 +52,7 @@ export function FicheEquipe({ id }: { id: string }) {
               Conférence {equipe.conference} · Division {equipe.division} · {LIBELLE_STATUT[statutEquipe(ligue, id)]}
               {franchisePlayer(ligue, id) && <> · Joueur franchise : {franchisePlayer(ligue, id)!.nom}</>}
             </div>
+            <div className="sous-titre">Propriétaire : {nomProprietaire(ligue, id)}</div>
             <div className="sous-titre">
               {id === ligue.equipeJoueur ? (
                 <>Coach : {ligue.coach.nom} (toi)</>

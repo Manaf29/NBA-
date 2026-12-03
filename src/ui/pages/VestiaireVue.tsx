@@ -9,6 +9,8 @@ import {
   minutesReelles,
   peutParler,
   sujetsEntretien,
+  LIBELLE_RAISON,
+  raisonPrincipale,
 } from '../../moteur/vestiaire';
 import { Carte, NomJoueur, f1, useJeu } from '../commun';
 import { ReunionRentree } from './Groupe';
@@ -37,7 +39,8 @@ function Entretien({ id, fermer }: { id: string; fermer: () => void }) {
       <p className="sous-titre">
         Moral {Math.round(j.moral)}/100 {humeur(j.moral)} · frustration {Math.round(j.frustration ?? 0)}/100 · attend environ {minutesAttendues(ligue, j)} min
         par match, en joue {minutesReelles(ligue, j) !== null ? f1(minutesReelles(ligue, j)!) : '–'}
-        {j.demandeTransfert && ' · a demandé son transfert'}
+        {j.demandeTransfert && ` · a demandé son transfert${j.demandeTransfert.raison ? ` (${LIBELLE_RAISON[j.demandeTransfert.raison].court})` : ''}`}
+        {!j.demandeTransfert && (j.frustration ?? 0) >= 20 && ` · ce qui le travaille : ${LIBELLE_RAISON[raisonPrincipale(j)].court}`}
       </p>
       {reponse ? (
         <div className="reaction-joueur">
@@ -115,7 +118,7 @@ export function VestiaireVue({ joueurInitial }: { joueurInitial?: string }) {
                 const reel = minutesReelles(ligue, j);
                 const promesse = v.promesses.find((p) => p.joueurId === j.id);
                 const statut = j.demandeTransfert
-                  ? '🚪 Demande son transfert'
+                  ? `🚪 Demande son transfert${j.demandeTransfert.raison ? ` (${LIBELLE_RAISON[j.demandeTransfert.raison].court})` : ''}`
                   : promesse
                     ? promesse.type === 'minutes'
                       ? `🤝 ${promesse.minutes} min promises (jusqu’au ${formaterDate(ligue, promesse.echeance, true)})`

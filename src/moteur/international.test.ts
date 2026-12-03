@@ -50,3 +50,25 @@ describe('compétitions internationales', () => {
     expect(preparerTournoi(l)).toBeNull();
   });
 });
+
+describe('cycle FIBA réel', () => {
+  it('2029 : EuroBasket (Espagne + co-hôtes), AmeriCup, AfroBasket, Asia Cup', async () => {
+    const { competitionsDeLAnnee, preparerTournois, disputerTournoi } = await import('./international');
+    expect(competitionsDeLAnnee(2029)).toEqual(['euro', 'americup', 'afro', 'asie']);
+    const l = nouvellePartie('BOS', 83);
+    l.saison = 2029;
+    const ts = preparerTournois(l);
+    expect(ts.map((t) => t.comp)).toEqual(['euro', 'americup', 'afro', 'asie']);
+    const euro = ts[0];
+    expect(euro.hote).toBe('ES');
+    expect(euro.coHotes).toEqual(['EE', 'GR', 'SI']);
+    for (const c of ['ES', 'EE', 'GR', 'SI']) expect(euro.equipes.map((e) => e.pays)).toContain(c);
+    expect(ts.map((t) => t.equipes.length)).toEqual([24, 12, 16, 16]);
+    for (const t of ts) {
+      disputerTournoi(l, t);
+      expect(new Set(t.classement).size).toBe(t.equipes.length);
+    }
+    l.saison = 2031;
+    expect(preparerTournois(l)[0].hote).toBe('FR');
+  });
+});

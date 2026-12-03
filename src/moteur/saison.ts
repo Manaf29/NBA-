@@ -24,7 +24,7 @@ import {
   type Entrainement,
 } from './entrainement';
 import { intronisations, type Intronise, type Scrutin } from './halloffame';
-import { appliquerEffetsInternationaux, disputerTournoi, preparerTournoi, type EtatInternational } from './international';
+import { appliquerEffetsInternationaux, disputerTournoi, preparerTournois, type EtatInternational } from './international';
 import { finDeSaisonCoachs, intersaisonCoachs, type RegistreCoachs } from './coachsia';
 import { jourAllStar, jouerAllStar, type AllStar } from './allstar';
 import { archiverSaison, calculerAwards, type LigneCarriere, type ResultatAward } from './awards';
@@ -41,7 +41,7 @@ import { attributCoach, bilanSaisonCoach, bonusTactique, coachParDefaut, type Co
 import { ouvrirFreeAgency, terminerFreeAgency, type EtatFreeAgency } from './freeagency';
 import { initialiserChoix, renouvelerChoix, rngTrades, tradesIA, type ChoixFutur } from './trades';
 import { draftAutomatique, draftEnCours, type EtatDraft, type SystemeLoterie } from './draft';
-import { AGENT_LIBRE, ajusterEffectifs, respecterPlancher, avancerContrats, completerTwoWay, departsEtranger, finsDeContrat, marcheAgentsLibres, retraites, type Retraite, type Transaction } from './intersaison';
+import { AGENT_LIBRE, ajusterEffectifs, excedentEffectif, respecterPlancher, avancerContrats, completerTwoWay, departsEtranger, finsDeContrat, marcheAgentsLibres, retraites, type Retraite, type Transaction } from './intersaison';
 import { publierPrevisions, type Previsions } from './previsions';
 import { biaisPerformance, equilibrerNotes, faireEvoluer, niveauLigue, type BilanEvolutions } from './progression';
 import { publierRecompenses, type Ladder, type Recompense } from './recompenses';
@@ -78,9 +78,24 @@ export interface Serie {
   seedBas: number;
   vHaut: number;
   vBas: number;
+  /** victoires nécessaires (3 : série en 5 matchs, 4 : en 7) ; absent = 4 (anciennes parties) */
+  aGagner?: number;
   matchs: string[];
   vainqueur?: string;
 }
+
+export type FormatPlayoffs = '5577' | '7777';
+export const LIBELLE_FORMAT_PLAYOFFS: Record<FormatPlayoffs, string> = {
+  '5577': '1er tour et demi-finales de conférence en 5 matchs, finales de conférence et Finales en 7',
+  '7777': 'Tous les tours en 7 matchs',
+};
+
+/** Victoires nécessaires pour gagner une série de ce tour. */
+export function victoiresSerie(ligue: Ligue, tour: number): number {
+  const f = ligue.reglages?.formatPlayoffs ?? '5577';
+  return f === '5577' && tour <= 2 ? 3 : 4;
+}
+export const aGagner = (s: Serie) => s.aGagner ?? 4;
 
 export interface Palmares {
   saison: number;
@@ -124,7 +139,7 @@ export interface Ligue {
   retraites: Retraite[];
   /** Draft de l'année (gardée jusqu'à la suivante pour consulter les résultats). */
   draft?: EtatDraft;
-  reglages?: { loterie?: SystemeLoterie; format?: FormatSaison; deadline?: number; playin?: boolean };
+  reglages?: { loterie?: SystemeLoterie; format?: FormatSaison; deadline?: number; playin?: boolean; formatPlayoffs?: FormatPlayoffs; blessures?: boolean };
   /** Free agency de l'été (phase « intersaison »). */
   freeAgency?: EtatFreeAgency;
   /** Choix de draft des 4 prochaines années et leur propriétaire (échangeables). */
@@ -393,7 +408,8 @@ function apresMatch(ligue: Ligue, r: ResultatMatch, rng: Aleatoire) {
     const medical = noteStaff(ligue, l.equipeId, 'medical');
     const charge = l.equipeId === ligue.equipeJoueur ? RISQUE_BLESSURE[intensiteActuelle(ligue)] : 1;
     const pBlessure = 0.011 * (l.sec / 2100) * (1 + Math.max(0, j.age - 31) * 0.08) * (1 - (prepa - 60) / 150) * charge;
-    if (!j.blessure && rng.chance(pBlessure)) {
+    // Fréquence calibrée : un titulaire se blesse ~0,75 fois par saison, pour ~15 jours en moyenne (réglable : sans blessures).
+    if (ligue.reglages?.blessures !== false && !j.blessure && rng.chance(pBlessure)) {
       const type = BLESSURES[rng.indexPondere(BLESSURES.map((b) => b.poids))];
       j.blessure = { nom: type.nom, joursRestants: Math.max(1, Math.round(rng.entier(type.min, type.max) * (1 - (medical - 60) / 150))) };
     }
@@ -596,6 +612,7 @@ function lancerPlayoffs(ligue: Ligue, jour: number) {
         seedBas: b,
         vHaut: 0,
         vBas: 0,
+        aGagner: victoiresSerie(ligue, 1),
         matchs: [],
       });
     }
@@ -606,7 +623,7 @@ function lancerPlayoffs(ligue: Ligue, jour: number) {
 /** Format 2-2-1-1-1 : matchs 1, 2, 5 et 7 chez l'équipe qui a l'avantage du terrain. */
 function planifierMatchSerie(ligue: Ligue, s: Serie, jour: number) {
   const n = s.matchs.length + 1;
-  const chezHaut = [1, 2, 5, 7].includes(n);
+  const chezHaut = (aGagner(s) === 3 ? [1, 2, 5] : [1, 2, 5, 7]).includes(n);
   const m = planifier(
     ligue,
     { jour, domicile: chezHaut ? s.haut : s.bas, exterieur: chezHaut ? s.bas : s.haut, phase: 'playoffs', serieId: s.id },
@@ -621,8 +638,8 @@ function resoudreSerie(ligue: Ligue, m: MatchCalendrier, r: ResultatMatch) {
   const vainqueur = r.scoreDom > r.scoreExt ? r.domicile : r.exterieur;
   if (vainqueur === s.haut) s.vHaut++;
   else s.vBas++;
-  if (s.vHaut === 4) s.vainqueur = s.haut;
-  if (s.vBas === 4) s.vainqueur = s.bas;
+  if (s.vHaut === aGagner(s)) s.vainqueur = s.haut;
+  if (s.vBas === aGagner(s)) s.vainqueur = s.bas;
 }
 
 function bilan(ligue: Ligue, id: string) {
@@ -658,7 +675,7 @@ function planifierPlayoffs(ligue: Ligue) {
     archiverSaison(ligue);
     bilanCoach(ligue);
     finDeSaisonCoachs(ligue, (id) => bilanEquipe(ligue, id));
-    preparerTournoi(ligue);
+    preparerTournois(ligue);
     return;
   }
   // Tour suivant.
@@ -684,6 +701,7 @@ function planifierPlayoffs(ligue: Ligue) {
       seedBas: ligue.seeds[bas],
       vHaut: 0,
       vBas: 0,
+      aGagner: victoiresSerie(ligue, tour),
       matchs: [],
     });
   };
@@ -765,8 +783,7 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   // Draft : si tu ne l'as pas faite toi-même, elle se joue automatiquement (ton choix compris).
   if (!draftEnCours(ligue)?.termine) draftAutomatique(ligue);
   // La compétition internationale de l'été se joue avant (si tu ne l'as pas suivie).
-  const tournoi = preparerTournoi(ligue);
-  if (tournoi && !tournoi.joue) disputerTournoi(ligue, tournoi);
+  for (const t of preparerTournois(ligue)) if (!t.joue) disputerTournoi(ligue, t);
   const rng = new Aleatoire(ligue.graine);
   const ancienne = ligue.saison;
   const nouveau = (j: Joueur) => j.classe === ancienne; // la classe de draft qui vient d'arriver
@@ -830,8 +847,11 @@ export function ouvrirIntersaison(ligue: Ligue): void {
 }
 
 /** Termine la free agency et lance la saison régulière. */
-export function lancerSaison(ligue: Ligue): void {
+export function lancerSaison(ligue: Ligue, options: { couperAuto?: boolean } = { couperAuto: true }): void {
   if (ligue.phase !== 'intersaison') throw new Error("Ce n'est pas l'intersaison.");
+  // L'été, peu importe le nombre ; au début de la saison, 15 contrats standard au maximum.
+  const trop = excedentEffectif(ligue);
+  if (trop > 0 && !options.couperAuto) throw new Error(`Tu as ${trop} joueur(s) de trop : 15 contrats au maximum pour commencer la saison.`);
   terminerFreeAgency(ligue);
   // La réunion des propriétaires se tient avant la saison (ton assistant vote si tu n'y es pas allé).
   tenirReunionAnnuelle(ligue);

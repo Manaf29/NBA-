@@ -198,6 +198,17 @@ export function scoreHofCoach(c: CoachIA): number {
 }
 
 export const SEUIL_HOF_COACH = 40;
+export const AGE_MAX_COACH = 76;
+
+/** Envie d'arrêter : l'âge surtout (à partir de 64 ans), un titre pour finir en beauté, une saison usante. */
+export function chanceRetraiteCoach(c: CoachIA, b: { v: number; attendu: number; resultat: string }): number {
+  if (c.age >= AGE_MAX_COACH) return 1;
+  if (c.age < 64) return 0;
+  let p = 0.04 + (c.age - 64) * 0.05;
+  if (b.resultat === 'Champion') p += 0.08;
+  if (b.v - b.attendu < -8) p += 0.05;
+  return Math.min(1, p);
+}
 
 /**
  * Fin de saison (après les playoffs) : chaque coach de l'IA inscrit sa saison ;
@@ -220,8 +231,8 @@ export function finDeSaisonCoachs(
     if (b.resultat === 'Champion') c.titres++;
     if (coy === equipeId) c.coachAnnee++;
 
-    // Retraite : à partir de 66 ans, de plus en plus probable.
-    if (c.age >= 66 && rng.chance(0.2 + (c.age - 66) * 0.12)) {
+    // Retraite : propre à chacun, de plus en plus probable avec l'âge, au plus tard à 76 ans.
+    if (rng.chance(chanceRetraiteCoach(c, b))) {
       vacants.push({ equipeId, parti: c, raison: 'retraite' });
       continue;
     }
@@ -249,7 +260,7 @@ export function finDeSaisonCoachs(
 
   // Les postes vacants : un coach expérimenté libre, ou un jeune assistant qui monte.
   for (const x of vacants) {
-    const libres = Object.values(reg.coachs).filter((c) => c.equipeId === null && c.retraite === undefined && c !== x.parti && c.age < 66);
+    const libres = Object.values(reg.coachs).filter((c) => c.equipeId === null && c.retraite === undefined && c !== x.parti && c.age < 72);
     const espoirs = [nouveauCoach(reg, rng, {}), nouveauCoach(reg, rng, {})];
     const candidats = [...libres, ...espoirs];
     const score = (c: CoachIA) => niveauCoach(c) + bilanCarriere(c).titres * 2 + Math.min(8, bilanCarriere(c).saisons) * 0.4 + rng.normale(0, 4);
@@ -302,7 +313,7 @@ export function intersaisonCoachs(ligue: Ligue): CoachHof[] {
     for (const k of Object.keys(c.attributs) as AttributIA[]) c.attributs[k] = Math.round(clamp(c.attributs[k] + delta + rng.normale(0, 0.6), 40, 88));
     if (c.equipeId === null) {
       c.sansPoste = (c.sansPoste ?? 0) + 1;
-      if (c.sansPoste >= 3 || c.age >= 68) c.retraite = ligue.saison - 1;
+      if (c.sansPoste >= 3 || c.age >= 72) c.retraite = ligue.saison - 1;
     }
   }
   const dejaHof = new Set(reg.hof.map((h) => h.coachId));

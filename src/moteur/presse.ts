@@ -235,7 +235,8 @@ function grosMatch(ligue: Ligue, m: { id: string; phase: string; domicile: strin
     const s = ligue.series.find((x) => x.id === m.serieId);
     if (!s) return null;
     if (s.vHaut + s.vBas === 0) return s.tour === 4 ? 'Match 1 des Finales NBA' : `Match 1 de la série`;
-    if (s.vHaut === 3 || s.vBas === 3) return s.vHaut === 3 && s.vBas === 3 ? 'Match 7 décisif' : 'Match couperet';
+    const k = (s.aGagner ?? 4) - 1;
+    if (s.vHaut === k || s.vBas === k) return s.vHaut === k && s.vBas === k ? `Match ${2 * k + 1} décisif` : 'Match couperet';
     return null;
   }
   if (m.phase === 'playin') return 'Match de play-in';
