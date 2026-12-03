@@ -38,32 +38,40 @@ export function generalCalcule(j: Joueur): number {
 export function fixerGeneral(j: Joueur, valeur: number, suivreAttributs = true): void {
   const cible = Math.max(35, Math.min(99, Math.round(valeur)));
   if (suivreAttributs) {
-    const depart = { ...j.attributs };
-    const essayer = (d: number) => {
-      for (const c of SUIVENT_GENERAL) j.attributs[c] = borne(depart[c] + d);
-      return generalCalcule(j);
-    };
-    let bas = -60;
-    let haut = 60;
-    for (let i = 0; i < 30; i++) {
-      const milieu = (bas + haut) / 2;
-      if (essayer(milieu) < cible) bas = milieu;
-      else haut = milieu;
-    }
-    const obtenue = essayer(haut);
-    if (obtenue === cible) {
-      j.general = cible;
-      delete j.generalManuel;
-    } else {
-      // Note impossible à atteindre par les attributs (bornes 25-99) : on la fixe à la main.
-      j.general = cible;
-      j.generalManuel = true;
-    }
+    const poids = Object.fromEntries(SUIVENT_GENERAL.map((c) => [c, 1])) as Partial<Record<CleAttribut, number>>;
+    if (ajusterVersNote(j, cible, poids)) delete j.generalManuel;
+    else j.generalManuel = true; // note impossible à atteindre par les attributs (bornes 25-99)
   } else {
-    j.general = cible;
     j.generalManuel = true;
   }
+  j.general = cible;
   if (j.potentiel < j.general) j.potentiel = j.general;
+}
+
+/**
+ * Déplace les attributs (chacun selon son poids : 1 = bouge normalement, 2 = bouge deux fois plus)
+ * jusqu'à ce que la note calculée vaille `cible`. Renvoie vrai si la cible est atteinte.
+ */
+export function ajusterVersNote(j: Joueur, cible: number, poids: Partial<Record<CleAttribut, number>>): boolean {
+  const depart = { ...j.attributs };
+  const essayer = (d: number) => {
+    for (const [c, w] of Object.entries(poids) as [CleAttribut, number][]) j.attributs[c] = borne(depart[c] + d * w);
+    return generalCalcule(j);
+  };
+  let bas = -60;
+  let haut = 60;
+  for (let i = 0; i < 30; i++) {
+    const milieu = (bas + haut) / 2;
+    if (essayer(milieu) < cible) bas = milieu;
+    else haut = milieu;
+  }
+  const obtenue = essayer(haut);
+  if (obtenue !== cible) {
+    const autre = essayer(bas);
+    if (autre === cible) return true;
+    if (Math.abs(obtenue - cible) <= Math.abs(autre - cible)) essayer(haut);
+  }
+  return generalCalcule(j) === cible;
 }
 
 export function fixerAttribut(j: Joueur, cle: CleAttribut, valeur: number, recalculer = true): void {

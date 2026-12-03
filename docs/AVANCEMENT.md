@@ -177,11 +177,17 @@ Consigne : avancer dans l'ordre, **pousser sur `main` après chaque morceau term
 puis continuer sans attendre. Manaf corrige au fur et à mesure.
 
 1. ✅ Nouvelle échelle des notes, rookies selon la draft, note d'équipe sur tout l'effectif, attributs clés dans l'éditeur.
-2. ⏳ **Progression et déclin des joueurs** (inspiré de FM / 2K / BBGM) : dépend de l'âge, du temps de jeu, de
+2. ✅ **Progression et déclin des joueurs** (`src/moteur/progression.ts`, page « Progressions ») (inspiré de FM / 2K / BBGM) : dépend de l'âge, du temps de jeu, de
    l'entraînement, de l'éthique de travail, du potentiel (plafond, pas garantie), de la forme de la saison et plus
    tard du staff. Un joueur qui ne joue pas peut progresser un peu en s'entraînant, mais jouer compte. Déclin à
    partir de ~31 ans mais variable : un trentenaire qui domine décline peu (-1, parfois rien). Le physique baisse
    d'abord, le QI tient plus longtemps. À la fin de la saison : une page/notification « progressions et déclins ».
+   Fait : à l'intersaison (bouton « Lancer la saison suivante »), tendance selon l'âge (+4 à 20 ans, ~0 à 27-28,
+   -2 à 32, -4 à 35), multipliée par le temps de jeu (55 % sans jouer), + éthique, + saison réalisée (comparée à
+   la ligue), ralentie près du potentiel, hasard (3 % d'« explosions » chez les ≤ 24 ans). Les jeunes gagnent en
+   technique, les anciens perdent d'abord vitesse/détente/endurance. Le rôle (usage) suit la progression. Bilan
+   affiché automatiquement + carte sur le tableau de bord + ligne sur la fiche joueur (3 derniers étés gardés).
+   Pas encore : progression en cours de saison, effet du staff (étape 3), retraites (étape 2).
 3. ⏳ **Médias, début de saison** : un rédacteur en chef publie ses prévisions (champion, MVP, rookie de l'année…).
 4. Finir l'étape 1 : match en direct (commentaire, x1/x4/x16, pause, momentum), simuler jusqu'à une date,
    potentiel partiellement caché, réglages.

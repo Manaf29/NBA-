@@ -18,6 +18,7 @@ import { FicheJoueur } from './pages/FicheJoueur';
 import { Leaders } from './pages/Leaders';
 import { Playoffs } from './pages/Playoffs';
 import { Recompenses } from './pages/Recompenses';
+import { Evolutions } from './pages/Evolutions';
 import { TableauDeBord } from './pages/TableauDeBord';
 
 const CLE_DERNIERE = 'nba-gm:derniere-partie';
@@ -30,6 +31,7 @@ const ONGLETS: { page: Vue['page']; nom: string }[] = [
   { page: 'equipe', nom: 'Effectifs' },
   { page: 'playoffs', nom: 'Play-in & playoffs' },
   { page: 'recompenses', nom: 'Récompenses & médias' },
+  { page: 'evolutions', nom: 'Progressions' },
 ];
 
 const LIBELLE_PHASE: Record<Ligue['phase'], string> = {
@@ -175,7 +177,7 @@ export function App() {
                   nouvelleSaison(ligue);
                   await sauvegarder(ligue);
                   setVersion((v) => v + 1);
-                  aller({ page: 'tableau' });
+                  aller({ page: 'evolutions' });
                 }}
               >
                 Lancer la saison {nomSaison(ligue.saison + 1)}
@@ -210,6 +212,7 @@ export function App() {
         {vue.page === 'match' && <BoxScore id={vue.id} />}
         {vue.page === 'playoffs' && <Playoffs />}
         {vue.page === 'recompenses' && <Recompenses />}
+        {vue.page === 'evolutions' && <Evolutions />}
       </main>
       {progression && (
         <div className="progression">

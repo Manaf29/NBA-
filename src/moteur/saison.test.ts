@@ -120,5 +120,20 @@ describe('saison complète', () => {
     expect(Object.keys(copie.resultats)).toHaveLength(0);
     expect(copie.calendrier).toHaveLength(1230);
     expect(copie.joueurs['lebron-james'].age).toBe(age + 1);
+    // Intersaison : bilan des progressions, crédible selon l'âge.
+    const bilan = copie.evolutions[0];
+    expect(bilan.saison).toBe(2027);
+    expect(bilan.entrees).toHaveLength(Object.keys(copie.joueurs).length);
+    const moy = (f: (a: number) => boolean) => {
+      const l = bilan.entrees.filter((e) => f(e.age));
+      return l.reduce((t, e) => t + e.apres - e.avant, 0) / l.length;
+    };
+    expect(moy((a) => a <= 22)).toBeGreaterThan(1);
+    expect(moy((a) => a <= 22)).toBeLessThan(5);
+    expect(moy((a) => a >= 33)).toBeLessThan(-1);
+    expect(moy((a) => a >= 26 && a <= 28)).toBeGreaterThan(-1.5);
+    for (const e of bilan.entrees) expect(Math.abs(e.apres - e.avant)).toBeLessThanOrEqual(15);
+    // Les rookies ne le sont plus.
+    expect(Object.values(copie.joueurs).some((j) => j.rookie)).toBe(false);
   });
 });

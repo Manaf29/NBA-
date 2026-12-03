@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { chargerJoueurs } from './donnees';
+import { faireEvoluer, tendanceAge } from './progression';
+import { Aleatoire } from './rng';
+import type { Joueur, StatsCumul } from './types';
+
+const parId = (id: string) => chargerJoueurs().find((j) => j.id === id)!;
+
+/** Saison fictive fidèle à sa référence, avec un nombre de matchs et de minutes choisi. */
+function saison(j: Joueur, mj: number, min: number, facteur = 1): StatsCumul {
+  const r = j.reference;
+  const k = (mj * min) / Math.max(r.min, 1);
+  return {
+    joueurId: j.id, equipeId: j.equipeId, mj, tit: mj, sec: mj * min * 60,
+    pts: r.pts * k * facteur, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0,
+    oreb: 0, dreb: r.reb * k * facteur, ast: r.pas * k * facteur, stl: r.int * k, blk: r.ctr * k, tov: r.bp * k, pf: 0, pm: 0,
+  };
+}
+
+function moyenne(id: string, mj: number, min: number, facteur = 1, age?: number): number {
+  let total = 0;
+  for (let i = 0; i < 200; i++) {
+    const j = parId(id);
+    if (age) j.age = age;
+    const e = faireEvoluer(j, mj ? saison(j, mj, min, facteur) : undefined, new Aleatoire(i + 1));
+    total += e.apres - e.avant;
+  }
+  return total / 200;
+}
+
+describe('progression des joueurs', () => {
+  it('suit l’âge : les jeunes montent, les vieux baissent', () => {
+    expect(tendanceAge(20)).toBeGreaterThan(3);
+    expect(tendanceAge(27)).toBeGreaterThanOrEqual(0);
+    expect(tendanceAge(34)).toBeLessThan(-2);
+  });
+
+  it('un jeune qui joue progresse plus qu’un jeune qui reste au bout du banc', () => {
+    const joue = moyenne('cameron-boozer', 75, 32);
+    const banc = moyenne('cameron-boozer', 8, 6);
+    expect(joue).toBeGreaterThan(banc + 0.5);
+    expect(banc).toBeGreaterThan(0); // l'entraînement fait quand même progresser
+  });
+
+  it('un trentenaire qui domine décline moins que s’il passe une saison ratée', () => {
+    const domine = moyenne('stephen-curry', 70, 32, 1.35, 34);
+    const rate = moyenne('stephen-curry', 70, 32, 0.7, 34);
+    expect(domine).toBeGreaterThan(rate + 1);
+  });
+
+  it('le potentiel reste un plafond la plupart du temps et la note reste cohérente', () => {
+    let depassements = 0;
+    for (let i = 0; i < 200; i++) {
+      const j = parId('aj-dybantsa');
+      const pot = j.potentiel;
+      const e = faireEvoluer(j, saison(j, 80, 34, 1.3), new Aleatoire(i + 7));
+      if (e.apres > pot) depassements++;
+      expect(j.potentiel).toBeGreaterThanOrEqual(j.general);
+    }
+    expect(depassements / 200).toBeLessThan(0.1);
+  });
+});

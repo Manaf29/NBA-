@@ -27,6 +27,11 @@ export function TableauDeBord() {
   const { conf, maLigne, joues, aVenir, matchsJoues } = donnees;
   const blesses = effectif(ligue, moi).filter((j) => j.blessure);
   const champion = ligue.champion;
+  const dernierBilan = ligue.evolutions[ligue.evolutions.length - 1];
+  const bilanRecent = dernierBilan && dernierBilan.saison === ligue.saison - 1 && ligue.jour < 21 ? dernierBilan : null;
+  const mesEvolutions = bilanRecent
+    ? bilanRecent.entrees.filter((e) => e.equipeId === moi && e.apres !== e.avant).sort((a, b) => b.apres - b.avant - (a.apres - a.avant))
+    : [];
   const ladder = [...ligue.ladders].reverse().find((l) => l.saison === ligue.saison);
   const derniersPrix = (() => {
     const l = ligue.recompenses.filter((r) => r.saison === ligue.saison);
@@ -45,6 +50,28 @@ export function TableauDeBord() {
           <p className="sous-titre">
             {champion === moi ? 'Félicitations, tes joueurs sont champions NBA !' : 'Lance la saison suivante depuis le bouton en haut.'}
           </p>
+        </Carte>
+      )}
+      {bilanRecent && (
+        <Carte
+          titre="🔔 Intersaison : progressions et déclins"
+          actions={
+            <button className="btn-lien" onClick={() => aller({ page: 'evolutions' })}>
+              Tout voir
+            </button>
+          }
+        >
+          {mesEvolutions.length === 0 && <div className="vide">Aucun changement dans ton effectif.</div>}
+          {mesEvolutions.slice(0, 8).map((e) => (
+            <div key={e.joueurId} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+              <span>
+                <NomJoueur id={e.joueurId} /> <span className="sous-titre">{e.age} ans</span>
+              </span>
+              <strong style={{ color: e.apres > e.avant ? 'var(--vert)' : 'var(--rouge)' }}>
+                {e.avant} → {e.apres}
+              </strong>
+            </div>
+          ))}
         </Carte>
       )}
       <Carte titre={nomComplet(equipe)}>

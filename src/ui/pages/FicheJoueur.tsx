@@ -101,6 +101,21 @@ export function FicheJoueur({ id }: { id: string }) {
             </div>
           </div>
         </div>
+        {(() => {
+          const ev = [...ligue.evolutions].reverse().map((b) => ({ b, e: b.entrees.find((x) => x.joueurId === id) })).find((x) => x.e);
+          if (!ev?.e || ev.e.apres === ev.e.avant) return null;
+          const d = ev.e.apres - ev.e.avant;
+          return (
+            <p className="sous-titre">
+              Été {nomSaison(ev.b.saison)} :{' '}
+              <strong style={{ color: d > 0 ? 'var(--vert)' : 'var(--rouge)' }}>
+                {ev.e.avant} → {ev.e.apres} ({d > 0 ? '+' : ''}
+                {d})
+              </strong>{' '}
+              · {ev.e.raison}
+            </p>
+          );
+        })()}
         {j.blessure && (
           <p>
             <span className="badge rouge">Blessé</span> {j.blessure.nom}, encore {j.blessure.joursRestants} jour(s).

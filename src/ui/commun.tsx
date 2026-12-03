@@ -13,7 +13,8 @@ export type Vue =
   | { page: 'joueur'; id: string }
   | { page: 'match'; id: string }
   | { page: 'playoffs' }
-  | { page: 'recompenses' };
+  | { page: 'recompenses' }
+  | { page: 'evolutions' };
 
 export interface ContexteJeu {
   ligue: Ligue;

@@ -6,11 +6,12 @@ import { classementConference, classementLigue } from './classement';
 import { chargerJoueurs, EQUIPES_SOURCE } from './donnees';
 import { appliquerAjustement, type Ajustements } from './editeur';
 import { simulerMatch } from './match';
+import { biaisPerformance, faireEvoluer, type BilanEvolutions } from './progression';
 import { publierRecompenses, type Ladder, type Recompense } from './recompenses';
 import { Aleatoire } from './rng';
 import type { Conference, Equipe, Joueur, LigneStats, PhaseMatch, ResultatMatch, StatsCumul } from './types';
 
-export const VERSION_SAUVEGARDE = 2;
+export const VERSION_SAUVEGARDE = 3;
 
 export type Phase = 'saison' | 'playin' | 'playoffs' | 'terminee';
 
@@ -74,6 +75,8 @@ export interface Ligue {
   palmares: Palmares[];
   recompenses: Recompense[];
   ladders: Ladder[];
+  /** Progressions et déclins de chaque intersaison (les plus récents à la fin). */
+  evolutions: BilanEvolutions[];
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -103,6 +106,10 @@ export function migrerLigue(l: Ligue): Ligue {
     l.recompenses ??= [];
     l.ladders ??= [];
     l.version = 2;
+  }
+  if (l.version < 3) {
+    l.evolutions ??= [];
+    l.version = 3;
   }
   return l;
 }
@@ -142,6 +149,7 @@ export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 21474
     palmares: [],
     recompenses: [],
     ladders: [],
+    evolutions: [],
   };
 }
 
@@ -483,9 +491,17 @@ export function prochainMatch(ligue: Ligue, equipeId: string): MatchCalendrier |
 export function nouvelleSaison(ligue: Ligue): void {
   if (ligue.phase !== 'terminee') throw new Error("La saison en cours n'est pas terminée.");
   const rng = new Aleatoire(ligue.graine);
+  // Intersaison : chaque joueur progresse ou décline selon son âge, son temps de jeu, son travail et sa saison.
+  const tous = Object.values(ligue.joueurs);
+  const biais = biaisPerformance(tous, ligue.stats.saison);
+  const entrees = tous.map((j) => faireEvoluer(j, ligue.stats.saison[j.id], rng, biais));
+  ligue.evolutions.push({ saison: ligue.saison, entrees });
+  if (ligue.evolutions.length > 3) ligue.evolutions.shift();
   ligue.saison++;
   for (const j of Object.values(ligue.joueurs)) {
     j.age++;
+    if (j.rookie) delete j.rookie;
+    j.experience = (j.experience ?? 0) + 1;
     j.blessure = null;
     j.forme = 0;
     j.moral = 60;
