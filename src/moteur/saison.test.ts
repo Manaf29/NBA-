@@ -8,6 +8,17 @@ const ligue: Ligue = nouvellePartie('BOS', 12345);
 simulerJours(ligue, 400);
 
 describe('récompenses et médias', () => {
+  it('les médias publient leurs prévisions avant la saison', () => {
+    const p = ligue.previsions.find((x) => x.saison === 2027)!;
+    expect(p).toBeTruthy();
+    expect(p.mvp).toHaveLength(5);
+    expect(p.rookie.every((r) => ligue.joueurs[r.joueurId])).toBe(true);
+    expect(p.classements.Est).toHaveLength(15);
+    expect(p.champion).not.toBe(p.finaliste);
+    const total = [...p.classements.Est, ...p.classements.Ouest].reduce((s, e) => s + e.victoires, 0);
+    expect(Math.abs(total - 1230)).toBeLessThan(120);
+  });
+
   it('un joueur de la semaine par conférence, publié chaque lundi', () => {
     const semaine = ligue.recompenses.filter((r) => r.type === 'semaine');
     expect(semaine.length).toBeGreaterThanOrEqual(40);

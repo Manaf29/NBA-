@@ -4,6 +4,7 @@ import { effectif, equipeParId, formaterDate, matchsJouesMax, nomSaison } from '
 import { libelleRecompense, mediaParId } from '../../moteur/recompenses';
 import { leaders } from '../../moteur/stats';
 import { Evolution } from './Recompenses';
+import { PrevisionsVue } from './PrevisionsVue';
 import { Carte, LigneMatch, NomEquipe, NomJoueur, f1, nomComplet, useJeu } from '../commun';
 
 export function TableauDeBord() {
@@ -74,6 +75,22 @@ export function TableauDeBord() {
           ))}
         </Carte>
       )}
+      {(() => {
+        const p = ligue.previsions.find((x) => x.saison === ligue.saison);
+        if (!p || ligue.jour > 20 || ligue.phase !== 'saison') return null;
+        return (
+          <Carte
+            titre="📰 Les prévisions des médias"
+            actions={
+              <button className="btn-lien" onClick={() => aller({ page: 'recompenses' })}>
+                Tout lire
+              </button>
+            }
+          >
+            <PrevisionsVue previsions={p} complet={false} />
+          </Carte>
+        );
+      })()}
       <Carte titre={nomComplet(equipe)}>
         <div className="stat-cle">
           <div>

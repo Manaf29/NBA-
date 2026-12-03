@@ -188,7 +188,10 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
    technique, les anciens perdent d'abord vitesse/détente/endurance. Le rôle (usage) suit la progression. Bilan
    affiché automatiquement + carte sur le tableau de bord + ligne sur la fiche joueur (3 derniers étés gardés).
    Pas encore : progression en cours de saison, effet du staff (étape 3), retraites (étape 2).
-3. ⏳ **Médias, début de saison** : un rédacteur en chef publie ses prévisions (champion, MVP, rookie de l'année…).
+3. ✅ **Médias, début de saison** (`src/moteur/previsions.ts`) : avant chaque saison, un rédacteur en chef (média
+   qui change chaque année) publie champion, finale, classements prévus avec bilans, top 5 MVP, rookie et défenseur
+   de l'année, révélation et déception. Visible sur le tableau de bord les 3 premières semaines et dans
+   « Récompenses & médias », avec la place actuelle de chaque équipe pour comparer.
 4. Finir l'étape 1 : match en direct (commentaire, x1/x4/x16, pause, momentum), simuler jusqu'à une date,
    potentiel partiellement caché, réglages.
 5. Étape 2 : contrats et salary cap, loterie, **draft** (classes de prospects inventés : n°1 vers 77-82, générationnel

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { libelleRecompense, mediaParId, type Ladder, type Recompense, type TypeRecompense } from '../../moteur/recompenses';
 import { nomSaison } from '../../moteur/saison';
 import { Carte, NomEquipe, NomJoueur, dateSaison, f1, pct, useJeu } from '../commun';
+import { PrevisionsVue } from './PrevisionsVue';
 
 export const COULEUR_MEDIA: Record<string, string> = {
   espn: '#d00',
@@ -128,6 +129,7 @@ export function Recompenses() {
   const ladder = ladders.find((l) => l.numero === choixLadder) ?? ladders[ladders.length - 1];
   const [type, setType] = useState<TypeRecompense>('semaine');
   const [conf, setConf] = useState<'Est' | 'Ouest' | 'toutes'>('toutes');
+  const previsions = ligue.previsions.find((p) => p.saison === saison);
   const prix = ligue.recompenses.filter((r) => r.saison === saison && r.type === type && (conf === 'toutes' || r.conference === conf));
 
   return (
@@ -186,6 +188,11 @@ export function Recompenses() {
           <ListeRecompenses liste={prix} saison={saison} />
         </Carte>
       </div>
+      {previsions && (
+        <Carte titre="📰 Prévisions de début de saison">
+          <PrevisionsVue previsions={previsions} />
+        </Carte>
+      )}
     </div>
   );
 }

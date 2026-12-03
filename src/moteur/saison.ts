@@ -6,12 +6,13 @@ import { classementConference, classementLigue } from './classement';
 import { chargerJoueurs, EQUIPES_SOURCE } from './donnees';
 import { appliquerAjustement, type Ajustements } from './editeur';
 import { simulerMatch } from './match';
+import { publierPrevisions, type Previsions } from './previsions';
 import { biaisPerformance, faireEvoluer, type BilanEvolutions } from './progression';
 import { publierRecompenses, type Ladder, type Recompense } from './recompenses';
 import { Aleatoire } from './rng';
 import type { Conference, Equipe, Joueur, LigneStats, PhaseMatch, ResultatMatch, StatsCumul } from './types';
 
-export const VERSION_SAUVEGARDE = 3;
+export const VERSION_SAUVEGARDE = 4;
 
 export type Phase = 'saison' | 'playin' | 'playoffs' | 'terminee';
 
@@ -77,6 +78,8 @@ export interface Ligue {
   ladders: Ladder[];
   /** Progressions et déclins de chaque intersaison (les plus récents à la fin). */
   evolutions: BilanEvolutions[];
+  /** Prévisions de début de saison des médias. */
+  previsions: Previsions[];
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -111,6 +114,11 @@ export function migrerLigue(l: Ligue): Ligue {
     l.evolutions ??= [];
     l.version = 3;
   }
+  if (l.version < 4) {
+    l.previsions ??= [];
+    if (l.phase === 'saison' && l.jour < 30) publierPrevisions(l);
+    l.version = 4;
+  }
   return l;
 }
 
@@ -126,7 +134,7 @@ export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 21474
   const saison = 2027;
   const calendrier = genererCalendrier(equipes, rng).map((m) => ({ ...m, phase: 'saison' as const }));
   const maintenant = new Date().toISOString();
-  return {
+  const ligue: Ligue = {
     version: VERSION_SAUVEGARDE,
     id: `partie-${Date.now().toString(36)}-${rng.entier(0, 9999)}`,
     creeLe: maintenant,
@@ -150,7 +158,10 @@ export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 21474
     recompenses: [],
     ladders: [],
     evolutions: [],
+    previsions: [],
   };
+  publierPrevisions(ligue);
+  return ligue;
 }
 
 export function effectif(ligue: Ligue, equipeId: string): Joueur[] {
@@ -518,4 +529,5 @@ export function nouvelleSaison(ligue: Ligue): void {
   ligue.phase = 'saison';
   ligue.dateDebut = `${ligue.saison - 1}-10-20`;
   ligue.graine = rng.graine;
+  publierPrevisions(ligue);
 }
