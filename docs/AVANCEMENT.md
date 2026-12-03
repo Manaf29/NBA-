@@ -40,12 +40,26 @@ Dernière mise à jour : 3 décembre 2026.
 - Note générale = 45 % attributs pondérés selon le poste (recentrés par poste) + 55 % score de production
   (type PER) + confiance du coach (minutes), étalonnée pour que les meilleurs soient vers 92-97.
 - Potentiel selon l'âge et l'éthique de travail.
-- Résultat actuel : Wembanyama 99, Jokić et Dončić 92, Giannis 91, Kawhi 90, SGA 89 ; médiane de la ligue 62.
+- **Échelle des notes (validée par Manaf, décembre 2026)** : superstars 90-99, All-Stars 85-90, titulaires
+  78-85, rotation 72-78, fin de banc 65-72. La note brute (attributs + production) passe par une échelle
+  d'affichage (`echelle()` dans `notes.ts`). Résultat : Wemby 99, Jokić 94, médiane de la ligue 71.
+- **Rookies** : leur 1re saison est mélangée avec la note attendue selon le rang de draft (`noteDraft`) :
+  n°1 vers 82, n°3 vers 80, loterie dans les 70, fin de 1er tour vers 65-68, 2e tour dans les 60
+  (3/4 draft + 1/4 stats, sauf s'il fait mieux sur le terrain). Leurs attributs suivent en partie.
+  Ex. : Dybantsa 80, Peterson 80, Boozer 81. Les potentiels gardent la hiérarchie validée par Manaf.
+  Repère pour les futures draftées : un talent générationnel arrive vers 83-85 (Wemby 83-84, Flagg 82-83).
+- **Note d'équipe** : tout l'effectif compte (1er ×1,6, 2e ×1,3, 3e-5e ×1, 6e-8e ×0,6, 9e-10e ×0,35,
+  les autres ×0,15), étirée autour de 78 : de ~72 (SAC, BKN) à ~81 (CLE, MIN).
+- Le moteur de match a été recalé sur la nouvelle échelle (terme de talent, pénalité sans créateur).
 
 ### Éditeur de notes (`src/moteur/editeur.ts`, bouton « Ouvrir l'éditeur de notes » sur l'écran d'accueil)
 - Tu peux changer la note générale, le potentiel, le profil (archétype) et chacun des 20 attributs.
 - Option « les attributs suivent la note générale » (activée par défaut) : monter un joueur de 90 à 95 monte
-  aussi ses attributs de jeu, donc il joue vraiment mieux en match. Sinon seule la note affichée change.
+  ses attributs de jeu jusqu'à ce que la note calculée fasse exactement 95 (il joue vraiment mieux en match).
+  Sinon seule la note affichée change.
+- Les **attributs clés** du poste sont affichés avec leur poids (%) dans la note, et la note calculée bouge en
+  direct quand on les change.
+- Les retouches faites avant la nouvelle échelle sont converties automatiquement.
 - Boutons « Recalculer la note depuis les attributs » et « Réinitialiser ».
 - L'éditeur s'ouvre depuis l'écran d'accueil, **avant** de lancer une partie (pas pendant une partie, à la
   demande de Manaf). Les retouches sont gardées dans le navigateur (magasin `reglages`) et appliquées à chaque
@@ -156,6 +170,26 @@ Dernière mise à jour : 3 décembre 2026.
   ce qui facilite les tests.
 - **Une seule page, sans routeur** : navigation interne avec bouton retour ; le jeu se sert depuis n'importe
   quel sous-dossier (`base: './'`), ce qui convient à GitHub Pages.
+
+## Plan de travail validé par Manaf (3 décembre 2026)
+
+Consigne : avancer dans l'ordre, **pousser sur `main` après chaque morceau terminé** (le jeu se publie tout seul),
+puis continuer sans attendre. Manaf corrige au fur et à mesure.
+
+1. ✅ Nouvelle échelle des notes, rookies selon la draft, note d'équipe sur tout l'effectif, attributs clés dans l'éditeur.
+2. ⏳ **Progression et déclin des joueurs** (inspiré de FM / 2K / BBGM) : dépend de l'âge, du temps de jeu, de
+   l'entraînement, de l'éthique de travail, du potentiel (plafond, pas garantie), de la forme de la saison et plus
+   tard du staff. Un joueur qui ne joue pas peut progresser un peu en s'entraînant, mais jouer compte. Déclin à
+   partir de ~31 ans mais variable : un trentenaire qui domine décline peu (-1, parfois rien). Le physique baisse
+   d'abord, le QI tient plus longtemps. À la fin de la saison : une page/notification « progressions et déclins ».
+3. ⏳ **Médias, début de saison** : un rédacteur en chef publie ses prévisions (champion, MVP, rookie de l'année…).
+4. Finir l'étape 1 : match en direct (commentaire, x1/x4/x16, pause, momentum), simuler jusqu'à une date,
+   potentiel partiellement caché, réglages.
+5. Étape 2 : contrats et salary cap, loterie, **draft** (classes de prospects inventés : n°1 vers 77-82, générationnel
+   jusqu'à 84-85 mais rare, loterie dans les 70, fin de 1er tour vers 65, 2e tour dans les 60, quelques pépites
+   oubliées vers 68-69 au 2e tour) ; **l'IA drafte selon ses recruteurs, sa vision et ses besoins** (pas de bon
+   meneur → elle vise un meneur) ; free agency ; trades à valeur unique.
+6. Étapes 3 à 7 dans l'ordre du cahier des charges.
 
 ## Ce qui reste à faire (d'après le cahier des charges)
 

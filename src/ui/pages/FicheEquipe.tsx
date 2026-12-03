@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { classementConference } from '../../moteur/classement';
 import { choisirCinq } from '../../moteur/match';
 import { effectif, equipeParId } from '../../moteur/saison';
+import { noteEquipe } from '../../moteur/notes';
 import { profilJoueur } from '../../moteur/profils';
 import { moyennes } from '../../moteur/stats';
 import { Carte, Logo, Note, NomJoueur, f1, nomComplet, pct, useJeu } from '../commun';
@@ -15,8 +16,7 @@ export function FicheEquipe({ id }: { id: string }) {
     () => classementConference(ligue.equipes, Object.values(ligue.resultats), equipe.conference).find((l) => l.equipeId === id)!,
     [ligue, version, id, equipe.conference],
   );
-  const top8 = joueurs.slice(0, 8);
-  const force = top8.reduce((s, j) => s + j.general, 0) / Math.max(1, top8.length);
+  const force = noteEquipe(joueurs.map((j) => j.general));
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
@@ -55,7 +55,7 @@ export function FicheEquipe({ id }: { id: string }) {
               <strong>
                 <Note valeur={force} />
               </strong>
-              <span>Force (8 meilleurs)</span>
+              <span>Note de l'équipe</span>
             </div>
           </div>
         </div>

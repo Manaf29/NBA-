@@ -2,6 +2,7 @@
 
 import { openDB, type IDBPDatabase } from 'idb';
 import type { Ajustements } from '../moteur/editeur';
+import { echelle } from '../moteur/notes';
 import { migrerLigue, VERSION_SAUVEGARDE, type Ligue } from '../moteur/saison';
 
 const NOM_BASE = 'nba-gm';
@@ -62,7 +63,17 @@ export async function supprimer(id: string): Promise<void> {
 /** Tes ajustements de notes, gardés pour toutes tes futures parties. */
 export async function chargerAjustements(): Promise<Ajustements> {
   const db = await ouvrir();
-  return ((await db.get(REGLAGES, 'ajustements')) as Ajustements | undefined) ?? {};
+  const aj = ((await db.get(REGLAGES, 'ajustements')) as Ajustements | undefined) ?? {};
+  // Retouches faites avant la nouvelle échelle des notes (décembre 2026) : on les convertit une fois.
+  if ((await db.get(REGLAGES, 'echelle')) !== 2) {
+    for (const a of Object.values(aj)) {
+      if (a.general !== undefined) a.general = Math.round(echelle(a.general));
+      if (a.potentiel !== undefined) a.potentiel = Math.round(echelle(a.potentiel));
+    }
+    await db.put(REGLAGES, aj, 'ajustements');
+    await db.put(REGLAGES, 2, 'echelle');
+  }
+  return aj;
 }
 
 export async function sauvegarderAjustements(aj: Ajustements): Promise<void> {

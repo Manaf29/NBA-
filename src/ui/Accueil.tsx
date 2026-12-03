@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { chargerJoueurs, EQUIPES_SOURCE } from '../moteur/donnees';
 import { appliquerAjustement, type Ajustements } from '../moteur/editeur';
+import { noteEquipe } from '../moteur/notes';
 import { nomSaison, nouvellePartie, type Ligue } from '../moteur/saison';
 import type { Equipe } from '../moteur/types';
 import { charger, chargerAjustements, listerParties, sauvegarder, supprimer, type ResumePartie } from '../sauvegarde/db';
@@ -25,14 +26,13 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
     if (!editeur) chargerAjustements().then(setAjustements).catch(() => undefined);
   }, [editeur]);
 
-  // Force de chaque équipe : moyenne des 8 meilleures notes.
+  // Force de chaque équipe : tout l'effectif, titulaires pondérés plus fort.
   const forces = useMemo(() => {
     const js = chargerJoueurs();
     for (const j of js) if (ajustements[j.id]) appliquerAjustement(j, ajustements[j.id]);
     const res: Record<string, number> = {};
     for (const e of EQUIPES_SOURCE) {
-      const notes = js.filter((j) => j.equipeId === e.id).map((j) => j.general).sort((a, b) => b - a).slice(0, 8);
-      res[e.id] = notes.reduce((a, b) => a + b, 0) / notes.length;
+      res[e.id] = noteEquipe(js.filter((j) => j.equipeId === e.id).map((j) => j.general));
     }
     return res;
   }, [ajustements]);
@@ -136,7 +136,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
       <section className="carte">
         <h2>Nouvelle partie : choisis ta franchise</h2>
         <p className="sous-titre" style={{ marginTop: 0 }}>
-          La note affichée est la moyenne des 8 meilleurs joueurs de l'effectif. Les franchises d'expansion (Las Vegas,
+          La note affichée est celle de tout l'effectif (les titulaires comptent plus que le banc). Les franchises d'expansion (Las Vegas,
           Seattle) arriveront à l'étape 4.
         </p>
         <div className="grille">

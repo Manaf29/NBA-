@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chargerJoueurs } from './donnees';
-import { ajustementDe, appliquerAjustement, fixerAttribut, fixerGeneral, fixerPotentiel } from './editeur';
+import { ajustementDe, appliquerAjustement, fixerAttribut, fixerGeneral, fixerPotentiel, generalCalcule } from './editeur';
 import { ARCHETYPES, archetypeAuto, profilJoueur } from './profils';
 import { nouvellePartie } from './saison';
 
@@ -10,8 +10,10 @@ describe('éditeur de notes', () => {
   it('fixer la note générale fait bouger les attributs de jeu', () => {
     const j = parId('giannis-antetokounmpo');
     const avant = { ...j.attributs };
-    fixerGeneral(j, j.general + 6);
-    expect(j.generalManuel).toBe(true);
+    const cible = j.general + 4;
+    fixerGeneral(j, cible);
+    expect(j.general).toBe(cible);
+    expect(generalCalcule(j)).toBe(cible);
     expect(j.attributs.finition).toBeGreaterThan(avant.finition);
     expect(j.attributs.endurance).toBe(avant.endurance);
     expect(j.potentiel).toBeGreaterThanOrEqual(j.general);
@@ -23,6 +25,13 @@ describe('éditeur de notes', () => {
     expect(j.attributs.tir3).toBe(99);
     fixerPotentiel(j, 10);
     expect(j.potentiel).toBe(j.general);
+  });
+
+  it('une note sans les attributs reste fixée à la main', () => {
+    const j = parId('joel-embiid');
+    fixerGeneral(j, 90, false);
+    expect(j.general).toBe(90);
+    expect(j.generalManuel).toBe(true);
   });
 
   it('un ajustement se retrouve à l’identique dans une nouvelle partie', () => {

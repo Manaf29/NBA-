@@ -185,27 +185,99 @@ export function production(j: JoueurSource): number {
 }
 
 /**
- * Note générale : moitié attributs pondérés selon le poste, moitié production réelle,
- * plus un terme de « confiance du coach » (minutes jouées). Étalonnée pour que les meilleurs
- * joueurs de la ligue soient vers 95-98 et un remplaçant de fin de banc vers 55-60.
+ * Note « brute » : moitié attributs pondérés selon le poste, moitié production réelle,
+ * plus un terme de « confiance du coach » (minutes jouées). Sert de base au classement des joueurs.
  */
-export function calculerGeneral(j: JoueurSource, a: Attributs): number {
+export function noteBruteGenerale(j: JoueurSource, a: Attributs): number {
   const noteAttributs = ETALON.a + ETALON.b * noteBrute(j.poste, a);
   const noteProduction = ETALON.prodA + ETALON.prodB * production(j);
   const minutes = (j.stats.min - 24) * ETALON.minutes;
   const star = j.profil?.includes('star') ? 1.5 : 0;
   const brute = 0.45 * noteAttributs + 0.55 * noteProduction + minutes + star;
-  return borne(ETALON.centre + (brute - ETALON.pivot) * ETALON.etirement, 35, 99);
+  return Math.max(35, Math.min(99, ETALON.centre + (brute - ETALON.pivot) * ETALON.etirement));
 }
 
-/** Étalonnage linéaire de la note générale (ajusté sur les effectifs réels). */
+/** Étalonnage linéaire de la note brute (ajusté sur les effectifs réels). */
 export const ETALON = { a: -32, b: 1.62, prodA: 40, prodB: 1.15, minutes: 0.35, pivot: 66, centre: 68, etirement: 1.25 };
 
-export function calculerPotentiel(j: JoueurSource, general: number, ethique: number): number {
-  const croissance: Record<number, number> = { 18: 20, 19: 18, 20: 15, 21: 12, 22: 9, 23: 6, 24: 4, 25: 2 };
-  const base = croissance[j.age] ?? (j.age < 18 ? 22 : 0);
-  const bonus = base > 0 ? (ethique - 62) / 8 + bruitStable(j.id, 'pot') * 4 : 0;
-  return borne(Math.max(general, general + base + bonus), 35, 99);
+/**
+ * Échelle d'affichage des notes, voulue par Manaf (proche des jeux de basket connus) :
+ * superstars 90-99, All-Stars 85-90, titulaires 78-85, rotation 72-78, fin de banc 65-72.
+ * Points d'appui (note brute → note finale), interpolés linéairement.
+ */
+const ECHELLE: [number, number][] = [
+  [35, 55],
+  [45, 61],
+  [55, 66],
+  [62, 71],
+  [70, 77],
+  [78, 83],
+  [85, 88],
+  [90, 92],
+  [99, 99],
+];
+
+export function echelle(x: number): number {
+  if (x <= ECHELLE[0][0]) return ECHELLE[0][1];
+  for (let i = 1; i < ECHELLE.length; i++) {
+    const [x1, y1] = ECHELLE[i];
+    if (x <= x1) {
+      const [x0, y0] = ECHELLE[i - 1];
+      return y0 + ((x - x0) * (y1 - y0)) / (x1 - x0);
+    }
+  }
+  return 99;
+}
+
+/**
+ * Note attendue d'un rookie selon son rang de draft : un n°1 arrive vers 80-82,
+ * un choix de loterie dans les 70, une fin de premier tour vers 65-68, un second tour dans les 60.
+ */
+export function noteDraft(choix: number | undefined): number {
+  if (!choix) return 60;
+  const appuis: [number, number][] = [
+    [1, 82],
+    [2, 81],
+    [3, 80],
+    [5, 78],
+    [10, 74],
+    [14, 72],
+    [20, 69],
+    [30, 66],
+    [45, 63],
+    [60, 61],
+  ];
+  for (let i = 1; i < appuis.length; i++) {
+    const [x1, y1] = appuis[i];
+    if (choix <= x1) {
+      const [x0, y0] = appuis[i - 1];
+      return y0 + ((choix - x0) * (y1 - y0)) / (x1 - x0);
+    }
+  }
+  return 61;
+}
+
+/**
+ * Note générale finale. Pour un rookie, sa première saison ne suffit pas à le juger :
+ * on mélange ses stats avec ce qu'on attend de son rang de draft (3/4 draft, 1/4 stats),
+ * sauf s'il fait déjà mieux que ça sur le terrain.
+ */
+export function calculerGeneral(j: JoueurSource, a: Attributs): number {
+  let n = echelle(noteBruteGenerale(j, a));
+  if (j.rookie) n = Math.max(n, 0.75 * noteDraft(j.draft?.choix) + 0.25 * n);
+  return borne(n, 40, 99);
+}
+
+const CROISSANCE: Record<number, number> = { 18: 20, 19: 18, 20: 15, 21: 12, 22: 9, 23: 6, 24: 4, 25: 2 };
+
+export function calculerPotentiel(j: JoueurSource, general: number, a: Attributs): number {
+  const base = CROISSANCE[j.age] ?? (j.age < 18 ? 22 : 0);
+  if (base === 0) return general;
+  const bonus = (a.ethique - 62) / 8 + bruitStable(j.id, 'pot') * 4;
+  // Le potentiel garde la hiérarchie de l'ancienne échelle (marge de progression selon l'âge et le travail)…
+  const ancien = echelle(noteBruteGenerale(j, a) + base + bonus);
+  // …mais un jeune reste au-dessus de sa note actuelle.
+  return borne(Math.max(general, ancien, general + base * 0.35 + bonus * 0.5), 40, 99);
 }
 
 export function calculerTendances(j: JoueurSource): Tendances {
@@ -217,4 +289,37 @@ export function calculerTendances(j: JoueurSource): Tendances {
   const partCercle = Math.max(0.3, Math.min(0.92, 0.45 + (p.pct2 - 0.52) * 1.6 + (estInterieur(a) ? 0.18 : 0) - (p.lf - 0.78) * 0.5));
   const tauxLF = 0.2 + (p.pct2 - 0.5) * 0.5 + (j.stats.pts / Math.max(j.stats.min, 1)) * 0.25;
   return { usage, part3, partCercle, tauxLF: Math.max(0.12, Math.min(0.5, tauxLF)), creation: p.pas };
+}
+
+/** Les attributs qui pèsent le plus dans la note générale à ce poste (du plus important au moins important). */
+export function attributsCles(poste: Poste, n = 5): CleAttribut[] {
+  return (Object.entries(POIDS[poste]) as [CleAttribut, number][])
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, n)
+    .map(([c]) => c);
+}
+
+/** Poids (en %) de chaque attribut dans la note générale à ce poste. */
+export function poidsAttribut(poste: Poste, cle: CleAttribut): number {
+  const p = POIDS[poste];
+  const somme = Object.values(p).reduce((a, b) => a + (b ?? 0), 0);
+  return Math.round(((p[cle] ?? 0) / somme) * 100);
+}
+
+/**
+ * Note d'une équipe : tout l'effectif compte, les meilleurs plus que le banc
+ * (1er ×1,6, 2e ×1,3, 3e-5e ×1, 6e-8e ×0,6, 9e-10e ×0,35, les autres ×0,15),
+ * puis étirée pour que l'écart entre les équipes se voie (une équipe moyenne vers 78).
+ */
+export function noteEquipe(generaux: number[]): number {
+  const tries = [...generaux].sort((a, b) => b - a);
+  let total = 0;
+  let poids = 0;
+  tries.forEach((g, i) => {
+    const w = i === 0 ? 1.6 : i === 1 ? 1.3 : i < 5 ? 1 : i < 8 ? 0.6 : i < 10 ? 0.35 : 0.15;
+    total += g * w;
+    poids += w;
+  });
+  if (!poids) return 0;
+  return Math.max(40, Math.min(99, 78 + (total / poids - 77.5) * 2));
 }

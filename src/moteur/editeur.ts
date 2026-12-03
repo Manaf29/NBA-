@@ -21,7 +21,7 @@ const SUIVENT_GENERAL: CleAttribut[] = ATTRIBUTS.map((a) => a.cle).filter(
 );
 
 function source(j: Joueur): JoueurSource {
-  return { id: j.id, nom: j.nom, equipe: j.equipeId, poste: j.poste, age: j.age, taille: j.taille, stats: j.reference, profil: j.profil };
+  return { id: j.id, nom: j.nom, equipe: j.equipeId, poste: j.poste, age: j.age, taille: j.taille, stats: j.reference, profil: j.profil, rookie: j.rookie, draft: j.draft };
 }
 
 /** Note générale recalculée à partir des attributs actuels. */
@@ -30,18 +30,40 @@ export function generalCalcule(j: Joueur): number {
 }
 
 /**
- * Fixe la note générale. Si `suivreAttributs`, les attributs de jeu bougent du même écart
- * pour que le moteur de match ressente le changement (un 97 joue comme un 97).
+ * Fixe la note générale. Si `suivreAttributs`, les attributs de jeu bougent ensemble jusqu'à ce que
+ * la note calculée tombe sur la valeur voulue : un 97 joue vraiment comme un 97, et la note reste
+ * cohérente avec ses attributs (on peut ensuite retoucher un attribut et voir la note bouger).
+ * Sinon, seule la note affichée change (note « manuelle »).
  */
 export function fixerGeneral(j: Joueur, valeur: number, suivreAttributs = true): void {
-  const nouvelle = Math.max(35, Math.min(99, Math.round(valeur)));
-  const ecart = nouvelle - j.general;
-  if (suivreAttributs && ecart !== 0) {
-    for (const c of SUIVENT_GENERAL) j.attributs[c] = borne(j.attributs[c] + ecart * 0.8);
+  const cible = Math.max(35, Math.min(99, Math.round(valeur)));
+  if (suivreAttributs) {
+    const depart = { ...j.attributs };
+    const essayer = (d: number) => {
+      for (const c of SUIVENT_GENERAL) j.attributs[c] = borne(depart[c] + d);
+      return generalCalcule(j);
+    };
+    let bas = -60;
+    let haut = 60;
+    for (let i = 0; i < 30; i++) {
+      const milieu = (bas + haut) / 2;
+      if (essayer(milieu) < cible) bas = milieu;
+      else haut = milieu;
+    }
+    const obtenue = essayer(haut);
+    if (obtenue === cible) {
+      j.general = cible;
+      delete j.generalManuel;
+    } else {
+      // Note impossible à atteindre par les attributs (bornes 25-99) : on la fixe à la main.
+      j.general = cible;
+      j.generalManuel = true;
+    }
+  } else {
+    j.general = cible;
+    j.generalManuel = true;
   }
-  j.general = nouvelle;
-  j.generalManuel = true;
-  if (j.potentiel < nouvelle) j.potentiel = nouvelle;
+  if (j.potentiel < j.general) j.potentiel = j.general;
 }
 
 export function fixerAttribut(j: Joueur, cle: CleAttribut, valeur: number, recalculer = true): void {

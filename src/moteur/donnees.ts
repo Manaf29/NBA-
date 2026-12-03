@@ -2,8 +2,10 @@
 
 import equipesJson from '../data/equipes.json';
 import joueursJson from '../data/joueurs.json';
-import { calculerAttributs, calculerGeneral, calculerPotentiel, calculerTendances } from './notes';
+import { calculerAttributs, calculerGeneral, calculerPotentiel, calculerTendances, echelle, noteBruteGenerale } from './notes';
 import type { Equipe, Joueur, JoueurSource } from './types';
+
+const ATTRIBUTS_TECHNIQUES = ['tir3', 'miDistance', 'finition', 'lancerFranc', 'passe', 'dribble', 'defExt', 'defInt', 'interception', 'contre', 'rebond', 'qi'] as const;
 
 export const EQUIPES_SOURCE = equipesJson as Equipe[];
 export const JOUEURS_SOURCE = joueursJson as JoueurSource[];
@@ -11,6 +13,13 @@ export const JOUEURS_SOURCE = joueursJson as JoueurSource[];
 export function creerJoueur(src: JoueurSource): Joueur {
   const attributs = calculerAttributs(src);
   const general = calculerGeneral(src, attributs);
+  const potentiel = calculerPotentiel(src, general, attributs);
+  // Rookie noté au-dessus de ses premières stats (rang de draft) : ses attributs de jeu suivent en partie,
+  // pour qu'il joue à peu près comme sa note sur le terrain (sinon il prendrait des minutes sans les assumer).
+  const ecart = general - echelle(noteBruteGenerale(src, attributs));
+  if (src.rookie && ecart > 0) {
+    for (const c of ATTRIBUTS_TECHNIQUES) attributs[c] = Math.min(99, Math.round(attributs[c] + ecart * 0.6));
+  }
   return {
     id: src.id,
     nom: src.nom,
@@ -20,7 +29,7 @@ export function creerJoueur(src: JoueurSource): Joueur {
     equipeId: src.equipe,
     attributs,
     general,
-    potentiel: calculerPotentiel(src, general, attributs.ethique),
+    potentiel,
     tendances: calculerTendances(src),
     forme: 0,
     moral: 60,

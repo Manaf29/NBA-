@@ -4,7 +4,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { chargerJoueurs, EQUIPES_SOURCE } from '../../moteur/donnees';
 import { appliquerAjustement, fixerAttribut, fixerGeneral, fixerPotentiel, generalCalcule } from '../../moteur/editeur';
-import { ATTRIBUTS } from '../../moteur/notes';
+import { ATTRIBUTS, attributsCles, poidsAttribut } from '../../moteur/notes';
 import { ARCHETYPES, archetypeAuto, profilJoueur } from '../../moteur/profils';
 import type { Joueur } from '../../moteur/types';
 import { chargerAjustements, sauvegarderAjustements } from '../../sauvegarde/db';
@@ -43,14 +43,38 @@ function SelectArchetype({ joueur, onChange }: { joueur: Joueur; onChange: (a: s
 function DetailJoueur({ j, changer }: { j: Joueur; changer: (action: () => void) => void }) {
   const groupes = [...new Set(ATTRIBUTS.map((a) => a.groupe))];
   const profil = profilJoueur(j);
+  const cles = attributsCles(j.poste, 6);
+  const calculee = generalCalcule(j);
   return (
     <div style={{ display: 'grid', gap: 10, padding: '6px 0 12px' }}>
+      <div className="carte" style={{ background: 'var(--carte-2)' }}>
+        <h3 style={{ marginTop: 0 }}>
+          Attributs clés pour un {j.poste} : ce sont eux qui font la note générale
+        </h3>
+        <div className="attributs">
+          {cles.map((c) => (
+            <div key={c} className="attribut-edit">
+              <span>
+                {ATTRIBUTS.find((a) => a.cle === c)!.nom} <span className="sous-titre">({poidsAttribut(j.poste, c)} %)</span>
+              </span>
+              <ChampNote valeur={j.attributs[c]} onChange={(x) => changer(() => fixerAttribut(j, c, x))} />
+            </div>
+          ))}
+        </div>
+        <p className="sous-titre" style={{ marginBottom: 0 }}>
+          Note calculée depuis les attributs : <strong style={{ color: 'var(--texte)' }}>{calculee}</strong>
+          {j.generalManuel && calculee !== j.general && ` (note affichée fixée à la main : ${j.general})`}. Monte ou baisse un
+          attribut et la note générale bouge avec. Le % indique combien l'attribut compte dans la note à ce poste. La note
+          tient aussi compte des vraies stats du joueur (production, minutes).
+        </p>
+      </div>
       <div className="sous-titre">
         <strong style={{ color: 'var(--texte)' }}>{profil.archetype}</strong> · profil {profil.style.toLowerCase()}
         {profil.etiquettes.length > 0 && ` · ${profil.etiquettes.join(', ')}`}
         <br />
         {profil.description}
       </div>
+      <h3 style={{ margin: '4px 0' }}>Tous les attributs</h3>
       <div className="attributs">
         {groupes.map((g) => (
           <div key={g}>

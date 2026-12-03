@@ -108,7 +108,7 @@ function preparerEquipe(ctx: ContexteEquipe, domicile: boolean, opts: OptionsMat
   const brut = rotation.map((j, i) => {
     let m = table[i] ?? 0;
     if (m > 0) m *= 0.85 + (j.attributs.endurance / 100) * 0.2;
-    if (i < 5 && j.general >= 88) m += 1.5;
+    if (i < 5 && j.general >= 90) m += 1.5;
     return m;
   });
   const somme = brut.reduce((a, b) => a + b, 0);
@@ -146,7 +146,7 @@ function preparerEquipe(ctx: ContexteEquipe, domicile: boolean, opts: OptionsMat
 function penaliteCreation(terrain: EtatJoueur[]): number {
   const usage = terrain.reduce((s, e) => s + e.j.tendances.usage, 0);
   const meilleur = Math.max(...terrain.map((e) => e.j.general));
-  return Math.min(0.05, Math.max(0, 104 - usage) * 0.0021 + Math.max(0, 78 - meilleur) * 0.0012);
+  return Math.min(0.05, Math.max(0, 104 - usage) * 0.0021 + Math.max(0, 81 - meilleur) * 0.0012);
 }
 
 /** Valeur effective d'un attribut : fatigue, forme et moral comptent. */
@@ -325,7 +325,7 @@ export function simulerMatch(
     p += (passeMoy - 55) * 0.0008;
     p -= penaliteCreation(att);
     // Talent global : les meilleurs joueurs se créent de meilleurs tirs, les meilleurs défenseurs les compliquent.
-    p += (tireur.j.general - 72) * 0.0017 - (def.j.general - 72) * 0.0008;
+    p += (tireur.j.general - 78) * 0.0025 - (def.j.general - 78) * 0.0012;
     const plafond = type === 'cercle' ? 0.74 : type === 'mi' ? 0.56 : 0.47;
     p = Math.max(0.12, Math.min(plafond, p));
 
