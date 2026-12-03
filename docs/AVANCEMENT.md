@@ -287,8 +287,18 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      plus justes et fourchettes de potentiel plus serrées). Réputation et popularité évoluent à chaque fin de
      saison selon tes résultats face aux prévisions des médias, les playoffs et le titre ; historique complet
      (saisons, bilans, résultats). Anciennes parties : coach « Coach » par défaut. Sauvegarde v9.
-   - À venir : staff et scouting, proprio (vision, objectifs, budget), entraînement et G-League, délégation
-     des matchs, offres d'emploi selon la réputation.
+   - ✅ **3c. Staff du club** (`src/moteur/staff.ts`, onglet « Staff ») : 12 postes en 4 pôles (staff sportif,
+     scouting et analyse, G-League, administration), chacun avec sa note, son âge, son salaire et son contrat.
+     Effets réels : assistants attaque/défense (réussite en match), préparateur (fatigue et blessures),
+     médical (durée des blessures), psychologue (moral), coach développement (progression des 25 ans et
+     moins), coach et assistant G-League (progression des jeunes qui jouent peu), recruteur (estimations de
+     la draft) et analyste (fourchettes de potentiel) — la détection effective est la moyenne de ton attribut
+     et de la note du staff. Marketing et financier serviront avec le proprio (revenus, budget). Chaque
+     saison, 5 candidats par poste (de 42 à 92) ; les meilleurs coûtent cher et le budget staff (9 M$ pour
+     l'instant) limite les embauches. Poste vacant = effet négatif. Les équipes de l'IA ont un staff neutre
+     (60). Sauvegarde v10.
+   - À venir : proprio (vision, objectifs, budget, marketing et financier), entraînement et G-League,
+     délégation des matchs, offres d'emploi selon la réputation.
 7. Étapes 4 à 7 dans l'ordre du cahier des charges.
 
 ## Ce qui reste à faire (d'après le cahier des charges)

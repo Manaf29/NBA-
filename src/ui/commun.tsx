@@ -1,5 +1,6 @@
 // Éléments d'interface partagés : contexte du jeu, logos, notes, formats.
 
+import { detectionEffective } from '../moteur/staff';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { formaterDate, type Ligue } from '../moteur/saison';
 import type { Equipe, ResultatMatch } from '../moteur/types';
@@ -21,7 +22,8 @@ export type Vue =
   | { page: 'freeagency' }
   | { page: 'echanges' }
   | { page: 'tactique' }
-  | { page: 'coach' };
+  | { page: 'coach' }
+  | { page: 'staff' };
 
 export interface ContexteJeu {
   ligue: Ligue;
@@ -212,7 +214,7 @@ export function fourchettePotentiel(
 
 export function Potentiel({ j }: { j: { id: string; age: number; general: number; potentiel: number; equipeId: string } }) {
   const { ligue } = useJeu();
-  const [bas, haut] = fourchettePotentiel(j, ligue.equipeJoueur, ligue.coach?.attributs.detection);
+  const [bas, haut] = fourchettePotentiel(j, ligue.equipeJoueur, detectionEffective(ligue, 'analyste'));
   if (bas === haut) return <Note valeur={bas} />;
   const c = couleurNote((bas + haut) / 2);
   return (

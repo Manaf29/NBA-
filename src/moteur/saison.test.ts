@@ -120,7 +120,7 @@ describe('saison complète', () => {
 
   it('des blessures surviennent au cours de la saison', () => {
     const mjMax = Math.max(...Object.values(ligue.stats.saison).map((s) => s.mj));
-    expect(mjMax).toBeLessThanOrEqual(82);
+    expect(mjMax).toBeLessThanOrEqual(85); // un joueur échangé en cours de saison peut dépasser 82 matchs, comme en NBA
     const absents = Object.values(ligue.stats.saison).filter((s) => s.mj < 70 && moyennes(s).min > 25).length;
     expect(absents).toBeGreaterThan(5);
   });

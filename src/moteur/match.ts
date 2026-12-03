@@ -15,6 +15,10 @@ export interface ContexteEquipe {
   tactique?: Tactique;
   /** Petit bonus de réussite apporté par le coach (sens tactique). */
   bonusTirs?: number;
+  /** Bonus défensif (assistant défense) : retiré à la réussite adverse. */
+  bonusDefense?: number;
+  /** Multiplicateur de fatigue lié au préparateur physique. */
+  fatigueStaff?: number;
 }
 
 export interface OptionsMatch {
@@ -76,6 +80,7 @@ interface EtatEquipe {
   /** joueurs choisis pour les fins de match serrées */
   finDeMatch: Set<string>;
   bonusTirs: number;
+  bonusDefense: number;
 }
 
 const ORDRE_POSTE = { PG: 0, SG: 1, SF: 2, PF: 3, C: 4 } as const;
@@ -160,8 +165,9 @@ function preparerEquipe(ctx: ContexteEquipe, domicile: boolean, opts: OptionsMat
     rythme: 1 + (vitesseMoy - 68) / 600,
     dernierChangement: 0,
     tactique: t,
-    fatigue: (t.rythme === 'rapide' ? 1.1 : t.rythme === 'lent' ? 0.92 : 1) * (t.defense === 'press' ? 1.2 : 1),
+    fatigue: (t.rythme === 'rapide' ? 1.1 : t.rythme === 'lent' ? 0.92 : 1) * (t.defense === 'press' ? 1.2 : 1) * (ctx.fatigueStaff ?? 1),
     bonusTirs: ctx.bonusTirs ?? 0,
+    bonusDefense: ctx.bonusDefense ?? 0,
     finDeMatch: new Set((t.finDeMatch ?? []).filter((id) => ctx.joueurs.some((j) => j.id === id))),
   };
 }
@@ -385,7 +391,7 @@ export function simulerMatch(
       if (secondeChance) p += 0.04;
     }
     if (eqAtt.domicile) p += C.avantageTerrain;
-    p += eqAtt.bonusTirs;
+    p += eqAtt.bonusTirs - eqDef.bonusDefense;
     // Fin de match serrée : le sang-froid compte.
     if (periode >= 3 && Math.abs(D.points - E.points) <= 5 && temps > (C.dureeQuart - 120)) {
       p += (attr(tireur, 'sangFroid') - 65) * 0.0015;

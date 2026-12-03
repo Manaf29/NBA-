@@ -21,3 +21,21 @@ describe('coach', () => {
     expect(evaluerOffre(fort, j, o)).toBeGreaterThan(evaluerOffre(faible, faible.joueurs[j.id], o));
   });
 });
+
+describe('staff du club', () => {
+  it('embauche dans le budget, refuse au-delà, et le recruteur affine la détection', async () => {
+    const { nouvellePartie } = await import('./saison');
+    const { candidats, embaucher, detectionEffective, noteStaff, masseStaff } = await import('./staff');
+    const l = nouvellePartie('BOS', 7);
+    expect(l.staff).toHaveLength(12);
+    const c = candidats(l, 'recruteur');
+    expect(c).toHaveLength(5);
+    const top = c[0];
+    expect(embaucher(l, top, masseStaff(l.staff))).toMatch(/Budget/);
+    const avant = detectionEffective(l, 'recruteur');
+    expect(embaucher(l, top, 1e9)).toBeNull();
+    expect(noteStaff(l, 'BOS', 'recruteur')).toBe(top.note);
+    expect(detectionEffective(l, 'recruteur')).toBeGreaterThanOrEqual(avant);
+    expect(noteStaff(l, 'LAL', 'recruteur')).toBe(60);
+  });
+});

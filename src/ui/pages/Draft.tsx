@@ -15,6 +15,7 @@ import {
   type SystemeLoterie,
 } from '../../moteur/draft';
 import { nomSaison } from '../../moteur/saison';
+import { detectionEffective } from '../../moteur/staff';
 import { formaterMillions } from '../../moteur/contrats';
 import { Carte, NomEquipe, NomJoueur, Note, couleurNote, useJeu } from '../commun';
 import { nomPays } from './FicheJoueur';
@@ -167,7 +168,7 @@ export function Draft() {
 
 function TableProspects({ liste, onDrafter }: { liste: Prospect[]; onDrafter?: (id: string) => void }) {
   const { ligue } = useJeu();
-  const vue = (p: Prospect) => vueRecruteurs(p, ligue.coach?.attributs.detection ?? 60);
+  const vue = (p: Prospect) => vueRecruteurs(p, detectionEffective(ligue, 'recruteur'));
   return (
     <div className="table-defile">
       <table>

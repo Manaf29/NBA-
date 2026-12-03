@@ -7,6 +7,7 @@ import { chargerJoueurs, EQUIPES_SOURCE } from './donnees';
 import { appliquerAjustement, type Ajustements } from './editeur';
 import { simulerMatch } from './match';
 import { contratInitial } from './contrats';
+import { avancerStaff, noteStaff, staffInitial, type MembreStaff } from './staff';
 import { attributCoach, bilanSaisonCoach, bonusTactique, coachParDefaut, type Coach } from './coach';
 import { ouvrirFreeAgency, terminerFreeAgency, type EtatFreeAgency } from './freeagency';
 import { initialiserChoix, renouvelerChoix, rngTrades, tradesIA, type ChoixFutur } from './trades';
@@ -19,7 +20,7 @@ import { Aleatoire, hacher } from './rng';
 import { ajusterContre, tactiqueAuto, type Tactique } from './tactiques';
 import type { Conference, Equipe, Joueur, LigneStats, PhaseMatch, ResultatMatch, StatsCumul } from './types';
 
-export const VERSION_SAUVEGARDE = 9;
+export const VERSION_SAUVEGARDE = 10;
 
 export type Phase = 'saison' | 'playin' | 'playoffs' | 'terminee' | 'intersaison';
 
@@ -103,6 +104,10 @@ export interface Ligue {
   tactiques?: Record<string, Tactique>;
   /** Ton personnage (GM et head coach). */
   coach: Coach;
+  /** Staff de ton club. */
+  staff: MembreStaff[];
+  /** Budget annuel du staff accordé par le proprio. */
+  budgetStaff: number;
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -164,6 +169,11 @@ export function migrerLigue(l: Ligue): Ligue {
     l.coach ??= coachParDefaut();
     l.version = 9;
   }
+  if (l.version < 10) {
+    l.staff ??= staffInitial(l);
+    l.budgetStaff ??= 9_000_000;
+    l.version = 10;
+  }
   return l;
 }
 
@@ -210,7 +220,10 @@ export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 21474
     choix: [],
     niveauReference: 0,
     coach,
+    staff: [],
+    budgetStaff: 9_000_000,
   };
+  ligue.staff = staffInitial(ligue);
   ligue.niveauReference = niveauLigue(Object.values(ligue.joueurs));
   initialiserChoix(ligue);
   publierPrevisions(ligue);
@@ -264,7 +277,7 @@ function apresMatch(ligue: Ligue, r: ResultatMatch, rng: Aleatoire) {
     const victoire = l.equipeId === gagnant;
     // Un coach motivateur garde son vestiaire concentré, même dans les mauvaises séries.
     const motivation = attributCoach(ligue, l.equipeId, 'motivation');
-    const repos = 60 + (motivation - 60) / 3;
+    const repos = 60 + (motivation - 60) / 3 + (noteStaff(ligue, l.equipeId, 'psychologue') - 60) / 6;
     j.moral = Math.max(20, Math.min(95, j.moral + (victoire ? 1.2 : -1.2 * (1 - (motivation - 60) / 100)) + (repos - j.moral) * 0.04));
     if (l.sec <= 0) {
       j.forme *= 0.9;
@@ -275,10 +288,13 @@ function apresMatch(ligue: Ligue, r: ResultatMatch, rng: Aleatoire) {
     const reel = l.pts + (l.oreb + l.dreb) * 0.6 + l.ast * 0.8 - l.tov * 0.8;
     const ecart = (reel - attendu) / Math.max(4, attendu);
     j.forme = Math.max(-10, Math.min(10, j.forme * 0.75 + ecart * 2 + rng.normale(0, 1.3)));
-    const pBlessure = 0.011 * (l.sec / 2100) * (1 + Math.max(0, j.age - 31) * 0.08);
+    // Préparateur physique : moins de blessures ; staff médical : retours plus rapides.
+    const prepa = noteStaff(ligue, l.equipeId, 'preparateur');
+    const medical = noteStaff(ligue, l.equipeId, 'medical');
+    const pBlessure = 0.011 * (l.sec / 2100) * (1 + Math.max(0, j.age - 31) * 0.08) * (1 - (prepa - 60) / 150);
     if (!j.blessure && rng.chance(pBlessure)) {
       const type = BLESSURES[rng.indexPondere(BLESSURES.map((b) => b.poids))];
-      j.blessure = { nom: type.nom, joursRestants: rng.entier(type.min, type.max) };
+      j.blessure = { nom: type.nom, joursRestants: Math.max(1, Math.round(rng.entier(type.min, type.max) * (1 - (medical - 60) / 150))) };
     }
   }
 }
@@ -307,7 +323,9 @@ function jouerMatch(ligue: Ligue, m: MatchCalendrier, rng: Aleatoire, journal = 
     joueurs: dispo[id],
     backToBack: ligue.dernierMatch[id] === m.jour - 1,
     tactique: tactiqueMatch(ligue, id, dispo[id === m.domicile ? m.exterieur : m.domicile], m.id),
-    bonusTirs: bonusTactique(attributCoach(ligue, id, 'tactique')),
+    bonusTirs: bonusTactique(attributCoach(ligue, id, 'tactique')) + (noteStaff(ligue, id, 'assistantAttaque') - 60) * 0.0002,
+    bonusDefense: (noteStaff(ligue, id, 'assistantDefense') - 60) * 0.0002,
+    fatigueStaff: 1 - (noteStaff(ligue, id, 'preparateur') - 60) / 400,
   });
   const r = simulerMatch(contexte(m.domicile), contexte(m.exterieur), rng, {
     id: m.id,
@@ -589,7 +607,16 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   const tous = Object.values(ligue.joueurs).filter((j) => !nouveau(j));
   const biais = biaisPerformance(tous, ligue.stats.saison);
   // Le sens du développement de ton coach pèse sur la progression de tes joueurs.
-  const bonusDev = (j: Joueur) => (j.equipeId === ligue.equipeJoueur ? (attributCoach(ligue, j.equipeId, 'developpement') - 60) / 20 : 0);
+  const bonusDev = (j: Joueur) => {
+    if (j.equipeId !== ligue.equipeJoueur) return 0;
+    let b = (attributCoach(ligue, j.equipeId, 'developpement') - 60) / 20;
+    if (j.age <= 25) b += (noteStaff(ligue, j.equipeId, 'developpement') - 60) / 30;
+    // Les jeunes qui jouent peu travaillent avec le staff G-League.
+    const s = ligue.stats.saison[j.id];
+    const mpm = s && s.mj ? s.sec / 60 / s.mj : 0;
+    if (j.age <= 23 && mpm < 15) b += (noteStaff(ligue, j.equipeId, 'coachGLeague') - 60 + (noteStaff(ligue, j.equipeId, 'assistantGLeague') - 60) * 0.5) / 25;
+    return b;
+  };
   const entrees = tous.map((j) => faireEvoluer(j, ligue.stats.saison[j.id], rng, biais, bonusDev(j)));
   equilibrerNotes(tous, ligue.niveauReference, rng, entrees);
   ligue.evolutions.push({ saison: ligue.saison, entrees });
@@ -599,6 +626,7 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   departsEtranger(ligue, rng, nouveau);
   ligue.saison++;
   renouvelerChoix(ligue);
+  avancerStaff(ligue);
   avancerContrats(ligue, nouveau);
   for (const j of Object.values(ligue.joueurs)) {
     if (nouveau(j)) continue; // les rookies arrivent avec leur âge de première saison
