@@ -4,6 +4,7 @@
 import { actusDebutSaison, actusFinDeSaison, genererActualites, type Actu } from './actualites';
 import { appliquerCauserie, bonusCapitaine, type EtatGroupe } from './groupe';
 import type { TrainingCamp } from './trainingcamp';
+import { eteViePerso, journeeViePerso, paieFinDeSaison, type ViePerso } from './vieperso';
 import { preparerReunionAnnuelle, tenirReunionAnnuelle, type ReunionAnnuelle } from './commissaire';
 import { humeurApresMatch, journeeVestiaire, type EtatVestiaire } from './vestiaire';
 import { apresJourneePresse, conferenceDebutSaison, expirerConferences, type EtatPresse } from './presse';
@@ -171,6 +172,8 @@ export interface Ligue {
   campReveles?: string[];
   /** Réunions annuelles des propriétaires (votes des règles). */
   reunionsAnnuelles?: ReunionAnnuelle[];
+  /** Vie perso du coach : argent, biens, placements, bien-être, vacances. */
+  viePerso?: ViePerso;
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -484,6 +487,10 @@ export function simulerJour(ligue: Ligue, direct?: string): ResultatMatch[] {
   const joue = (jour: number) => ligue.calendrier.some((m) => m.jour === jour && (m.domicile === moi || m.exterieur === moi));
   if ((ligue.phase === 'saison' || ligue.phase === 'playoffs') && !joue(ligue.jour)) seanceDuJour(ligue, effectif(ligue, moi), joue(ligue.jour - 1), joue(ligue.jour + 1));
   if (joue(ligue.jour)) humeurApresMatch(ligue);
+  if (ligue.phase === 'saison' || ligue.phase === 'playin' || ligue.phase === 'playoffs') {
+    const r = resultats.find((x) => x.domicile === moi || x.exterieur === moi);
+    journeeViePerso(ligue, r ? (r.scoreDom > r.scoreExt) === (r.domicile === moi) : null);
+  }
   if (ligue.phase === 'saison' || ligue.phase === 'playoffs') journeeVestiaire(ligue);
   // Récupération des blessés.
   for (const j of Object.values(ligue.joueurs)) {
@@ -806,6 +813,7 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   ouvrirFreeAgency(ligue);
   ligue.phase = 'intersaison';
   preparerReunionAnnuelle(ligue);
+  eteViePerso(ligue);
 }
 
 /** Termine la free agency et lance la saison régulière. */
@@ -898,4 +906,5 @@ function bilanCoach(ligue: Ligue): void {
   const attendu = prev?.classements[conf].find((c) => c.equipeId === moi)?.victoires ?? matchsSaison(ligue) / 2;
   bilanSaisonCoach(ligue, resultat, v, d, attendu);
   evaluerSaison(ligue, resultat, v);
+  paieFinDeSaison(ligue, resultat);
 }

@@ -12,6 +12,7 @@ import { CarteCauserie } from './Groupe';
 import { reunionPossible } from '../../moteur/groupe';
 import { campPossible } from '../../moteur/trainingcamp';
 import { reunionAnnuelle } from '../../moteur/commissaire';
+import { enVacances } from '../../moteur/vieperso';
 import { filActualites } from '../../moteur/actualites';
 import { demandesEntretien } from '../../moteur/vestiaire';
 import { PrevisionsVue } from './PrevisionsVue';
@@ -279,7 +280,12 @@ export function TableauDeBord() {
         ))}
       </Carte>
 
-      <CarteCauserie />
+      {enVacances(ligue) && (
+        <Carte titre="🏖️ Tu es en vacances">
+          <p>Ton staff dirige l’équipe jusqu’au {formaterDate(ligue, ligue.viePerso!.vacances!.fin)}. Simule les jours pour revenir.</p>
+        </Carte>
+      )}
+      {!enVacances(ligue) && <CarteCauserie />}
       {ligue.phase === 'intersaison' && reunionAnnuelle(ligue) && !reunionAnnuelle(ligue)!.tenue && (
         <Carte titre="🏛️ Réunion des propriétaires">
           <p>Le commissaire met des changements de règles au vote. Vote, ou propose ta propre réforme.</p>

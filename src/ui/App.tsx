@@ -30,6 +30,7 @@ import { Actualites } from './pages/Actualites';
 import { VestiaireVue } from './pages/VestiaireVue';
 import { TrainingCampVue } from './pages/TrainingCampVue';
 import { Commissaire } from './pages/Commissaire';
+import { ViePersoVue } from './pages/ViePersoVue';
 import { ExpansionVue } from './pages/ExpansionVue';
 import { EntrainementVue } from './pages/EntrainementVue';
 import { ProprioVue } from './pages/ProprioVue';
@@ -49,6 +50,7 @@ const ONGLETS: { page: Vue['page']; nom: string }[] = [
   { page: 'tableau', nom: 'Tableau de bord' },
   { page: 'actualites', nom: 'Actualités' },
   { page: 'coach', nom: 'Mon coach' },
+  { page: 'vieperso', nom: 'Vie perso' },
   { page: 'calendrier', nom: 'Calendrier' },
   { page: 'classements', nom: 'Classements' },
   { page: 'leaders', nom: 'Leaders' },
@@ -337,6 +339,7 @@ export function App() {
         {vue.page === 'actualites' && <Actualites />}
         {vue.page === 'trainingcamp' && <TrainingCampVue />}
         {vue.page === 'commissaire' && <Commissaire />}
+        {vue.page === 'vieperso' && <ViePersoVue />}
         {vue.page === 'vestiaire' && <VestiaireVue key={vue.id ?? ''} joueurInitial={vue.id} />}
         {vue.page === 'expansion' && <ExpansionVue />}
         {vue.page === 'entrainement' && <EntrainementVue />}

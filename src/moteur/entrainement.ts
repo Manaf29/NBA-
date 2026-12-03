@@ -10,6 +10,7 @@ import type { Ligue } from './saison';
 import { noteStaff } from './staff';
 import type { Tactique } from './tactiques';
 import type { CleAttribut, Joueur } from './types';
+import { enVacances } from './vieperso';
 
 export type Intensite = 'legere' | 'normale' | 'intense';
 export type Focus = 'equilibre' | 'tir' | 'defense' | 'physique' | 'collectif';
@@ -190,6 +191,8 @@ export function bonusGLeague(ligue: Ligue, j: Joueur): number {
 
 export function modeDuMatch(ligue: Ligue, matchId: string): ModeMatch {
   const e = ligue.entrainement;
+  // En vacances, ton staff dirige les matchs.
+  if (enVacances(ligue)) return 'delegue';
   return e?.matchs[matchId] ?? e?.modeMatch ?? 'dirige';
 }
 

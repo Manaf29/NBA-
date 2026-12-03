@@ -7,6 +7,7 @@ import { classementLigue } from './classement';
 import { MEDIAS } from './recompenses';
 import { publier } from './actualites';
 import { hacher } from './rng';
+import { enVacances } from './vieperso';
 import { LIBELLE_OBJECTIF } from './proprio';
 import type { Ligue, Serie } from './saison';
 import type { Joueur, ResultatMatch } from './types';
@@ -406,7 +407,8 @@ function terminer(ligue: Ligue, c: ConferencePresse, ignoree: boolean) {
     effet = cumuler(effet, r.effet);
     reponses.push({ question: question.texte, ton: r.ton, texte: r.texte });
   }
-  if (ignoree) {
+  // Ignorer la presse coûte de la popularité, sauf si tu es en vacances (ton assistant y va, c'est normal).
+  if (ignoree && !enVacances(ligue)) {
     effet = cumuler(effet, { popularite: -1 });
     appliquerEffet(ligue, { popularite: -1 });
   }

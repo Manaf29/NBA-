@@ -11,7 +11,7 @@ Dernière mise à jour : 3 décembre 2026.
 | 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | ✅ Faite (coach, tactiques, staff, proprio, entraînement, G-League, délégation) |
 | 4 | Expansion : Las Vegas, Seattle, expansion draft, conférences 16-16, formats de saison | ✅ Faite |
 | 5 | Événements : cérémonie des awards, All-Star Weekend, Hall of Fame, historique | ✅ Faite |
-| 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | En cours (6a presse et actualités, 6b vestiaire, 6c causeries et réunion, 6d training camp, 6e réunion annuelle faits) |
+| 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | En cours (6a presse et actualités, 6b vestiaire, 6c causeries et réunion, 6d training camp, 6e réunion annuelle, 6f vie perso faits) |
 | 7 | International : Coupe du monde, JO, EuroBasket, sélections | À faire |
 
 ## Étape 1 — ce qui est fait
@@ -450,7 +450,18 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      Tu votes pour ton club (sinon ton assistant vote selon son intérêt). La réunion se tient au plus tard au
      lancement de la saison ; les règles adoptées s'appliquent dès cette saison. Résultats et détail des
      votes consultables, news publiées.
-   - À faire : 6f vie perso (salaire, bonus, achats, vacances) ; 6g carrière des
+   - ✅ **6f. Vie perso** (`src/moteur/vieperso.ts`, onglet « Vie perso »). **Salaire** selon ta réputation
+     (≈ 1,5 à 10 M$), versé en fin de saison avec les **primes** (objectif du proprio +15 %, playoffs, titre,
+     Coach ou GM de l'année). Argent de départ selon ton passé. **Achats** : appartement, villa, manoir,
+     berline, voiture de sport, de collection (confort, popularité à l'achat, revente à 70 %).
+     **Placements** : sans risque (3 %), bourse, restaurant (popularité +1), start-up (très risqué) ;
+     rendements chaque été. **Bien-être** du coach (0-100) : les défaites l'usent, les victoires le portent,
+     il revient vers un niveau relevé par ton confort (maison + voiture), l'été et les vacances le
+     regonflent. Il module ta **motivation** (−5 à +5), donc le moral du vestiaire en match. **Vacances**
+     (une fois par saison, 4 ou 7 jours) : ton staff dirige les matchs (délégation) et l'entraînement selon ta
+     consigne d'intensité, ton plan revient au retour ; les conférences manquées ne coûtent rien ; partir en
+     pleine série de défaites fâche le proprio (−3) et fait jaser.
+   - À faire : 6g carrière des
      coachs de l'IA (Hall of Fame des coachs).
 10. Étape 7 ensuite.
 
