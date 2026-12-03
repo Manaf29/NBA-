@@ -7,6 +7,7 @@ import { chargerJoueurs, EQUIPES_SOURCE } from './donnees';
 import { appliquerAjustement, type Ajustements } from './editeur';
 import { simulerMatch } from './match';
 import { contratInitial } from './contrats';
+import { attributCoach, bilanSaisonCoach, bonusTactique, coachParDefaut, type Coach } from './coach';
 import { ouvrirFreeAgency, terminerFreeAgency, type EtatFreeAgency } from './freeagency';
 import { initialiserChoix, renouvelerChoix, rngTrades, tradesIA, type ChoixFutur } from './trades';
 import { draftAutomatique, draftEnCours, type EtatDraft, type SystemeLoterie } from './draft';
@@ -18,7 +19,7 @@ import { Aleatoire, hacher } from './rng';
 import { ajusterContre, tactiqueAuto, type Tactique } from './tactiques';
 import type { Conference, Equipe, Joueur, LigneStats, PhaseMatch, ResultatMatch, StatsCumul } from './types';
 
-export const VERSION_SAUVEGARDE = 8;
+export const VERSION_SAUVEGARDE = 9;
 
 export type Phase = 'saison' | 'playin' | 'playoffs' | 'terminee' | 'intersaison';
 
@@ -100,6 +101,8 @@ export interface Ligue {
   niveauReference: number;
   /** Tactiques choisies par toi (les équipes de l'IA choisissent la leur à chaque match). */
   tactiques?: Record<string, Tactique>;
+  /** Ton personnage (GM et head coach). */
+  coach: Coach;
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -157,11 +160,15 @@ export function migrerLigue(l: Ligue): Ligue {
     l.niveauReference ??= niveauLigue(Object.values(l.joueurs));
     l.version = 8;
   }
+  if (l.version < 9) {
+    l.coach ??= coachParDefaut();
+    l.version = 9;
+  }
   return l;
 }
 
 /** Crée une nouvelle partie à partir des données réelles (et des ajustements de notes du joueur). */
-export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 2147483647, ajustements: Ajustements = {}): Ligue {
+export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 2147483647, ajustements: Ajustements = {}, coach: Coach = coachParDefaut()): Ligue {
   const rng = new Aleatoire(graine);
   const joueurs: Record<string, Joueur> = {};
   for (const j of chargerJoueurs()) {
@@ -202,6 +209,7 @@ export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 21474
     reglages: { loterie: 'nba2019' },
     choix: [],
     niveauReference: 0,
+    coach,
   };
   ligue.niveauReference = niveauLigue(Object.values(ligue.joueurs));
   initialiserChoix(ligue);
@@ -254,7 +262,10 @@ function apresMatch(ligue: Ligue, r: ResultatMatch, rng: Aleatoire) {
     const j = ligue.joueurs[l.joueurId];
     if (!j) continue;
     const victoire = l.equipeId === gagnant;
-    j.moral = Math.max(20, Math.min(95, j.moral + (victoire ? 1.2 : -1.2) + (60 - j.moral) * 0.04));
+    // Un coach motivateur garde son vestiaire concentré, même dans les mauvaises séries.
+    const motivation = attributCoach(ligue, l.equipeId, 'motivation');
+    const repos = 60 + (motivation - 60) / 3;
+    j.moral = Math.max(20, Math.min(95, j.moral + (victoire ? 1.2 : -1.2 * (1 - (motivation - 60) / 100)) + (repos - j.moral) * 0.04));
     if (l.sec <= 0) {
       j.forme *= 0.9;
       continue;
@@ -296,6 +307,7 @@ function jouerMatch(ligue: Ligue, m: MatchCalendrier, rng: Aleatoire, journal = 
     joueurs: dispo[id],
     backToBack: ligue.dernierMatch[id] === m.jour - 1,
     tactique: tactiqueMatch(ligue, id, dispo[id === m.domicile ? m.exterieur : m.domicile], m.id),
+    bonusTirs: bonusTactique(attributCoach(ligue, id, 'tactique')),
   });
   const r = simulerMatch(contexte(m.domicile), contexte(m.exterieur), rng, {
     id: m.id,
@@ -483,6 +495,7 @@ function planifierPlayoffs(ligue: Ligue) {
       finaliste: finale.vainqueur === finale.haut ? finale.bas : finale.haut,
       meilleurBilan: meilleur.equipeId,
     });
+    bilanCoach(ligue);
     return;
   }
   // Tour suivant.
@@ -575,7 +588,9 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   // Chaque joueur progresse ou décline selon son âge, son temps de jeu, son travail et sa saison.
   const tous = Object.values(ligue.joueurs).filter((j) => !nouveau(j));
   const biais = biaisPerformance(tous, ligue.stats.saison);
-  const entrees = tous.map((j) => faireEvoluer(j, ligue.stats.saison[j.id], rng, biais));
+  // Le sens du développement de ton coach pèse sur la progression de tes joueurs.
+  const bonusDev = (j: Joueur) => (j.equipeId === ligue.equipeJoueur ? (attributCoach(ligue, j.equipeId, 'developpement') - 60) / 20 : 0);
+  const entrees = tous.map((j) => faireEvoluer(j, ligue.stats.saison[j.id], rng, biais, bonusDev(j)));
   equilibrerNotes(tous, ligue.niveauReference, rng, entrees);
   ligue.evolutions.push({ saison: ligue.saison, entrees });
   if (ligue.evolutions.length > 3) ligue.evolutions.shift();
@@ -632,4 +647,37 @@ export function lancerSaison(ligue: Ligue): void {
 export function nouvelleSaison(ligue: Ligue): void {
   if (ligue.phase === 'terminee') ouvrirIntersaison(ligue);
   lancerSaison(ligue);
+}
+
+/** Fin de saison : résultat de ton équipe et évolution de la réputation du coach. */
+function bilanCoach(ligue: Ligue): void {
+  const moi = ligue.equipeJoueur;
+  let v = 0;
+  let d = 0;
+  for (const r of Object.values(ligue.resultats)) {
+    if (r.phase !== 'saison' || (r.domicile !== moi && r.exterieur !== moi)) continue;
+    const gagne = (r.scoreDom > r.scoreExt) === (r.domicile === moi);
+    if (gagne) v++;
+    else d++;
+  }
+  const series = ligue.series.filter((s) => s.haut === moi || s.bas === moi);
+  const tourMax = Math.max(0, ...series.map((s) => s.tour));
+  const resultat =
+    ligue.champion === moi
+      ? 'Champion'
+      : tourMax === 4
+        ? 'Finale'
+        : tourMax === 3
+          ? 'Finale de conférence'
+          : tourMax === 2
+            ? '2e tour des playoffs'
+            : tourMax === 1
+              ? '1er tour des playoffs'
+              : ligue.playin.some((p) => p.domicile === moi || p.exterieur === moi)
+                ? 'Éliminé au play-in'
+                : 'Pas de playoffs';
+  const prev = ligue.previsions.find((p) => p.saison === ligue.saison);
+  const conf = ligue.equipes.find((e) => e.id === moi)!.conference;
+  const attendu = prev?.classements[conf].find((c) => c.equipeId === moi)?.victoires ?? 41;
+  bilanSaisonCoach(ligue, resultat, v, d, attendu);
 }

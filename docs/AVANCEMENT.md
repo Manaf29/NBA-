@@ -8,7 +8,7 @@ Dernière mise à jour : 3 décembre 2026.
 | --- | --- | --- |
 | 1 | Base jouable : 30 équipes, notes, moteur de match, saison, classements, play-in, playoffs | ✅ Faite (+ éditeur de notes, profils, récompenses et MVP ladder) |
 | 2 | Construction d'effectif : salary cap, contrats, draft, loterie, free agency, trades | ✅ Faite (contrats, cap, draft, free agency, trades) — reste : demandes de transfert, visions 2/5/10 ans (avec le proprio, étape 3) |
-| 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | 🚧 En cours (tactiques faites) |
+| 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | 🚧 En cours (tactiques et coach faits) |
 | 4 | Expansion : Las Vegas, Seattle, expansion draft, conférences 16-16, formats de saison | À faire |
 | 5 | Événements : cérémonie des awards, All-Star Weekend, Hall of Fame, historique | À faire |
 | 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | À faire |
@@ -278,8 +278,17 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      intérieur…). L'IA choisit sa tactique selon son effectif et adapte sa défense à l'adversaire. Mode
      automatique (conseil du staff) tant que tu ne prends pas la main. Moyennes NBA inchangées (117 pts,
      37 tirs à 3 pts, 26,5 passes décisives par équipe).
-   - À venir : création du coach, staff et scouting, proprio (vision, objectifs, budget), entraînement et
-     G-League, délégation des matchs.
+   - ✅ **3b. Ton coach** (`src/moteur/coach.ts`, écran de création en nouvelle partie, onglet « Mon coach ») :
+     nom, nationalité, âge, apparence, passé (ancien joueur NBA, international, assistant ou aucun : fixe
+     seulement la réputation de départ), 100 points à répartir sur 5 attributs (base 40, max 90). Chaque
+     attribut agit vraiment : **tactique** (petit bonus de réussite en match), **motivation** (moral qui tient
+     dans les mauvaises séries), **développement** (progression de tes joueurs à l'intersaison),
+     **négociation** (agents libres et GM de l'IA plus conciliants), **détection** (estimations des prospects
+     plus justes et fourchettes de potentiel plus serrées). Réputation et popularité évoluent à chaque fin de
+     saison selon tes résultats face aux prévisions des médias, les playoffs et le titre ; historique complet
+     (saisons, bilans, résultats). Anciennes parties : coach « Coach » par défaut. Sauvegarde v9.
+   - À venir : staff et scouting, proprio (vision, objectifs, budget), entraînement et G-League, délégation
+     des matchs, offres d'emploi selon la réputation.
 7. Étapes 4 à 7 dans l'ordre du cahier des charges.
 
 ## Ce qui reste à faire (d'après le cahier des charges)

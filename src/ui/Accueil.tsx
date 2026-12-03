@@ -7,6 +7,8 @@ import type { Equipe } from '../moteur/types';
 import { charger, chargerAjustements, listerParties, sauvegarder, supprimer, type ResumePartie } from '../sauvegarde/db';
 import { Logo, Note, nomComplet } from './commun';
 import { Editeur } from './pages/Editeur';
+import { CreationCoach } from './CreationCoach';
+import type { Coach } from '../moteur/coach';
 
 const PHASES: Record<string, string> = { saison: 'saison régulière', playin: 'play-in', playoffs: 'playoffs', terminee: 'saison terminée' };
 
@@ -16,6 +18,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
   const [message, setMessage] = useState<string | null>(erreur);
   const [occupe, setOccupe] = useState(false);
   const [editeur, setEditeur] = useState(false);
+  const [creation, setCreation] = useState(false);
   const [ajustements, setAjustements] = useState<Ajustements>({});
 
   const rafraichir = () => listerParties().then(setParties).catch((e) => setMessage(String(e.message ?? e)));
@@ -39,11 +42,11 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
 
   const parId = (id: string) => EQUIPES_SOURCE.find((e) => e.id === id)!;
 
-  const commencer = async () => {
+  const commencer = async (coach: Coach) => {
     if (!choix) return;
     setOccupe(true);
     try {
-      const l = nouvellePartie(choix, undefined, await chargerAjustements());
+      const l = nouvellePartie(choix, undefined, await chargerAjustements(), coach);
       await sauvegarder(l);
       onOuvrir(l);
     } catch (e) {
@@ -88,6 +91,13 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
   );
 
   if (editeur) return <Editeur onRetour={() => setEditeur(false)} />;
+  if (creation && choix)
+    return (
+      <div className="contenu">
+        {message && <div className="erreur">{message}</div>}
+        <CreationCoach equipe={nomComplet(parId(choix))} occupe={occupe} onValider={commencer} onAnnuler={() => setCreation(false)} />
+      </div>
+    );
 
   const nbRetouches = Object.keys(ajustements).length;
 
@@ -144,7 +154,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
           {colonne('Ouest')}
         </div>
         <div style={{ marginTop: 16, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button className="btn btn-principal" disabled={!choix || occupe} onClick={commencer}>
+          <button className="btn btn-principal" disabled={!choix || occupe} onClick={() => setCreation(true)}>
             {choix ? `Diriger les ${parId(choix).nom}` : 'Choisis une équipe'}
           </button>
           <span className="sous-titre">La partie est sauvegardée automatiquement dans ce navigateur.</span>

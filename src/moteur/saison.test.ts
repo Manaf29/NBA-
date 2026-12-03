@@ -58,6 +58,9 @@ describe('saison complète', () => {
     expect(ligue.phase).toBe('terminee');
     expect(ligue.champion).toBeTruthy();
     expect(ligue.palmares).toHaveLength(1);
+    // Bilan du coach : une saison dans son historique, réputation mise à jour.
+    expect(ligue.coach.historique).toHaveLength(1);
+    expect(ligue.coach.historique[0].v + ligue.coach.historique[0].d).toBe(82);
   });
 
   it('chaque équipe joue 82 matchs de saison régulière', () => {

@@ -21,6 +21,7 @@ import { Leaders } from './pages/Leaders';
 import { Transactions } from './pages/Transactions';
 import { Draft } from './pages/Draft';
 import { TactiqueVue } from './pages/TactiqueVue';
+import { MonCoach } from './pages/MonCoach';
 import { Echanges } from './pages/Echanges';
 import { FreeAgency } from './pages/FreeAgency';
 import { freeAgencyEnCours, jourFreeAgency } from '../moteur/freeagency';
@@ -35,6 +36,7 @@ const CLE_DERNIERE = 'nba-gm:derniere-partie';
 
 const ONGLETS: { page: Vue['page']; nom: string }[] = [
   { page: 'tableau', nom: 'Tableau de bord' },
+  { page: 'coach', nom: 'Mon coach' },
   { page: 'calendrier', nom: 'Calendrier' },
   { page: 'classements', nom: 'Classements' },
   { page: 'leaders', nom: 'Leaders' },
@@ -301,6 +303,7 @@ export function App() {
         {vue.page === 'transactions' && <Transactions />}
         {vue.page === 'draft' && <Draft />}
         {vue.page === 'tactique' && <TactiqueVue />}
+        {vue.page === 'coach' && <MonCoach />}
         {vue.page === 'echanges' && <Echanges />}
         {vue.page === 'freeagency' && <FreeAgency />}
         {vue.page === 'direct' && (direct ? <Direct key={direct.id} resultat={direct} /> : <div className="vide">Aucun match en direct.</div>)}

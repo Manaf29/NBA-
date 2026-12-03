@@ -4,6 +4,7 @@
 
 import { masseSalariale, seuilsCap, valeurMarche } from './contrats';
 import { noteEquipe } from './notes';
+import { attributCoach } from './coach';
 import { Aleatoire, hacher } from './rng';
 import type { Ligue } from './saison';
 import type { Joueur } from './types';
@@ -224,7 +225,9 @@ export function reponseIA(ligue: Ligue, o: OffreTrade): { accepte: boolean; rais
   if (fp && o.joueursB.includes(fp.id) && b.recuB < b.donneB * 1.25)
     return { accepte: false, raison: `${fp.nom} est leur joueur franchise : il faudrait une offre énorme pour qu'ils le lâchent.` };
   const ratio = b.recuB / Math.max(0.01, b.donneB);
-  if (ratio >= 1.08) return { accepte: true, raison: 'Offre acceptée !' };
+  // Un bon négociateur obtient un peu plus des autres GM.
+  const exigence = 1.08 - (attributCoach(ligue, o.equipeA, 'negociation') - 60) * 0.0008;
+  if (ratio >= exigence) return { accepte: true, raison: 'Offre acceptée !' };
   if (ratio >= 0.92) return { accepte: false, raison: 'Presque : il manque un petit quelque chose (un choix de 2e tour, un jeune…).' };
   if (ratio >= 0.7) return { accepte: false, raison: 'Pas assez : ils attendent nettement plus.' };
   return { accepte: false, raison: 'Offre rejetée sans discussion.' };

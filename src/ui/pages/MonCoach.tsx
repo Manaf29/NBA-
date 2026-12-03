@@ -1,0 +1,115 @@
+import { ATTRIBUTS_COACH, LIBELLE_PASSE, libelleReputation } from '../../moteur/coach';
+import { nomSaison } from '../../moteur/saison';
+import { Carte, NomEquipe, couleurNote, useJeu } from '../commun';
+
+function Barre({ valeur }: { valeur: number }) {
+  return (
+    <div className="jauge-avis" style={{ maxWidth: 260 }}>
+      <div style={{ width: `${valeur}%`, background: couleurNote(55 + valeur * 0.4) }} />
+    </div>
+  );
+}
+
+export function MonCoach() {
+  const { ligue } = useJeu();
+  const c = ligue.coach;
+  let pays = c.nationalite;
+  try {
+    pays = new Intl.DisplayNames(['fr'], { type: 'region' }).of(c.nationalite) ?? c.nationalite;
+  } catch {
+    /* nom du pays indisponible */
+  }
+  const titres = c.historique.filter((h) => h.resultat === 'Champion').length;
+  const v = c.historique.reduce((s, h) => s + h.v, 0);
+  const d = c.historique.reduce((s, h) => s + h.d, 0);
+  return (
+    <div style={{ display: 'grid', gap: 16 }}>
+      <Carte>
+        <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div style={{ fontSize: 56 }}>{c.apparence}</div>
+          <div style={{ flex: 1 }}>
+            <h1 style={{ margin: 0 }}>{c.nom}</h1>
+            <div className="sous-titre">
+              GM et head coach · {pays} · {c.age} ans · {LIBELLE_PASSE[c.passe]}
+            </div>
+          </div>
+          <div className="stat-cle">
+            <div>
+              <strong>{c.historique.length}</strong>
+              <span>Saisons</span>
+            </div>
+            <div>
+              <strong>
+                {v}-{d}
+              </strong>
+              <span>Bilan</span>
+            </div>
+            <div>
+              <strong>{titres}</strong>
+              <span>Titre{titres > 1 ? 's' : ''}</span>
+            </div>
+          </div>
+        </div>
+      </Carte>
+      <div className="deux-colonnes">
+        <Carte titre="Réputation et popularité">
+          <p>
+            <strong>Réputation : {c.reputation}/100</strong> — {libelleReputation(c.reputation)}
+          </p>
+          <Barre valeur={c.reputation} />
+          <p className="sous-titre">Ce que pensent de toi les dirigeants : elle décide des offres que tu recevras (autres franchises, sélections).</p>
+          <p>
+            <strong>Popularité : {c.popularite}/100</strong>
+          </p>
+          <Barre valeur={c.popularite} />
+          <p className="sous-titre">Ce que pensent de toi les fans et les médias. Elles évoluent selon tes résultats par rapport aux attentes.</p>
+        </Carte>
+        <Carte titre="Attributs">
+          {ATTRIBUTS_COACH.map((a) => (
+            <div key={a.cle} className="attribut-coach">
+              <div>
+                <strong>{a.nom}</strong>
+                <div className="sous-titre">{a.effet}</div>
+              </div>
+              <strong style={{ color: couleurNote(c.attributs[a.cle]) }}>{c.attributs[a.cle]}</strong>
+            </div>
+          ))}
+        </Carte>
+      </div>
+      <Carte titre="Historique">
+        {c.historique.length === 0 ? (
+          <div className="vide">Ta première saison est en cours.</div>
+        ) : (
+          <div className="table-defile">
+            <table>
+              <thead>
+                <tr>
+                  <th className="gauche">Saison</th>
+                  <th className="gauche">Équipe</th>
+                  <th>Bilan</th>
+                  <th className="gauche">Résultat</th>
+                  <th>Réputation</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...c.historique].reverse().map((h) => (
+                  <tr key={h.saison}>
+                    <td className="gauche">{nomSaison(h.saison)}</td>
+                    <td className="gauche">
+                      <NomEquipe id={h.equipeId} court />
+                    </td>
+                    <td>
+                      {h.v}-{h.d}
+                    </td>
+                    <td className="gauche">{h.resultat === 'Champion' ? '🏆 Champion' : h.resultat}</td>
+                    <td>{h.reputationApres}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Carte>
+    </div>
+  );
+}

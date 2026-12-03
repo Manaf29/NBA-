@@ -20,7 +20,8 @@ export type Vue =
   | { page: 'draft' }
   | { page: 'freeagency' }
   | { page: 'echanges' }
-  | { page: 'tactique' };
+  | { page: 'tactique' }
+  | { page: 'coach' };
 
 export interface ContexteJeu {
   ligue: Ligue;
@@ -194,9 +195,15 @@ function stable(texte: string): number {
  * Potentiel tel que ton club le connaît : une fourchette, plus large pour les jeunes et pour les joueurs
  * des autres équipes (en attendant les recruteurs et analystes de l'étape 3, qui l'affineront).
  */
-export function fourchettePotentiel(j: { id: string; age: number; general: number; potentiel: number; equipeId: string }, monEquipe: string): [number, number] {
+export function fourchettePotentiel(
+  j: { id: string; age: number; general: number; potentiel: number; equipeId: string },
+  monEquipe: string,
+  detection = 60,
+): [number, number] {
+  // Ton sens de la détection resserre les fourchettes.
+  const precisionDetection = Math.max(0.45, 1.3 - detection / 100);
   if (j.age >= 27 || j.potentiel <= j.general) return [j.potentiel, j.potentiel];
-  const largeur = j.equipeId === monEquipe ? 2 : j.age <= 21 ? 8 : j.age <= 24 ? 6 : 4;
+  const largeur = j.equipeId === monEquipe ? 2 : Math.max(2, Math.round((j.age <= 21 ? 8 : j.age <= 24 ? 6 : 4) * precisionDetection));
   let bas = Math.round(j.potentiel - largeur * stable(j.id));
   bas = Math.max(j.general, bas);
   const haut = Math.min(99, bas + largeur);
@@ -205,7 +212,7 @@ export function fourchettePotentiel(j: { id: string; age: number; general: numbe
 
 export function Potentiel({ j }: { j: { id: string; age: number; general: number; potentiel: number; equipeId: string } }) {
   const { ligue } = useJeu();
-  const [bas, haut] = fourchettePotentiel(j, ligue.equipeJoueur);
+  const [bas, haut] = fourchettePotentiel(j, ligue.equipeJoueur, ligue.coach?.attributs.detection);
   if (bas === haut) return <Note valeur={bas} />;
   const c = couleurNote((bas + haut) / 2);
   return (

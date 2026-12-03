@@ -490,3 +490,18 @@ export function draftAutomatique(ligue: Ligue): void {
   avancerDraft(ligue, false);
   terminerDraft(ligue);
 }
+
+/**
+ * Ce que voient TES recruteurs d'un prospect : le consensus des experts, rapproché de la vérité
+ * selon ton sens de la détection (et une fourchette plus serrée).
+ */
+export function vueRecruteurs(p: Prospect, detection: number): { note: number; pot: number; largeurNote: number; largeurPot: number } {
+  const k = Math.max(0, Math.min(0.6, (detection - 40) / 100));
+  const precision = Math.max(0.45, 1.3 - detection / 100);
+  return {
+    note: p.noteVue + (p.joueur.general - p.noteVue) * k,
+    pot: p.potVue + (p.joueur.potentiel - p.potVue) * k,
+    largeurNote: Math.max(2, Math.round((p.rangExperts <= 10 ? 3 : 5) * precision)),
+    largeurPot: Math.max(3, Math.round((p.rangExperts <= 10 ? 6 : 9) * precision)),
+  };
+}

@@ -91,7 +91,7 @@ function poidsEvolution(age: number, delta: number): Partial<Record<CleAttribut,
  * - Potentiel : plafond. Plus on s'en approche, plus ça ralentit ; le dépasser est rare.
  * - Hasard : quelques belles surprises et quelques coups d'arrêt, comme dans la réalité.
  */
-export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Aleatoire, biais = 0): EvolutionJoueur {
+export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Aleatoire, biais = 0, bonusCoach = 0): EvolutionJoueur {
   const avant = j.general;
   const potAvant = j.potentiel;
   const mj = stats?.mj ?? 0;
@@ -107,6 +107,7 @@ export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Alea
     d *= tempsDeJeu;
     d += (ethique - 60) / 18;
     d += perf * 4;
+    d += bonusCoach;
     const marge = j.potentiel - j.general;
     d *= Math.max(0.12, Math.min(1, marge / 6));
     d += rng.normale(0, j.age <= 22 ? 2 : 1.5);

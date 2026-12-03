@@ -9,6 +9,7 @@ import {
   prospectsDisponibles,
   choixSuivant,
   tirerLoterie,
+  vueRecruteurs,
   type EtatDraft,
   type Prospect,
   type SystemeLoterie,
@@ -165,6 +166,8 @@ export function Draft() {
 }
 
 function TableProspects({ liste, onDrafter }: { liste: Prospect[]; onDrafter?: (id: string) => void }) {
+  const { ligue } = useJeu();
+  const vue = (p: Prospect) => vueRecruteurs(p, ligue.coach?.attributs.detection ?? 60);
   return (
     <div className="table-defile">
       <table>
@@ -198,10 +201,10 @@ function TableProspects({ liste, onDrafter }: { liste: Prospect[]; onDrafter?: (
                   {ORIGINE[p.origine]} · {j.formation}
                 </td>
                 <td>
-                  <Fourchette centre={p.noteVue} largeur={p.rangExperts <= 10 ? 3 : 5} />
+                  <Fourchette centre={vue(p).note} largeur={vue(p).largeurNote} />
                 </td>
                 <td>
-                  <Fourchette centre={p.potVue} largeur={p.rangExperts <= 10 ? 6 : 9} />
+                  <Fourchette centre={vue(p).pot} largeur={vue(p).largeurPot} />
                 </td>
                 {onDrafter && (
                   <td>

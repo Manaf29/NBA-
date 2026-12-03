@@ -5,6 +5,7 @@
 import { masseSalariale, seuilsCap, valeurMarche, type Contrat } from './contrats';
 import { AGENT_LIBRE, nouveauContrat } from './intersaison';
 import { noteEquipe } from './notes';
+import { attributCoach } from './coach';
 import { Aleatoire, bruitStable, hacher } from './rng';
 import type { Ligue } from './saison';
 import type { Joueur } from './types';
@@ -130,6 +131,8 @@ export function evaluerOffre(ligue: Ligue, j: Joueur, o: Omit<OffreFA, 'jour' | 
   score += (forces[o.equipeId] - 0.5) * poidsAmbition;
   if (GRANDS_MARCHES.has(o.equipeId)) score += 0.02;
   if (j.droitsBird === o.equipeId) score += 0.06 * p.fidelite;
+  // Talent de négociation de ton coach (les GM de l'IA sont neutres).
+  score += (attributCoach(ligue, o.equipeId, 'negociation') - 60) * 0.0008;
   return Math.round(score * 1000) / 1000;
 }
 
