@@ -23,6 +23,7 @@ import { Draft } from './pages/Draft';
 import { TactiqueVue } from './pages/TactiqueVue';
 import { MonCoach } from './pages/MonCoach';
 import { StaffVue } from './pages/StaffVue';
+import { ProprioVue } from './pages/ProprioVue';
 import { Echanges } from './pages/Echanges';
 import { FreeAgency } from './pages/FreeAgency';
 import { freeAgencyEnCours, jourFreeAgency } from '../moteur/freeagency';
@@ -44,6 +45,7 @@ const ONGLETS: { page: Vue['page']; nom: string }[] = [
   { page: 'equipe', nom: 'Effectifs' },
   { page: 'tactique', nom: 'Tactique' },
   { page: 'staff', nom: 'Staff' },
+  { page: 'proprio', nom: 'Proprio' },
   { page: 'playoffs', nom: 'Play-in & playoffs' },
   { page: 'recompenses', nom: 'Récompenses & médias' },
   { page: 'evolutions', nom: 'Progressions' },
@@ -241,6 +243,10 @@ export function App() {
                 className="btn btn-principal"
                 title="La draft se jouera automatiquement si tu ne l'as pas faite"
                 onClick={async () => {
+                  if (ligue.emploi?.licencie) {
+                    aller({ page: 'proprio' });
+                    return;
+                  }
                   ouvrirIntersaison(ligue);
                   await actualiser();
                   aller({ page: 'evolutions' });
@@ -307,6 +313,7 @@ export function App() {
         {vue.page === 'tactique' && <TactiqueVue />}
         {vue.page === 'coach' && <MonCoach />}
         {vue.page === 'staff' && <StaffVue />}
+        {vue.page === 'proprio' && <ProprioVue />}
         {vue.page === 'echanges' && <Echanges />}
         {vue.page === 'freeagency' && <FreeAgency />}
         {vue.page === 'direct' && (direct ? <Direct key={direct.id} resultat={direct} /> : <div className="vide">Aucun match en direct.</div>)}

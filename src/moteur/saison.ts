@@ -1,6 +1,7 @@
 // État d'une partie (la « ligue ») et déroulement de la saison :
 // saison régulière, play-in, playoffs, puis passage à la saison suivante.
 
+import { accepterOffre, budgetStaffPour, creerProprio, debutSaisonProprio, evaluerSaison, nouveauBudget, type Emploi, type Proprio } from './proprio';
 import { genererCalendrier, type MatchPrevu } from './calendrier';
 import { classementConference, classementLigue } from './classement';
 import { chargerJoueurs, EQUIPES_SOURCE } from './donnees';
@@ -20,7 +21,7 @@ import { Aleatoire, hacher } from './rng';
 import { ajusterContre, tactiqueAuto, type Tactique } from './tactiques';
 import type { Conference, Equipe, Joueur, LigneStats, PhaseMatch, ResultatMatch, StatsCumul } from './types';
 
-export const VERSION_SAUVEGARDE = 10;
+export const VERSION_SAUVEGARDE = 11;
 
 export type Phase = 'saison' | 'playin' | 'playoffs' | 'terminee' | 'intersaison';
 
@@ -108,6 +109,10 @@ export interface Ligue {
   staff: MembreStaff[];
   /** Budget annuel du staff accordé par le proprio. */
   budgetStaff: number;
+  /** Ton proprio : vision, objectif de la saison, confiance. */
+  proprio?: Proprio;
+  /** Offres d'emploi d'autres clubs (après un renvoi ou une saison réussie). */
+  emploi?: Emploi;
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -174,6 +179,10 @@ export function migrerLigue(l: Ligue): Ligue {
     l.budgetStaff ??= 9_000_000;
     l.version = 10;
   }
+  if (l.version < 11) {
+    l.proprio ??= creerProprio(l, l.equipeJoueur);
+    l.version = 11;
+  }
   return l;
 }
 
@@ -226,6 +235,8 @@ export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 21474
   ligue.staff = staffInitial(ligue);
   ligue.niveauReference = niveauLigue(Object.values(ligue.joueurs));
   initialiserChoix(ligue);
+  ligue.proprio = creerProprio(ligue, equipeJoueur);
+  ligue.budgetStaff = budgetStaffPour(ligue, ligue.proprio);
   publierPrevisions(ligue);
   return ligue;
 }
@@ -598,6 +609,7 @@ export function prochainMatch(ligue: Ligue, equipeId: string): MatchCalendrier |
  */
 export function ouvrirIntersaison(ligue: Ligue): void {
   if (ligue.phase !== 'terminee') throw new Error("La saison en cours n'est pas terminée.");
+  if (ligue.emploi?.licencie) throw new Error('Tu as été renvoyé : choisis d’abord ton nouveau club.');
   // Draft : si tu ne l'as pas faite toi-même, elle se joue automatiquement (ton choix compris).
   if (!draftEnCours(ligue)?.termine) draftAutomatique(ligue);
   const rng = new Aleatoire(ligue.graine);
@@ -627,6 +639,7 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   ligue.saison++;
   renouvelerChoix(ligue);
   avancerStaff(ligue);
+  nouveauBudget(ligue);
   avancerContrats(ligue, nouveau);
   for (const j of Object.values(ligue.joueurs)) {
     if (nouveau(j)) continue; // les rookies arrivent avec leur âge de première saison
@@ -654,6 +667,8 @@ export function lancerSaison(ligue: Ligue): void {
   marcheAgentsLibres(ligue, rng);
   completerTwoWay(ligue);
   respecterPlancher(ligue);
+  debutSaisonProprio(ligue);
+  if (ligue.emploi && !ligue.emploi.licencie) ligue.emploi = undefined;
   for (const j of Object.values(ligue.joueurs)) if (j.equipeId !== AGENT_LIBRE) delete j.droitsBird;
   if (ligue.transactions.length > 3000) ligue.transactions.splice(0, ligue.transactions.length - 3000);
   ligue.calendrier = genererCalendrier(ligue.equipes, rng).map((m) => ({ ...m, phase: 'saison' as const }));
@@ -673,6 +688,8 @@ export function lancerSaison(ligue: Ligue): void {
 
 /** Enchaîne tout l'été d'un coup (draft, intersaison, free agency automatique) jusqu'à la nouvelle saison. */
 export function nouvelleSaison(ligue: Ligue): void {
+  // Enchaînement automatique : renvoyé, tu prends la première offre.
+  if (ligue.emploi?.licencie) accepterOffre(ligue, ligue.emploi.offres[0].equipeId);
   if (ligue.phase === 'terminee') ouvrirIntersaison(ligue);
   lancerSaison(ligue);
 }
@@ -708,4 +725,5 @@ function bilanCoach(ligue: Ligue): void {
   const conf = ligue.equipes.find((e) => e.id === moi)!.conference;
   const attendu = prev?.classements[conf].find((c) => c.equipeId === moi)?.victoires ?? 41;
   bilanSaisonCoach(ligue, resultat, v, d, attendu);
+  evaluerSaison(ligue, resultat, v);
 }

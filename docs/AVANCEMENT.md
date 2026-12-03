@@ -297,8 +297,21 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      saison, 5 candidats par poste (de 42 à 92) ; les meilleurs coûtent cher et le budget staff (9 M$ pour
      l'instant) limite les embauches. Poste vacant = effet négatif. Les équipes de l'IA ont un staff neutre
      (60). Sauvegarde v10.
-   - À venir : proprio (vision, objectifs, budget, marketing et financier), entraînement et G-League,
-     délégation des matchs, offres d'emploi selon la réputation.
+   - ✅ **3d. Le proprio** (`src/moteur/proprio.ts`, onglet « Proprio », carte sur le tableau de bord) : nom et
+     caractère (gagnant, patient, économe, flambeur), confiance de 0 à 100. **Objectif de la saison** fixé au
+     lancement de la saison d'après le statut de l'équipe (de « développer les jeunes : 35 % des minutes aux
+     24 ans et moins » jusqu'à « gagner le titre »), corrigé par la vision. **Vision** à 2, 5 ou 10 ans : tu en
+     proposes une par saison (intersaison ou avant le 1er match) ; le proprio refuse si elle n'est pas assez
+     ambitieuse pour son club (une bonne négociation fait passer un projet un cran plus patient). **Évaluation**
+     à la fin des playoffs : objectif (dépassé, atteint, manqué), vision réalisée ou échue, finances (taxe de
+     luxe pour un proprio économe, grosses pertes). **Renvoi** sous 25 de confiance : la réputation baisse et
+     1 à 3 clubs te proposent leur banc selon ta réputation (clubs faibles pour une réputation basse, clubs
+     forts pour une réputation haute) ; tu dois en choisir un avant l'intersaison. Après une saison réussie
+     avec une bonne réputation, d'autres clubs peuvent t'appeler (accepter ou rester). Changer de club =
+     nouveau proprio, nouveau staff. **Finances** : revenus (marché, victoires, playoffs, popularité, directeur
+     marketing), salaires, taxe, staff ; **budget staff** de l'an prochain selon le caractère du proprio, sa
+     confiance et le directeur financier. Sauvegarde v11.
+   - À venir : entraînement et G-League, délégation des matchs.
 7. Étapes 4 à 7 dans l'ordre du cahier des charges.
 
 ## Ce qui reste à faire (d'après le cahier des charges)

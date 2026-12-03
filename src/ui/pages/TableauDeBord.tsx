@@ -3,6 +3,7 @@ import { classementConference } from '../../moteur/classement';
 import { effectif, equipeParId, formaterDate, matchsJouesMax, nomSaison } from '../../moteur/saison';
 import { libelleRecompense, mediaParId } from '../../moteur/recompenses';
 import { leaders } from '../../moteur/stats';
+import { LIBELLE_OBJECTIF } from '../../moteur/proprio';
 import { Evolution } from './Recompenses';
 import { PrevisionsVue } from './PrevisionsVue';
 import { Carte, LigneMatch, NomEquipe, NomJoueur, f1, nomComplet, useJeu } from '../commun';
@@ -43,6 +44,33 @@ export function TableauDeBord() {
 
   return (
     <div className="grille">
+      {ligue.emploi && ligue.emploi.offres.length > 0 && (
+        <Carte titre={ligue.emploi.licencie ? '🚪 Tu as été renvoyé' : '📞 Des clubs t’appellent'}>
+          <p>
+            {ligue.emploi.licencie
+              ? `${ligue.proprio?.nom ?? 'Le proprio'} a perdu confiance. ${ligue.emploi.offres.length} club(s) te proposent leur banc : choisis ta nouvelle équipe avant l’intersaison.`
+              : `${ligue.emploi.offres.length} club(s) te proposent de les rejoindre. Tu peux accepter ou rester.`}
+          </p>
+          <button className="btn btn-principal" onClick={() => aller({ page: 'proprio' })}>
+            Voir les offres
+          </button>
+        </Carte>
+      )}
+      {ligue.proprio && (
+        <Carte titre="🎩 Le proprio">
+          <p style={{ margin: '4px 0' }}>
+            <strong>Objectif :</strong> {LIBELLE_OBJECTIF[ligue.proprio.objectif]}
+          </p>
+          <p className="sous-titre" style={{ margin: '4px 0' }}>
+            Confiance de {ligue.proprio.nom} : {ligue.proprio.confiance}/100
+            {ligue.proprio.evaluations.length > 0 &&
+              ` · dernière évaluation : ${ligue.proprio.evaluations[ligue.proprio.evaluations.length - 1].delta >= 0 ? '+' : ''}${ligue.proprio.evaluations[ligue.proprio.evaluations.length - 1].delta}`}
+          </p>
+          <button className="btn" onClick={() => aller({ page: 'proprio' })}>
+            Voir le proprio
+          </button>
+        </Carte>
+      )}
       {ligue.phase === 'intersaison' && (
         <Carte titre="☀️ Été : free agency">
           <p>

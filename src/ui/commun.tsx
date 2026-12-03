@@ -23,7 +23,8 @@ export type Vue =
   | { page: 'echanges' }
   | { page: 'tactique' }
   | { page: 'coach' }
-  | { page: 'staff' };
+  | { page: 'staff' }
+  | { page: 'proprio' };
 
 export interface ContexteJeu {
   ligue: Ligue;

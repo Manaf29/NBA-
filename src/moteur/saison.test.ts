@@ -125,6 +125,11 @@ describe('saison complète', () => {
     expect(absents).toBeGreaterThan(5);
   });
 
+  it('le proprio évalue la saison à la fin des playoffs', () => {
+    expect(ligue.proprio!.evaluations).toHaveLength(1);
+    expect(ligue.proprio!.evaluations[0].commentaires.length).toBeGreaterThan(0);
+  });
+
   it('enchaîne sur une nouvelle saison', () => {
     const copie: Ligue = structuredClone(ligue);
     const age = copie.joueurs['shai-gilgeous-alexander'].age;
