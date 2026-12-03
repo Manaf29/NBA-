@@ -91,7 +91,18 @@ n'est inscrit qu'à la fin ; conférence de presse : « Envoyer mon assistant »
 couleurs de l'équipe, grands formats, prévisions, course au MVP, brèves) ; cérémonie animée (cartes des nominés,
 enveloppe, gagnant avec confettis) ; tableau de bord avec un bandeau d'équipe (bilan, rang, prochain match, alertes).
 
-## Lot D — Cahier des charges
+## Lot D — Cahier des charges ✅ fait
 
 Revoir tout le cahier des charges, lister ce qui n'est pas encore fait, l'ajouter au plan et le faire. Puis
 l'étape 7b (coacher une sélection nationale).
+
+Ce qui a été fait (lot D) : relecture complète du cahier des charges. Ajouté : difficulté des échanges réglable
+(facile / normale / difficile : ce que les GM de l'IA exigent de toi, la valeur des joueurs ne change pas) ;
+comparaisons des prospects (« rappelle… ») ; présaison (4 matchs amicaux avant la reprise) ; vitesse « résumé
+rapide » du direct. Vérifié : les stats restent proches du réel (≈ 134 matchs à 40 pts et plus par saison, 16 à 50+,
+117 pts par équipe). Étape 7b : coacher une sélection nationale (offres dès le départ puis chaque été selon tes
+résultats récents et ta réputation, sélectionneur ou assistant, choix des 12 joueurs, effet de ton coaching sur le
+tournoi, réputation et popularité selon le résultat, renvoi possible après un fiasco, parcours affiché).
+
+Reste pour plus tard (modes futurs du cahier des charges) : commissaire, college, carrière joueur, histoire, élimination.
+

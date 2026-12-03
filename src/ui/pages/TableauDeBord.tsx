@@ -65,6 +65,9 @@ export function TableauDeBord() {
     ...(conferences.length ? [{ texte: `🎤 ${conferences.length} conférence${conferences.length > 1 ? 's' : ''} de presse`, page: { page: 'actualites' as const } }] : []),
     ...(aVoir.length ? [{ texte: `✋ ${aVoir.length} joueur${aVoir.length > 1 ? 's veulent' : ' veut'} te voir`, page: { page: 'vestiaire' as const } }] : []),
     ...(blesses.length ? [{ texte: `🩹 ${blesses.length} blessé${blesses.length > 1 ? 's' : ''}`, page: { page: 'equipe' as const } }] : []),
+    ...(ligue.selectionCoach?.offres.length && !ligue.selectionCoach.poste
+      ? [{ texte: `🧥 ${ligue.selectionCoach.offres.length} offre${ligue.selectionCoach.offres.length > 1 ? 's' : ''} de sélections nationales`, page: { page: 'international' as const } }]
+      : []),
   ];
 
   return (

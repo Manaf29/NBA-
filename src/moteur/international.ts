@@ -4,6 +4,7 @@
 // Un match ne dépend jamais que des notes : fatigue de la saison, moral, cohésion, entraîneur,
 // habitude du jeu FIBA, avantage du terrain et forme du tournoi comptent.
 
+import { bilanTournoiCoach, bonusCoachSelection } from './selection';
 import NATIONS from '../data/selections.json';
 import { publier } from './actualites';
 import { ORIGINES_INTER, ORIGINES_US, ORIGINE_CANADA } from './noms';
@@ -438,7 +439,7 @@ export function disputerTournoi(ligue: Ligue, t: Tournoi): void {
   if (t.joue) return;
   const rng = new Aleatoire((hacher(`jeu-${t.comp}-${t.annee}`) ^ ligue.graine) >>> 0);
   const forme: Record<string, number> = {};
-  for (const e of t.equipes) forme[e.pays] = rng.normale(0, 1.2);
+  for (const e of t.equipes) forme[e.pays] = rng.normale(0, 1.2) + bonusCoachSelection(ligue, e);
   const matchs: MatchInter[] = [];
   // Phase de groupes : chacun contre chacun.
   const classements = t.groupes.map((g, i) => {
@@ -532,6 +533,7 @@ export function disputerTournoi(ligue: Ligue, t: Tournoi): void {
   t.joue = true;
   effetsSurLesJoueurs(ligue, t, rng);
   annoncer(ligue, t);
+  bilanTournoiCoach(ligue, t);
   // Les anciens tournois perdent le détail des effectifs (sauvegarde légère), sauf les médaillés.
   const etat = etatInternational(ligue);
   for (const ancien of etat.tournois.slice(0, -6)) {

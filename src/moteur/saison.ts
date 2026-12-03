@@ -1,6 +1,7 @@
 // État d'une partie (la « ligue ») et déroulement de la saison :
 // saison régulière, play-in, playoffs, puis passage à la saison suivante.
 
+import { genererOffresSelection, type EtatSelection } from './selection';
 import { conclureVentes, ouvrirVentes, prendreEquipeExpansion, type EtatRachats } from './rachat';
 import { actusDebutSaison, actusFinDeSaison, genererActualites, type Actu } from './actualites';
 import { appliquerCauserie, bonusCapitaine, type EtatGroupe } from './groupe';
@@ -183,6 +184,8 @@ export interface Ligue {
   international?: EtatInternational;
   /** G-League (équipes affiliées) */
   gLeague?: EtatGLeague;
+  /** ton poste en sélection nationale (étape 7b) */
+  selectionCoach?: EtatSelection;
   /** matchs de présaison de ton équipe */
   presaison?: Presaison;
   /** franchises à vendre, ta part si tu es propriétaire */
@@ -369,6 +372,7 @@ export function nouvellePartie(
   ligue.proprio = creerProprio(ligue, equipeJoueur);
   ligue.budgetStaff = budgetStaffPour(ligue, ligue.proprio);
   jouerPresaison(ligue);
+  genererOffresSelection(ligue);
   publierPrevisions(ligue);
   actusDebutSaison(ligue);
   conferenceDebutSaison(ligue);
@@ -766,6 +770,7 @@ function planifierPlayoffs(ligue: Ligue) {
     archiverSaison(ligue);
     bilanCoach(ligue);
     finDeSaisonCoachs(ligue, (id) => bilanEquipe(ligue, id));
+    genererOffresSelection(ligue);
     preparerTournois(ligue);
     return;
   }

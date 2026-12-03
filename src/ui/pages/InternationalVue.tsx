@@ -16,6 +16,7 @@ import {
   type Tournoi,
 } from '../../moteur/international';
 import { Carte, NomEquipe, NomJoueur, useJeu } from '../commun';
+import { SelectionVue } from './SelectionVue';
 
 const f1 = (x: number) => x.toFixed(1).replace('.', ',');
 
@@ -255,6 +256,7 @@ export function InternationalVue() {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
+      <SelectionVue tournois={ete} />
       <Carte titre="🌐 Compétitions internationales">
         <p className="sous-titre">
           Comme dans la réalité, chaque compétition revient tous les 4 ans, l’été, entre les playoffs et l’intersaison : Coupe du monde FIBA (2027 au

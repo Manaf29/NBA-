@@ -490,8 +490,10 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      médaille, −2 une sortie en poules), forme (+1 médaille, −1 long tournoi), rares blessures en sélection.
      Fiche joueur : « En sélection » (tournois, médailles, stats). Tableau de bord : carte de la compétition
      avec tes joueurs convoqués. Si tu ouvres l'intersaison sans la suivre, elle se joue d'elle-même.
-   - À faire : 7b coacher une sélection (dès le départ ou sur offre, head coach ou assistant, choix des
-     12 joueurs, prestige et réputation).
+   - 7b ✅ (`selection.ts`, carte « Ta sélection nationale » dans International) : offres dès le départ puis
+     chaque été (résultats récents, puis réputation ; ton pays te fait davantage confiance), sélectionneur ou
+     assistant, choix des 12 (sélectionneur), bonus de coaching (tactique, motivation) sur les matchs, réputation
+     et popularité selon le rang et le prestige du tournoi, renvoi possible si le rang est bien pire que prévu.
 
 ### Retours de Manaf (lots A à D, voir `docs/PLAN_RETOURS.md`)
 
@@ -522,6 +524,7 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
   (`continuer.ts`), Mon calendrier (`MonCalendrier.tsx`), match en direct interactif (`Intervention` dans
   `match.ts`, `simulerMatchDirect` et `simulerJour(…, resultatImpose)` dans `saison.ts`), magazine
   (`Magazine.tsx`), cérémonie animée, tableau de bord refait, « Envoyer mon assistant » en conférence de presse.
+- **Lot D — cahier des charges** ✅ : difficulté des échanges, comparaisons des prospects, présaison, étape 7b.
 
 ## Ce qui reste à faire (d'après le cahier des charges)
 
