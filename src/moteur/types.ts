@@ -127,6 +127,8 @@ export interface Joueur {
   classe?: number;
   /** Agent libre : équipe qui détient ses Bird rights (elle peut le re-signer au-dessus du cap). */
   droitsBird?: string;
+  /** envoyé en G-League par ton club (ne joue pas en NBA, progresse avec le staff G-League) */
+  gLeague?: boolean;
 }
 
 export interface Equipe {

@@ -4,12 +4,13 @@ import { effectif, equipeParId, formaterDate, matchsJouesMax, nomSaison } from '
 import { libelleRecompense, mediaParId } from '../../moteur/recompenses';
 import { leaders } from '../../moteur/stats';
 import { LIBELLE_OBJECTIF } from '../../moteur/proprio';
+import { entrainement, modeDuMatch, type ModeMatch } from '../../moteur/entrainement';
 import { Evolution } from './Recompenses';
 import { PrevisionsVue } from './PrevisionsVue';
 import { Carte, LigneMatch, NomEquipe, NomJoueur, f1, nomComplet, useJeu } from '../commun';
 
 export function TableauDeBord() {
-  const { ligue, version, aller } = useJeu();
+  const { ligue, version, aller, actualiser } = useJeu();
   const moi = ligue.equipeJoueur;
   const equipe = equipeParId(ligue, moi);
 
@@ -174,7 +175,25 @@ export function TableauDeBord() {
         )}
       </Carte>
 
-      <Carte titre="Prochains matchs">
+      <Carte
+        titre="Prochains matchs"
+        actions={
+          aVenir[0] && (
+            <select
+              className="btn"
+              title="Avant le match : tu diriges toi-même, ou tu délègues à tes assistants"
+              value={modeDuMatch(ligue, aVenir[0].id)}
+              onChange={async (ev) => {
+                entrainement(ligue).matchs[aVenir[0].id] = ev.target.value as ModeMatch;
+                await actualiser();
+              }}
+            >
+              <option value="dirige">Je dirige</option>
+              <option value="delegue">Je délègue</option>
+            </select>
+          )
+        }
+      >
         {aVenir.length === 0 && <div className="vide">Aucun match programmé.</div>}
         {aVenir.map((m) => (
           <LigneMatch key={m.id} dom={m.domicile} ext={m.exterieur} etiquette={formaterDate(ligue, m.jour, true)} />

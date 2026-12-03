@@ -23,6 +23,7 @@ import { Draft } from './pages/Draft';
 import { TactiqueVue } from './pages/TactiqueVue';
 import { MonCoach } from './pages/MonCoach';
 import { StaffVue } from './pages/StaffVue';
+import { EntrainementVue } from './pages/EntrainementVue';
 import { ProprioVue } from './pages/ProprioVue';
 import { Echanges } from './pages/Echanges';
 import { FreeAgency } from './pages/FreeAgency';
@@ -44,6 +45,7 @@ const ONGLETS: { page: Vue['page']; nom: string }[] = [
   { page: 'leaders', nom: 'Leaders' },
   { page: 'equipe', nom: 'Effectifs' },
   { page: 'tactique', nom: 'Tactique' },
+  { page: 'entrainement', nom: 'Entraînement' },
   { page: 'staff', nom: 'Staff' },
   { page: 'proprio', nom: 'Proprio' },
   { page: 'playoffs', nom: 'Play-in & playoffs' },
@@ -313,6 +315,7 @@ export function App() {
         {vue.page === 'tactique' && <TactiqueVue />}
         {vue.page === 'coach' && <MonCoach />}
         {vue.page === 'staff' && <StaffVue />}
+        {vue.page === 'entrainement' && <EntrainementVue />}
         {vue.page === 'proprio' && <ProprioVue />}
         {vue.page === 'echanges' && <Echanges />}
         {vue.page === 'freeagency' && <FreeAgency />}

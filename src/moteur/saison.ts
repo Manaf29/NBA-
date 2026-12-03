@@ -1,6 +1,21 @@
 // État d'une partie (la « ligue ») et déroulement de la saison :
 // saison régulière, play-in, playoffs, puis passage à la saison suivante.
 
+import {
+  FATIGUE_MATCH,
+  RISQUE_BLESSURE,
+  ajustementAssistant,
+  bonusCharge,
+  bonusEntrainement,
+  bonusGLeague,
+  entrainement,
+  intensiteActuelle,
+  modeDuMatch,
+  noteAssistants,
+  progresCibles,
+  seanceDuJour,
+  type Entrainement,
+} from './entrainement';
 import { accepterOffre, budgetStaffPour, creerProprio, debutSaisonProprio, evaluerSaison, nouveauBudget, type Emploi, type Proprio } from './proprio';
 import { genererCalendrier, type MatchPrevu } from './calendrier';
 import { classementConference, classementLigue } from './classement';
@@ -113,6 +128,8 @@ export interface Ligue {
   proprio?: Proprio;
   /** Offres d'emploi d'autres clubs (après un renvoi ou une saison réussie). */
   emploi?: Emploi;
+  /** Entraînement, délégation des matchs. */
+  entrainement?: Entrainement;
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -302,7 +319,8 @@ function apresMatch(ligue: Ligue, r: ResultatMatch, rng: Aleatoire) {
     // Préparateur physique : moins de blessures ; staff médical : retours plus rapides.
     const prepa = noteStaff(ligue, l.equipeId, 'preparateur');
     const medical = noteStaff(ligue, l.equipeId, 'medical');
-    const pBlessure = 0.011 * (l.sec / 2100) * (1 + Math.max(0, j.age - 31) * 0.08) * (1 - (prepa - 60) / 150);
+    const charge = l.equipeId === ligue.equipeJoueur ? RISQUE_BLESSURE[intensiteActuelle(ligue)] : 1;
+    const pBlessure = 0.011 * (l.sec / 2100) * (1 + Math.max(0, j.age - 31) * 0.08) * (1 - (prepa - 60) / 150) * charge;
     if (!j.blessure && rng.chance(pBlessure)) {
       const type = BLESSURES[rng.indexPondere(BLESSURES.map((b) => b.poids))];
       j.blessure = { nom: type.nom, joursRestants: Math.max(1, Math.round(rng.entier(type.min, type.max) * (1 - (medical - 60) / 150))) };
@@ -311,7 +329,7 @@ function apresMatch(ligue: Ligue, r: ResultatMatch, rng: Aleatoire) {
 }
 
 export function joueursDisponibles(ligue: Ligue, equipeId: string): Joueur[] {
-  const tous = effectif(ligue, equipeId);
+  const tous = effectif(ligue, equipeId).filter((j) => !j.gLeague);
   const valides = tous.filter((j) => !j.blessure);
   if (valides.length >= 8) return valides;
   // Trop de blessés : les moins touchés jouent quand même.
@@ -322,6 +340,13 @@ export function joueursDisponibles(ligue: Ligue, equipeId: string): Joueur[] {
 /** Tactique d'une équipe pour un match : la tienne si tu l'as réglée, sinon celle de l'IA (avec contre tactique). */
 export function tactiqueMatch(ligue: Ligue, id: string, adversaires: Joueur[], matchId: string): Tactique {
   const mienne = ligue.tactiques?.[id];
+  if (id === ligue.equipeJoueur && modeDuMatch(ligue, matchId) === 'delegue') {
+    const base = mienne ?? tactiqueAuto(joueursDisponibles(ligue, id));
+    const h = hacher(matchId + 'assistant');
+    const a = ajustementAssistant(base, adversaires, noteAssistants(ligue), (h % 1000) / 1000, ((h >>> 10) % 1000) / 1000);
+    entrainement(ligue).dernierAjustement = { matchId, texte: a.texte };
+    return a.tactique;
+  }
   if (mienne) return mienne;
   const base = tactiqueAuto(joueursDisponibles(ligue, id));
   return ajusterContre(base, adversaires, (hacher(matchId + id) % 1000) / 1000);
@@ -334,9 +359,13 @@ function jouerMatch(ligue: Ligue, m: MatchCalendrier, rng: Aleatoire, journal = 
     joueurs: dispo[id],
     backToBack: ligue.dernierMatch[id] === m.jour - 1,
     tactique: tactiqueMatch(ligue, id, dispo[id === m.domicile ? m.exterieur : m.domicile], m.id),
-    bonusTirs: bonusTactique(attributCoach(ligue, id, 'tactique')) + (noteStaff(ligue, id, 'assistantAttaque') - 60) * 0.0002,
-    bonusDefense: (noteStaff(ligue, id, 'assistantDefense') - 60) * 0.0002,
-    fatigueStaff: 1 - (noteStaff(ligue, id, 'preparateur') - 60) / 400,
+    // Je dirige : ton sens tactique ; je délègue : celui de tes assistants.
+    bonusTirs:
+      bonusTactique(id === ligue.equipeJoueur && modeDuMatch(ligue, m.id) === 'delegue' ? noteAssistants(ligue) : attributCoach(ligue, id, 'tactique')) +
+      (noteStaff(ligue, id, 'assistantAttaque') - 60) * 0.0002 +
+      bonusEntrainement(ligue, id).tirs,
+    bonusDefense: (noteStaff(ligue, id, 'assistantDefense') - 60) * 0.0002 + bonusEntrainement(ligue, id).defense,
+    fatigueStaff: (1 - (noteStaff(ligue, id, 'preparateur') - 60) / 400) * (id === ligue.equipeJoueur ? FATIGUE_MATCH[intensiteActuelle(ligue)] : 1),
   });
   const r = simulerMatch(contexte(m.domicile), contexte(m.exterieur), rng, {
     id: m.id,
@@ -375,6 +404,10 @@ export function simulerJour(ligue: Ligue, direct?: string): ResultatMatch[] {
     if (m.phase === 'playin') resoudrePlayIn(ligue, m, r);
     if (m.phase === 'playoffs') resoudreSerie(ligue, m, r);
   }
+  // Jour sans match pour ton équipe : séance d'entraînement.
+  const moi = ligue.equipeJoueur;
+  const joue = (jour: number) => ligue.calendrier.some((m) => m.jour === jour && (m.domicile === moi || m.exterieur === moi));
+  if ((ligue.phase === 'saison' || ligue.phase === 'playoffs') && !joue(ligue.jour)) seanceDuJour(ligue, effectif(ligue, moi), joue(ligue.jour - 1), joue(ligue.jour + 1));
   // Récupération des blessés.
   for (const j of Object.values(ligue.joueurs)) {
     if (j.blessure && --j.blessure.joursRestants <= 0) j.blessure = null;
@@ -626,11 +659,14 @@ export function ouvrirIntersaison(ligue: Ligue): void {
     // Les jeunes qui jouent peu travaillent avec le staff G-League.
     const s = ligue.stats.saison[j.id];
     const mpm = s && s.mj ? s.sec / 60 / s.mj : 0;
-    if (j.age <= 23 && mpm < 15) b += (noteStaff(ligue, j.equipeId, 'coachGLeague') - 60 + (noteStaff(ligue, j.equipeId, 'assistantGLeague') - 60) * 0.5) / 25;
-    return b;
+    if (j.gLeague) b += bonusGLeague(ligue, j);
+    else if (j.age <= 23 && mpm < 15) b += (noteStaff(ligue, j.equipeId, 'coachGLeague') - 60 + (noteStaff(ligue, j.equipeId, 'assistantGLeague') - 60) * 0.5) / 25;
+    return b + bonusCharge(ligue, j);
   };
   const entrees = tous.map((j) => faireEvoluer(j, ligue.stats.saison[j.id], rng, biais, bonusDev(j)));
   equilibrerNotes(tous, ligue.niveauReference, rng, entrees);
+  progresCibles(ligue, tous, rng);
+  for (const j of tous) delete j.gLeague; // tout le monde rentre pour le training camp
   ligue.evolutions.push({ saison: ligue.saison, entrees });
   if (ligue.evolutions.length > 3) ligue.evolutions.shift();
   // Retraites (avant de changer de saison), puis contrats : décompte, prolongations, agents libres.
@@ -668,6 +704,7 @@ export function lancerSaison(ligue: Ligue): void {
   completerTwoWay(ligue);
   respecterPlancher(ligue);
   debutSaisonProprio(ligue);
+  if (ligue.entrainement) ligue.entrainement.matchs = {};
   if (ligue.emploi && !ligue.emploi.licencie) ligue.emploi = undefined;
   for (const j of Object.values(ligue.joueurs)) if (j.equipeId !== AGENT_LIBRE) delete j.droitsBird;
   if (ligue.transactions.length > 3000) ligue.transactions.splice(0, ligue.transactions.length - 3000);

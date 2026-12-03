@@ -311,7 +311,23 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      nouveau proprio, nouveau staff. **Finances** : revenus (marché, victoires, playoffs, popularité, directeur
      marketing), salaires, taxe, staff ; **budget staff** de l'an prochain selon le caractère du proprio, sa
      confiance et le directeur financier. Sauvegarde v11.
-   - À venir : entraînement et G-League, délégation des matchs.
+   - ✅ **3e. Entraînement, G-League et délégation** (`src/moteur/entrainement.ts`, onglet « Entraînement ») :
+     - **Délégation** avant chaque match (choix par défaut + choix du prochain match, aussi sur le tableau de
+       bord) : « je dirige » = ta tactique telle quelle avec ton sens tactique ; « je délègue » = tes
+       assistants appliquent ta tactique et l'ajustent à l'adversaire (zone contre une équipe qui shoote mal,
+       prise à deux sur une superstar, switch contre un gros pick & roll). Leur note décide de la qualité :
+       un mauvais assistant passe à côté ou se trompe (zone contre de bons shooteurs, press épuisant). Le
+       dernier ajustement est affiché.
+     - **Entraînement** les jours sans match : intensité (légère, normale, intense) et thème (équilibré, tir,
+       défense, physique, jeu collectif), ou séances confiées au staff (légères entre deux matchs rapprochés,
+       thème sur le point faible si le coach développement est bon). Effets : forme et moral au quotidien,
+       blessures et fatigue en match selon l'intensité, cohésion offensive (jeu collectif) et défense en match
+       selon les thèmes, progression des 28 ans et moins à l'intersaison selon la charge de travail, progrès
+       ciblés sur les attributs travaillés.
+     - **G-League** : tes joueurs avec 3 saisons ou moins (ou en two-way) peuvent y être envoyés : ils ne jouent
+       plus en NBA mais progressent davantage (vrai temps de jeu + staff G-League). Tout le monde rentre à
+       l'intersaison.
+   - L'étape 3 est terminée. Reste pour plus tard : demandes de transfert des stars, conférences de presse.
 7. Étapes 4 à 7 dans l'ordre du cahier des charges.
 
 ## Ce qui reste à faire (d'après le cahier des charges)

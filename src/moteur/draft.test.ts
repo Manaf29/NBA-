@@ -28,7 +28,7 @@ describe('draft', () => {
     expect(d.loterie).toHaveLength(14);
     expect(d.ordre).toHaveLength(60);
     const lot = new Set(d.loterie!.map((x) => x.equipeId));
-    for (const c of d.ordre.slice(0, 14)) expect(lot.has(c.equipeId)).toBe(true);
+    for (const c of d.ordre.slice(0, 14)) expect(lot.has(c.origine ?? c.equipeId)).toBe(true); // un choix échangé garde sa place
     // Une équipe recule d'au plus 4 places (4 choix tirés au sort).
     for (const x of d.loterie!) expect(x.numero - x.rangBilan).toBeLessThanOrEqual(4);
     expect(tirerLoterie(structuredClone(base), '321').loterie).toHaveLength(16);
