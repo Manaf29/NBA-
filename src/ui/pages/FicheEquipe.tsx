@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { classementConference } from '../../moteur/classement';
 import { choisirCinq } from '../../moteur/match';
-import { effectif, equipeParId } from '../../moteur/saison';
+import { effectif, equipeParId, nomSaison } from '../../moteur/saison';
 import { noteEquipe } from '../../moteur/notes';
 import { profilJoueur } from '../../moteur/profils';
 import { moyennes } from '../../moteur/stats';
@@ -183,6 +183,38 @@ export function FicheEquipe({ id }: { id: string }) {
         </div>
         <p className="sous-titre">« R » : rookie. « 5 » : cinq de départ actuel (réglable dans l'onglet Tactique).</p>
       </Carte>
+      {(ligue.bilansSaisons ?? []).some((b) => b.bilans[id]) && (
+        <Carte titre="Historique de la franchise">
+          <div className="table-defile">
+            <table>
+              <thead>
+                <tr>
+                  <th className="gauche">Saison</th>
+                  <th>Bilan</th>
+                  <th className="gauche">Playoffs</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...(ligue.bilansSaisons ?? [])]
+                  .reverse()
+                  .filter((b) => b.bilans[id])
+                  .map((b) => {
+                    const p = ligue.palmares.find((x) => x.saison === b.saison);
+                    return (
+                      <tr key={b.saison}>
+                        <td className="gauche">{nomSaison(b.saison)}</td>
+                        <td>
+                          {b.bilans[id].v}-{b.bilans[id].d}
+                        </td>
+                        <td className="gauche">{p?.champion === id ? '🏆 Champion' : p?.finaliste === id ? 'Finaliste' : p?.meilleurBilan === id ? 'Meilleur bilan' : ''}</td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+        </Carte>
+      )}
     </div>
   );
 }

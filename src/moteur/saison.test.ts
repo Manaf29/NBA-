@@ -157,6 +157,12 @@ describe('saison complète', () => {
     expect(as.match.mvp).toBeTruthy();
   });
 
+  it('MVP des Finales : un joueur du champion', () => {
+    const p = ligue.palmares.at(-1)!;
+    expect(p.mvpFinales).toBeTruthy();
+    expect(ligue.stats.playoffs[p.mvpFinales!].equipeId).toBe(p.champion);
+  });
+
   it('le proprio évalue la saison à la fin des playoffs', () => {
     expect(ligue.proprio!.evaluations).toHaveLength(1);
     expect(ligue.proprio!.evaluations[0].commentaires.length).toBeGreaterThan(0);

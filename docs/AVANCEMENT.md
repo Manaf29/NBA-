@@ -10,7 +10,7 @@ Dernière mise à jour : 3 décembre 2026.
 | 2 | Construction d'effectif : salary cap, contrats, draft, loterie, free agency, trades | ✅ Faite (contrats, cap, draft, free agency, trades) — reste : demandes de transfert, visions 2/5/10 ans (avec le proprio, étape 3) |
 | 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | ✅ Faite (coach, tactiques, staff, proprio, entraînement, G-League, délégation) |
 | 4 | Expansion : Las Vegas, Seattle, expansion draft, conférences 16-16, formats de saison | ✅ Faite |
-| 5 | Événements : cérémonie des awards, All-Star Weekend, Hall of Fame, historique | À faire |
+| 5 | Événements : cérémonie des awards, All-Star Weekend, Hall of Fame, historique | ✅ Faite |
 | 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | À faire |
 | 7 | International : Coupe du monde, JO, EuroBasket, sélections | À faire |
 
@@ -348,7 +348,7 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      partie et à chaque intersaison. Durée du calendrier, trade deadline, minimum de matchs pour les leaders
      et prévisions des médias suivent le format.
    - Draft classique à 32 équipes : 64 choix, classe de prospects agrandie.
-8. 🚧 **Étape 5 — Événements**
+8. ✅ **Étape 5 — Événements**
    - ✅ **5a. Awards de fin de saison et cérémonie** (`src/moteur/awards.ts`, onglet « Awards ») : MVP
      (production × bilan de l'équipe), DPOY (interceptions, contres, rebonds défensifs, impact, défense de
      l'équipe), Rookie de l'année (performance seule), MIP (progression par rapport à la saison précédente ;
@@ -370,7 +370,18 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      l'événement. Match des rookies (rookies contre sophomores), concours à 3 points (8 tireurs, finale à 3),
      concours de dunk (4 athlètes, 5 juges, finale à 2, dunks décrits), All-Star Game avec feuille de match
      et MVP. Sélections et titres inscrits au palmarès du joueur ; une sélection remonte le moral.
-   - À venir : Hall of Fame, pages d'historique de la ligue.
+   - ✅ **5c. Hall of Fame et histoire** (`src/moteur/halloffame.ts`, onglet « Histoire ») : **MVP des Finales**
+     (meilleur joueur du champion sur la série finale). **Hall of Fame** : éligible 3 saisons après la retraite,
+     élu à 75 % des voix, 10 ans maximum sur le bulletin (un peu plus de voix chaque année), 6 élus par an au
+     plus. Le score compte le palmarès d'avant la partie (vrai palmarès approximatif des joueurs réels, fichier
+     `src/data/palmares_reels.json`, modifiable) et celui gagné dans la partie (MVP, titres, MVP des Finales,
+     All-NBA, All-Star, DPOY, ROY, points). Exemple sur 5 saisons simulées : LeBron, Durant, Kawhi, Lillard,
+     Curry, Harden… élus ; DeRozan et Horford restent sous les 75 %. **Histoire** : palmarès par saison
+     (champion, finaliste, MVP des Finales, MVP, DPOY, ROY, meilleur bilan), Hall of Fame et dernier scrutin,
+     records de la partie (carrière et meilleures saisons). Fiche équipe : historique de la franchise. Fiche
+     joueur : titres et MVP des Finales au palmarès.
+   - Coachs au Hall of Fame : à brancher quand les coachs de l'IA auront une vraie carrière (étape 6).
+   - L'étape 5 est terminée.
 9. Étapes 6 et 7 dans l'ordre du cahier des charges.
 
 ## Ce qui reste à faire (d'après le cahier des charges)

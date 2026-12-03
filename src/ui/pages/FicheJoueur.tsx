@@ -40,6 +40,7 @@ function Bio({ j }: { j: Joueur }) {
 export function FicheJoueur({ id }: { id: string }) {
   const { ligue } = useJeu();
   const j = ligue.joueurs[id];
+  const titres = ligue.palmares.filter((p) => ligue.carrieres?.[id]?.some((l) => l.saison === p.saison && l.equipeId === p.champion && l.po));
   if (!j) return <div className="vide">Joueur introuvable.</div>;
   const profil = profilJoueur(j);
   const prix = ligue.recompenses.filter((r) => r.joueurId === id);
@@ -249,8 +250,17 @@ export function FicheJoueur({ id }: { id: string }) {
           </div>
         </Carte>
       )}
-      {(palmaresDe(ligue, id).length > 0 || selectionsAllStar(ligue, id) > 0) && (
+      {(palmaresDe(ligue, id).length > 0 || selectionsAllStar(ligue, id) > 0 || titres.length > 0) && (
         <Carte titre="Palmarès">
+          {titres.map((p) => (
+            <div key={'t' + p.saison} className="recompense">
+              <span>
+                🏆 <strong>Champion NBA</strong> avec les <NomEquipe id={p.champion} lien={false} />
+                {p.mvpFinales === id ? ' · MVP des Finales' : ''}
+              </span>
+              <span className="sous-titre">{nomSaison(p.saison)}</span>
+            </div>
+          ))}
           {selectionsAllStar(ligue, id) > 0 && (
             <div className="recompense">
               <span>

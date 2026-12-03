@@ -16,6 +16,7 @@ import {
   seanceDuJour,
   type Entrainement,
 } from './entrainement';
+import { intronisations, type Intronise, type Scrutin } from './halloffame';
 import { jourAllStar, jouerAllStar, type AllStar } from './allstar';
 import { archiverSaison, calculerAwards, type LigneCarriere, type ResultatAward } from './awards';
 import { activerExpansion, avancerExpansion, equipesExpansion, expansionEnAttente, realigner, type EtatExpansion, type OptionsExpansion } from './expansion';
@@ -77,6 +78,8 @@ export interface Palmares {
   champion: string;
   finaliste: string;
   meilleurBilan: string;
+  /** MVP des Finales */
+  mvpFinales?: string;
 }
 
 export interface Ligue {
@@ -145,6 +148,9 @@ export interface Ligue {
   ceremonieVue?: number;
   /** All-Star Weekends (un par saison). */
   allStar?: AllStar[];
+  /** Hall of Fame : intronisés et derniers scrutins. */
+  hallOfFame?: Intronise[];
+  scrutinsHof?: Scrutin[];
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -594,6 +600,7 @@ function planifierPlayoffs(ligue: Ligue) {
       champion: finale.vainqueur!,
       finaliste: finale.vainqueur === finale.haut ? finale.bas : finale.haut,
       meilleurBilan: meilleur.equipeId,
+      mvpFinales: mvpFinales(ligue, finale),
     });
     // Awards de la saison (dévoilés à la cérémonie), puis archives : stats de carrière, bilans.
     ligue.awards = [...(ligue.awards ?? []), ...calculerAwards(ligue)];
@@ -734,6 +741,7 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   ligue.saison++;
   renouvelerChoix(ligue);
   avancerStaff(ligue);
+  intronisations(ligue);
   nouveauBudget(ligue);
   avancerContrats(ligue, nouveau);
   for (const j of Object.values(ligue.joueurs)) {
@@ -793,6 +801,22 @@ export function nouvelleSaison(ligue: Ligue): void {
   if (ligue.emploi?.licencie) accepterOffre(ligue, ligue.emploi.offres[0].equipeId);
   if (ligue.phase === 'terminee') ouvrirIntersaison(ligue);
   lancerSaison(ligue);
+}
+
+/** MVP des Finales : le meilleur joueur du champion sur la série finale (production par match). */
+function mvpFinales(ligue: Ligue, finale: Serie): string | undefined {
+  const cumul: Record<string, { n: number; s: number }> = {};
+  for (const id of finale.matchs) {
+    const r = ligue.resultats[id];
+    if (!r) continue;
+    for (const l of r.box) {
+      if (l.equipeId !== finale.vainqueur || l.sec <= 0) continue;
+      const c = (cumul[l.joueurId] ??= { n: 0, s: 0 });
+      c.n++;
+      c.s += l.pts + 0.9 * (l.oreb + l.dreb) + 1.3 * l.ast + 1.8 * l.stl + 1.5 * l.blk - 1.4 * l.tov;
+    }
+  }
+  return Object.entries(cumul).sort((a, b) => b[1].s - a[1].s)[0]?.[0];
 }
 
 /** Fin de saison : résultat de ton équipe et évolution de la réputation du coach. */
