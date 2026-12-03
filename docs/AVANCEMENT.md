@@ -493,6 +493,32 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
    - À faire : 7b coacher une sélection (dès le départ ou sur offre, head coach ou assistant, choix des
      12 joueurs, prestige et réputation).
 
+### Retours de Manaf (lots A à D, voir `docs/PLAN_RETOURS.md`)
+
+- **Lot A — réalisme** ✅ : retraites au cas par cas, coachs jusqu'à 76 ans, demandes de transfert (−5 %,
+  4 raisons), promesses plus douces, draft de l'IA (philosophie, rang), playoffs 5-5-7-7, All-Star (vote,
+  concours à 3 pts, ville choisie par Adam Silver), noms des propriétaires, 15 contrats au lancement, option
+  sans blessures, vrai cycle FIBA.
+- **Lot B — nouvelles fonctions** ✅ :
+  - Fiche joueur : « Le mettre sur le marché » (ce que les autres proposent) ou « Que demandent-ils ? »
+    (`rechercherPreneurs`, `rechercherPrix` dans `trades.ts`), puis « Négocier » ouvre l'écran d'échange.
+  - G-League (`gleague.ts`, onglet G-League) : vraies équipes affiliées, classement, stats des joueurs
+    envoyés et des two-way, playoffs à 8, champion, palmarès.
+  - Draft : classe de 60 prospects visible dès le début de saison, big board du média « Draft Insider » mis à
+    jour chaque semaine (flèches de tendance), stats des prospects, estimation des experts et de tes scouts ;
+    la classe est révélée après la saison. Potentiels exacts pour les joueurs déjà en NBA.
+  - Devenir propriétaire (`rachat.ts`) : environ une franchise à vendre tous les 8 étés (annoncée dans les
+    actualités), valeur 4-9 G$ selon le marché et les résultats. Tu montes un groupe d'investisseurs (ton
+    apport × la confiance liée à ta réputation et ta popularité, réputation 60 minimum) ; un groupe
+    concurrent peut l'emporter. Projet d'expansion possible (Seattle / Las Vegas) tant qu'elles ne sont pas
+    entrées. Propriétaire = GM, plus de renvoi possible ; ta part compte dans ton patrimoine. Sinon un autre
+    groupe rachète (nouveau nom de propriétaire).
+  - Paramètres de nouvelle partie : format des playoffs, play-in, blessures, compétitions internationales,
+    date limite des échanges (en plus du format de saison et de l'expansion). Blessures et format des
+    playoffs modifiables ensuite (onglet Règles de la ligue).
+  - Vie perso : destinations de vacances (en saison et l'été), nouveaux achats (penthouse, chalet, montre,
+    art, cave, bateau, jet), petits plaisirs, fondation (dons → popularité).
+
 ## Ce qui reste à faire (d'après le cahier des charges)
 
 **Manques de l'étape 1** : vrais logos (pastilles de couleur pour l'instant) ; écran de match en direct

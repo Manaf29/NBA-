@@ -395,3 +395,56 @@ export function renouvelerChoix(ligue: Ligue): void {
 export function rngTrades(ligue: Ligue): Aleatoire {
   return new Aleatoire((hacher(`trade${ligue.saison}-${ligue.jour}`) ^ ligue.graine) >>> 0);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Recherche d'échange depuis la fiche d'un joueur (même logique de valeur que tout le reste)
+
+export interface PropositionRecherche {
+  offre: OffreTrade;
+  /** valeur de l'échange pour moi (reçu − donné) */
+  gain: number;
+}
+
+/**
+ * Mon joueur est sur le marché : ce que chaque équipe de l'IA serait prête à donner.
+ * L'équipe ne propose que si l'échange l'intéresse vraiment (de son point de vue) et s'il est valable pour moi.
+ */
+export function rechercherPreneurs(ligue: Ligue, joueurId: string, max = 6): PropositionRecherche[] {
+  const moi = ligue.equipeJoueur;
+  if (!tradesOuverts(ligue)) return [];
+  const res: PropositionRecherche[] = [];
+  for (const e of ligue.equipes) {
+    if (e.id === moi) continue;
+    // L'équipe de l'IA construit son offre pour que je l'accepte (règle commune), au plus juste.
+    const o = completerOffre(ligue, { equipeA: e.id, equipeB: moi, joueursA: [], choixA: [], joueursB: [joueurId], choixB: [] });
+    if (!o) continue;
+    const b = evaluerTrade(ligue, o);
+    if (b.probleme) continue;
+    // Elle doit y trouver son compte : ce qu'elle reçoit vaut au moins ce qu'elle donne, pour son projet.
+    if (b.recuA < b.donneA * 1.0) continue;
+    res.push({ offre: o, gain: b.recuB - b.donneB });
+  }
+  return res.sort((a, b) => b.gain - a.gain).slice(0, max);
+}
+
+/**
+ * Je veux un joueur adverse : ce que son équipe demanderait dans mon effectif (ou pourquoi c'est non).
+ */
+export function rechercherPrix(ligue: Ligue, joueurId: string): { offre: OffreTrade | null; raison: string } {
+  const j = ligue.joueurs[joueurId];
+  const moi = ligue.equipeJoueur;
+  if (!j || j.equipeId === moi || j.equipeId === 'FA') return { offre: null, raison: 'Ce joueur n’est pas dans une autre équipe.' };
+  if (!tradesOuverts(ligue)) return { offre: null, raison: 'La trade deadline est passée : les échanges reprendront après la saison.' };
+  const fp = franchisePlayer(ligue, j.equipeId);
+  const o = completerOffre(ligue, { equipeA: moi, equipeB: j.equipeId, joueursA: [], choixA: [], joueursB: [joueurId], choixB: [] });
+  if (!o) {
+    return {
+      offre: null,
+      raison:
+        fp?.id === j.id
+          ? `${j.nom} est leur joueur franchise : intransférable pour toi en ce moment.`
+          : 'Rien dans ton effectif ne les intéresse assez (ou les salaires ne passent pas).',
+    };
+  }
+  return { offre: o, raison: 'Voilà ce qu’ils demandent.' };
+}

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { filActualites } from '../../moteur/actualites';
 import { LigneActu } from './Actualites';
 import type { Joueur } from '../../moteur/types';
@@ -11,6 +12,7 @@ import { moyennes } from '../../moteur/stats';
 import { libelleContrat } from '../contrat';
 import { INFOS_COMPETITION, MEDAILLE, carriereInternationale, drapeau } from '../../moteur/international';
 import { LIBELLE_RAISON } from '../../moteur/vestiaire';
+import { libelleChoix, rechercherPreneurs, rechercherPrix, tradesOuverts, type OffreTrade } from '../../moteur/trades';
 import { Carte, NomEquipe, Note, Potentiel, couleurNote, dateSaison, f1, pct, useJeu } from '../commun';
 
 const COULEUR_STYLE: Record<string, string> = { Offensif: 'orange', Défensif: 'vert', Équilibré: '' };
@@ -139,7 +141,8 @@ export function FicheJoueur({ id }: { id: string }) {
           <button className="btn" onClick={() => aller({ page: 'vestiaire', id: j.id })}>
             💬 Entretien individuel
           </button>
-        )}
+        )}{' '}
+        {j.equipeId !== 'FA' && <RechercheEchange joueurId={j.id} />}
       </Carte>
       {carriereInternationale(ligue, j.id).length > 0 && (
         <Carte titre={`${drapeau(j.pays ?? 'US')} En sélection`}>
@@ -360,5 +363,58 @@ export function FicheJoueur({ id }: { id: string }) {
         </Carte>
       )}
     </div>
+  );
+}
+
+/** Recherche d'échange : ce que les autres équipes proposent pour mon joueur, ou ce qu'on me demande pour le leur. */
+function RechercheEchange({ joueurId }: { joueurId: string }) {
+  const { ligue, aller } = useJeu();
+  const [res, setRes] = useState<null | { offres: OffreTrade[]; raison: string }>(null);
+  const [cours, setCours] = useState(false);
+  const j = ligue.joueurs[joueurId];
+  const mien = j.equipeId === ligue.equipeJoueur;
+  const lancer = () => {
+    setCours(true);
+    setTimeout(() => {
+      if (mien) {
+        const p = rechercherPreneurs(ligue, joueurId);
+        setRes({ offres: p.map((x) => x.offre), raison: p.length ? `${p.length} équipe(s) intéressée(s).` : tradesOuverts(ligue) ? 'Aucune équipe ne fait d’offre valable pour lui en ce moment.' : 'La trade deadline est passée.' });
+      } else {
+        const r = rechercherPrix(ligue, joueurId);
+        setRes({ offres: r.offre ? [r.offre] : [], raison: r.raison });
+      }
+      setCours(false);
+    }, 20);
+  };
+  const liste = (ids: string[], cs: OffreTrade['choixA']) => [...ids.map((id) => ligue.joueurs[id]?.nom ?? id), ...cs.map((c) => libelleChoix(ligue, c))].join(', ');
+  return (
+    <>
+      <button className="btn" onClick={lancer} disabled={cours}>
+        🔎 {cours ? 'Recherche…' : mien ? 'Le mettre sur le marché' : 'Que demandent-ils ?'}
+      </button>
+      {res && (
+        <div className="question-presse" style={{ marginTop: 10 }}>
+          <div className="sous-titre">{res.raison}</div>
+          {res.offres.map((o, i) => {
+            const autre = o.equipeA === ligue.equipeJoueur ? o.equipeB : o.equipeA;
+            const recoisIds = o.equipeA === ligue.equipeJoueur ? o.joueursB : o.joueursA;
+            const recoisC = o.equipeA === ligue.equipeJoueur ? o.choixB : o.choixA;
+            const donneIds = o.equipeA === ligue.equipeJoueur ? o.joueursA : o.joueursB;
+            const donneC = o.equipeA === ligue.equipeJoueur ? o.choixA : o.choixB;
+            return (
+              <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}>
+                <NomEquipe id={autre} court />
+                <span>
+                  Tu reçois <strong>{liste(recoisIds, recoisC)}</strong> · tu donnes {liste(donneIds, donneC)}
+                </span>
+                <button className="btn btn-principal" onClick={() => aller({ page: 'echanges', offre: o })}>
+                  Négocier
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </>
   );
 }

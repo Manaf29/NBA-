@@ -2,6 +2,11 @@ import { useState } from 'react';
 import {
   LIBELLE_LOTERIE,
   avancerDraft,
+  classeDraft,
+  classeRevelee,
+  LISTE_ELARGIE,
+  MEDIA_DRAFT,
+  statsProspect,
   choixCourant,
   draftEnCours,
   drafter,
@@ -47,12 +52,13 @@ export function Draft() {
   if (ligue.phase !== 'terminee') {
     return (
       <div style={{ display: 'grid', gap: 16 }}>
-        <Carte titre={ligue.phase === 'intersaison' ? 'Draft terminée' : `Draft ${ligue.saison}`}>
-          <p>
-            La loterie et la draft ont lieu à la fin de la saison, après les playoffs. Une nouvelle classe de prospects inventés
-            (college, international, lycée) sera alors dévoilée, avec un potentiel caché.
-          </p>
-        </Carte>
+        {ligue.phase === 'intersaison' ? (
+          <Carte titre="Draft terminée">
+            <p>La classe de la prochaine draft sera publiée au début de la saison.</p>
+          </Carte>
+        ) : (
+          <BigBoard />
+        )}
         {precedente && <Resultats d={precedente} />}
       </div>
     );
@@ -325,6 +331,79 @@ function Resultats({ d }: { d: EtatDraft }) {
         </table>
       </div>
       {d.termine && <p className="sous-titre">Note réelle révélée une fois le joueur dans la ligue (tes recruteurs ne voyaient qu'une fourchette).</p>}
+    </Carte>
+  );
+}
+
+/** Pendant la saison : la classe suivie par un média spécialisé (big board qui bouge chaque semaine). */
+function BigBoard() {
+  const { ligue } = useJeu();
+  const c = classeDraft(ligue);
+  const detection = detectionEffective(ligue, 'recruteur');
+  const revelee = classeRevelee(ligue);
+  const liste = [...c.prospects].sort((a, b) => a.rangExperts - b.rangExperts).slice(0, revelee ? undefined : LISTE_ELARGIE);
+  return (
+    <Carte titre={`📋 Big Board ${MEDIA_DRAFT} : draft ${ligue.saison}`}>
+      <p className="sous-titre">
+        {revelee
+          ? 'La classe est officielle : tous les prospects inscrits sont connus.'
+          : `Liste élargie des ${LISTE_ELARGIE} meilleurs prospects selon ${MEDIA_DRAFT}, mise à jour chaque semaine. La classe complète sera révélée à la fin de la saison régulière.`}{' '}
+        Les notes et potentiels sont des estimations : celles des experts, et celles de tes recruteurs (plus précises si ton staff est bon).
+      </p>
+      <div className="table-defile">
+        <table>
+          <thead>
+            <tr>
+              <th>Rang</th>
+              <th></th>
+              <th className="gauche">Prospect</th>
+              <th>Poste</th>
+              <th>Âge</th>
+              <th className="gauche masque-mobile">Formation</th>
+              <th>MJ</th>
+              <th>PTS</th>
+              <th>RBD</th>
+              <th>PD</th>
+              <th>Experts</th>
+              <th>Tes recruteurs</th>
+            </tr>
+          </thead>
+          <tbody>
+            {liste.map((p) => {
+              const avant = c.rangPrecedent[p.joueur.id];
+              const tendance = avant === undefined ? '' : avant > p.rangExperts ? `▲${avant - p.rangExperts}` : avant < p.rangExperts ? `▼${p.rangExperts - avant}` : '=';
+              const st = statsProspect(ligue, p);
+              const v = vueRecruteurs(p, detection);
+              return (
+                <tr key={p.joueur.id}>
+                  <td>{p.rangExperts}</td>
+                  <td className="sous-titre" style={{ color: tendance.startsWith('▲') ? 'var(--vert)' : tendance.startsWith('▼') ? 'var(--rouge)' : undefined }}>
+                    {tendance}
+                  </td>
+                  <td className="gauche">
+                    <strong>{p.joueur.nom}</strong> <span className="sous-titre">{nomPays(p.joueur.pays ?? "US")}</span>
+                  </td>
+                  <td>{p.joueur.poste}</td>
+                  <td>{p.joueur.age}</td>
+                  <td className="gauche masque-mobile sous-titre">
+                    {ORIGINE[p.origine]} · {p.joueur.formation}
+                  </td>
+                  <td>{st.mj}</td>
+                  <td>{st.pts.toFixed(1).replace('.', ',')}</td>
+                  <td>{st.reb.toFixed(1).replace('.', ',')}</td>
+                  <td>{st.ast.toFixed(1).replace('.', ',')}</td>
+                  <td>
+                    <Fourchette centre={p.noteVue} largeur={4} /> / <Fourchette centre={p.potVue} largeur={8} />
+                  </td>
+                  <td>
+                    <Fourchette centre={v.note} largeur={v.largeurNote} /> / <Fourchette centre={v.pot} largeur={v.largeurPot} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </Carte>
   );
 }

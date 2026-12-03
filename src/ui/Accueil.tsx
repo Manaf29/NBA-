@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { chargerJoueurs, EQUIPES_SOURCE } from '../moteur/donnees';
 import { appliquerAjustement, type Ajustements } from '../moteur/editeur';
 import { noteEquipe } from '../moteur/notes';
-import { nomSaison, nouvellePartie, type Ligue } from '../moteur/saison';
+import { LIBELLE_FORMAT_PLAYOFFS, nomSaison, nouvellePartie, type FormatPlayoffs, type Ligue } from '../moteur/saison';
 import type { Equipe } from '../moteur/types';
 import { charger, chargerAjustements, listerParties, sauvegarder, supprimer, type ResumePartie } from '../sauvegarde/db';
 import { Logo, Note, nomComplet } from './commun';
@@ -30,6 +30,11 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
   const [modeExpansion, setModeExpansion] = useState<ModeExpansion>('aucune');
   const [versEst, setVersEst] = useState<'MEM' | 'MIN'>('MEM');
   const [vegas, setVegas] = useState<IdentiteVegas>(VEGAS_PAR_DEFAUT);
+  const [formatPlayoffs, setFormatPlayoffs] = useState<FormatPlayoffs>('5577');
+  const [playin, setPlayin] = useState(true);
+  const [blessures, setBlessures] = useState(true);
+  const [international, setInternational] = useState(true);
+  const [deadline, setDeadline] = useState(0.635);
 
   // Équipes de la ligue de départ (avec Las Vegas et Seattle si l'expansion a lieu dès 2027).
   const equipesDepart = useMemo(() => {
@@ -68,7 +73,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
     setOccupe(true);
     try {
       const expansion = modeExpansion === 'aucune' ? undefined : { annee: modeExpansion === '2027' ? (2027 as const) : (2028 as const), versEst, vegas };
-      const l = nouvellePartie(choix, undefined, await chargerAjustements(), coach, { format, expansion });
+      const l = nouvellePartie(choix, undefined, await chargerAjustements(), coach, { format, expansion, formatPlayoffs, playin, blessures, international, deadline });
       await sauvegarder(l);
       onOuvrir(l);
     } catch (e) {
@@ -214,6 +219,51 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
             </label>
           )}
         </div>
+        <details className="carte" style={{ marginBottom: 12 }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 600 }}>⚙️ Paramètres de la ligue (facultatif)</summary>
+          <div className="grille-tactique" style={{ marginTop: 10 }}>
+            <label className="champ-tactique">
+              <span>Format des playoffs</span>
+              <select className="btn" value={formatPlayoffs} onChange={(e) => setFormatPlayoffs(e.target.value as FormatPlayoffs)}>
+                {(Object.keys(LIBELLE_FORMAT_PLAYOFFS) as FormatPlayoffs[]).map((f) => (
+                  <option key={f} value={f}>
+                    {LIBELLE_FORMAT_PLAYOFFS[f]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="champ-tactique">
+              <span>Play-in</span>
+              <select className="btn" value={playin ? 'oui' : 'non'} onChange={(e) => setPlayin(e.target.value === 'oui')}>
+                <option value="oui">Oui (7e à 10e de chaque conférence)</option>
+                <option value="non">Non (8 qualifiés directs)</option>
+              </select>
+            </label>
+            <label className="champ-tactique">
+              <span>Blessures</span>
+              <select className="btn" value={blessures ? 'oui' : 'non'} onChange={(e) => setBlessures(e.target.value === 'oui')}>
+                <option value="oui">Oui (fréquence réaliste)</option>
+                <option value="non">Non, aucune blessure</option>
+              </select>
+            </label>
+            <label className="champ-tactique">
+              <span>Compétitions internationales</span>
+              <select className="btn" value={international ? 'oui' : 'non'} onChange={(e) => setInternational(e.target.value === 'oui')}>
+                <option value="oui">Oui (Coupe du monde, JO, championnats continentaux)</option>
+                <option value="non">Non</option>
+              </select>
+            </label>
+            <label className="champ-tactique">
+              <span>Date limite des échanges</span>
+              <select className="btn" value={String(deadline)} onChange={(e) => setDeadline(Number(e.target.value))}>
+                <option value="0.55">Avancée (vers la mi-janvier)</option>
+                <option value="0.635">Début février (actuelle NBA)</option>
+                <option value="0.72">Repoussée (fin février)</option>
+              </select>
+            </label>
+          </div>
+          <small className="sous-titre">Ensuite, le play-in et la date limite évoluent par les votes des propriétaires ; blessures et format des playoffs se changent dans l’onglet Commissaire.</small>
+        </details>
         {modeExpansion !== 'aucune' && (
           <div className="carte" style={{ marginBottom: 12 }}>
             <h3 style={{ marginTop: 0 }}>Crée ta franchise de Las Vegas</h3>

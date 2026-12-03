@@ -3,7 +3,12 @@ import type { Intensite } from '../../moteur/entrainement';
 import { formaterDate, nomSaison } from '../../moteur/saison';
 import {
   CATALOGUE,
+  DESTINATIONS,
+  PLAISIRS,
   PLACEMENTS,
+  faireDon,
+  sOffrir,
+  vacancesEte,
   acheter,
   bonusBienEtre,
   cibleBienEtre,
@@ -17,6 +22,7 @@ import {
   viePerso,
   type TypePlacement,
 } from '../../moteur/vieperso';
+import { valeurPart } from '../../moteur/rachat';
 import { Carte, useJeu } from '../commun';
 
 const M = (x: number) => `${x < 0 ? '−' : ''}${(Math.abs(x) / 1e6).toFixed(2).replace('.', ',')} M$`;
@@ -28,6 +34,8 @@ export function ViePersoVue() {
   const [montants, setMontants] = useState<Record<string, string>>({});
   const [jours, setJours] = useState<4 | 7>(4);
   const [consigne, setConsigne] = useState<Intensite>('legere');
+  const [destination, setDestination] = useState('maison');
+  const [don, setDon] = useState('');
   const agir = async (f: () => string | null) => {
     setErreur(f());
     await actualiser();
@@ -44,7 +52,7 @@ export function ViePersoVue() {
               <span>Sur ton compte</span>
             </div>
             <div>
-              <strong>{M(patrimoine(v))}</strong>
+              <strong>{M(patrimoine(v) + valeurPart(ligue))}</strong>
               <span>Patrimoine</span>
             </div>
             <div>
@@ -90,22 +98,89 @@ export function ViePersoVue() {
                 <option value={4}>4 jours</option>
                 <option value={7}>Une semaine</option>
               </select>
+              <select className="btn" value={destination} onChange={(e) => setDestination(e.target.value)}>
+                {DESTINATIONS.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.emoji} {d.nom} {d.prix ? `(${M((d.prix * jours) / 7)})` : ''}
+                  </option>
+                ))}
+              </select>
               <select className="btn" value={consigne} onChange={(e) => setConsigne(e.target.value as Intensite)}>
                 <option value="legere">Consigne : entraînements légers (ménager les corps)</option>
                 <option value="normale">Consigne : entraînements normaux</option>
                 <option value="intense">Consigne : entraînements intenses</option>
               </select>
-              <button className="btn btn-principal" onClick={() => agir(() => partirEnVacances(ligue, jours, consigne))}>
+              <button className="btn btn-principal" onClick={() => agir(() => partirEnVacances(ligue, jours, consigne, destination))}>
                 Partir en vacances
               </button>
             </div>
           </>
+        ) : ligue.phase === 'saison' ? (
+          <p className="sous-titre">Tu as déjà pris tes vacances cette saison.</p>
         ) : (
+          <>
+            <p className="sous-titre">
+              L’été, choisis où partir (deux semaines, une fois par été) : plus c’est loin et beau, plus tu reviens en forme.
+              {v.vacancesEte === (ligue.phase === 'terminee' ? ligue.saison + 1 : ligue.saison) && ' Tu es déjà parti cet été.'}
+            </p>
+            <div className="grille-cartes" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 8 }}>
+              {DESTINATIONS.map((d) => (
+                <button
+                  key={d.id}
+                  className="btn"
+                  style={{ textAlign: 'left', padding: 10 }}
+                  disabled={v.argent < d.prix * 2 || v.vacancesEte === (ligue.phase === 'terminee' ? ligue.saison + 1 : ligue.saison)}
+                  onClick={() => agir(() => vacancesEte(ligue, d.id))}
+                >
+                  <div style={{ fontSize: 22 }}>{d.emoji}</div>
+                  <strong>{d.nom}</strong>
+                  <div className="sous-titre">{d.description}</div>
+                  <div className="sous-titre">
+                    {d.prix ? M(d.prix * 2) : 'Gratuit'} · bien-être +{d.bienEtre}
+                    {d.popularite ? ` · popularité +${d.popularite}` : ''}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {(v.voyages?.length ?? 0) > 0 && (
           <p className="sous-titre">
-            {ligue.phase === 'saison' ? 'Tu as déjà pris tes vacances cette saison.' : 'L’été est ta coupure : ton bien-être remonte automatiquement.'}
+            Derniers voyages :{' '}
+            {v.voyages!
+              .slice(-5)
+              .reverse()
+              .map((x) => `${DESTINATIONS.find((d) => d.id === x.destination)?.emoji ?? ''} ${DESTINATIONS.find((d) => d.id === x.destination)?.nom ?? x.destination} (${nomSaison(x.saison)}${x.ete ? ', été' : ''})`)
+              .join(' · ')}
           </p>
         )}
       </Carte>
+
+      <div className="deux-colonnes">
+        <Carte titre="🎉 Petits plaisirs">
+          <p className="sous-titre">Un peu de bien-être, une fois tous les 20 jours environ.</p>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {PLAISIRS.map((p) => (
+              <button key={p.id} className="btn" onClick={() => agir(() => sOffrir(ligue, p.id))}>
+                {p.emoji} {p.nom} ({(p.prix / 1000).toFixed(1).replace('.', ',')} k$, +{p.bienEtre})
+              </button>
+            ))}
+          </div>
+        </Carte>
+        <Carte titre="💚 Ta fondation">
+          <p className="sous-titre">
+            Finance des terrains et des programmes pour les jeunes : +1 de popularité par 0,25 M$ donnés (au plus +5 par saison). Total donné :{' '}
+            {M(v.dons ?? 0)}.
+          </p>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <input className="saisie" style={{ width: 90 }} inputMode="decimal" placeholder="0,25" value={don} onChange={(e) => setDon(e.target.value)} />
+            <span>M$</span>
+            <button className="btn btn-principal" onClick={() => agir(() => faireDon(ligue, Math.round(parseFloat(don.replace(',', '.')) * 1e6)))}>
+              Donner
+            </button>
+          </div>
+        </Carte>
+      </div>
 
       <Carte titre="🛍️ Achats">
         <div className="table-defile">
@@ -147,7 +222,7 @@ export function ViePersoVue() {
             </tbody>
           </table>
         </div>
-        <p className="sous-titre">Seuls ta meilleure maison et ta meilleure voiture comptent pour le confort.</p>
+        <p className="sous-titre">Pour le confort comptent ta meilleure maison, ta meilleure voiture et tes loisirs (jusqu’à +6).</p>
       </Carte>
 
       <Carte titre="📈 Placements">

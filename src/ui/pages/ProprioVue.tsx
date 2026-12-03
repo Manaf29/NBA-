@@ -14,12 +14,13 @@ import {
 } from '../../moteur/proprio';
 import { equipeParId, nomSaison } from '../../moteur/saison';
 import { Carte, NomEquipe, couleurNote, useJeu } from '../commun';
+import { RachatFranchise } from './RachatVue';
 
 export function ProprioVue() {
   const { ligue, actualiser } = useJeu();
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
   const p = ligue.proprio;
-  if (!p) return <Carte>Pas de proprio dans cette partie.</Carte>;
+  if (!p) return <RachatFranchise />;
   const moi = ligue.equipeJoueur;
   let v = 0;
   for (const r of Object.values(ligue.resultats)) {
@@ -198,6 +199,7 @@ export function ProprioVue() {
           </div>
         )}
       </Carte>
+      <RachatFranchise />
     </div>
   );
 }

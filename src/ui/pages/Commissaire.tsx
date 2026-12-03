@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { COMMISSAIRE, MAJORITE, REGLES, proposer, reunionAnnuelle, tenirReunionAnnuelle, valeurActuelle, voter, type CleRegle, type ReunionAnnuelle } from '../../moteur/commissaire';
-import { nomSaison } from '../../moteur/saison';
+import { LIBELLE_FORMAT_PLAYOFFS, nomSaison, type FormatPlayoffs } from '../../moteur/saison';
 import { Carte, NomEquipe, useJeu } from '../commun';
 
 function Resultats({ r }: { r: ReunionAnnuelle }) {
@@ -156,6 +156,43 @@ export function Commissaire() {
           <Resultats r={x} />
         </Carte>
       ))}
+      <Carte titre="⚙️ Options de la partie">
+        <p className="sous-titre">Réglages de jeu, à changer quand tu veux (ils ne passent pas par le vote des propriétaires).</p>
+        <div className="grille-tactique">
+          <label className="champ-tactique">
+            <span>Blessures</span>
+            <select
+              className="btn"
+              value={ligue.reglages?.blessures === false ? 'non' : 'oui'}
+              onChange={async (e) => {
+                ligue.reglages = { ...(ligue.reglages ?? {}), blessures: e.target.value === 'oui' };
+                await actualiser();
+              }}
+            >
+              <option value="oui">Oui</option>
+              <option value="non">Non</option>
+            </select>
+          </label>
+          <label className="champ-tactique">
+            <span>Format des playoffs (à partir des prochains playoffs)</span>
+            <select
+              className="btn"
+              disabled={ligue.phase === 'playoffs'}
+              value={ligue.reglages?.formatPlayoffs ?? '5577'}
+              onChange={async (e) => {
+                ligue.reglages = { ...(ligue.reglages ?? {}), formatPlayoffs: e.target.value as FormatPlayoffs };
+                await actualiser();
+              }}
+            >
+              {(Object.keys(LIBELLE_FORMAT_PLAYOFFS) as FormatPlayoffs[]).map((f) => (
+                <option key={f} value={f}>
+                  {LIBELLE_FORMAT_PLAYOFFS[f]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </Carte>
     </div>
   );
 }

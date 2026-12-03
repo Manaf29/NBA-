@@ -22,15 +22,21 @@ import { Carte, NomEquipe, NomJoueur, Note, useJeu } from '../commun';
 
 const cle = (c: ChoixFutur) => `${c.saison}-${c.tour}-${c.origine}`;
 
-export function Echanges() {
+export function Echanges({ initiale }: { initiale?: OffreTrade }) {
   const { ligue, actualiser } = useJeu();
   const moi = ligue.equipeJoueur;
   const autres = [...ligue.equipes].filter((e) => e.id !== moi).sort((a, b) => a.ville.localeCompare(b.ville));
-  const [partenaire, setPartenaire] = useState(autres[0].id);
-  const [mesJ, setMesJ] = useState<string[]>([]);
-  const [leursJ, setLeursJ] = useState<string[]>([]);
-  const [mesC, setMesC] = useState<string[]>([]);
-  const [leursC, setLeursC] = useState<string[]>([]);
+  // Offre préparée (recherche d'échange depuis une fiche joueur) : on la met dans le bon sens (moi = A).
+  const init = initiale
+    ? initiale.equipeA === moi
+      ? initiale
+      : { equipeA: moi, equipeB: initiale.equipeA, joueursA: initiale.joueursB, choixA: initiale.choixB, joueursB: initiale.joueursA, choixB: initiale.choixA }
+    : null;
+  const [partenaire, setPartenaire] = useState(init?.equipeB ?? autres[0].id);
+  const [mesJ, setMesJ] = useState<string[]>(init?.joueursA ?? []);
+  const [leursJ, setLeursJ] = useState<string[]>(init?.joueursB ?? []);
+  const [mesC, setMesC] = useState<string[]>(init?.choixA.map(cle) ?? []);
+  const [leursC, setLeursC] = useState<string[]>(init?.choixB.map(cle) ?? []);
   const [message, setMessage] = useState<{ texte: string; ok: boolean } | null>(null);
 
   const ouverts = tradesOuverts(ligue);

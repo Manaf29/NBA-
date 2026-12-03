@@ -45,6 +45,7 @@ import type { ResultatMatch } from '../moteur/types';
 import { excedentEffectif } from '../moteur/intersaison';
 import { TableauDeBord } from './pages/TableauDeBord';
 import { InternationalVue } from './pages/InternationalVue';
+import { GLeagueVue } from './pages/GLeagueVue';
 
 const CLE_DERNIERE = 'nba-gm:derniere-partie';
 
@@ -62,6 +63,7 @@ const ONGLETS: { page: Vue['page']; nom: string }[] = [
   { page: 'entrainement', nom: 'Entraînement' },
   { page: 'trainingcamp', nom: 'Training camp' },
   { page: 'staff', nom: 'Staff' },
+  { page: 'gleague', nom: 'G-League' },
   { page: 'proprio', nom: 'Propriétaire' },
   { page: 'expansion', nom: 'Expansion' },
   { page: 'allstar', nom: 'All-Star' },
@@ -355,11 +357,12 @@ export function App() {
         {vue.page === 'commissaire' && <Commissaire />}
         {vue.page === 'vieperso' && <ViePersoVue />}
         {vue.page === 'international' && <InternationalVue />}
+        {vue.page === 'gleague' && <GLeagueVue />}
         {vue.page === 'vestiaire' && <VestiaireVue key={vue.id ?? ''} joueurInitial={vue.id} />}
         {vue.page === 'expansion' && <ExpansionVue />}
         {vue.page === 'entrainement' && <EntrainementVue />}
         {vue.page === 'proprio' && <ProprioVue />}
-        {vue.page === 'echanges' && <Echanges />}
+        {vue.page === 'echanges' && <Echanges key={JSON.stringify(vue.offre ?? null)} initiale={vue.offre} />}
         {vue.page === 'freeagency' && <FreeAgency />}
         {vue.page === 'direct' && (direct ? <Direct key={direct.id} resultat={direct} /> : <div className="vide">Aucun match en direct.</div>)}
       </main>

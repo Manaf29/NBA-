@@ -41,7 +41,7 @@ actuelle : un titulaire ≈ 0,75 blessure par saison, ≈ 15 jours) ; cycle FIBA
 Asia Cup en 2029, hôtes réels (Qatar 2027, Los Angeles 2028, Espagne + Estonie, Grèce, Slovénie 2029, France 2031,
 Brisbane 2032) puis un pays différent à chaque édition.
 
-## Lot B — Nouvelles fonctions
+## Lot B — Nouvelles fonctions ✅ fait
 
 1. **Recherche d'échange depuis la fiche d'un joueur** : sur un de mes joueurs, voir ce que les autres équipes
    proposent ; sur un joueur adverse, voir ce que son équipe demande dans mon effectif (parfois rien : pas besoin,
@@ -57,6 +57,12 @@ Brisbane 2032) puis un pays différent à chaque édition.
    de franchises arrivent aussi entre IA (rarement).
 6. **Paramètres avant une nouvelle partie** : nombre de matchs, format, blessures oui ou non, etc.
 7. **Vie perso** : plus de choix (destinations de vacances, achats, petits plaisirs).
+
+Ce qui a été fait (lot B) : recherche d'échange depuis la fiche joueur ; G-League (classement, stats, playoffs,
+champion) ; big board « Draft Insider » de 60 prospects qui bouge chaque semaine, classe révélée après la saison ;
+rachat de franchise ou projet d'expansion (groupe d'investisseurs, propriétaire et GM) et ventes entre IA ;
+paramètres de nouvelle partie ; vie perso enrichie (destinations, achats, petits plaisirs, fondation). Les minutes
+par joueur existaient déjà dans Tactique : elles seront mises en avant avec la nouvelle navigation (lot C).
 
 ## Lot C — Interface, façon FM / NBA 2K
 

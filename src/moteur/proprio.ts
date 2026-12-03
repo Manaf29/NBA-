@@ -126,6 +126,8 @@ export function objectifSaison(ligue: Ligue, equipeId: string, personnalite: Per
 /** Nom du propriétaire de n'importe quel club (stable dans la partie ; le tien est dans ligue.proprio). */
 export function nomProprietaire(ligue: Ligue, equipeId: string): string {
   if (equipeId === ligue.equipeJoueur && ligue.proprio) return ligue.proprio.nom;
+  const nouveau = ligue.rachats?.nouveauxProprios[equipeId];
+  if (nouveau) return nouveau;
   const rng = new Aleatoire((hacher('proprio' + equipeId) ^ ligue.graine) >>> 0);
   const o = ORIGINES_US;
   return `${o.prenoms[rng.entier(0, o.prenoms.length - 1)]} ${o.noms[rng.entier(0, o.noms.length - 1)]}`;
@@ -226,6 +228,11 @@ export function budgetStaffPour(ligue: Ligue, p: Proprio, equipeId = ligue.equip
 export function evaluerSaison(ligue: Ligue, resultat: string, v: number): EvaluationProprio | null {
   const p = ligue.proprio;
   if (!p) return null;
+  // Tu es propriétaire de ta franchise : personne ne peut te renvoyer.
+  if (ligue.rachats?.propriete?.equipeId === ligue.equipeJoueur) {
+    p.confiance = 100;
+    return null;
+  }
   const commentaires: string[] = [];
   const niveau = niveauResultat(resultat);
   let delta: number;

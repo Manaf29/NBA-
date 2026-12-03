@@ -1,6 +1,7 @@
 // État d'une partie (la « ligue ») et déroulement de la saison :
 // saison régulière, play-in, playoffs, puis passage à la saison suivante.
 
+import { conclureVentes, ouvrirVentes, prendreEquipeExpansion, type EtatRachats } from './rachat';
 import { actusDebutSaison, actusFinDeSaison, genererActualites, type Actu } from './actualites';
 import { appliquerCauserie, bonusCapitaine, type EtatGroupe } from './groupe';
 import type { TrainingCamp } from './trainingcamp';
@@ -24,7 +25,8 @@ import {
   type Entrainement,
 } from './entrainement';
 import { intronisations, type Intronise, type Scrutin } from './halloffame';
-import { appliquerEffetsInternationaux, disputerTournoi, preparerTournois, type EtatInternational } from './international';
+import { INFOS_COMPETITION, appliquerEffetsInternationaux, basculerCompetition, disputerTournoi, preparerTournois, type Competition, type EtatInternational } from './international';
+import { journeeGLeague, type EtatGLeague } from './gleague';
 import { finDeSaisonCoachs, intersaisonCoachs, type RegistreCoachs } from './coachsia';
 import { jourAllStar, jouerAllStar, type AllStar } from './allstar';
 import { archiverSaison, calculerAwards, type LigneCarriere, type ResultatAward } from './awards';
@@ -40,7 +42,7 @@ import { avancerStaff, noteStaff, staffInitial, type MembreStaff } from './staff
 import { attributCoach, bilanSaisonCoach, bonusTactique, coachParDefaut, type Coach } from './coach';
 import { ouvrirFreeAgency, terminerFreeAgency, type EtatFreeAgency } from './freeagency';
 import { initialiserChoix, renouvelerChoix, rngTrades, tradesIA, type ChoixFutur } from './trades';
-import { draftAutomatique, draftEnCours, type EtatDraft, type SystemeLoterie } from './draft';
+import { draftAutomatique, draftEnCours, majBigBoard, type ClasseDraft, type EtatDraft, type SystemeLoterie } from './draft';
 import { AGENT_LIBRE, ajusterEffectifs, excedentEffectif, respecterPlancher, avancerContrats, completerTwoWay, departsEtranger, finsDeContrat, marcheAgentsLibres, retraites, type Retraite, type Transaction } from './intersaison';
 import { publierPrevisions, type Previsions } from './previsions';
 import { biaisPerformance, equilibrerNotes, faireEvoluer, niveauLigue, type BilanEvolutions } from './progression';
@@ -178,6 +180,12 @@ export interface Ligue {
   coachsIA?: RegistreCoachs;
   /** compétitions internationales de l'été */
   international?: EtatInternational;
+  /** G-League (équipes affiliées) */
+  gLeague?: EtatGLeague;
+  /** franchises à vendre, ta part si tu es propriétaire */
+  rachats?: EtatRachats;
+  /** classe de la prochaine draft, suivie par les médias pendant la saison */
+  classeDraft?: ClasseDraft;
   scrutinsHof?: Scrutin[];
   /** Fil d'actualités de la ligue (les plus anciennes au début). */
   actualites?: Actu[];
@@ -272,6 +280,14 @@ export function migrerLigue(l: Ligue): Ligue {
 export interface OptionsPartie {
   format?: FormatSaison;
   expansion?: OptionsExpansion;
+  formatPlayoffs?: FormatPlayoffs;
+  /** play-in avant les playoffs (oui par défaut) */
+  playin?: boolean;
+  blessures?: boolean;
+  /** compétitions internationales l'été (oui par défaut) */
+  international?: boolean;
+  /** date limite des échanges (part de la saison régulière) */
+  deadline?: number;
 }
 
 export function nouvellePartie(
@@ -323,7 +339,14 @@ export function nouvellePartie(
     previsions: [],
     transactions: [],
     retraites: [],
-    reglages: { loterie: 'nba2019', format: options.format ?? 'nba' },
+    reglages: {
+      loterie: 'nba2019',
+      format: options.format ?? 'nba',
+      formatPlayoffs: options.formatPlayoffs ?? '5577',
+      playin: options.playin ?? true,
+      blessures: options.blessures ?? true,
+      ...(options.deadline ? { deadline: options.deadline } : {}),
+    },
     choix: [],
     niveauReference: 0,
     coach,
@@ -337,6 +360,7 @@ export function nouvellePartie(
     ligue.expansion = { options: options.expansion, active: false, terminee: false, protections: {}, ordre: [], choix: [] };
     if (options.expansion.annee === 2027) activerExpansion(ligue);
   }
+  if (options.international === false) for (const c of Object.keys(INFOS_COMPETITION) as Competition[]) basculerCompetition(ligue, c);
   ligue.proprio = creerProprio(ligue, equipeJoueur);
   ligue.budgetStaff = budgetStaffPour(ligue, ligue.proprio);
   publierPrevisions(ligue);
@@ -514,6 +538,8 @@ export function simulerJour(ligue: Ligue, direct?: string): ResultatMatch[] {
     journeeViePerso(ligue, r ? (r.scoreDom > r.scoreExt) === (r.domicile === moi) : null);
   }
   if (ligue.phase === 'saison' || ligue.phase === 'playoffs') journeeVestiaire(ligue);
+  journeeGLeague(ligue);
+  majBigBoard(ligue);
   // Récupération des blessés.
   for (const j of Object.values(ligue.joueurs)) {
     if (j.blessure && --j.blessure.joursRestants <= 0) j.blessure = null;
@@ -836,6 +862,7 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   if (ligue.expansion && !ligue.expansion.active && ligue.saison >= ligue.expansion.options.annee) {
     activerExpansion(ligue);
     terminerExpansion(ligue);
+    prendreEquipeExpansion(ligue);
   }
   for (let k = 0; k < 3; k++) tradesIA(ligue, rng, 0.5);
   ligue.graine = rng.graine;
@@ -844,6 +871,7 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   preparerReunionAnnuelle(ligue);
   eteViePerso(ligue);
   appliquerEffetsInternationaux(ligue);
+  ouvrirVentes(ligue);
 }
 
 /** Termine la free agency et lance la saison régulière. */
@@ -860,6 +888,7 @@ export function lancerSaison(ligue: Ligue, options: { couperAuto?: boolean } = {
   marcheAgentsLibres(ligue, rng);
   completerTwoWay(ligue);
   respecterPlancher(ligue);
+  conclureVentes(ligue);
   debutSaisonProprio(ligue);
   if (ligue.entrainement) ligue.entrainement.matchs = {};
   if (ligue.emploi && !ligue.emploi.licencie) ligue.emploi = undefined;

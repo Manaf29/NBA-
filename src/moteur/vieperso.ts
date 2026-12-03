@@ -7,7 +7,7 @@ import { Aleatoire, hacher } from './rng';
 import { entrainement, type Intensite } from './entrainement';
 import type { Ligue } from './saison';
 
-export type CategorieBien = 'maison' | 'voiture';
+export type CategorieBien = 'maison' | 'voiture' | 'loisir';
 
 export interface Bien {
   id: string;
@@ -28,7 +28,48 @@ export const CATALOGUE: Bien[] = [
   { id: 'berline', categorie: 'voiture', nom: 'Berline confortable', emoji: '🚗', prix: 90_000, confort: 1, popularite: 0 },
   { id: 'sportive', categorie: 'voiture', nom: 'Voiture de sport', emoji: '🏎️', prix: 350_000, confort: 2, popularite: 1 },
   { id: 'collection', categorie: 'voiture', nom: 'Voiture de collection', emoji: '🚙', prix: 1_800_000, confort: 3, popularite: 2 },
+  { id: 'penthouse', categorie: 'maison', nom: 'Penthouse avec vue sur la ville', emoji: '🌆', prix: 6_500_000, confort: 10, popularite: 1 },
+  { id: 'chalet', categorie: 'loisir', nom: 'Chalet à la montagne', emoji: '🏔️', prix: 2_200_000, confort: 2, popularite: 0 },
+  { id: 'montre', categorie: 'loisir', nom: 'Montre de luxe', emoji: '⌚', prix: 60_000, confort: 1, popularite: 0 },
+  { id: 'art', categorie: 'loisir', nom: 'Œuvre d’art', emoji: '🖼️', prix: 500_000, confort: 1, popularite: 1 },
+  { id: 'cave', categorie: 'loisir', nom: 'Cave à vin', emoji: '🍷', prix: 150_000, confort: 1, popularite: 0 },
+  { id: 'bateau', categorie: 'loisir', nom: 'Bateau', emoji: '🛥️', prix: 2_500_000, confort: 2, popularite: 1 },
+  { id: 'jet', categorie: 'loisir', nom: 'Jet privé', emoji: '🛩️', prix: 25_000_000, confort: 4, popularite: 1 },
 ];
+
+/** Destinations de vacances : en cours de saison (quelques jours) ou l'été. */
+export interface Destination {
+  id: string;
+  nom: string;
+  emoji: string;
+  /** prix pour une semaine */
+  prix: number;
+  /** bien-être en plus */
+  bienEtre: number;
+  popularite: number;
+  description: string;
+}
+
+export const DESTINATIONS: Destination[] = [
+  { id: 'maison', nom: 'À la maison, en famille', emoji: '🏠', prix: 0, bienEtre: 8, popularite: 0, description: 'Repos simple, gratuit.' },
+  { id: 'miami', nom: 'Miami', emoji: '🌴', prix: 40_000, bienEtre: 11, popularite: 0, description: 'Soleil et plage, à quelques heures de vol.' },
+  { id: 'cancun', nom: 'Cancún', emoji: '🏝️', prix: 30_000, bienEtre: 10, popularite: 0, description: 'Plages du Mexique.' },
+  { id: 'paris', nom: 'Paris', emoji: '🗼', prix: 60_000, bienEtre: 12, popularite: 1, description: 'Gastronomie, musées et Fashion Week.' },
+  { id: 'aspen', nom: 'Aspen', emoji: '⛷️', prix: 80_000, bienEtre: 12, popularite: 0, description: 'Ski et chalets de luxe (l’hiver).' },
+  { id: 'hawai', nom: 'Hawaï', emoji: '🌺', prix: 90_000, bienEtre: 14, popularite: 0, description: 'Le grand dépaysement.' },
+  { id: 'maldives', nom: 'Maldives', emoji: '🐠', prix: 200_000, bienEtre: 16, popularite: 0, description: 'Villa sur pilotis, déconnexion totale.' },
+  { id: 'safari', nom: 'Safari en Afrique', emoji: '🦁', prix: 120_000, bienEtre: 14, popularite: 0, description: 'Kenya et Tanzanie.' },
+  { id: 'camp', nom: 'Camp de basket humanitaire', emoji: '🤝', prix: 20_000, bienEtre: 9, popularite: 3, description: 'Tu entraînes des jeunes au Sénégal : les fans adorent.' },
+];
+
+/** Petits plaisirs : une fois par mois environ, un peu de bien-être. */
+export const PLAISIRS = [
+  { id: 'resto', nom: 'Dîner dans un restaurant étoilé', emoji: '🍽️', prix: 2_000, bienEtre: 3 },
+  { id: 'concert', nom: 'Concert en loge', emoji: '🎤', prix: 10_000, bienEtre: 4 },
+  { id: 'spa', nom: 'Journée au spa', emoji: '💆', prix: 3_000, bienEtre: 3 },
+  { id: 'golf', nom: 'Partie de golf avec des amis', emoji: '⛳', prix: 1_500, bienEtre: 3 },
+  { id: 'match', nom: 'Match d’un autre sport (NFL, MLB, NHL)', emoji: '🏈', prix: 5_000, bienEtre: 3 },
+] as const;
 
 export type TypePlacement = 'livret' | 'bourse' | 'restaurant' | 'startup';
 
@@ -71,6 +112,14 @@ export interface ViePerso {
   vacances?: Vacances;
   /** saison des dernières vacances prises en cours de saison */
   vacancesPrises?: number;
+  /** saison (année) des dernières vacances d'été */
+  vacancesEte?: number;
+  /** destinations déjà visitées */
+  voyages?: { saison: number; destination: string; ete: boolean }[];
+  /** jour (saison×1000 + jour) du dernier petit plaisir */
+  dernierPlaisir?: number;
+  /** dons à la fondation */
+  dons?: number;
 }
 
 const ARGENT_DEPART: Record<string, number> = { nba: 3_000_000, international: 1_500_000, assistant: 500_000, aucun: 200_000 };
@@ -96,7 +145,8 @@ export function salaireCoach(reputation: number): number {
 
 export function confort(v: ViePerso): number {
   const max = (c: CategorieBien) => Math.max(0, ...CATALOGUE.filter((b) => b.categorie === c && v.biens.includes(b.id)).map((b) => b.confort));
-  return max('maison') + max('voiture');
+  const loisirs = CATALOGUE.filter((b) => b.categorie === 'loisir' && v.biens.includes(b.id)).reduce((t, b) => t + b.confort, 0);
+  return max('maison') + max('voiture') + Math.min(6, loisirs);
 }
 
 /** Niveau de bien-être vers lequel le coach revient naturellement. */
@@ -182,10 +232,18 @@ export function retirer(ligue: Ligue, type: TypePlacement): string | null {
 }
 
 /** Vacances en cours de saison (une fois par saison, 4 ou 7 jours) : ton staff dirige selon tes consignes. */
-export function partirEnVacances(ligue: Ligue, jours: 4 | 7, entrainementConsigne: Intensite): string | null {
+export function partirEnVacances(ligue: Ligue, jours: 4 | 7, entrainementConsigne: Intensite, destinationId = 'maison'): string | null {
   const v = viePerso(ligue);
   if (ligue.phase !== 'saison') return 'Les vacances en cours de saison se prennent pendant la saison régulière.';
   if (v.vacancesPrises === ligue.saison) return 'Tu as déjà pris des vacances cette saison.';
+  const dest = DESTINATIONS.find((d) => d.id === destinationId) ?? DESTINATIONS[0];
+  const cout = Math.round((dest.prix * jours) / 7);
+  if (cout > v.argent) return 'Pas assez d’argent pour cette destination.';
+  v.argent -= cout;
+  if (cout) v.historique.push({ saison: ligue.saison, libelle: `Vacances : ${dest.nom}`, montant: -cout });
+  v.bienEtre = borne(v.bienEtre + dest.bienEtre - 8, 0, 100);
+  ligue.coach.popularite = borne(ligue.coach.popularite + dest.popularite, 0, 100);
+  (v.voyages ??= []).push({ saison: ligue.saison, destination: dest.id, ete: false });
   v.vacancesPrises = ligue.saison;
   const e = entrainement(ligue);
   v.vacances = { debut: ligue.jour, fin: ligue.jour + jours, saison: ligue.saison, entrainement: entrainementConsigne, planAvant: { ...e.plan } };
@@ -209,6 +267,65 @@ export function partirEnVacances(ligue: Ligue, jours: 4 | 7, entrainementConsign
       importance: 2,
     });
   }
+  return null;
+}
+
+/** Vacances d'été (une fois par été) : une vraie coupure, plus ou moins loin. */
+export function vacancesEte(ligue: Ligue, destinationId: string): string | null {
+  const v = viePerso(ligue);
+  if (ligue.phase !== 'intersaison' && ligue.phase !== 'terminee') return 'Les vacances d’été se prennent après la saison.';
+  const annee = ligue.phase === 'terminee' ? ligue.saison + 1 : ligue.saison;
+  if (v.vacancesEte === annee) return 'Tu es déjà parti cet été.';
+  const dest = DESTINATIONS.find((d) => d.id === destinationId);
+  if (!dest) return 'Destination inconnue.';
+  const cout = dest.prix * 2;
+  if (cout > v.argent) return 'Pas assez d’argent pour cette destination.';
+  v.argent -= cout;
+  if (cout) v.historique.push({ saison: ligue.saison, libelle: `Vacances d’été : ${dest.nom}`, montant: -cout });
+  v.vacancesEte = annee;
+  v.bienEtre = borne(v.bienEtre + dest.bienEtre, 0, 100);
+  ligue.coach.popularite = borne(ligue.coach.popularite + dest.popularite, 0, 100);
+  (v.voyages ??= []).push({ saison: ligue.saison, destination: dest.id, ete: true });
+  return null;
+}
+
+/** Petit plaisir (au plus un tous les 20 jours). */
+export function sOffrir(ligue: Ligue, id: string): string | null {
+  const v = viePerso(ligue);
+  const p = PLAISIRS.find((x) => x.id === id);
+  if (!p) return 'Inconnu.';
+  const maintenant = ligue.saison * 1000 + ligue.jour;
+  if (v.dernierPlaisir !== undefined && maintenant - v.dernierPlaisir < 20) return 'Tu t’es déjà fait plaisir récemment : attends un peu.';
+  if (p.prix > v.argent) return 'Pas assez d’argent.';
+  v.argent -= p.prix;
+  v.dernierPlaisir = maintenant;
+  v.bienEtre = borne(v.bienEtre + p.bienEtre, 0, 100);
+  v.historique.push({ saison: ligue.saison, libelle: `${p.nom}`, montant: -p.prix });
+  return null;
+}
+
+/** Don à ta fondation : les fans apprécient (popularité, au plus +5 par saison). */
+export function faireDon(ligue: Ligue, montant: number): string | null {
+  const v = viePerso(ligue);
+  if (!(montant >= 50_000)) return 'Don minimum : 0,05 M$.';
+  if (montant > v.argent) return 'Pas assez d’argent.';
+  v.argent -= montant;
+  v.dons = (v.dons ?? 0) + montant;
+  const deja = v.historique.filter((h) => h.saison === ligue.saison && h.libelle.startsWith('Don')).reduce((t, h) => t - h.montant, 0);
+  const gainAvant = Math.min(5, Math.floor(deja / 250_000));
+  const gainApres = Math.min(5, Math.floor((deja + montant) / 250_000));
+  ligue.coach.popularite = borne(ligue.coach.popularite + gainApres - gainAvant, 0, 100);
+  v.bienEtre = borne(v.bienEtre + 2, 0, 100);
+  v.historique.push({ saison: ligue.saison, libelle: 'Don à ta fondation', montant: -montant });
+  if (montant >= 1_000_000)
+    publier(ligue, {
+      type: 'evenement',
+      titre: `${ligue.coach.nom} donne ${(montant / 1e6).toFixed(1).replace('.', ',')} M$`,
+      texte: `Le coach finance des terrains et des programmes pour les jeunes à travers sa fondation.`,
+      equipes: [ligue.equipeJoueur],
+      joueurs: [],
+      importance: 1,
+    });
   return null;
 }
 

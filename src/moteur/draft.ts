@@ -8,6 +8,7 @@ import { AGENT_LIBRE } from './intersaison';
 import { COLLEGES, ORIGINES_INTER, ORIGINES_US, ORIGINE_CANADA, PREPAS, type Origine } from './noms';
 import { noteEquipe } from './notes';
 import { Aleatoire, bruitStable, hacher } from './rng';
+import { dernierJourSaison } from './saison';
 import type { Ligue } from './saison';
 import type { CleAttribut, Joueur, Poste } from './types';
 
@@ -340,10 +341,79 @@ export function preparerDraft(ligue: Ligue): EtatDraft {
     systeme: ligue.reglages?.loterie ?? 'nba2019',
     loterie: null,
     ordre: [],
-    prospects: genererClasse(ligue, rng, ligue.equipes.length * 2 + 20),
+    // La classe suivie toute la saison par les médias (big board), sinon générée maintenant.
+    prospects: ligue.classeDraft?.saison === ligue.saison ? ligue.classeDraft.prospects : genererClasse(ligue, rng, ligue.equipes.length * 2 + 20),
     termine: false,
   };
   return ligue.draft;
+}
+
+// ---------------------------------------------------------------------------------------------
+// La classe pendant la saison : big board d'un média spécialisé
+
+export const MEDIA_DRAFT = 'Draft Insider';
+const lim = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+const un = (x: number, a: number, b: number) => Math.round(lim(x, a, b) * 10) / 10;
+/** Taille de la « liste élargie » publiée pendant la saison ; la classe complète est révélée à la fin de la saison régulière. */
+export const LISTE_ELARGIE = 60;
+
+export interface ClasseDraft {
+  saison: number;
+  prospects: Prospect[];
+  /** rang au big board de la semaine précédente (flèches de tendance) */
+  rangPrecedent: Record<string, number>;
+  majJour: number;
+}
+
+/** La classe de la prochaine draft, visible dès le début de la saison (potentiels cachés : ce sont des estimations). */
+export function classeDraft(ligue: Ligue): ClasseDraft {
+  if (ligue.classeDraft?.saison !== ligue.saison) {
+    const rng = new Aleatoire((hacher(`draft${ligue.saison}`) ^ ligue.graine) >>> 0);
+    const prospects = genererClasse(ligue, rng, ligue.equipes.length * 2 + 20);
+    ligue.classeDraft = { saison: ligue.saison, prospects, rangPrecedent: {}, majJour: ligue.jour };
+  }
+  return ligue.classeDraft;
+}
+
+/** Classe révélée en entier (fin de la saison régulière) ou seulement la liste élargie. */
+export function classeRevelee(ligue: Ligue): boolean {
+  return ligue.phase !== 'saison';
+}
+
+/**
+ * Chaque semaine, le média revoit son classement : ses estimations se rapprochent peu à peu de la vérité
+ * (les matchs des prospects parlent), avec du bruit (coups de cœur, mauvaises soirées).
+ */
+export function majBigBoard(ligue: Ligue): void {
+  if (ligue.phase !== 'saison' || ligue.jour % 7 !== 0) return;
+  const c = classeDraft(ligue);
+  if (c.majJour === ligue.jour) return;
+  const rng = new Aleatoire((hacher(`board-${ligue.saison}-${ligue.jour}`) ^ ligue.graine) >>> 0);
+  c.rangPrecedent = Object.fromEntries(c.prospects.map((p) => [p.joueur.id, p.rangExperts]));
+  for (const p of c.prospects) {
+    p.noteVue = lim(p.noteVue + (p.joueur.general - p.noteVue) * 0.05 + rng.normale(0, 0.45), 45, 90);
+    p.potVue = lim(p.potVue + (p.joueur.potentiel - p.potVue) * 0.035 + rng.normale(0, 0.7), 50, 99);
+  }
+  const valeur = (p: Prospect) => p.noteVue * 0.55 + p.potVue * 0.45;
+  [...c.prospects].sort((a, b) => valeur(b) - valeur(a)).forEach((p, i) => (p.rangExperts = i + 1));
+  c.majJour = ligue.jour;
+}
+
+/** Stats de la saison d'un prospect (college, Europe, lycée), selon son niveau réel et la date. */
+export function statsProspect(ligue: Ligue, p: Prospect): { mj: number; pts: number; reb: number; ast: number; pct: number } {
+  const avance = ligue.phase === 'saison' ? Math.min(1, ligue.jour / Math.max(1, dernierJourSaison(ligue) * 0.75)) : 1;
+  const mj = Math.round((p.origine === 'international' ? 30 : 34) * avance);
+  const g = p.joueur.general;
+  const b = (sel: string) => bruitStable(p.joueur.id, sel);
+  const grand = p.joueur.poste === 'C' || p.joueur.poste === 'PF';
+  const niveauLigue = p.origine === 'international' ? 0.75 : p.origine === 'prepa' ? 1.25 : 1;
+  return {
+    mj,
+    pts: un((8 + (g - 58) * 0.9 + b('pts') * 3.5) * niveauLigue, 2, 32),
+    reb: un((grand ? 7 : 3.5) + (g - 60) * 0.12 + b('reb') * 1.5, 1, 14),
+    ast: un((p.joueur.poste === 'PG' ? 5 : 1.8) + (g - 60) * 0.08 + b('ast') * 1.2, 0.3, 10),
+    pct: lim(0.46 + b('pct') * 0.05 + (grand ? 0.06 : 0), 0.36, 0.64),
+  };
 }
 
 export function tirerLoterie(ligue: Ligue, systeme?: SystemeLoterie): EtatDraft {

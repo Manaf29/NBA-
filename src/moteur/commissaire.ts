@@ -24,8 +24,19 @@ export const LIBELLE_PLAYIN: Record<string, string> = {
 };
 
 export const REGLES: Record<CleRegle, { nom: string; options: Record<string, string> }> = {
-  loterie: { nom: 'Loterie de la draft', options: LIBELLE_LOTERIE },
-  format: { nom: 'Format de la saison', options: LIBELLE_FORMAT },
+  // getters : évite un souci d'ordre de chargement des modules (imports circulaires)
+  loterie: {
+    nom: 'Loterie de la draft',
+    get options() {
+      return LIBELLE_LOTERIE;
+    },
+  },
+  format: {
+    nom: 'Format de la saison',
+    get options() {
+      return LIBELLE_FORMAT;
+    },
+  },
   deadline: { nom: 'Date de la trade deadline', options: LIBELLE_DEADLINE },
   playin: { nom: 'Tournoi de play-in', options: LIBELLE_PLAYIN },
 };

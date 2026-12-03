@@ -20,7 +20,7 @@ export type Vue =
   | { page: 'transactions' }
   | { page: 'draft' }
   | { page: 'freeagency' }
-  | { page: 'echanges' }
+  | { page: 'echanges'; offre?: import('../moteur/trades').OffreTrade }
   | { page: 'tactique' }
   | { page: 'coach' }
   | { page: 'staff' }
@@ -35,7 +35,8 @@ export type Vue =
   | { page: 'trainingcamp' }
   | { page: 'commissaire' }
   | { page: 'vieperso' }
-  | { page: 'international' };
+  | { page: 'international' }
+  | { page: 'gleague' };
 
 export interface ContexteJeu {
   ligue: Ligue;
@@ -224,9 +225,12 @@ export function fourchettePotentiel(
   return [bas, haut];
 }
 
-export function Potentiel({ j }: { j: { id: string; age: number; general: number; potentiel: number; equipeId: string } }) {
+export function Potentiel({ j }: { j: { id: string; age: number; general: number; potentiel: number; equipeId: string; rookie?: boolean; genere?: boolean } }) {
   const { ligue } = useJeu();
-  const [bas, haut] = (ligue.campReveles ?? []).includes(j.id) ? [j.potentiel, j.potentiel] : fourchettePotentiel(j, ligue.equipeJoueur, detectionEffective(ligue, 'analyste'));
+  // Joueurs déjà installés en NBA (les tiens comme ceux des adversaires) : tout est visible.
+  // Seules les nouvelles recrues inventées gardent une part de mystère pendant leur première saison.
+  const cache = j.rookie && j.genere && !(ligue.campReveles ?? []).includes(j.id);
+  const [bas, haut] = !cache ? [j.potentiel, j.potentiel] : fourchettePotentiel(j, ligue.equipeJoueur, detectionEffective(ligue, 'analyste'));
   if (bas === haut) return <Note valeur={bas} />;
   const c = couleurNote((bas + haut) / 2);
   return (
