@@ -223,6 +223,14 @@ export function evaluerTrade(ligue: Ligue, o: OffreTrade): Bilan {
   return bilan;
 }
 
+export type Difficulte = 'facile' | 'normal' | 'difficile';
+export const LIBELLE_DIFFICULTE: Record<Difficulte, string> = {
+  facile: 'Facile (les GM sont plus conciliants)',
+  normal: 'Normale',
+  difficile: 'Difficile (les GM exigent plus de toi)',
+};
+const EXIGENCE_DIFFICULTE: Record<Difficulte, number> = { facile: -0.05, normal: 0, difficile: 0.08 };
+
 /** L'équipe B accepte-t-elle ? Elle veut gagner l'échange (de son point de vue). */
 export function reponseIA(ligue: Ligue, o: OffreTrade): { accepte: boolean; raison: string } {
   const b = evaluerTrade(ligue, o);
@@ -232,7 +240,9 @@ export function reponseIA(ligue: Ligue, o: OffreTrade): { accepte: boolean; rais
     return { accepte: false, raison: `${fp.nom} est leur joueur franchise : il faudrait une offre énorme pour qu'ils le lâchent.` };
   const ratio = b.recuB / Math.max(0.01, b.donneB);
   // Un bon négociateur obtient un peu plus des autres GM.
-  const exigence = 1.08 - (attributCoach(ligue, o.equipeA, 'negociation') - 60) * 0.0008;
+  // Difficulté (paramètres) : ce que les GM de l'IA exigent de toi en plus. La valeur des joueurs ne change pas.
+  const difficulte = o.equipeA === ligue.equipeJoueur ? (EXIGENCE_DIFFICULTE[ligue.reglages?.difficulte ?? 'normal'] ?? 0) : 0;
+  const exigence = 1.08 + difficulte - (attributCoach(ligue, o.equipeA, 'negociation') - 60) * 0.0008;
   if (ratio >= exigence) return { accepte: true, raison: 'Offre acceptée !' };
   if (ratio >= 0.92) return { accepte: false, raison: 'Presque : il manque un petit quelque chose (un choix de 2e tour, un jeune…).' };
   if (ratio >= 0.7) return { accepte: false, raison: 'Pas assez : ils attendent nettement plus.' };

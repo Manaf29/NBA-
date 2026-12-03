@@ -584,3 +584,31 @@ export function vueRecruteurs(p: Prospect, detection: number): { note: number; p
     largeurPot: Math.max(3, Math.round((p.rangExperts <= 10 ? 6 : 9) * precision)),
   };
 }
+
+const cacheComparaisons = new Map<string, string>();
+
+/**
+ * Comparaison des recruteurs (« il rappelle… ») : le joueur NBA confirmé du même poste dont le profil
+ * (forces et faiblesses, pas le niveau) ressemble le plus à celui du prospect.
+ */
+export function comparaisonProspect(ligue: Ligue, p: Prospect): string {
+  const cle = `${ligue.id}-${p.joueur.id}`;
+  const deja = cacheComparaisons.get(cle);
+  if (deja) return deja;
+  const profil = (j: Joueur) => {
+    const v = Object.values(j.attributs) as number[];
+    const m = v.reduce((s, x) => s + x, 0) / v.length;
+    return v.map((x) => x - m);
+  };
+  const cible = profil(p.joueur);
+  let meilleur: { nom: string; d: number } | null = null;
+  for (const j of Object.values(ligue.joueurs)) {
+    if (j.poste !== p.joueur.poste || j.age < 24 || j.general < 72 || j.equipeId === 'FA' || j.rookie) continue;
+    const pr = profil(j);
+    const d = pr.reduce((s, x, i) => s + (x - cible[i]) ** 2, 0) + Math.abs(j.taille - p.joueur.taille) * 4;
+    if (!meilleur || d < meilleur.d) meilleur = { nom: j.nom, d };
+  }
+  const res = meilleur?.nom ?? '—';
+  cacheComparaisons.set(cle, res);
+  return res;
+}

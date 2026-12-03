@@ -15,6 +15,7 @@ import {
   choixSuivant,
   tirerLoterie,
   vueRecruteurs,
+  comparaisonProspect,
   type EtatDraft,
   type Prospect,
   type SystemeLoterie,
@@ -199,7 +200,9 @@ function TableProspects({ liste, onDrafter }: { liste: Prospect[]; onDrafter?: (
                 <td>{p.rangExperts}</td>
                 <td className="gauche">
                   <strong>{j.nom}</strong>
-                  <div className="sous-titre">{j.pays ? nomPays(j.pays) : ''}</div>
+                  <div className="sous-titre">
+                    {j.pays ? nomPays(j.pays) : ''} · rappelle {comparaisonProspect(ligue, p)}
+                  </div>
                 </td>
                 <td>{j.poste}</td>
                 <td>{j.age}</td>
@@ -382,6 +385,7 @@ function BigBoard() {
                   </td>
                   <td className="gauche">
                     <strong>{p.joueur.nom}</strong> <span className="sous-titre">{nomPays(p.joueur.pays ?? "US")}</span>
+                    <div className="sous-titre">Rappelle {comparaisonProspect(ligue, p)}</div>
                   </td>
                   <td>{p.joueur.poste}</td>
                   <td>{p.joueur.age}</td>

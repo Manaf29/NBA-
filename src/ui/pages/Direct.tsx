@@ -22,7 +22,7 @@ const VITESSES = [
   { v: 1, nom: 'x1' },
   { v: 4, nom: 'x4' },
   { v: 16, nom: 'x16' },
-  { v: 64, nom: 'x64' },
+  { v: 64, nom: 'Résumé rapide' },
 ];
 
 const ICONE: Record<string, string> = { panier: '🏀', trois: '🎯', rate: '·', contre: '🖐️', perte: '↩︎', faute: '🟨', lf: '◎', rebond: '⤴︎', changement: '⇄', periode: '⏱', info: 'ℹ︎' };

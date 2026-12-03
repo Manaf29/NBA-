@@ -37,6 +37,7 @@ import { classementConference, classementLigue } from './classement';
 import { chargerJoueurs, EQUIPES_SOURCE } from './donnees';
 import { appliquerAjustement, type Ajustements } from './editeur';
 import { simulerMatch, type Intervention } from './match';
+import type { Difficulte } from './trades';
 import { contratInitial } from './contrats';
 import { avancerStaff, noteStaff, staffInitial, type MembreStaff } from './staff';
 import { attributCoach, bilanSaisonCoach, bonusTactique, coachParDefaut, type Coach } from './coach';
@@ -141,7 +142,7 @@ export interface Ligue {
   retraites: Retraite[];
   /** Draft de l'année (gardée jusqu'à la suivante pour consulter les résultats). */
   draft?: EtatDraft;
-  reglages?: { loterie?: SystemeLoterie; format?: FormatSaison; deadline?: number; playin?: boolean; formatPlayoffs?: FormatPlayoffs; blessures?: boolean };
+  reglages?: { loterie?: SystemeLoterie; format?: FormatSaison; deadline?: number; playin?: boolean; formatPlayoffs?: FormatPlayoffs; blessures?: boolean; difficulte?: Difficulte };
   /** Free agency de l'été (phase « intersaison »). */
   freeAgency?: EtatFreeAgency;
   /** Choix de draft des 4 prochaines années et leur propriétaire (échangeables). */
@@ -182,6 +183,8 @@ export interface Ligue {
   international?: EtatInternational;
   /** G-League (équipes affiliées) */
   gLeague?: EtatGLeague;
+  /** matchs de présaison de ton équipe */
+  presaison?: Presaison;
   /** franchises à vendre, ta part si tu es propriétaire */
   rachats?: EtatRachats;
   /** classe de la prochaine draft, suivie par les médias pendant la saison */
@@ -288,6 +291,7 @@ export interface OptionsPartie {
   international?: boolean;
   /** date limite des échanges (part de la saison régulière) */
   deadline?: number;
+  difficulte?: Difficulte;
 }
 
 export function nouvellePartie(
@@ -345,6 +349,7 @@ export function nouvellePartie(
       formatPlayoffs: options.formatPlayoffs ?? '5577',
       playin: options.playin ?? true,
       blessures: options.blessures ?? true,
+      difficulte: options.difficulte ?? 'normal',
       ...(options.deadline ? { deadline: options.deadline } : {}),
     },
     choix: [],
@@ -363,6 +368,7 @@ export function nouvellePartie(
   if (options.international === false) for (const c of Object.keys(INFOS_COMPETITION) as Competition[]) basculerCompetition(ligue, c);
   ligue.proprio = creerProprio(ligue, equipeJoueur);
   ligue.budgetStaff = budgetStaffPour(ligue, ligue.proprio);
+  jouerPresaison(ligue);
   publierPrevisions(ligue);
   actusDebutSaison(ligue);
   conferenceDebutSaison(ligue);
@@ -480,6 +486,38 @@ function contextesMatch(ligue: Ligue, m: MatchCalendrier) {
     fatigueStaff: (1 - (noteStaff(ligue, id, 'preparateur') - 60) / 400) * (id === ligue.equipeJoueur ? FATIGUE_MATCH[intensiteActuelle(ligue)] : 1),
   });
   return [contexte(m.domicile), contexte(m.exterieur)] as const;
+}
+
+export interface Presaison {
+  saison: number;
+  matchs: { adversaire: string; domicile: boolean; pour: number; contre: number; meilleur: string }[];
+}
+
+/** Présaison : 4 matchs amicaux de ton équipe avant la reprise (rodage, ne comptent pas). */
+export function jouerPresaison(ligue: Ligue): Presaison {
+  const moi = ligue.equipeJoueur;
+  const rng = new Aleatoire((hacher('presaison' + ligue.saison) ^ ligue.graine) >>> 0);
+  const complet = (id: string) => joueursDisponibles(ligue, id).length >= 8;
+  const autres = ligue.equipes.filter((e) => e.id !== moi && complet(e.id)).map((e) => e.id);
+  const matchs: Presaison['matchs'] = [];
+  for (let k = 0; k < 4 && complet(moi) && autres.length; k++) {
+    const adv = autres.splice(rng.entier(0, autres.length - 1), 1)[0];
+    const domicile = k % 2 === 0;
+    const m: MatchCalendrier = { id: `pre${ligue.saison}-${k}`, jour: -8 + k * 2, domicile: domicile ? moi : adv, exterieur: domicile ? adv : moi, phase: 'saison' };
+    const [d, e] = contextesMatch(ligue, m);
+    const r = simulerMatch(d, e, rng, { id: m.id, jour: m.jour, phase: 'saison' });
+    const mesLignes = r.box.filter((l) => l.equipeId === moi).sort((a, b) => b.pts - a.pts);
+    matchs.push({
+      adversaire: adv,
+      domicile,
+      pour: domicile ? r.scoreDom : r.scoreExt,
+      contre: domicile ? r.scoreExt : r.scoreDom,
+      meilleur: mesLignes[0] ? `${ligue.joueurs[mesLignes[0].joueurId]?.nom ?? ''} (${mesLignes[0].pts} pts)` : '',
+    });
+  }
+  // Rodage : les automatismes se mettent en place.
+  for (const j of effectif(ligue, moi)) j.forme = Math.max(j.forme ?? 0, Math.min(3, (j.forme ?? 0) + 0.5));
+  return (ligue.presaison = { saison: ligue.saison, matchs });
 }
 
 /** Mon match du jour, s'il y en a un (pour le direct). */
@@ -933,6 +971,7 @@ export function lancerSaison(ligue: Ligue, options: { couperAuto?: boolean } = {
   ligue.phase = 'saison';
   ligue.dateDebut = `${ligue.saison - 1}-10-20`;
   ligue.graine = rng.graine;
+  jouerPresaison(ligue);
   publierPrevisions(ligue);
   expirerConferences(ligue);
   actusDebutSaison(ligue);

@@ -10,6 +10,7 @@ import { Editeur } from './pages/Editeur';
 import { CreationCoach } from './CreationCoach';
 import type { Coach } from '../moteur/coach';
 import { minimumMatchs } from '../moteur/stats';
+import { LIBELLE_DIFFICULTE, type Difficulte } from '../moteur/trades';
 import { LIBELLE_FORMAT, matchsParEquipe, type FormatSaison } from '../moteur/calendrier';
 import { VEGAS_PAR_DEFAUT, equipesExpansion, realigner, type IdentiteVegas } from '../moteur/expansion';
 
@@ -35,6 +36,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
   const [blessures, setBlessures] = useState(true);
   const [international, setInternational] = useState(true);
   const [deadline, setDeadline] = useState(0.635);
+  const [difficulte, setDifficulte] = useState<Difficulte>('normal');
 
   // Équipes de la ligue de départ (avec Las Vegas et Seattle si l'expansion a lieu dès 2027).
   const equipesDepart = useMemo(() => {
@@ -73,7 +75,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
     setOccupe(true);
     try {
       const expansion = modeExpansion === 'aucune' ? undefined : { annee: modeExpansion === '2027' ? (2027 as const) : (2028 as const), versEst, vegas };
-      const l = nouvellePartie(choix, undefined, await chargerAjustements(), coach, { format, expansion, formatPlayoffs, playin, blessures, international, deadline });
+      const l = nouvellePartie(choix, undefined, await chargerAjustements(), coach, { format, expansion, formatPlayoffs, playin, blessures, international, deadline, difficulte });
       await sauvegarder(l);
       onOuvrir(l);
     } catch (e) {
@@ -261,8 +263,18 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
                 <option value="0.72">Repoussée (fin février)</option>
               </select>
             </label>
+            <label className="champ-tactique">
+              <span>Difficulté des échanges</span>
+              <select className="btn" value={difficulte} onChange={(e) => setDifficulte(e.target.value as Difficulte)}>
+                {(Object.keys(LIBELLE_DIFFICULTE) as Difficulte[]).map((d) => (
+                  <option key={d} value={d}>
+                    {LIBELLE_DIFFICULTE[d]}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
-          <small className="sous-titre">Ensuite, le play-in et la date limite évoluent par les votes des propriétaires ; blessures et format des playoffs se changent dans l’onglet Commissaire.</small>
+          <small className="sous-titre">Ensuite, le play-in et la date limite évoluent par les votes des propriétaires ; blessures, format des playoffs et difficulté se changent dans « Règles de la ligue ».</small>
         </details>
         {modeExpansion !== 'aucune' && (
           <div className="carte" style={{ marginBottom: 12 }}>

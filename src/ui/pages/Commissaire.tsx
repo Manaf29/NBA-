@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { COMMISSAIRE, MAJORITE, REGLES, proposer, reunionAnnuelle, tenirReunionAnnuelle, valeurActuelle, voter, type CleRegle, type ReunionAnnuelle } from '../../moteur/commissaire';
 import { LIBELLE_FORMAT_PLAYOFFS, nomSaison, type FormatPlayoffs } from '../../moteur/saison';
+import { LIBELLE_DIFFICULTE, type Difficulte } from '../../moteur/trades';
 import { Carte, NomEquipe, useJeu } from '../commun';
 
 function Resultats({ r }: { r: ReunionAnnuelle }) {
@@ -171,6 +172,23 @@ export function Commissaire() {
             >
               <option value="oui">Oui</option>
               <option value="non">Non</option>
+            </select>
+          </label>
+          <label className="champ-tactique">
+            <span>Difficulté des échanges</span>
+            <select
+              className="btn"
+              value={ligue.reglages?.difficulte ?? 'normal'}
+              onChange={async (e) => {
+                ligue.reglages = { ...(ligue.reglages ?? {}), difficulte: e.target.value as Difficulte };
+                await actualiser();
+              }}
+            >
+              {(Object.keys(LIBELLE_DIFFICULTE) as Difficulte[]).map((d) => (
+                <option key={d} value={d}>
+                  {LIBELLE_DIFFICULTE[d]}
+                </option>
+              ))}
             </select>
           </label>
           <label className="champ-tactique">
