@@ -14,7 +14,8 @@ export type Vue =
   | { page: 'match'; id: string }
   | { page: 'playoffs' }
   | { page: 'recompenses' }
-  | { page: 'evolutions' };
+  | { page: 'evolutions' }
+  | { page: 'direct' };
 
 export interface ContexteJeu {
   ligue: Ligue;

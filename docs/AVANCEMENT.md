@@ -192,8 +192,15 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
    qui change chaque année) publie champion, finale, classements prévus avec bilans, top 5 MVP, rookie et défenseur
    de l'année, révélation et déception. Visible sur le tableau de bord les 3 premières semaines et dans
    « Récompenses & médias », avec la place actuelle de chaque équipe pour comparer.
-4. Finir l'étape 1 : match en direct (commentaire, x1/x4/x16, pause, momentum), simuler jusqu'à une date,
-   potentiel partiellement caché, réglages.
+4. Finir l'étape 1 :
+   - ✅ Match en direct : bouton « ▶ Mon match en direct » les jours où ton équipe joue. Commentaire action par
+     action (paniers, passes, contres, interceptions, fautes, lancers, rebonds offensifs, changements), score et
+     horloge, barre de momentum (3 dernières minutes), box score en direct avec fautes et énergie, vitesses x1
+     (temps réel), x4, x16, résumé rapide (x64), pause, résultat final. Le moteur note les actions sans aucun tirage
+     en plus : le match est identique qu'on le regarde ou non. Le déroulé n'est pas sauvegardé (trop lourd).
+     Temps morts, changements manuels et tactiques en cours de match : avec les tactiques (étape 3).
+   - ✅ Simuler jusqu'à une date précise (champ date dans la barre).
+   - ⏳ Potentiel partiellement caché, réglages.
 5. Étape 2 : contrats et salary cap, loterie, **draft** (classes de prospects inventés : n°1 vers 77-82, générationnel
    jusqu'à 84-85 mais rare, loterie dans les 70, fin de 1er tour vers 65, 2e tour dans les 60, quelques pépites
    oubliées vers 68-69 au 2e tour) ; **l'IA drafte selon ses recruteurs, sa vision et ses besoins** (pas de bon

@@ -236,7 +236,7 @@ function joueursDisponibles(ligue: Ligue, equipeId: string): Joueur[] {
   return [...valides, ...blesses.slice(0, 8 - valides.length)];
 }
 
-function jouerMatch(ligue: Ligue, m: MatchCalendrier, rng: Aleatoire): ResultatMatch {
+function jouerMatch(ligue: Ligue, m: MatchCalendrier, rng: Aleatoire, journal = false): ResultatMatch {
   const contexte = (id: string) => ({
     equipeId: id,
     joueurs: joueursDisponibles(ligue, id),
@@ -247,28 +247,34 @@ function jouerMatch(ligue: Ligue, m: MatchCalendrier, rng: Aleatoire): ResultatM
     jour: m.jour,
     phase: m.phase,
     intensitePlayoffs: m.phase === 'playoffs',
+    journal,
   });
-  ligue.resultats[m.id] = r;
+  // Le déroulé action par action n'est jamais sauvegardé (trop lourd) : il sert seulement au direct.
+  const { actions, ...sansActions } = r;
+  ligue.resultats[m.id] = sansActions;
   ligue.dernierMatch[m.domicile] = m.jour;
   ligue.dernierMatch[m.exterieur] = m.jour;
   const table = m.phase === 'playoffs' ? ligue.stats.playoffs : m.phase === 'saison' ? ligue.stats.saison : null;
   if (table) for (const l of r.box) ajouterStats(table, l);
-  apresMatch(ligue, r, rng);
-  return r;
+  apresMatch(ligue, sansActions, rng);
+  return actions ? { ...sansActions, actions } : sansActions;
 }
 
 export function matchsDuJour(ligue: Ligue, jour = ligue.jour): MatchCalendrier[] {
   return ligue.calendrier.filter((m) => m.jour === jour);
 }
 
-/** Simule une journée complète. Renvoie les résultats du jour. */
-export function simulerJour(ligue: Ligue): ResultatMatch[] {
+/**
+ * Simule une journée complète. Renvoie les résultats du jour.
+ * `direct` : id d'une équipe dont on veut le match action par action (champ `actions` du résultat).
+ */
+export function simulerJour(ligue: Ligue, direct?: string): ResultatMatch[] {
   if (ligue.phase === 'terminee') return [];
   const rng = new Aleatoire(ligue.graine);
   const resultats: ResultatMatch[] = [];
   for (const m of matchsDuJour(ligue)) {
     if (ligue.resultats[m.id]) continue;
-    const r = jouerMatch(ligue, m, rng);
+    const r = jouerMatch(ligue, m, rng, !!direct && (m.domicile === direct || m.exterieur === direct));
     resultats.push(r);
     if (m.phase === 'playin') resoudrePlayIn(ligue, m, r);
     if (m.phase === 'playoffs') resoudreSerie(ligue, m, r);

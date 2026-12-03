@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  dateDuJour,
   formaterDate,
   nomSaison,
   nouvelleSaison,
@@ -19,6 +20,8 @@ import { Leaders } from './pages/Leaders';
 import { Playoffs } from './pages/Playoffs';
 import { Recompenses } from './pages/Recompenses';
 import { Evolutions } from './pages/Evolutions';
+import { Direct } from './pages/Direct';
+import type { ResultatMatch } from '../moteur/types';
 import { TableauDeBord } from './pages/TableauDeBord';
 
 const CLE_DERNIERE = 'nba-gm:derniere-partie';
@@ -48,6 +51,8 @@ export function App() {
   const [progression, setProgression] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [chargement, setChargement] = useState(true);
+  const [direct, setDirect] = useState<ResultatMatch | null>(null);
+  const [dateCible, setDateCible] = useState('');
 
   // Reprend automatiquement la dernière partie jouée.
   useEffect(() => {
@@ -121,6 +126,24 @@ export function App() {
     [ligue, progression],
   );
 
+  /** Joue la journée en suivant mon match action par action. */
+  const jouerEnDirect = useCallback(async () => {
+    if (!ligue || progression) return;
+    setErreur(null);
+    try {
+      const r = simulerJour(ligue, ligue.equipeJoueur).find((x) => x.actions);
+      await sauvegarder(ligue);
+      setVersion((v) => v + 1);
+      if (r) {
+        setDirect(r);
+        setHistorique((h) => [...h.slice(-30), { page: 'direct' }]);
+        window.scrollTo({ top: 0 });
+      }
+    } catch (e) {
+      setErreur(`Erreur pendant le match : ${(e as Error).message}`);
+    }
+  }, [ligue, progression]);
+
   const contexte = useMemo(() => (ligue ? { ligue, version, aller } : null), [ligue, version, aller]);
 
   if (chargement) return <div className="contenu">Chargement…</div>;
@@ -157,6 +180,11 @@ export function App() {
                 <button className="btn masque-mobile" onClick={() => simuler((_, n) => n >= 30, 'Simulation')}>
                   Mois
                 </button>
+                {monProchain && monProchain.jour === ligue.jour && (
+                  <button className="btn btn-principal" onClick={jouerEnDirect} title="Suivre mon match action par action">
+                    ▶ Mon match en direct
+                  </button>
+                )}
                 {monProchain && (
                   <button
                     className="btn"
@@ -166,6 +194,22 @@ export function App() {
                     Mon prochain match
                   </button>
                 )}
+                <span className="champ-date masque-mobile" title="Simuler jusqu'à une date précise">
+                  <input
+                    type="date"
+                    className="saisie"
+                    value={dateCible}
+                    min={dateDuJour(ligue, ligue.jour).toISOString().slice(0, 10)}
+                    onChange={(e) => setDateCible(e.target.value)}
+                  />
+                  <button
+                    className="btn"
+                    disabled={!dateCible}
+                    onClick={() => simuler((l) => dateDuJour(l, l.jour).toISOString().slice(0, 10) >= dateCible, 'Simulation')}
+                  >
+                    Jusqu'à cette date
+                  </button>
+                </span>
                 <button className="btn" onClick={() => simuler(finDePhase, libelleFin)}>
                   {libelleFin}
                 </button>
@@ -213,6 +257,7 @@ export function App() {
         {vue.page === 'playoffs' && <Playoffs />}
         {vue.page === 'recompenses' && <Recompenses />}
         {vue.page === 'evolutions' && <Evolutions />}
+        {vue.page === 'direct' && (direct ? <Direct key={direct.id} resultat={direct} /> : <div className="vide">Aucun match en direct.</div>)}
       </main>
       {progression && (
         <div className="progression">

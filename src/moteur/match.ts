@@ -3,7 +3,7 @@
 // de leur forme et de leur moral, de l'avantage du terrain et d'une part de hasard contrôlée.
 
 import type { Aleatoire } from './rng';
-import type { Joueur, LigneStats, ResultatMatch, PhaseMatch } from './types';
+import type { ActionMatch, Joueur, LigneStats, ResultatMatch, PhaseMatch } from './types';
 
 export interface ContexteEquipe {
   equipeId: string;
@@ -18,6 +18,8 @@ export interface OptionsMatch {
   phase: PhaseMatch;
   /** En playoffs, les titulaires jouent davantage. */
   intensitePlayoffs?: boolean;
+  /** Enregistre le déroulé action par action (match en direct). Ne change pas le résultat. */
+  journal?: boolean;
 }
 
 /** Constantes calées sur les moyennes NBA récentes (~99 possessions, ~115 pts par équipe). */
@@ -164,6 +166,7 @@ export function simulerMatch(
   const D = preparerEquipe(dom, true, opts, rng);
   const E = preparerEquipe(ext, false, opts, rng);
   const faits: string[] = [];
+  const actions: ActionMatch[] = [];
   let attaque = rng.chance(0.5) ? D : E;
   let temps = 0; // secondes écoulées dans la période
   let periode = 0;
@@ -171,6 +174,28 @@ export function simulerMatch(
   const C = CONSTANTES;
 
   const adversaire = (eq: EtatEquipe) => (eq === D ? E : D);
+  let dureeCourante: number = C.dureeQuart;
+
+  /** Note une action dans le journal du direct (aucun tirage aléatoire : le match reste identique). */
+  const noter = (type: ActionMatch['type'], texte: string, eq: EtatEquipe | null = null) => {
+    if (!opts.journal) return;
+    const energie: Record<string, number> = {};
+    for (const e of [...D.joueurs, ...E.joueurs]) energie[e.j.id] = Math.round(e.energie * 100) / 100;
+    actions.push({
+      periode,
+      restant: Math.max(0, Math.round(dureeCourante - temps)),
+      equipeId: eq?.id ?? null,
+      type,
+      texte,
+      scoreDom: D.points,
+      scoreExt: E.points,
+      terrainDom: D.terrain.map((e) => e.j.id),
+      terrainExt: E.terrain.map((e) => e.j.id),
+      energie,
+      box: [...D.joueurs, ...E.joueurs].map((e) => ({ ...e.ligne })),
+    });
+  };
+  const nom = (e: EtatJoueur) => e.j.nom;
 
   const ajouterTemps = (dt: number) => {
     for (const eq of [D, E]) {
@@ -228,6 +253,7 @@ export function simulerMatch(
     for (const e of classement) if (voulu.length < 5 && !voulu.includes(e)) voulu.push(e);
     // Hystérésis : on ne change que si l'écart de besoin est net.
     let change = false;
+    const entrees: string[] = [];
     for (const sortant of [...eq.terrain]) {
       if (voulu.includes(sortant) && !sortant.exclu) continue;
       const entrant = voulu.find((v) => !v.surTerrain);
@@ -237,8 +263,12 @@ export function simulerMatch(
       entrant.surTerrain = true;
       eq.terrain[eq.terrain.indexOf(sortant)] = entrant;
       change = true;
+      entrees.push(`${nom(entrant)} remplace ${nom(sortant)}`);
     }
-    if (change) eq.dernierChangement = tempsTotal;
+    if (change) {
+      eq.dernierChangement = tempsTotal;
+      noter('changement', `Changement : ${entrees.join(', ')}.`, eq);
+    }
   };
 
   const fauteJoueur = (eq: EtatEquipe, e: EtatJoueur) => {
@@ -247,6 +277,7 @@ export function simulerMatch(
     if (e.ligne.pf >= 6) {
       e.exclu = true;
       faits.push(`${e.j.nom} est exclu pour six fautes.`);
+      noter('faute', `${e.j.nom} commet sa sixième faute : il est exclu !`, eq);
       // Remplacement immédiat par le joueur le plus frais du banc.
       const remplacant = eq.joueurs
         .filter((x) => !x.surTerrain && !x.exclu)
@@ -262,6 +293,7 @@ export function simulerMatch(
   const lancers = (eq: EtatEquipe, tireur: EtatJoueur, n: number): boolean => {
     const pLF = Math.max(0.35, Math.min(0.97, (40 + (attr(tireur, 'lancerFranc') - 25) / 1.25) / 100));
     let dernierRate = false;
+    const avant = tireur.ligne.ftm;
     for (let i = 0; i < n; i++) {
       tireur.ligne.fta++;
       if (rng.chance(pLF)) {
@@ -271,6 +303,7 @@ export function simulerMatch(
         dernierRate = false;
       } else dernierRate = true;
     }
+    noter('lf', `${nom(tireur)} aux lancers francs : ${tireur.ligne.ftm - avant}/${n}.`, eq);
     return dernierRate;
   };
 
@@ -283,7 +316,11 @@ export function simulerMatch(
     // Une partie des rebonds est « collective » (sortie de balle) et n'est créditée à personne.
     const credite = !rng.chance(C.rebondsEquipe);
     if (rng.chance(pOff)) {
-      if (credite) choisir(att.terrain, (e) => Math.pow(Math.max(10, attr(e, 'rebond')), 2.6)).ligne.oreb++;
+      if (credite) {
+        const r = choisir(att.terrain, (e) => Math.pow(Math.max(10, attr(e, 'rebond')), 2.6));
+        r.ligne.oreb++;
+        noter('rebond', `Rebond offensif de ${nom(r)} !`, att);
+      } else noter('rebond', `Le ballon revient à l'attaque.`, att);
       return true;
     }
     if (credite) choisir(def.terrain, (e) => Math.pow(Math.max(10, attr(e, 'rebond')), 2.2)).ligne.dreb++;
@@ -334,6 +371,7 @@ export function simulerMatch(
     const fautif = type === 'cercle' && rng.chance(0.5) ? protecteur : def;
     if (rng.chance(pFaute)) {
       fauteJoueur(eqDef, fautif);
+      noter('faute', `Faute de ${nom(fautif)} sur le tir de ${nom(tireur)}.`, eqDef);
       const reussi = rng.chance(p * 0.42);
       if (reussi) {
         const pts = type === 'trois' ? 3 : 2;
@@ -356,9 +394,11 @@ export function simulerMatch(
     // Tir manqué : contré ?
     const pContre = type === 'cercle' ? 0.4 : type === 'mi' ? 0.12 : 0.03;
     const contreur = type === 'cercle' ? protecteur : def;
+    const LIB: Record<TypeTir, string> = { trois: 'à 3 points', mi: 'à mi-distance', cercle: 'près du cercle' };
     if (rng.chance(pContre * Math.pow(Math.max(20, attr(contreur, 'contre')) / 55, 1.2))) {
       contreur.ligne.blk++;
-    }
+      noter('contre', `Contre de ${nom(contreur)} sur ${nom(tireur)} !`, eqDef);
+    } else noter('rate', `${nom(tireur)} manque son tir ${LIB[type]}.`, eqAtt);
     return rebond(eqAtt, eqDef);
   };
 
@@ -372,10 +412,16 @@ export function simulerMatch(
     tireur.ligne.pts += pts;
     marquer(eq, pts);
     const pAssist = C.tauxAssiste[type];
+    let passe = '';
     if (rng.chance(pAssist)) {
       const autres = att.filter((e) => e !== tireur);
       const passeur = choisir(autres, (e) => Math.pow(e.j.tendances.creation + 0.6, 1.7) * (attr(e, 'passe') / 60));
       passeur.ligne.ast++;
+      passe = `, sur une passe de ${nom(passeur)}`;
+    }
+    if (opts.journal) {
+      const verbe = type === 'trois' ? 'plante un tir à 3 points' : type === 'cercle' ? (tireur.j.attributs.detente >= 72 ? 'conclut au cercle' : 'marque près du cercle') : 'marque à mi-distance';
+      noter(type === 'trois' ? 'trois' : 'panier', `${nom(tireur)} ${verbe}${passe}${compterTir ? '' : ' et obtient la faute'} (${pts} pts).`, eq);
     }
   };
 
@@ -394,11 +440,14 @@ export function simulerMatch(
       ajouterTemps(Math.max(2, duree * 0.6));
       const fautif = rng.chance(0.55) ? meneur : choisir(att, (e) => e.j.reference.bp + 0.4);
       fautif.ligne.tov++;
-      if (rng.chance(0.14)) fauteJoueur(eqAtt, fautif); // passage en force
-      else if (rng.chance(C.partInterception)) {
+      if (rng.chance(0.14)) {
+        fauteJoueur(eqAtt, fautif); // passage en force
+        noter('perte', `Passage en force de ${nom(fautif)}.`, eqAtt);
+      } else if (rng.chance(C.partInterception)) {
         const voleur = choisir(eqDef.terrain, (e) => Math.pow(Math.max(20, attr(e, 'interception')), 2.4));
         voleur.ligne.stl++;
-      }
+        noter('perte', `Interception de ${nom(voleur)} aux dépens de ${nom(fautif)} !`, eqDef);
+      } else noter('perte', `Perte de balle de ${nom(fautif)}.`, eqAtt);
       return;
     }
 
@@ -408,6 +457,7 @@ export function simulerMatch(
     if (rng.chance(C.fauteNonTirBase)) {
       const fautif = choisir(eqDef.terrain, (e) => (estGrand(e.j) ? 1.3 : 1) * (1.4 - attr(e, 'qi') / 150));
       fauteJoueur(eqDef, fautif);
+      noter('faute', `Faute de ${nom(fautif)}${eqDef.fautesQuart >= C.bonusFautesEquipe ? ' : lancers francs (pénalité)' : ''}.`, eqDef);
       if (eqDef.fautesQuart >= C.bonusFautesEquipe) {
         const tireur = choisir(att, (e) => e.j.tendances.usage);
         const rate = lancers(eqAtt, tireur, 2);
@@ -430,6 +480,7 @@ export function simulerMatch(
 
   const jouerPeriode = (duree: number) => {
     temps = 0;
+    dureeCourante = duree;
     D.fautesQuart = 0;
     E.fautesQuart = 0;
     D.quarts[periode] = D.quarts[periode] ?? 0;
@@ -442,6 +493,7 @@ export function simulerMatch(
       possession(attaque, duree);
       attaque = adversaire(attaque);
     }
+    noter('periode', periode < 4 ? `Fin du ${['1er', '2e', '3e', '4e'][periode]} quart-temps : ${D.points}-${E.points}.` : `Fin de la prolongation : ${D.points}-${E.points}.`);
     periode++;
   };
 
@@ -471,5 +523,6 @@ export function simulerMatch(
     quartsExt: E.quarts,
     box,
     faits,
+    ...(opts.journal ? { actions } : {}),
   };
 }

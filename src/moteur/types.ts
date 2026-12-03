@@ -170,6 +170,30 @@ export interface ResultatMatch {
   box: LigneStats[];
   /** Petit résumé texte des moments forts. */
   faits: string[];
+  /** Déroulé action par action (seulement pour un match suivi en direct, jamais sauvegardé). */
+  actions?: ActionMatch[];
+}
+
+export type TypeAction = 'panier' | 'trois' | 'rate' | 'contre' | 'perte' | 'faute' | 'lf' | 'rebond' | 'changement' | 'periode' | 'info';
+
+/** Une action du match en direct, avec l'état du match juste après. */
+export interface ActionMatch {
+  /** 0-3 : quarts-temps, 4+ : prolongations */
+  periode: number;
+  /** secondes restantes dans la période */
+  restant: number;
+  equipeId: string | null;
+  type: TypeAction;
+  texte: string;
+  scoreDom: number;
+  scoreExt: number;
+  /** joueurs sur le terrain après l'action (domicile puis extérieur) */
+  terrainDom: string[];
+  terrainExt: string[];
+  /** énergie (0-1) de chaque joueur */
+  energie: Record<string, number>;
+  /** box score à cet instant */
+  box: LigneStats[];
 }
 
 /** Cumul de stats sur une saison (ou des playoffs). */
