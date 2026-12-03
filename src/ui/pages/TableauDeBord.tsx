@@ -12,6 +12,7 @@ import { CarteCauserie } from './Groupe';
 import { reunionPossible } from '../../moteur/groupe';
 import { campPossible } from '../../moteur/trainingcamp';
 import { reunionAnnuelle } from '../../moteur/commissaire';
+import { INFOS_COMPETITION, nation } from '../../moteur/international';
 import { enVacances } from '../../moteur/vieperso';
 import { filActualites } from '../../moteur/actualites';
 import { demandesEntretien } from '../../moteur/vestiaire';
@@ -286,6 +287,23 @@ export function TableauDeBord() {
         </Carte>
       )}
       {!enVacances(ligue) && <CarteCauserie />}
+      {ligue.phase === 'terminee' &&
+        (() => {
+          const t = ligue.international?.tournois.find((x) => x.annee === ligue.saison && !x.joue);
+          if (!t) return null;
+          const mes = t.equipes.flatMap((e) => e.joueurs.filter((s) => s.id && ligue.joueurs[s.id]?.equipeId === moi));
+          return (
+            <Carte titre={`${INFOS_COMPETITION[t.comp].emoji} ${INFOS_COMPETITION[t.comp].nom} ${t.annee}`}>
+              <p>
+                {t.equipes.length} sélections, à {nation(t.hote)?.nom}.{' '}
+                {mes.length ? `${mes.length} de tes joueurs sont convoqués : ${mes.map((s) => s.nom).join(', ')}.` : 'Aucun de tes joueurs n’est convoqué.'}
+              </p>
+              <button className="btn btn-principal" onClick={() => aller({ page: 'international' })}>
+                Suivre la compétition
+              </button>
+            </Carte>
+          );
+        })()}
       {ligue.phase === 'intersaison' && reunionAnnuelle(ligue) && !reunionAnnuelle(ligue)!.tenue && (
         <Carte titre="🏛️ Réunion des propriétaires">
           <p>Le commissaire met des changements de règles au vote. Vote, ou propose ta propre réforme.</p>

@@ -1,0 +1,770 @@
+[
+ {
+  "code": "US",
+  "nom": "États-Unis",
+  "zone": "ameriques",
+  "force": 71
+ },
+ {
+  "code": "CA",
+  "nom": "Canada",
+  "zone": "ameriques",
+  "force": 64
+ },
+ {
+  "code": "BR",
+  "nom": "Brésil",
+  "zone": "ameriques",
+  "force": 65
+ },
+ {
+  "code": "AR",
+  "nom": "Argentine",
+  "zone": "ameriques",
+  "force": 66
+ },
+ {
+  "code": "PR",
+  "nom": "Porto Rico",
+  "zone": "ameriques",
+  "force": 64,
+  "prenoms": [
+   "Tremont",
+   "José",
+   "Ismael",
+   "Isaiah",
+   "Gian"
+  ],
+  "noms": [
+   "Waters",
+   "Alvarado",
+   "Romero",
+   "Piñeiro",
+   "Clavell"
+  ]
+ },
+ {
+  "code": "DO",
+  "nom": "République dominicaine",
+  "zone": "ameriques",
+  "force": 63,
+  "prenoms": [
+   "Andrés",
+   "Víctor",
+   "Jean",
+   "Rigoberto",
+   "Eloy"
+  ],
+  "noms": [
+   "Feliz",
+   "Liz",
+   "Montero",
+   "Mendoza",
+   "Vargas"
+  ]
+ },
+ {
+  "code": "MX",
+  "nom": "Mexique",
+  "zone": "ameriques",
+  "force": 61,
+  "prenoms": [
+   "Paul",
+   "Gabriel",
+   "Francisco",
+   "Jorge",
+   "Fabián"
+  ],
+  "noms": [
+   "Stoll",
+   "Girón",
+   "Cruz",
+   "Gutiérrez",
+   "Jaimes"
+  ]
+ },
+ {
+  "code": "VE",
+  "nom": "Venezuela",
+  "zone": "ameriques",
+  "force": 62,
+  "prenoms": [
+   "Michael",
+   "Néstor",
+   "Heissler",
+   "Gregory",
+   "José"
+  ],
+  "noms": [
+   "Carrera",
+   "Colmenares",
+   "Guillent",
+   "Vargas",
+   "Echenique"
+  ]
+ },
+ {
+  "code": "UY",
+  "nom": "Uruguay",
+  "zone": "ameriques",
+  "force": 59
+ },
+ {
+  "code": "JM",
+  "nom": "Jamaïque",
+  "zone": "ameriques",
+  "force": 56
+ },
+ {
+  "code": "BS",
+  "nom": "Bahamas",
+  "zone": "ameriques",
+  "force": 55
+ },
+ {
+  "code": "PA",
+  "nom": "Panama",
+  "zone": "ameriques",
+  "force": 56
+ },
+ {
+  "code": "CL",
+  "nom": "Chili",
+  "zone": "ameriques",
+  "force": 55
+ },
+ {
+  "code": "FR",
+  "nom": "France",
+  "zone": "europe",
+  "force": 70
+ },
+ {
+  "code": "RS",
+  "nom": "Serbie",
+  "zone": "europe",
+  "force": 71
+ },
+ {
+  "code": "ES",
+  "nom": "Espagne",
+  "zone": "europe",
+  "force": 70
+ },
+ {
+  "code": "DE",
+  "nom": "Allemagne",
+  "zone": "europe",
+  "force": 70
+ },
+ {
+  "code": "GR",
+  "nom": "Grèce",
+  "zone": "europe",
+  "force": 68
+ },
+ {
+  "code": "LT",
+  "nom": "Lituanie",
+  "zone": "europe",
+  "force": 68
+ },
+ {
+  "code": "SI",
+  "nom": "Slovénie",
+  "zone": "europe",
+  "force": 67
+ },
+ {
+  "code": "IT",
+  "nom": "Italie",
+  "zone": "europe",
+  "force": 67,
+  "prenoms": [
+   "Marco",
+   "Simone",
+   "Nicolò",
+   "Giampaolo",
+   "Achille",
+   "Alessandro",
+   "Matteo",
+   "Gabriele",
+   "Luigi"
+  ],
+  "noms": [
+   "Rossi",
+   "Bianchi",
+   "Fontecchio",
+   "Spissu",
+   "Polonara",
+   "Ricci",
+   "Mannion",
+   "Tonut",
+   "Melli",
+   "Gallinari"
+  ]
+ },
+ {
+  "code": "LV",
+  "nom": "Lettonie",
+  "zone": "europe",
+  "force": 66
+ },
+ {
+  "code": "TR",
+  "nom": "Turquie",
+  "zone": "europe",
+  "force": 67
+ },
+ {
+  "code": "HR",
+  "nom": "Croatie",
+  "zone": "europe",
+  "force": 64
+ },
+ {
+  "code": "ME",
+  "nom": "Monténégro",
+  "zone": "europe",
+  "force": 64,
+  "prenoms": [
+   "Nikola",
+   "Kendrick",
+   "Marko",
+   "Igor",
+   "Dino"
+  ],
+  "noms": [
+   "Vučević",
+   "Perry",
+   "Simonović",
+   "Drobnjak",
+   "Radončić"
+  ]
+ },
+ {
+  "code": "FI",
+  "nom": "Finlande",
+  "zone": "europe",
+  "force": 64,
+  "prenoms": [
+   "Lauri",
+   "Mikael",
+   "Sasu",
+   "Elias",
+   "Olivier"
+  ],
+  "noms": [
+   "Markkanen",
+   "Jantunen",
+   "Salin",
+   "Valtonen",
+   "Nkamhoua"
+  ]
+ },
+ {
+  "code": "PL",
+  "nom": "Pologne",
+  "zone": "europe",
+  "force": 64,
+  "prenoms": [
+   "Mateusz",
+   "Aleksander",
+   "Michał",
+   "Jakub",
+   "Łukasz"
+  ],
+  "noms": [
+   "Ponitka",
+   "Balcerowski",
+   "Sokołowski",
+   "Schenk",
+   "Kolenda"
+  ]
+ },
+ {
+  "code": "GE",
+  "nom": "Géorgie",
+  "zone": "europe",
+  "force": 63,
+  "prenoms": [
+   "Tornike",
+   "Goga",
+   "Giorgi",
+   "Duda",
+   "Kakha"
+  ],
+  "noms": [
+   "Shengelia",
+   "Bitadze",
+   "Baldwin",
+   "Sanadze",
+   "Mamukelashvili"
+  ]
+ },
+ {
+  "code": "CZ",
+  "nom": "Tchéquie",
+  "zone": "europe",
+  "force": 63,
+  "prenoms": [
+   "Tomáš",
+   "Jan",
+   "Ondřej",
+   "Vojtěch",
+   "Martin"
+  ],
+  "noms": [
+   "Satoranský",
+   "Veselý",
+   "Balvín",
+   "Hruban",
+   "Peterka"
+  ]
+ },
+ {
+  "code": "BE",
+  "nom": "Belgique",
+  "zone": "europe",
+  "force": 62,
+  "prenoms": [
+   "Emmanuel",
+   "Hans",
+   "Retin",
+   "Ismaël",
+   "Vrenz"
+  ],
+  "noms": [
+   "Lecomte",
+   "Vanwijn",
+   "Obasohan",
+   "Bako",
+   "Bleijenbergh"
+  ]
+ },
+ {
+  "code": "IS",
+  "nom": "Islande",
+  "zone": "europe",
+  "force": 60
+ },
+ {
+  "code": "BA",
+  "nom": "Bosnie-Herzégovine",
+  "zone": "europe",
+  "force": 62
+ },
+ {
+  "code": "UA",
+  "nom": "Ukraine",
+  "zone": "europe",
+  "force": 61
+ },
+ {
+  "code": "EE",
+  "nom": "Estonie",
+  "zone": "europe",
+  "force": 60
+ },
+ {
+  "code": "GB",
+  "nom": "Grande-Bretagne",
+  "zone": "europe",
+  "force": 60
+ },
+ {
+  "code": "IL",
+  "nom": "Israël",
+  "zone": "europe",
+  "force": 63,
+  "prenoms": [
+   "Deni",
+   "Tamir",
+   "Yovel",
+   "Roman",
+   "Rafi"
+  ],
+  "noms": [
+   "Avdija",
+   "Blatt",
+   "Zoosman",
+   "Sorkin",
+   "Menco"
+  ]
+ },
+ {
+  "code": "PT",
+  "nom": "Portugal",
+  "zone": "europe",
+  "force": 59
+ },
+ {
+  "code": "NL",
+  "nom": "Pays-Bas",
+  "zone": "europe",
+  "force": 60
+ },
+ {
+  "code": "SE",
+  "nom": "Suède",
+  "zone": "europe",
+  "force": 60
+ },
+ {
+  "code": "CH",
+  "nom": "Suisse",
+  "zone": "europe",
+  "force": 58
+ },
+ {
+  "code": "BG",
+  "nom": "Bulgarie",
+  "zone": "europe",
+  "force": 59
+ },
+ {
+  "code": "HU",
+  "nom": "Hongrie",
+  "zone": "europe",
+  "force": 59
+ },
+ {
+  "code": "AT",
+  "nom": "Autriche",
+  "zone": "europe",
+  "force": 58
+ },
+ {
+  "code": "NG",
+  "nom": "Nigeria",
+  "zone": "afrique",
+  "force": 62
+ },
+ {
+  "code": "SN",
+  "nom": "Sénégal",
+  "zone": "afrique",
+  "force": 61
+ },
+ {
+  "code": "SS",
+  "nom": "Soudan du Sud",
+  "zone": "afrique",
+  "force": 60,
+  "prenoms": [
+   "Carlik",
+   "Nuni",
+   "Marial",
+   "Wenyen",
+   "Kuany"
+  ],
+  "noms": [
+   "Jones",
+   "Omot",
+   "Shayok",
+   "Gabriel",
+   "Kuany",
+   "Deng"
+  ]
+ },
+ {
+  "code": "CI",
+  "nom": "Côte d’Ivoire",
+  "zone": "afrique",
+  "force": 59,
+  "prenoms": [
+   "Souleymane",
+   "Matt",
+   "Charles",
+   "Vafessa",
+   "Ibrahim"
+  ],
+  "noms": [
+   "Diabaté",
+   "Costello",
+   "Abouo",
+   "Fofana",
+   "Koné"
+  ]
+ },
+ {
+  "code": "CM",
+  "nom": "Cameroun",
+  "zone": "afrique",
+  "force": 59
+ },
+ {
+  "code": "AO",
+  "nom": "Angola",
+  "zone": "afrique",
+  "force": 60,
+  "prenoms": [
+   "Bruno",
+   "Childe",
+   "Gerson",
+   "Yanick",
+   "Jilson"
+  ],
+  "noms": [
+   "Fernando",
+   "Dundão",
+   "Gonçalves",
+   "Moreira",
+   "Bango"
+  ]
+ },
+ {
+  "code": "EG",
+  "nom": "Égypte",
+  "zone": "afrique",
+  "force": 60,
+  "prenoms": [
+   "Ehab",
+   "Anas",
+   "Omar",
+   "Assem",
+   "Mohab"
+  ],
+  "noms": [
+   "Amin",
+   "Mahmoud",
+   "Hafez",
+   "Marei",
+   "Yasser"
+  ]
+ },
+ {
+  "code": "TN",
+  "nom": "Tunisie",
+  "zone": "afrique",
+  "force": 59,
+  "prenoms": [
+   "Makrem",
+   "Salah",
+   "Mohamed",
+   "Firas",
+   "Omar"
+  ],
+  "noms": [
+   "Ben Romdhane",
+   "Mejri",
+   "Hadidane",
+   "Lahyani",
+   "Abada"
+  ]
+ },
+ {
+  "code": "CD",
+  "nom": "RD Congo",
+  "zone": "afrique",
+  "force": 58
+ },
+ {
+  "code": "ML",
+  "nom": "Mali",
+  "zone": "afrique",
+  "force": 57
+ },
+ {
+  "code": "GN",
+  "nom": "Guinée",
+  "zone": "afrique",
+  "force": 56
+ },
+ {
+  "code": "AU",
+  "nom": "Australie",
+  "zone": "asie",
+  "force": 68
+ },
+ {
+  "code": "NZ",
+  "nom": "Nouvelle-Zélande",
+  "zone": "asie",
+  "force": 62
+ },
+ {
+  "code": "CN",
+  "nom": "Chine",
+  "zone": "asie",
+  "force": 63,
+  "prenoms": [
+   "Wei",
+   "Hao",
+   "Jun",
+   "Zhe",
+   "Lei",
+   "Yu",
+   "Ming",
+   "Kai"
+  ],
+  "noms": [
+   "Zhou",
+   "Wang",
+   "Li",
+   "Zhang",
+   "Hu",
+   "Zhao",
+   "Sun",
+   "Chen",
+   "Guo"
+  ]
+ },
+ {
+  "code": "JP",
+  "nom": "Japon",
+  "zone": "asie",
+  "force": 63,
+  "prenoms": [
+   "Yuki",
+   "Rui",
+   "Yuta",
+   "Makoto",
+   "Daiki",
+   "Kai",
+   "Hiroto",
+   "Shota"
+  ],
+  "noms": [
+   "Kawamura",
+   "Tominaga",
+   "Watanabe",
+   "Hachimura",
+   "Hiejima",
+   "Saito",
+   "Takeuchi",
+   "Yoshii"
+  ]
+ },
+ {
+  "code": "PH",
+  "nom": "Philippines",
+  "zone": "asie",
+  "force": 61,
+  "prenoms": [
+   "Jordan",
+   "Kai",
+   "Dwight",
+   "June Mar",
+   "Scottie",
+   "CJ",
+   "Kiefer",
+   "Japeth"
+  ],
+  "noms": [
+   "Clarkson",
+   "Sotto",
+   "Ramos",
+   "Fajardo",
+   "Thompson",
+   "Perez",
+   "Ravena",
+   "Aguilar"
+  ]
+ },
+ {
+  "code": "IR",
+  "nom": "Iran",
+  "zone": "asie",
+  "force": 61,
+  "prenoms": [
+   "Hamed",
+   "Mohammad",
+   "Behnam",
+   "Arsalan",
+   "Mehdi",
+   "Sajjad"
+  ],
+  "noms": [
+   "Haddadi",
+   "Kamrani",
+   "Yakhchali",
+   "Jamshidi",
+   "Kazemi",
+   "Mashhadi"
+  ]
+ },
+ {
+  "code": "LB",
+  "nom": "Liban",
+  "zone": "asie",
+  "force": 62,
+  "prenoms": [
+   "Wael",
+   "Amir",
+   "Sergio",
+   "Ali",
+   "Karim",
+   "Hayk"
+  ],
+  "noms": [
+   "Arakji",
+   "Saoud",
+   "Haidar",
+   "Mansour",
+   "Zeinoun",
+   "Gyokchyan"
+  ]
+ },
+ {
+  "code": "JO",
+  "nom": "Jordanie",
+  "zone": "asie",
+  "force": 59,
+  "prenoms": [
+   "Zaid",
+   "Amin",
+   "Ahmad",
+   "Freddy",
+   "Hashem"
+  ],
+  "noms": [
+   "Abbas",
+   "Al-Dwairi",
+   "Hamarsheh",
+   "Ibrahim",
+   "Abdeen"
+  ]
+ },
+ {
+  "code": "KR",
+  "nom": "Corée du Sud",
+  "zone": "asie",
+  "force": 60,
+  "prenoms": [
+   "Min-su",
+   "Ji-hoon",
+   "Seung-hyun",
+   "Dong-hyun",
+   "Jun-ho"
+  ],
+  "noms": [
+   "Kim",
+   "Lee",
+   "Park",
+   "Choi",
+   "Jung",
+   "Kang"
+  ]
+ },
+ {
+  "code": "QA",
+  "nom": "Qatar",
+  "zone": "asie",
+  "force": 56,
+  "prenoms": [
+   "Mohammed",
+   "Tyler",
+   "Abdulrahman",
+   "Khalid",
+   "Saad"
+  ],
+  "noms": [
+   "Saad",
+   "Harris",
+   "Al-Yazidi",
+   "Abdi",
+   "Yusuf"
+  ]
+ }
+]

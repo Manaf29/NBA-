@@ -12,7 +12,7 @@ Dernière mise à jour : 3 décembre 2026.
 | 4 | Expansion : Las Vegas, Seattle, expansion draft, conférences 16-16, formats de saison | ✅ Faite |
 | 5 | Événements : cérémonie des awards, All-Star Weekend, Hall of Fame, historique | ✅ Faite |
 | 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | Fait |
-| 7 | International : Coupe du monde, JO, EuroBasket, sélections | À faire |
+| 7 | International : Coupe du monde, JO, EuroBasket, sélections | En cours (7a compétitions de l’été faite) |
 
 ## Étape 1 — ce qui est fait
 
@@ -473,7 +473,25 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      de l'année × 6 + victoires / 60 + playoffs, élu à 40 points, deux au plus par an. Les retraités non élus
      sont effacés (sauvegarde légère). Les noms des coachs des parties en cours sont conservés.
    - L'étape 6 est terminée.
-10. **Étape 7 — International** ensuite (Coupe du monde, JO, EuroBasket, sélections nationales).
+10. **Étape 7 — International**, découpée en morceaux jouables :
+   - ✅ **7a. Compétitions de l'été** (`src/moteur/international.ts`, `src/data/selections.json`, onglet
+     « International »). 64 nations (zone, niveau des joueurs locaux, noms). Calendrier : Coupe du monde FIBA
+     (2027, 2031… · 32 équipes, 8 poules, huitièmes), JO (2028, 2032… · 12 équipes, 3 poules, quarts),
+     EuroBasket (2029, 2033… · 24 équipes, 4 poules de 6, huitièmes) ; chacune s'active ou se désactive sur la
+     page. Hôtes : Qatar 2027, Los Angeles 2028, Grèce 2029, Brisbane 2032, puis tirés au sort. Quotas par
+     zone, l'hôte qualifié d'office. **Convocations** : les joueurs NBA par pays (blessés longs exclus),
+     certains déclinent (âge, stars, longue campagne de playoffs ; les stars américaines boudent souvent la
+     Coupe du monde, peu les JO), complétés par des joueurs locaux inventés (stables sur 4 ans). **Force
+     d'une sélection** : notes de la rotation, fatigue des playoffs, moral, âge, cohésion (joueurs déjà
+     ensemble au tournoi précédent), habitude du jeu FIBA ; en match s'ajoutent terrain (+2,5) et forme du
+     tournoi. Scores FIBA (~80 pts), stats des joueurs (rebonds et passes d'après leurs vraies stats), MVP et
+     cinq idéal, actualités. Calibrage (40 tirages) : USA ≈ 45 % d'or en Coupe du monde, ≈ 85 % aux JO à
+     domicile ; France favorite de l'EuroBasket (≈ 50 %). **Effets** à la reprise : moral (+8 l'or, +5 une
+     médaille, −2 une sortie en poules), forme (+1 médaille, −1 long tournoi), rares blessures en sélection.
+     Fiche joueur : « En sélection » (tournois, médailles, stats). Tableau de bord : carte de la compétition
+     avec tes joueurs convoqués. Si tu ouvres l'intersaison sans la suivre, elle se joue d'elle-même.
+   - À faire : 7b coacher une sélection (dès le départ ou sur offre, head coach ou assistant, choix des
+     12 joueurs, prestige et réputation).
 
 ## Ce qui reste à faire (d'après le cahier des charges)
 

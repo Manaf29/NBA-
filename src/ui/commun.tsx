@@ -34,7 +34,8 @@ export type Vue =
   | { page: 'vestiaire'; id?: string }
   | { page: 'trainingcamp' }
   | { page: 'commissaire' }
-  | { page: 'vieperso' };
+  | { page: 'vieperso' }
+  | { page: 'international' };
 
 export interface ContexteJeu {
   ligue: Ligue;

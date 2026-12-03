@@ -24,6 +24,7 @@ import {
   type Entrainement,
 } from './entrainement';
 import { intronisations, type Intronise, type Scrutin } from './halloffame';
+import { appliquerEffetsInternationaux, disputerTournoi, preparerTournoi, type EtatInternational } from './international';
 import { finDeSaisonCoachs, intersaisonCoachs, type RegistreCoachs } from './coachsia';
 import { jourAllStar, jouerAllStar, type AllStar } from './allstar';
 import { archiverSaison, calculerAwards, type LigneCarriere, type ResultatAward } from './awards';
@@ -160,6 +161,8 @@ export interface Ligue {
   hallOfFame?: Intronise[];
   /** coachs des équipes de l'IA (carrières, Hall of Fame des coachs) */
   coachsIA?: RegistreCoachs;
+  /** compétitions internationales de l'été */
+  international?: EtatInternational;
   scrutinsHof?: Scrutin[];
   /** Fil d'actualités de la ligue (les plus anciennes au début). */
   actualites?: Actu[];
@@ -655,6 +658,7 @@ function planifierPlayoffs(ligue: Ligue) {
     archiverSaison(ligue);
     bilanCoach(ligue);
     finDeSaisonCoachs(ligue, (id) => bilanEquipe(ligue, id));
+    preparerTournoi(ligue);
     return;
   }
   // Tour suivant.
@@ -760,6 +764,9 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   if (ligue.emploi?.licencie) throw new Error('Tu as été renvoyé : choisis d’abord ton nouveau club.');
   // Draft : si tu ne l'as pas faite toi-même, elle se joue automatiquement (ton choix compris).
   if (!draftEnCours(ligue)?.termine) draftAutomatique(ligue);
+  // La compétition internationale de l'été se joue avant (si tu ne l'as pas suivie).
+  const tournoi = preparerTournoi(ligue);
+  if (tournoi && !tournoi.joue) disputerTournoi(ligue, tournoi);
   const rng = new Aleatoire(ligue.graine);
   const ancienne = ligue.saison;
   const nouveau = (j: Joueur) => j.classe === ancienne; // la classe de draft qui vient d'arriver
@@ -819,6 +826,7 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   ligue.phase = 'intersaison';
   preparerReunionAnnuelle(ligue);
   eteViePerso(ligue);
+  appliquerEffetsInternationaux(ligue);
 }
 
 /** Termine la free agency et lance la saison régulière. */

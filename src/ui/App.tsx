@@ -43,6 +43,7 @@ import { Evolutions } from './pages/Evolutions';
 import { Direct } from './pages/Direct';
 import type { ResultatMatch } from '../moteur/types';
 import { TableauDeBord } from './pages/TableauDeBord';
+import { InternationalVue } from './pages/InternationalVue';
 
 const CLE_DERNIERE = 'nba-gm:derniere-partie';
 
@@ -65,6 +66,7 @@ const ONGLETS: { page: Vue['page']; nom: string }[] = [
   { page: 'allstar', nom: 'All-Star' },
   { page: 'ceremonie', nom: 'Awards' },
   { page: 'histoire', nom: 'Histoire' },
+  { page: 'international', nom: 'International' },
   { page: 'commissaire', nom: 'Règles de la ligue' },
   { page: 'playoffs', nom: 'Play-in & playoffs' },
   { page: 'recompenses', nom: 'Récompenses & médias' },
@@ -340,6 +342,7 @@ export function App() {
         {vue.page === 'trainingcamp' && <TrainingCampVue />}
         {vue.page === 'commissaire' && <Commissaire />}
         {vue.page === 'vieperso' && <ViePersoVue />}
+        {vue.page === 'international' && <InternationalVue />}
         {vue.page === 'vestiaire' && <VestiaireVue key={vue.id ?? ''} joueurInitial={vue.id} />}
         {vue.page === 'expansion' && <ExpansionVue />}
         {vue.page === 'entrainement' && <EntrainementVue />}
