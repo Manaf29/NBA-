@@ -11,7 +11,7 @@ Dernière mise à jour : 3 décembre 2026.
 | 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | ✅ Faite (coach, tactiques, staff, proprio, entraînement, G-League, délégation) |
 | 4 | Expansion : Las Vegas, Seattle, expansion draft, conférences 16-16, formats de saison | ✅ Faite |
 | 5 | Événements : cérémonie des awards, All-Star Weekend, Hall of Fame, historique | ✅ Faite |
-| 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | En cours (6a presse et actualités, 6b vestiaire, 6c causeries et réunion, 6d training camp, 6e réunion annuelle, 6f vie perso faits) |
+| 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | Fait |
 | 7 | International : Coupe du monde, JO, EuroBasket, sélections | À faire |
 
 ## Étape 1 — ce qui est fait
@@ -380,7 +380,7 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      (champion, finaliste, MVP des Finales, MVP, DPOY, ROY, meilleur bilan), Hall of Fame et dernier scrutin,
      records de la partie (carrière et meilleures saisons). Fiche équipe : historique de la franchise. Fiche
      joueur : titres et MVP des Finales au palmarès.
-   - Coachs au Hall of Fame : à brancher quand les coachs de l'IA auront une vraie carrière (étape 6).
+   - Coachs au Hall of Fame : branché à l'étape 6g.
    - L'étape 5 est terminée.
 9. **Étape 6 — Côté FM**, découpée en morceaux jouables :
    - ✅ **6a. Actualités et conférences de presse** (`src/moteur/actualites.ts`, `src/moteur/presse.ts`,
@@ -461,9 +461,19 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      (une fois par saison, 4 ou 7 jours) : ton staff dirige les matchs (délégation) et l'entraînement selon ta
      consigne d'intensité, ton plan revient au retour ; les conférences manquées ne coûtent rien ; partir en
      pleine série de défaites fâche le proprio (−3) et fait jaser.
-   - À faire : 6g carrière des
-     coachs de l'IA (Hall of Fame des coachs).
-10. Étape 7 ensuite.
+   - ✅ **6g. Carrière des coachs de l'IA** (`src/moteur/coachsia.ts`, onglet Histoire → « Coachs », fiche
+     équipe). Chaque équipe de l'IA a un vrai coach : âge, attributs (tactique, motivation, développement,
+     ≈ 60 ± 8) qui jouent vraiment en match et sur la progression des joueurs, une carrière d'avant la partie
+     inventée selon l'âge, puis un bilan saison par saison, titres et trophées de Coach de l'année. En fin de
+     saison : **licenciements** selon les victoires par rapport aux attentes des médias et les saisons ratées
+     (jamais le champion ni le coach de l'année ; ≈ 5-6 changements par saison avec les retraites),
+     **retraites** à partir de 66 ans, postes pourvus par un coach libre expérimenté ou un jeune assistant,
+     avec actualités. L'été, les jeunes coachs progressent, les vieux déclinent, les coachs sans poste depuis
+     3 ans raccrochent. **Hall of Fame des coachs** : l'été qui suit la retraite, score = titres × 12 + Coach
+     de l'année × 6 + victoires / 60 + playoffs, élu à 40 points, deux au plus par an. Les retraités non élus
+     sont effacés (sauvegarde légère). Les noms des coachs des parties en cours sont conservés.
+   - L'étape 6 est terminée.
+10. **Étape 7 — International** ensuite (Coupe du monde, JO, EuroBasket, sélections nationales).
 
 ## Ce qui reste à faire (d'après le cahier des charges)
 

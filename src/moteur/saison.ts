@@ -24,6 +24,7 @@ import {
   type Entrainement,
 } from './entrainement';
 import { intronisations, type Intronise, type Scrutin } from './halloffame';
+import { finDeSaisonCoachs, intersaisonCoachs, type RegistreCoachs } from './coachsia';
 import { jourAllStar, jouerAllStar, type AllStar } from './allstar';
 import { archiverSaison, calculerAwards, type LigneCarriere, type ResultatAward } from './awards';
 import { activerExpansion, avancerExpansion, equipesExpansion, expansionEnAttente, realigner, type EtatExpansion, type OptionsExpansion } from './expansion';
@@ -157,6 +158,8 @@ export interface Ligue {
   allStar?: AllStar[];
   /** Hall of Fame : intronisés et derniers scrutins. */
   hallOfFame?: Intronise[];
+  /** coachs des équipes de l'IA (carrières, Hall of Fame des coachs) */
+  coachsIA?: RegistreCoachs;
   scrutinsHof?: Scrutin[];
   /** Fil d'actualités de la ligue (les plus anciennes au début). */
   actualites?: Actu[];
@@ -651,6 +654,7 @@ function planifierPlayoffs(ligue: Ligue) {
     ligue.awards = [...(ligue.awards ?? []), ...calculerAwards(ligue)];
     archiverSaison(ligue);
     bilanCoach(ligue);
+    finDeSaisonCoachs(ligue, (id) => bilanEquipe(ligue, id));
     return;
   }
   // Tour suivant.
@@ -790,6 +794,7 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   renouvelerChoix(ligue);
   avancerStaff(ligue);
   intronisations(ligue);
+  intersaisonCoachs(ligue);
   nouveauBudget(ligue);
   avancerContrats(ligue, nouveau);
   for (const j of Object.values(ligue.joueurs)) {
@@ -875,19 +880,34 @@ function mvpFinales(ligue: Ligue, finale: Serie): string | undefined {
 }
 
 /** Fin de saison : résultat de ton équipe et évolution de la réputation du coach. */
-function bilanCoach(ligue: Ligue): void {
-  const moi = ligue.equipeJoueur;
+/** Bilan de saison régulière d'une équipe, son parcours et les victoires attendues par les médias. */
+export function bilanEquipe(ligue: Ligue, id: string): { v: number; d: number; attendu: number; resultat: string } {
   let v = 0;
   let d = 0;
   for (const r of Object.values(ligue.resultats)) {
-    if (r.phase !== 'saison' || (r.domicile !== moi && r.exterieur !== moi)) continue;
-    const gagne = (r.scoreDom > r.scoreExt) === (r.domicile === moi);
+    if (r.phase !== 'saison' || (r.domicile !== id && r.exterieur !== id)) continue;
+    const gagne = (r.scoreDom > r.scoreExt) === (r.domicile === id);
     if (gagne) v++;
     else d++;
   }
+  const prev = ligue.previsions.find((p) => p.saison === ligue.saison);
+  const conf = ligue.equipes.find((e) => e.id === id)!.conference;
+  const attendu = prev?.classements[conf].find((c) => c.equipeId === id)?.victoires ?? matchsSaison(ligue) / 2;
+  return { v, d, attendu, resultat: resultatEquipe(ligue, id) };
+}
+
+function bilanCoach(ligue: Ligue): void {
+  const { v, d, attendu, resultat } = bilanEquipe(ligue, ligue.equipeJoueur);
+  bilanSaisonCoach(ligue, resultat, v, d, attendu);
+  evaluerSaison(ligue, resultat, v);
+  paieFinDeSaison(ligue, resultat);
+}
+
+/** Parcours d'une équipe sur la saison (« Champion », « 2e tour des playoffs », « Pas de playoffs »…). */
+export function resultatEquipe(ligue: Ligue, moi: string): string {
   const series = ligue.series.filter((s) => s.haut === moi || s.bas === moi);
   const tourMax = Math.max(0, ...series.map((s) => s.tour));
-  const resultat =
+  return (
     ligue.champion === moi
       ? 'Champion'
       : tourMax === 4
@@ -900,11 +920,6 @@ function bilanCoach(ligue: Ligue): void {
               ? '1er tour des playoffs'
               : ligue.playin.some((p) => p.domicile === moi || p.exterieur === moi)
                 ? 'Éliminé au play-in'
-                : 'Pas de playoffs';
-  const prev = ligue.previsions.find((p) => p.saison === ligue.saison);
-  const conf = ligue.equipes.find((e) => e.id === moi)!.conference;
-  const attendu = prev?.classements[conf].find((c) => c.equipeId === moi)?.victoires ?? matchsSaison(ligue) / 2;
-  bilanSaisonCoach(ligue, resultat, v, d, attendu);
-  evaluerSaison(ligue, resultat, v);
-  paieFinDeSaison(ligue, resultat);
+                : 'Pas de playoffs'
+  );
 }

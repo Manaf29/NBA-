@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { ATTENTE_HOF, SEUIL_HOF } from '../../moteur/halloffame';
+import { bilanCarriere, niveauCoach, registreCoachs, SEUIL_HOF_COACH } from '../../moteur/coachsia';
 import { nomSaison } from '../../moteur/saison';
 import { Carte, NomEquipe, NomJoueur, f1, useJeu } from '../commun';
 
-type Onglet = 'palmares' | 'hof' | 'records';
+type Onglet = 'palmares' | 'hof' | 'coachs' | 'records';
 
 /** Nom d'un joueur, même retraité (il n'est plus dans la ligue). */
 function Joueur({ id, nom }: { id?: string; nom?: string }) {
@@ -47,6 +48,7 @@ export function Histoire() {
           [
             ['palmares', 'Palmarès par saison'],
             ['hof', 'Hall of Fame'],
+            ['coachs', 'Coachs'],
             ['records', 'Records'],
           ] as [Onglet, string][]
         ).map(([o, n]) => (
@@ -164,6 +166,8 @@ export function Histoire() {
         </>
       )}
 
+      {onglet === 'coachs' && <Coachs />}
+
       {onglet === 'records' && (
         <>
           <p className="sous-titre">Records établis depuis le début de la partie (saison régulière).</p>
@@ -210,5 +214,97 @@ export function Histoire() {
         </>
       )}
     </div>
+  );
+}
+
+const LIBELLE_RAISON = { licenciement: 'limogé', retraite: 'retraite', depart: 'départ' } as const;
+
+function Coachs() {
+  const { ligue } = useJeu();
+  const reg = registreCoachs(ligue);
+  const actifs = Object.values(reg.parEquipe)
+    .map((id) => reg.coachs[id])
+    .map((c) => ({ c, b: bilanCarriere(c) }))
+    .sort((a, b) => b.b.titres - a.b.titres || b.b.v - a.b.v);
+  return (
+    <>
+      <Carte titre="Coachs en poste">
+        <div className="table-defile">
+          <table>
+            <thead>
+              <tr>
+                <th className="gauche">Coach</th>
+                <th className="gauche">Équipe</th>
+                <th>Âge</th>
+                <th>Niveau</th>
+                <th>Saisons</th>
+                <th>Bilan</th>
+                <th>Titres</th>
+                <th className="masque-mobile">Coach de l’année</th>
+                <th className="masque-mobile">Playoffs</th>
+              </tr>
+            </thead>
+            <tbody>
+              {actifs.map(({ c, b }) => (
+                <tr key={c.id}>
+                  <td className="gauche">
+                    <strong>{c.nom}</strong>
+                  </td>
+                  <td className="gauche">
+                    <NomEquipe id={c.equipeId!} court />
+                  </td>
+                  <td>{c.age}</td>
+                  <td>{niveauCoach(c)}</td>
+                  <td>{b.saisons}</td>
+                  <td>
+                    {b.v}-{b.d}
+                  </td>
+                  <td>{b.titres || '–'}</td>
+                  <td className="masque-mobile">{b.coachAnnee || '–'}</td>
+                  <td className="masque-mobile">{b.playoffs}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="sous-titre">
+          Le niveau moyen (tactique, motivation, développement) d’un coach pèse vraiment sur les matchs et la progression de ses joueurs. Un coach
+          qui déçoit par rapport aux attentes risque sa place ; les plus âgés prennent leur retraite.
+        </p>
+      </Carte>
+      <Carte titre="🏛️ Hall of Fame des coachs">
+        <p className="sous-titre">
+          Élu l’année qui suit la retraite si la carrière le mérite (titres, trophées de coach de l’année, victoires, playoffs) ; deux au plus par an.
+          Seuil : {SEUIL_HOF_COACH} points.
+        </p>
+        {reg.hof.length === 0 ? (
+          <p className="sous-titre">Aucun coach intronisé pour l’instant.</p>
+        ) : (
+          <ul className="liste-simple">
+            {[...reg.hof].reverse().map((h) => (
+              <li key={h.coachId}>
+                <span className="sous-titre">{nomSaison(h.saison)} · </span>
+                <strong>{h.nom}</strong> {h.equipeId && <NomEquipe id={h.equipeId} court />} <span className="sous-titre">· {h.resume}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Carte>
+      {reg.mouvements.length > 0 && (
+        <Carte titre="Changements de coach">
+          <ul className="liste-simple">
+            {[...reg.mouvements]
+              .reverse()
+              .slice(0, 30)
+              .map((m, i) => (
+                <li key={i}>
+                  <span className="sous-titre">{nomSaison(m.saison)} · </span>
+                  <NomEquipe id={m.equipeId} court /> : {m.parti} ({LIBELLE_RAISON[m.raison]}) → <strong>{m.arrive}</strong>
+                </li>
+              ))}
+          </ul>
+        </Carte>
+      )}
+    </>
   );
 }

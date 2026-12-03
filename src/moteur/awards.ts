@@ -3,6 +3,7 @@
 // dossier gagne le plus souvent, mais il y a de vrais débats. Le détail des votes est gardé.
 
 import { classementLigue } from './classement';
+import { coachDe } from './coachsia';
 import { ORIGINES_US } from './noms';
 import { Aleatoire, hacher } from './rng';
 import { matchsSaison, type Ligue } from './saison';
@@ -63,6 +64,10 @@ const pct = (x: number) => `${(x * 100).toFixed(1).replace('.', ',')} %`;
 /** Nom d'un coach ou d'un GM d'une équipe de l'IA (stable dans la partie). */
 export function nomDirigeant(ligue: Ligue, equipeId: string, role: 'coach' | 'gm'): string {
   if (equipeId === ligue.equipeJoueur && ligue.coach) return ligue.coach.nom;
+  if (role === 'coach') {
+    const c = coachDe(ligue, equipeId);
+    if (c) return c.nom;
+  }
   const rng = new Aleatoire((hacher(role + equipeId) ^ ligue.graine) >>> 0);
   const o = ORIGINES_US;
   return `${o.prenoms[rng.entier(0, o.prenoms.length - 1)]} ${o.noms[rng.entier(0, o.noms.length - 1)]}`;

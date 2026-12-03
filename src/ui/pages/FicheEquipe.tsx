@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { classementConference } from '../../moteur/classement';
+import { coachDe, resumeCoach } from '../../moteur/coachsia';
 import { choisirCinq } from '../../moteur/match';
 import { effectif, equipeParId, nomSaison } from '../../moteur/saison';
 import { noteEquipe } from '../../moteur/notes';
@@ -20,6 +21,7 @@ export function FicheEquipe({ id }: { id: string }) {
     () => classementConference(ligue.equipes, Object.values(ligue.resultats), equipe.conference).find((l) => l.equipeId === id)!,
     [ligue, version, id, equipe.conference],
   );
+  const coach = coachDe(ligue, id);
   const force = noteEquipe(joueurs.map((j) => j.general));
   const masse = masseSalariale(joueurs);
   const seuils = seuilsCap(ligue.saison);
@@ -48,6 +50,18 @@ export function FicheEquipe({ id }: { id: string }) {
             <div className="sous-titre">
               Conférence {equipe.conference} · Division {equipe.division} · {LIBELLE_STATUT[statutEquipe(ligue, id)]}
               {franchisePlayer(ligue, id) && <> · Joueur franchise : {franchisePlayer(ligue, id)!.nom}</>}
+            </div>
+            <div className="sous-titre">
+              {id === ligue.equipeJoueur ? (
+                <>Coach : {ligue.coach.nom} (toi)</>
+              ) : (
+                coach && (
+                  <>
+                    Coach : <strong>{coach.nom}</strong> ({coach.age} ans) · tactique {coach.attributs.tactique} · motivation {coach.attributs.motivation} ·
+                    développement {coach.attributs.developpement} · {resumeCoach(coach)}
+                  </>
+                )
+              )}
             </div>
           </div>
           <div className="stat-cle">

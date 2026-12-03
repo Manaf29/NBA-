@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { attributCoach } from './coach';
+import { coachDe } from './coachsia';
 import { modeDuMatch } from './entrainement';
 import { nouvellePartie, ouvrirIntersaison, simulerJour } from './saison';
 import { acheter, bonusBienEtre, cibleBienEtre, enVacances, investir, partirEnVacances, patrimoine, salaireCoach, vendre, viePerso } from './vieperso';
@@ -30,7 +31,7 @@ describe('vie perso', () => {
     expect(attributCoach(l, 'BOS', 'motivation')).toBe(Math.min(99, base + 5));
     viePerso(l).bienEtre = 10;
     expect(attributCoach(l, 'BOS', 'motivation')).toBe(base - 5);
-    expect(attributCoach(l, 'NYK', 'motivation')).toBe(60);
+    expect(attributCoach(l, 'NYK', 'motivation')).toBe(coachDe(l, 'NYK')!.attributs.motivation);
   });
 
   it('vacances : le staff dirige, puis le plan revient ; salaire et primes en fin de saison', () => {

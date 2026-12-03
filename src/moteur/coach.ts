@@ -2,6 +2,7 @@
 // Le passé fixe la réputation de départ ; les attributs agissent chacun sur un domaine précis du jeu.
 
 import type { Ligue } from './saison';
+import { attributCoachIA } from './coachsia';
 import { bonusBienEtre } from './vieperso';
 
 export type Passe = 'nba' | 'international' | 'assistant' | 'aucun';
@@ -75,9 +76,11 @@ export function creerCoach(c: Omit<Coach, 'reputation' | 'popularite' | 'histori
   return { ...c, reputation: REPUTATION_PASSE[c.passe], popularite: c.passe === 'nba' ? 60 : 45, historique: [] };
 }
 
-/** Attribut de ton coach, ou 60 (neutre) pour une équipe de l'IA. */
+/** Attribut de ton coach, ou celui du coach de l'IA (négociation et détection : 60, c'est le GM). */
 export function attributCoach(ligue: Ligue, equipeId: string, cle: AttributCoach): number {
-  if (equipeId !== ligue.equipeJoueur || !ligue.coach) return 60;
+  if (equipeId !== ligue.equipeJoueur || !ligue.coach) {
+    return cle === 'negociation' || cle === 'detection' ? 60 : attributCoachIA(ligue, equipeId, cle);
+  }
   // Un coach épanoui transmet mieux son énergie (bien-être, vie perso).
   if (cle === 'motivation') return Math.max(0, Math.min(99, ligue.coach.attributs[cle] + bonusBienEtre(ligue)));
   return ligue.coach.attributs[cle];
