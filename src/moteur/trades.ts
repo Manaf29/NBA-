@@ -40,7 +40,7 @@ export interface OffreTrade {
 /** Dernier jour des échanges en saison (environ le 5 février). */
 /** Trade deadline : vers 63 % de la saison régulière (jour 108 sur 170 en format NBA). */
 export function jourDeadline(ligue: Ligue): number {
-  return Math.round(dernierJourSaison(ligue) * 0.635);
+  return Math.round(dernierJourSaison(ligue) * (ligue.reglages?.deadline ?? 0.635));
 }
 
 export function tradesOuverts(ligue: Ligue): boolean {

@@ -11,7 +11,7 @@ Dernière mise à jour : 3 décembre 2026.
 | 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | ✅ Faite (coach, tactiques, staff, proprio, entraînement, G-League, délégation) |
 | 4 | Expansion : Las Vegas, Seattle, expansion draft, conférences 16-16, formats de saison | ✅ Faite |
 | 5 | Événements : cérémonie des awards, All-Star Weekend, Hall of Fame, historique | ✅ Faite |
-| 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | En cours (6a presse et actualités, 6b vestiaire, 6c causeries et réunion, 6d training camp faits) |
+| 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | En cours (6a presse et actualités, 6b vestiaire, 6c causeries et réunion, 6d training camp, 6e réunion annuelle faits) |
 | 7 | International : Coupe du monde, JO, EuroBasket, sélections | À faire |
 
 ## Étape 1 — ce qui est fait
@@ -438,7 +438,19 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      +6), mais forme −0,5 à −1,5 selon le voyage ; une défaite contre un petit club fait rire les médias.
      Jusqu'à 3 agents libres invités à l'essai : leur vrai potentiel est révélé (partout dans le jeu) et on
      peut les signer pour un an à 90 % de leur demande (dans les limites du cap). News de la tournée.
-   - À faire : 6e réunion annuelle du commissaire, vie perso, carrière des
+   - ✅ **6e. Réunion annuelle du commissaire** (`src/moteur/commissaire.ts`, onglet « Règles de la ligue »,
+     carte au tableau de bord l'été). Le commissaire met chaque été deux changements au vote (pas les mêmes
+     règles que l'année d'avant) et tu peux en proposer un : loterie de la draft (2019, ancien système,
+     3-2-1), format de la saison (82 matchs, courte, « foot », conférence), date de la trade deadline
+     (avancée, début février, fin février), play-in (avec ou sans : sans, les 8 premiers vont directement en
+     playoffs). Il faut les trois quarts des voix. Chaque propriétaire vote selon l'intérêt de son club
+     (les équipes en reconstruction défendent la loterie qui aide le tanking, les équipes de la « bulle »
+     tiennent au play-in, personne ne veut perdre des matchs donc des recettes…) avec une part d'humeur ;
+     ta réputation et ta popularité convainquent les indécis pour ta proposition (adoptée : réputation +2).
+     Tu votes pour ton club (sinon ton assistant vote selon son intérêt). La réunion se tient au plus tard au
+     lancement de la saison ; les règles adoptées s'appliquent dès cette saison. Résultats et détail des
+     votes consultables, news publiées.
+   - À faire : 6f vie perso (salaire, bonus, achats, vacances) ; 6g carrière des
      coachs de l'IA (Hall of Fame des coachs).
 10. Étape 7 ensuite.
 

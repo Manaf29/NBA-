@@ -11,6 +11,7 @@ import { LigneActu } from './Actualites';
 import { CarteCauserie } from './Groupe';
 import { reunionPossible } from '../../moteur/groupe';
 import { campPossible } from '../../moteur/trainingcamp';
+import { reunionAnnuelle } from '../../moteur/commissaire';
 import { filActualites } from '../../moteur/actualites';
 import { demandesEntretien } from '../../moteur/vestiaire';
 import { PrevisionsVue } from './PrevisionsVue';
@@ -279,6 +280,14 @@ export function TableauDeBord() {
       </Carte>
 
       <CarteCauserie />
+      {ligue.phase === 'intersaison' && reunionAnnuelle(ligue) && !reunionAnnuelle(ligue)!.tenue && (
+        <Carte titre="🏛️ Réunion des propriétaires">
+          <p>Le commissaire met des changements de règles au vote. Vote, ou propose ta propre réforme.</p>
+          <button className="btn btn-principal" onClick={() => aller({ page: 'commissaire' })}>
+            Aller à la réunion
+          </button>
+        </Carte>
+      )}
       {!campPossible(ligue) && (
         <Carte titre="🏕️ Training camp">
           <p>Avant de lancer la saison, organise ton camp d’entraînement : à domicile ou en tournée à l’étranger, avec des agents libres à l’essai.</p>

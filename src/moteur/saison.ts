@@ -4,6 +4,7 @@
 import { actusDebutSaison, actusFinDeSaison, genererActualites, type Actu } from './actualites';
 import { appliquerCauserie, bonusCapitaine, type EtatGroupe } from './groupe';
 import type { TrainingCamp } from './trainingcamp';
+import { preparerReunionAnnuelle, tenirReunionAnnuelle, type ReunionAnnuelle } from './commissaire';
 import { humeurApresMatch, journeeVestiaire, type EtatVestiaire } from './vestiaire';
 import { apresJourneePresse, conferenceDebutSaison, expirerConferences, type EtatPresse } from './presse';
 import {
@@ -120,7 +121,7 @@ export interface Ligue {
   retraites: Retraite[];
   /** Draft de l'année (gardée jusqu'à la suivante pour consulter les résultats). */
   draft?: EtatDraft;
-  reglages?: { loterie?: SystemeLoterie; format?: FormatSaison };
+  reglages?: { loterie?: SystemeLoterie; format?: FormatSaison; deadline?: number; playin?: boolean };
   /** Free agency de l'été (phase « intersaison »). */
   freeAgency?: EtatFreeAgency;
   /** Choix de draft des 4 prochaines années et leur propriétaire (échangeables). */
@@ -168,6 +169,8 @@ export interface Ligue {
   camps?: TrainingCamp[];
   /** Agents libres testés au camp : leur potentiel est connu exactement. */
   campReveles?: string[];
+  /** Réunions annuelles des propriétaires (votes des règles). */
+  reunionsAnnuelles?: ReunionAnnuelle[];
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -517,7 +520,9 @@ function planifier(ligue: Ligue, m: Omit<MatchCalendrier, 'id'>, prefixe: string
 
 function avancerPhase(ligue: Ligue) {
   if (ligue.phase === 'saison' && toutJoue(ligue, 'saison')) {
-    lancerPlayIn(ligue, ligue.jour + 2);
+    // Sans play-in (règle votée par les propriétaires), les 8 premiers vont directement en playoffs.
+    if (ligue.reglages?.playin === false) lancerPlayoffs(ligue, ligue.jour + 3);
+    else lancerPlayIn(ligue, ligue.jour + 2);
   } else if (ligue.phase === 'playin' && toutJoue(ligue, 'playin') && ligue.playin.every((p) => p.vainqueur)) {
     const decisifsFinis = ligue.playin.filter((p) => p.type === 'decisif').length === 2;
     if (decisifsFinis) lancerPlayoffs(ligue, ligue.jour + 3);
@@ -563,9 +568,9 @@ function lancerPlayoffs(ligue: Ligue, jour: number) {
     const cl = classementConference(ligue.equipes, Object.values(ligue.resultats), conf);
     const top6 = cl.slice(0, 6).map((l) => l.equipeId);
     const pi = ligue.playin.filter((p) => p.conference === conf);
-    const septieme = pi.find((p) => p.type === '7-8')!.vainqueur!;
-    const huitieme = pi.find((p) => p.type === 'decisif')!.vainqueur!;
-    const tete = [...top6, septieme, huitieme];
+    const tete = pi.length
+      ? [...top6, pi.find((p) => p.type === '7-8')!.vainqueur!, pi.find((p) => p.type === 'decisif')!.vainqueur!]
+      : cl.slice(0, 8).map((l) => l.equipeId);
     tete.forEach((id, i) => (ligue.seeds[id] = i + 1));
     for (const [a, b] of [[1, 8], [4, 5], [3, 6], [2, 7]]) {
       ligue.series.push({
@@ -800,12 +805,15 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   ligue.graine = rng.graine;
   ouvrirFreeAgency(ligue);
   ligue.phase = 'intersaison';
+  preparerReunionAnnuelle(ligue);
 }
 
 /** Termine la free agency et lance la saison régulière. */
 export function lancerSaison(ligue: Ligue): void {
   if (ligue.phase !== 'intersaison') throw new Error("Ce n'est pas l'intersaison.");
   terminerFreeAgency(ligue);
+  // La réunion des propriétaires se tient avant la saison (ton assistant vote si tu n'y es pas allé).
+  tenirReunionAnnuelle(ligue);
   const rng = new Aleatoire(ligue.graine);
   ajusterEffectifs(ligue);
   marcheAgentsLibres(ligue, rng);

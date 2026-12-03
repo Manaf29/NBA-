@@ -32,7 +32,8 @@ export type Vue =
   | { page: 'histoire' }
   | { page: 'actualites' }
   | { page: 'vestiaire'; id?: string }
-  | { page: 'trainingcamp' };
+  | { page: 'trainingcamp' }
+  | { page: 'commissaire' };
 
 export interface ContexteJeu {
   ligue: Ligue;

@@ -1,0 +1,187 @@
+// Réunion annuelle du commissaire (l'été) : le commissaire met deux changements de règles au vote,
+// tu peux en proposer un, et les propriétaires des 30 (ou 32) équipes votent. Il faut les trois
+// quarts des voix, comme pour les vraies règles de la NBA. Chaque équipe vote selon son intérêt
+// (une équipe en reconstruction n'aime pas qu'on touche à la loterie, une petite équipe tient
+// aux recettes des matchs…). Les changements adoptés s'appliquent dès la saison qui vient.
+
+import { publier } from './actualites';
+import { LIBELLE_FORMAT, type FormatSaison } from './calendrier';
+import { LIBELLE_LOTERIE, type SystemeLoterie } from './draft';
+import { Aleatoire, hacher } from './rng';
+import { forcesEquipes, statutEquipe, type StatutEquipe } from './trades';
+import type { Ligue } from './saison';
+
+export type CleRegle = 'loterie' | 'format' | 'deadline' | 'playin';
+
+export const LIBELLE_DEADLINE: Record<string, string> = {
+  '0.55': 'Avancée (vers la mi-janvier)',
+  '0.635': 'Début février (actuelle NBA)',
+  '0.72': 'Repoussée (fin février)',
+};
+export const LIBELLE_PLAYIN: Record<string, string> = {
+  oui: 'Avec play-in (7e à 10e)',
+  non: 'Sans play-in (top 8 directement qualifiés)',
+};
+
+export const REGLES: Record<CleRegle, { nom: string; options: Record<string, string> }> = {
+  loterie: { nom: 'Loterie de la draft', options: LIBELLE_LOTERIE },
+  format: { nom: 'Format de la saison', options: LIBELLE_FORMAT },
+  deadline: { nom: 'Date de la trade deadline', options: LIBELLE_DEADLINE },
+  playin: { nom: 'Tournoi de play-in', options: LIBELLE_PLAYIN },
+};
+
+export interface Proposition {
+  id: string;
+  cle: CleRegle;
+  valeur: string;
+  auteur: 'commissaire' | 'toi';
+  /** vote de ton équipe (sinon ton assistant vote selon l'intérêt du club) */
+  monVote?: boolean;
+  /** résultat, une fois la réunion tenue */
+  pour?: string[];
+  contre?: string[];
+  adoptee?: boolean;
+}
+
+export interface ReunionAnnuelle {
+  saison: number;
+  propositions: Proposition[];
+  tenue: boolean;
+}
+
+export const MAJORITE = 0.75;
+
+/** Valeur actuelle d'une règle, sous forme de texte. */
+export function valeurActuelle(ligue: Ligue, cle: CleRegle): string {
+  const r = ligue.reglages ?? {};
+  switch (cle) {
+    case 'loterie':
+      return r.loterie ?? 'nba2019';
+    case 'format':
+      return r.format ?? 'nba';
+    case 'deadline':
+      return String(r.deadline ?? 0.635);
+    case 'playin':
+      return r.playin === false ? 'non' : 'oui';
+  }
+}
+
+function appliquer(ligue: Ligue, cle: CleRegle, valeur: string) {
+  const r = (ligue.reglages ??= {});
+  if (cle === 'loterie') r.loterie = valeur as SystemeLoterie;
+  else if (cle === 'format') r.format = valeur as FormatSaison;
+  else if (cle === 'deadline') r.deadline = Number(valeur);
+  else r.playin = valeur === 'oui';
+}
+
+export function reunionAnnuelle(ligue: Ligue): ReunionAnnuelle | undefined {
+  return (ligue.reunionsAnnuelles ?? []).find((r) => r.saison === ligue.saison);
+}
+
+/** L'été, le commissaire convoque la réunion et met deux changements au vote. */
+export function preparerReunionAnnuelle(ligue: Ligue): ReunionAnnuelle | null {
+  if (ligue.phase !== 'intersaison') return null;
+  const existante = reunionAnnuelle(ligue);
+  if (existante) return existante;
+  const rng = new Aleatoire(hacher(`commissaire-${ligue.id}-${ligue.saison}`));
+  const precedentes = new Set((ligue.reunionsAnnuelles ?? []).filter((r) => r.saison === ligue.saison - 1).flatMap((r) => r.propositions.map((p) => p.cle)));
+  const cles = (Object.keys(REGLES) as CleRegle[]).filter((c) => !precedentes.has(c));
+  const choisies: CleRegle[] = [];
+  while (choisies.length < 2 && cles.length) choisies.push(cles.splice(Math.floor(rng.suivant() * cles.length), 1)[0]);
+  const propositions = choisies.map((cle, i) => {
+    const autres = Object.keys(REGLES[cle].options).filter((v) => v !== valeurActuelle(ligue, cle));
+    return { id: `${ligue.saison}-c${i}`, cle, valeur: autres[Math.floor(rng.suivant() * autres.length)], auteur: 'commissaire' as const };
+  });
+  const r: ReunionAnnuelle = { saison: ligue.saison, propositions, tenue: false };
+  (ligue.reunionsAnnuelles ??= []).push(r);
+  if (ligue.reunionsAnnuelles.length > 15) ligue.reunionsAnnuelles.shift();
+  return r;
+}
+
+/** Tu peux mettre un changement au vote (un par été). */
+export function proposer(ligue: Ligue, cle: CleRegle, valeur: string): string | null {
+  const r = preparerReunionAnnuelle(ligue);
+  if (!r || r.tenue) return 'La réunion annuelle n’est pas ouverte.';
+  if (r.propositions.some((p) => p.auteur === 'toi')) return 'Tu as déjà fait ta proposition cette année.';
+  if (r.propositions.some((p) => p.cle === cle)) return 'Cette règle est déjà au vote.';
+  if (!(valeur in REGLES[cle].options) || valeur === valeurActuelle(ligue, cle)) return 'Propose une valeur différente de la règle actuelle.';
+  r.propositions.push({ id: `${ligue.saison}-toi`, cle, valeur, auteur: 'toi', monVote: true });
+  return null;
+}
+
+export function voter(ligue: Ligue, propositionId: string, pour: boolean): void {
+  const p = reunionAnnuelle(ligue)?.propositions.find((x) => x.id === propositionId);
+  if (p && !reunionAnnuelle(ligue)!.tenue) p.monVote = pour;
+}
+
+/** Intérêt d'une équipe pour un changement (> 0 : pour), avant l'aléa propre à chaque propriétaire. */
+export function interet(ligue: Ligue, cle: CleRegle, valeur: string, statut: StatutEquipe, rangSaison: number, n: number): number {
+  const actuelle = valeurActuelle(ligue, cle);
+  const reconstruction = statut === 'reconstruction';
+  const haut = statut === 'contender' || statut === 'playoffs';
+  switch (cle) {
+    case 'loterie':
+      if (valeur === 'ancien') return reconstruction ? 0.5 : haut ? -0.5 : -0.25; // favorise le tanking
+      if (valeur === '321') return reconstruction ? -0.6 : haut ? 0.3 : 0.05; // loterie aplatie
+      return actuelle === 'ancien' ? (reconstruction ? -0.3 : 0.35) : reconstruction ? 0.4 : 0.1;
+    case 'format':
+      // Moins de matchs, moins de recettes : les propriétaires y tiennent.
+      if (valeur === 'nba') return 0.45;
+      return haut ? -0.2 : -0.5;
+    case 'deadline':
+      if (Number(valeur) > Number(actuelle)) return haut || reconstruction ? 0.25 : -0.05;
+      return -0.15;
+    case 'playin': {
+      const bulle = rangSaison > n * 0.2 && rangSaison <= n * 0.4; // 7e à 12e environ : vit du play-in
+      if (valeur === 'non') return bulle ? -0.7 : haut ? 0.15 : -0.3;
+      return bulle ? 0.6 : 0.2;
+    }
+  }
+}
+
+/** Tient la réunion : chaque propriétaire vote, les règles adoptées changent. */
+export function tenirReunionAnnuelle(ligue: Ligue): ReunionAnnuelle | null {
+  const r = preparerReunionAnnuelle(ligue);
+  if (!r || r.tenue) return r;
+  const rng = new Aleatoire(hacher(`vote-${ligue.id}-${ligue.saison}`));
+  const forces = forcesEquipes(ligue);
+  const bilans = ligue.bilansSaisons?.find((b) => b.saison === ligue.saison - 1)?.bilans ?? {};
+  const classement = Object.entries(bilans)
+    .sort((a, b) => b[1].v - a[1].v)
+    .map(([id]) => id);
+  const n = ligue.equipes.length;
+  const moi = ligue.equipeJoueur;
+  // Ton poids politique : un GM réputé et populaire convainc les indécis de voter sa proposition.
+  const lobby = (ligue.coach.reputation + ligue.coach.popularite - 100) / 250;
+  for (const p of r.propositions) {
+    p.pour = [];
+    p.contre = [];
+    for (const e of ligue.equipes) {
+      let oui: boolean;
+      if (e.id === moi) {
+        const rang = classement.indexOf(e.id) + 1 || n / 2;
+        oui = p.monVote ?? interet(ligue, p.cle, p.valeur, statutEquipe(ligue, e.id, forces), rang, n) > 0;
+      } else {
+        const rang = classement.indexOf(e.id) + 1 || n / 2;
+        const score = interet(ligue, p.cle, p.valeur, statutEquipe(ligue, e.id, forces), rang, n) + rng.normale(0, 0.3) + (p.auteur === 'toi' ? lobby : 0.05);
+        oui = score > 0;
+      }
+      (oui ? p.pour : p.contre).push(e.id);
+    }
+    p.adoptee = p.pour.length >= Math.ceil(n * MAJORITE);
+    const libelle = `${REGLES[p.cle].nom} : ${REGLES[p.cle].options[p.valeur]}`;
+    if (p.adoptee) appliquer(ligue, p.cle, p.valeur);
+    if (p.auteur === 'toi') ligue.coach.reputation = Math.max(0, Math.min(100, ligue.coach.reputation + (p.adoptee ? 2 : -1)));
+    publier(ligue, {
+      type: 'evenement',
+      jour: 0,
+      titre: `Réunion des propriétaires : ${p.adoptee ? 'adopté' : 'rejeté'} (${p.pour.length}-${p.contre.length})`,
+      texte: `${libelle}. Proposition ${p.auteur === 'toi' ? `de ${ligue.coach.nom}` : 'du commissaire'} ; il fallait ${Math.ceil(n * MAJORITE)} voix.`,
+      equipes: p.auteur === 'toi' ? [moi] : [],
+      joueurs: [],
+      importance: p.adoptee ? 2 : 1,
+    });
+  }
+  r.tenue = true;
+  return r;
+}
