@@ -60,3 +60,18 @@ describe('progression des joueurs', () => {
     expect(depassements / 200).toBeLessThan(0.1);
   });
 });
+
+describe('équilibre des notes', () => {
+  it("corrige l'inflation : le niveau des 150 meilleurs revient à la référence", async () => {
+    const { nouvellePartie } = await import('./saison');
+    const { equilibrerNotes, niveauLigue } = await import('./progression');
+    const { Aleatoire } = await import('./rng');
+    const l = nouvellePartie('BOS', 3);
+    const ref = l.niveauReference;
+    const joueurs = Object.values(l.joueurs);
+    for (const j of joueurs) j.general = Math.min(99, j.general + 3);
+    expect(niveauLigue(joueurs)).toBeGreaterThan(ref + 2.5);
+    equilibrerNotes(joueurs, ref, new Aleatoire(1));
+    expect(Math.abs(niveauLigue(joueurs) - ref)).toBeLessThan(1);
+  });
+});

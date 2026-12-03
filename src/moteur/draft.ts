@@ -177,7 +177,7 @@ function interpoler(appuis: [number, number][], x: number): number {
   return appuis[appuis.length - 1][1];
 }
 
-const GAIN_AGE: Record<number, number> = { 18: 16, 19: 15, 20: 12, 21: 9, 22: 7, 23: 5 };
+const GAIN_AGE: Record<number, number> = { 18: 14, 19: 13, 20: 11, 21: 8, 22: 6, 23: 4 };
 const TAILLE_POSTE: Record<Poste, [number, number]> = { PG: [185, 196], SG: [191, 201], SF: [198, 206], PF: [203, 211], C: [208, 221] };
 const PHYSIQUE: CleAttribut[] = ['vitesse', 'detente', 'force', 'endurance'];
 const borne = (x: number, min = 25, max = 99) => Math.max(min, Math.min(max, Math.round(x)));
@@ -290,7 +290,7 @@ export function genererClasse(ligue: Ligue, rng: Aleatoire, taille = 80): Prospe
     const ident = identite(rng, nomsPris);
     let general = interpoler(CIBLE_RANG, r) + niveauClasse + rng.normale(0, r <= 10 ? 1.8 : 2.4);
     let erreur = rng.normale(0, r <= 10 ? 2 : 3.2); // erreur des experts sur la note actuelle
-    let gain = (GAIN_AGE[ident.age] ?? 4) + rng.normale(0, 3.5);
+    let gain = (GAIN_AGE[ident.age] ?? 4) + rng.normale(0, 3);
     if (r === 1 && generationnel) {
       general = rng.chance(0.3) ? 85 : rng.entier(83, 84);
       gain = rng.entier(11, 15);

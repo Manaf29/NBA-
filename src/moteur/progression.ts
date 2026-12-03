@@ -167,3 +167,42 @@ export function biaisPerformance(joueurs: Joueur[], stats: Record<string, StatsC
   const valeurs = joueurs.filter((j) => (stats[j.id]?.mj ?? 0) >= 20).map((j) => performanceSaison(j, stats[j.id]));
   return valeurs.length ? valeurs.reduce((a, b) => a + b, 0) / valeurs.length : 0;
 }
+
+/** Moyenne des 150 meilleures notes : le « niveau » de la ligue, qui doit rester stable d'une saison à l'autre. */
+export function niveauLigue(joueurs: Joueur[]): number {
+  const top = joueurs
+    .map((j) => j.general)
+    .sort((a, b) => b - a)
+    .slice(0, 150);
+  return top.reduce((s, x) => s + x, 0) / Math.max(1, top.length);
+}
+
+/**
+ * Garde-fou contre l'inflation (ou la déflation) des notes au fil des saisons : si le niveau des 150 meilleurs
+ * a dérivé par rapport au début de la partie, toutes les notes du haut de la ligue sont recalées d'autant.
+ * La hiérarchie et les progressions individuelles restent intactes ; seule l'échelle est corrigée.
+ */
+export function equilibrerNotes(joueurs: Joueur[], reference: number, rng: Aleatoire, bilan?: EvolutionJoueur[]): number {
+  const ecart = niveauLigue(joueurs) - reference;
+  if (Math.abs(ecart) < 0.3) return 0;
+  const parId = new Map(bilan?.map((e) => [e.joueurId, e]));
+  const concernes = [...joueurs].sort((a, b) => b.general - a.general).slice(0, 300);
+  for (const j of concernes) {
+    const base = Math.floor(Math.abs(ecart));
+    const k = (base + (rng.chance(Math.abs(ecart) - base) ? 1 : 0)) * Math.sign(ecart);
+    if (!k) continue;
+    const cible = Math.max(40, Math.min(99, j.general - k));
+    if (j.generalManuel) j.general = cible;
+    else {
+      ajusterVersNote(j, cible, poidsEvolution(j.age, -k));
+      j.general = generalCalcule(j);
+    }
+    j.potentiel = Math.max(j.general, Math.min(99, j.potentiel - k));
+    const e = parId.get(j.id);
+    if (e) {
+      e.apres = j.general;
+      e.potApres = j.potentiel;
+    }
+  }
+  return ecart;
+}

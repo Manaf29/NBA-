@@ -263,6 +263,11 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      et âge des meilleurs joueurs) + joueur franchise, affichés sur la fiche équipe et utilisés par l'IA
      (draft, valeur des échanges). Les visions à 2/5/10 ans viendront avec le propriétaire (étape 3).
    - À venir plus tard : demandes de transfert des stars, échanges à 3 équipes.
+   - ✅ **Stabilité sur plusieurs saisons** (vérifiée sur 5 saisons simulées d'affilée) : garde-fou contre
+     l'inflation des notes (le niveau moyen des 150 meilleurs joueurs reste celui du début de partie ; seule
+     l'échelle est recalée, la hiérarchie et les progressions restent), discipline financière de l'IA
+     (au-delà de la taxe et du 2e apron elle ne prolonge que l'essentiel), plancher salarial (une équipe en
+     dessous paie la différence à ses joueurs), potentiel des prospects un peu adouci. Sauvegarde v8.
 6. Étapes 3 à 7 dans l'ordre du cahier des charges.
 
 ## Ce qui reste à faire (d'après le cahier des charges)

@@ -10,14 +10,14 @@ import { contratInitial } from './contrats';
 import { ouvrirFreeAgency, terminerFreeAgency, type EtatFreeAgency } from './freeagency';
 import { initialiserChoix, renouvelerChoix, rngTrades, tradesIA, type ChoixFutur } from './trades';
 import { draftAutomatique, draftEnCours, type EtatDraft, type SystemeLoterie } from './draft';
-import { AGENT_LIBRE, ajusterEffectifs, avancerContrats, completerTwoWay, departsEtranger, finsDeContrat, marcheAgentsLibres, retraites, type Retraite, type Transaction } from './intersaison';
+import { AGENT_LIBRE, ajusterEffectifs, respecterPlancher, avancerContrats, completerTwoWay, departsEtranger, finsDeContrat, marcheAgentsLibres, retraites, type Retraite, type Transaction } from './intersaison';
 import { publierPrevisions, type Previsions } from './previsions';
-import { biaisPerformance, faireEvoluer, type BilanEvolutions } from './progression';
+import { biaisPerformance, equilibrerNotes, faireEvoluer, niveauLigue, type BilanEvolutions } from './progression';
 import { publierRecompenses, type Ladder, type Recompense } from './recompenses';
 import { Aleatoire } from './rng';
 import type { Conference, Equipe, Joueur, LigneStats, PhaseMatch, ResultatMatch, StatsCumul } from './types';
 
-export const VERSION_SAUVEGARDE = 7;
+export const VERSION_SAUVEGARDE = 8;
 
 export type Phase = 'saison' | 'playin' | 'playoffs' | 'terminee' | 'intersaison';
 
@@ -95,6 +95,8 @@ export interface Ligue {
   freeAgency?: EtatFreeAgency;
   /** Choix de draft des 4 prochaines années et leur propriétaire (échangeables). */
   choix: ChoixFutur[];
+  /** Niveau des 150 meilleurs joueurs au début de la partie : la référence contre l'inflation des notes. */
+  niveauReference: number;
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -148,6 +150,10 @@ export function migrerLigue(l: Ligue): Ligue {
     initialiserChoix(l);
     l.version = 7;
   }
+  if (l.version < 8) {
+    l.niveauReference ??= niveauLigue(Object.values(l.joueurs));
+    l.version = 8;
+  }
   return l;
 }
 
@@ -192,7 +198,9 @@ export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 21474
     retraites: [],
     reglages: { loterie: 'nba2019' },
     choix: [],
+    niveauReference: 0,
   };
+  ligue.niveauReference = niveauLigue(Object.values(ligue.joueurs));
   initialiserChoix(ligue);
   publierPrevisions(ligue);
   return ligue;
@@ -555,6 +563,7 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   const tous = Object.values(ligue.joueurs).filter((j) => !nouveau(j));
   const biais = biaisPerformance(tous, ligue.stats.saison);
   const entrees = tous.map((j) => faireEvoluer(j, ligue.stats.saison[j.id], rng, biais));
+  equilibrerNotes(tous, ligue.niveauReference, rng, entrees);
   ligue.evolutions.push({ saison: ligue.saison, entrees });
   if (ligue.evolutions.length > 3) ligue.evolutions.shift();
   // Retraites (avant de changer de saison), puis contrats : décompte, prolongations, agents libres.
@@ -588,6 +597,7 @@ export function lancerSaison(ligue: Ligue): void {
   ajusterEffectifs(ligue);
   marcheAgentsLibres(ligue, rng);
   completerTwoWay(ligue);
+  respecterPlancher(ligue);
   for (const j of Object.values(ligue.joueurs)) if (j.equipeId !== AGENT_LIBRE) delete j.droitsBird;
   if (ligue.transactions.length > 3000) ligue.transactions.splice(0, ligue.transactions.length - 3000);
   ligue.calendrier = genererCalendrier(ligue.equipes, rng).map((m) => ({ ...m, phase: 'saison' as const }));

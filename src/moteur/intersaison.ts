@@ -101,11 +101,13 @@ export function finsDeContrat(ligue: Ligue, rng: Aleatoire): void {
     // Les rookies de 1er tour sont presque toujours prolongés (agent libre restreint) s'ils sont bons.
     const rookieBon = j.contrat.type === 'rookie' && j.general >= 76;
     const masse = masseSalariale(effectif.filter((x) => x !== j));
-    const trop = masse + prix > seuilsCap(ligue.saison).apron2;
+    const seuils = seuilsCap(ligue.saison);
     let p = rang < 3 ? 0.92 : rang < 8 ? 0.7 : rang < 11 ? 0.4 : 0.15;
     if (rookieBon) p = 0.97;
     if (j.age >= 33) p *= 0.6;
-    if (trop && rang >= 3) p *= 0.3;
+    // Discipline financière : au-delà de la taxe, on ne garde que l'essentiel ; au-delà du 2e apron, presque rien.
+    if (masse + prix > seuils.apron2) p *= rang < 2 ? 0.6 : 0.1;
+    else if (masse + prix > seuils.taxe) p *= rang < 3 ? 0.9 : 0.45;
     if (rng.chance(p)) {
       const annees = dureeContrat(j, rng);
       j.contrat = nouveauContrat(j, prix * (0.9 + rng.suivant() * 0.2), annees, ligue.saison);
@@ -248,5 +250,20 @@ export function completerTwoWay(ligue: Ligue): void {
       noter(ligue, { type: 'signature', joueurId: j.id, nom: j.nom, equipeId: e.id, salaire: s.twoWay, annees: 1, texte: `${j.nom} signe un contrat two-way chez les ${e.nom}.` });
       n++;
     }
+  }
+}
+
+/**
+ * Plancher salarial : une équipe sous la masse minimum paie la différence à ses joueurs
+ * (comme en NBA, où l'écart est versé à l'effectif).
+ */
+export function respecterPlancher(ligue: Ligue): void {
+  const s = seuilsCap(ligue.saison);
+  for (const e of ligue.equipes) {
+    const eff = sousContrat(Object.values(ligue.joueurs).filter((j) => j.equipeId === e.id && !!j.contrat));
+    const masse = masseSalariale(eff);
+    if (masse >= s.plancher || masse <= 0) continue;
+    const facteur = s.plancher / masse;
+    for (const j of eff) j.contrat!.salaire = Math.round((j.contrat!.salaire * facteur) / 10_000) * 10_000;
   }
 }
