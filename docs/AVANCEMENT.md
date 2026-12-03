@@ -7,7 +7,7 @@ Dernière mise à jour : 3 décembre 2026.
 | Étape | Contenu | État |
 | --- | --- | --- |
 | 1 | Base jouable : 30 équipes, notes, moteur de match, saison, classements, play-in, playoffs | ✅ Faite (+ éditeur de notes, profils, récompenses et MVP ladder) |
-| 2 | Construction d'effectif : salary cap, contrats, draft, loterie, free agency, trades | 🚧 En cours (contrats, cap, draft, free agency faits ; trades à venir) |
+| 2 | Construction d'effectif : salary cap, contrats, draft, loterie, free agency, trades | ✅ Faite (contrats, cap, draft, free agency, trades) — reste : demandes de transfert, visions 2/5/10 ans (avec le proprio, étape 3) |
 | 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | À faire |
 | 4 | Expansion : Las Vegas, Seattle, expansion draft, conférences 16-16, formats de saison | À faire |
 | 5 | Événements : cérémonie des awards, All-Star Weekend, Hall of Fame, historique | À faire |
@@ -248,7 +248,21 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      Budget réel : espace sous le cap, mid-level exception (une fois, réduite au-dessus du 1er apron, aucune
      au-dessus du 2e), minimum, Bird rights. « Lancer la saison » termine l'été (jours restants simulés,
      effectifs ramenés à 13-15, places two-way). Les two-way devenus bons (70+) obtiennent un vrai contrat.
-   - À venir : trades (valeur unique), statuts d'équipe et visions, trade deadline.
+   - ✅ **2d. Trades** (`src/moteur/trades.ts`, onglet « Échanges ») : **une seule fonction de valeur** pour tout
+     le monde. Valeur d'un joueur = niveau (échelle exponentielle : une star vaut bien plus que deux joueurs
+     moyens) mélangé à son niveau futur selon le projet de l'équipe qui juge, + bonus/malus de contrat (payé
+     moins ou plus que sa valeur de marché), malus des blessés longs. Valeur d'un choix = le prospect attendu à
+     sa position probable (selon la force actuelle de l'équipe d'origine, plus incertain s'il est lointain).
+     Choix des 4 prochaines drafts échangeables (2 tours), suivis jusque dans la draft (« via »). Règles :
+     salaires (au-dessus du cap, 125 % de ce qu'on envoie, 100 % au-dessus du 1er apron), effectifs 12-15.
+     L'IA accepte si elle gagne l'échange de son point de vue ; un joueur franchise vaut 60 % de plus quand on
+     veut le lui prendre. Bouton « Que demandent-ils ? » : l'IA complète l'offre (salaires et valeur).
+     Trade deadline vers le 5 février ; échanges rouverts à l'intersaison. L'IA fait aussi des échanges entre
+     elle (un prétendant récupère un vétéran chez une équipe qui reconstruit, contre jeunes et choix).
+   - ✅ **2e. Statuts d'équipe** : prétendant, playoffs, milieu de tableau, reconstruction (force de l'effectif
+     et âge des meilleurs joueurs) + joueur franchise, affichés sur la fiche équipe et utilisés par l'IA
+     (draft, valeur des échanges). Les visions à 2/5/10 ans viendront avec le propriétaire (étape 3).
+   - À venir plus tard : demandes de transfert des stars, échanges à 3 équipes.
 6. Étapes 3 à 7 dans l'ordre du cahier des charges.
 
 ## Ce qui reste à faire (d'après le cahier des charges)

@@ -8,6 +8,7 @@ import { appliquerAjustement, type Ajustements } from './editeur';
 import { simulerMatch } from './match';
 import { contratInitial } from './contrats';
 import { ouvrirFreeAgency, terminerFreeAgency, type EtatFreeAgency } from './freeagency';
+import { initialiserChoix, renouvelerChoix, rngTrades, tradesIA, type ChoixFutur } from './trades';
 import { draftAutomatique, draftEnCours, type EtatDraft, type SystemeLoterie } from './draft';
 import { AGENT_LIBRE, ajusterEffectifs, avancerContrats, completerTwoWay, departsEtranger, finsDeContrat, marcheAgentsLibres, retraites, type Retraite, type Transaction } from './intersaison';
 import { publierPrevisions, type Previsions } from './previsions';
@@ -16,7 +17,7 @@ import { publierRecompenses, type Ladder, type Recompense } from './recompenses'
 import { Aleatoire } from './rng';
 import type { Conference, Equipe, Joueur, LigneStats, PhaseMatch, ResultatMatch, StatsCumul } from './types';
 
-export const VERSION_SAUVEGARDE = 6;
+export const VERSION_SAUVEGARDE = 7;
 
 export type Phase = 'saison' | 'playin' | 'playoffs' | 'terminee' | 'intersaison';
 
@@ -92,6 +93,8 @@ export interface Ligue {
   reglages?: { loterie?: SystemeLoterie };
   /** Free agency de l'été (phase « intersaison »). */
   freeAgency?: EtatFreeAgency;
+  /** Choix de draft des 4 prochaines années et leur propriétaire (échangeables). */
+  choix: ChoixFutur[];
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -141,6 +144,10 @@ export function migrerLigue(l: Ligue): Ligue {
     l.reglages ??= { loterie: 'nba2019' };
     l.version = 6;
   }
+  if (l.version < 7) {
+    initialiserChoix(l);
+    l.version = 7;
+  }
   return l;
 }
 
@@ -184,7 +191,9 @@ export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 21474
     transactions: [],
     retraites: [],
     reglages: { loterie: 'nba2019' },
+    choix: [],
   };
+  initialiserChoix(ligue);
   publierPrevisions(ligue);
   return ligue;
 }
@@ -294,7 +303,7 @@ export function matchsDuJour(ligue: Ligue, jour = ligue.jour): MatchCalendrier[]
  * `direct` : id d'une équipe dont on veut le match action par action (champ `actions` du résultat).
  */
 export function simulerJour(ligue: Ligue, direct?: string): ResultatMatch[] {
-  if (ligue.phase === 'terminee') return [];
+  if (ligue.phase === 'terminee' || ligue.phase === 'intersaison') return [];
   const rng = new Aleatoire(ligue.graine);
   const resultats: ResultatMatch[] = [];
   for (const m of matchsDuJour(ligue)) {
@@ -312,6 +321,7 @@ export function simulerJour(ligue: Ligue, direct?: string): ResultatMatch[] {
   const phaseAvant = ligue.phase;
   avancerPhase(ligue);
   ligue.jour++;
+  if (phaseAvant === 'saison') tradesIA(ligue, rngTrades(ligue));
   if (phaseAvant === 'saison') publierRecompenses(ligue, ligue.phase !== 'saison');
   ligue.majLe = new Date().toISOString();
   return resultats;
@@ -551,6 +561,7 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   retraites(ligue, rng, nouveau);
   departsEtranger(ligue, rng, nouveau);
   ligue.saison++;
+  renouvelerChoix(ligue);
   avancerContrats(ligue, nouveau);
   for (const j of Object.values(ligue.joueurs)) {
     if (nouveau(j)) continue; // les rookies arrivent avec leur âge de première saison
@@ -563,6 +574,7 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   }
   finsDeContrat(ligue, rng);
   ajusterEffectifs(ligue, ligue.equipeJoueur);
+  for (let k = 0; k < 3; k++) tradesIA(ligue, rng, 0.5);
   ligue.graine = rng.graine;
   ouvrirFreeAgency(ligue);
   ligue.phase = 'intersaison';

@@ -34,7 +34,10 @@ export interface Prospect {
 export interface ChoixDraft {
   numero: number;
   tour: 1 | 2;
+  /** équipe qui choisit (propriétaire du choix) */
   equipeId: string;
+  /** équipe dont le bilan a donné ce choix, si différente */
+  origine?: string;
   joueurId?: string;
 }
 
@@ -133,10 +136,14 @@ export function ordreDraft(ligue: Ligue, systeme: SystemeLoterie, rng: Aleatoire
     numero: ordreLoterie.indexOf(id) + 1,
   }));
   const premierTour = [...ordreLoterie, ...tous.filter((id) => !lot.includes(id))];
-  const ordre: ChoixDraft[] = [
-    ...premierTour.map((equipeId, i) => ({ numero: i + 1, tour: 1 as const, equipeId })),
-    ...tous.map((equipeId, i) => ({ numero: 31 + i, tour: 2 as const, equipeId })),
-  ];
+  // Les choix échangés reviennent à leur propriétaire.
+  const proprio = (origine: string, tour: 1 | 2) =>
+    ligue.choix?.find((c) => c.saison === ligue.saison && c.tour === tour && c.origine === origine)?.proprietaire ?? origine;
+  const ligne = (origine: string, numero: number, tour: 1 | 2): ChoixDraft => {
+    const equipeId = proprio(origine, tour);
+    return equipeId === origine ? { numero, tour, equipeId } : { numero, tour, equipeId, origine };
+  };
+  const ordre: ChoixDraft[] = [...premierTour.map((id, i) => ligne(id, i + 1, 1)), ...tous.map((id, i) => ligne(id, 31 + i, 2))];
   return { loterie, ordre };
 }
 

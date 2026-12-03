@@ -20,6 +20,7 @@ import { FicheJoueur } from './pages/FicheJoueur';
 import { Leaders } from './pages/Leaders';
 import { Transactions } from './pages/Transactions';
 import { Draft } from './pages/Draft';
+import { Echanges } from './pages/Echanges';
 import { FreeAgency } from './pages/FreeAgency';
 import { freeAgencyEnCours, jourFreeAgency } from '../moteur/freeagency';
 import { Playoffs } from './pages/Playoffs';
@@ -40,6 +41,7 @@ const ONGLETS: { page: Vue['page']; nom: string }[] = [
   { page: 'playoffs', nom: 'Play-in & playoffs' },
   { page: 'recompenses', nom: 'Récompenses & médias' },
   { page: 'evolutions', nom: 'Progressions' },
+  { page: 'echanges', nom: 'Échanges' },
   { page: 'draft', nom: 'Draft' },
   { page: 'freeagency', nom: 'Free agency' },
   { page: 'transactions', nom: 'Transactions' },
@@ -296,6 +298,7 @@ export function App() {
         {vue.page === 'evolutions' && <Evolutions />}
         {vue.page === 'transactions' && <Transactions />}
         {vue.page === 'draft' && <Draft />}
+        {vue.page === 'echanges' && <Echanges />}
         {vue.page === 'freeagency' && <FreeAgency />}
         {vue.page === 'direct' && (direct ? <Direct key={direct.id} resultat={direct} /> : <div className="vide">Aucun match en direct.</div>)}
       </main>

@@ -7,6 +7,7 @@ import { profilJoueur } from '../../moteur/profils';
 import { moyennes } from '../../moteur/stats';
 import { LIBELLE_STATUT_CAP, formaterMillions, masseSalariale, seuilsCap, statutCap, taxeDeLuxe } from '../../moteur/contrats';
 import { libelleContrat } from '../contrat';
+import { LIBELLE_STATUT, franchisePlayer, statutEquipe } from '../../moteur/trades';
 import { Carte, Logo, Note, NomJoueur, Potentiel, f1, nomComplet, pct, useJeu } from '../commun';
 
 export function FicheEquipe({ id }: { id: string }) {
@@ -44,7 +45,8 @@ export function FicheEquipe({ id }: { id: string }) {
           <div style={{ flex: 1 }}>
             <h1 style={{ margin: 0 }}>{nomComplet(equipe)}</h1>
             <div className="sous-titre">
-              Conférence {equipe.conference} · Division {equipe.division}
+              Conférence {equipe.conference} · Division {equipe.division} · {LIBELLE_STATUT[statutEquipe(ligue, id)]}
+              {franchisePlayer(ligue, id) && <> · Joueur franchise : {franchisePlayer(ligue, id)!.nom}</>}
             </div>
           </div>
           <div className="stat-cle">

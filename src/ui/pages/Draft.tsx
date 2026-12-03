@@ -306,6 +306,7 @@ function Resultats({ d }: { d: EtatDraft }) {
                   </td>
                   <td className="gauche">
                     <NomEquipe id={c.equipeId} court />
+                    {c.origine && <span className="sous-titre"> (via {c.origine})</span>}
                   </td>
                   <td className="gauche">{j ? <NomJoueur id={j.id} /> : p.joueur.nom}</td>
                   <td>{p.joueur.poste}</td>
