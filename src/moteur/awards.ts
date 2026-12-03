@@ -1,0 +1,360 @@
+// Awards de fin de saison (cahier des charges, section 10). Ils récompensent la saison réalisée (stats et bilan),
+// jamais la note générale. Environ 100 journalistes votent, chacun avec ses petites préférences : le meilleur
+// dossier gagne le plus souvent, mais il y a de vrais débats. Le détail des votes est gardé.
+
+import { classementLigue } from './classement';
+import { ORIGINES_US } from './noms';
+import { Aleatoire, hacher } from './rng';
+import { matchsSaison, type Ligue } from './saison';
+import { minimumMatchs, moyennes, type Moyennes } from './stats';
+import type { Joueur } from './types';
+
+export type TypeAward = 'mvp' | 'dpoy' | 'roy' | 'mip' | 'sixieme' | 'coach' | 'gm' | 'allNba' | 'allDefense' | 'allRookie';
+
+export const INFOS_AWARD: Record<TypeAward, { nom: string; court: string; critere: string }> = {
+  sixieme: { nom: '6e homme de l’année', court: '6e homme', critere: 'Production des remplaçants seulement.' },
+  mip: { nom: 'Meilleure progression (MIP)', court: 'MIP', critere: 'Progression des stats par rapport à la saison précédente.' },
+  roy: { nom: 'Rookie de l’année', court: 'ROY', critere: 'Performance individuelle uniquement.' },
+  coach: { nom: 'Coach de l’année', court: 'Coach', critere: 'Victoires comparées aux attentes d’avant-saison.' },
+  gm: { nom: 'GM de l’année', court: 'GM', critere: 'Progression de l’équipe et transactions.' },
+  dpoy: { nom: 'Défenseur de l’année (DPOY)', court: 'DPOY', critere: 'Interceptions, contres, rebonds défensifs, impact et défense de l’équipe.' },
+  allRookie: { nom: 'All-Rookie', court: 'All-Rookie', critere: 'Les meilleurs rookies (2 équipes).' },
+  allDefense: { nom: 'All-Defensive', court: 'All-Defensive', critere: 'Même logique que le DPOY, 2 équipes par poste.' },
+  allNba: { nom: 'All-NBA', court: 'All-NBA', critere: 'Même logique que le MVP, 3 équipes par poste.' },
+  mvp: { nom: 'MVP', court: 'MVP', critere: 'Production individuelle multipliée par le bilan de l’équipe.' },
+};
+
+/** Ordre de la cérémonie : du plus petit award jusqu'au MVP. */
+export const ORDRE_CEREMONIE: TypeAward[] = ['sixieme', 'mip', 'roy', 'coach', 'gm', 'dpoy', 'allRookie', 'allDefense', 'allNba', 'mvp'];
+
+export interface VoteAward {
+  /** joueur (ou équipe pour coach et GM) */
+  id: string;
+  equipeId: string;
+  nom: string;
+  points: number;
+  premiers: number;
+  /** stats clés affichées */
+  stats: string;
+}
+
+export interface EquipeAward {
+  rang: number;
+  ids: string[];
+}
+
+export interface ResultatAward {
+  saison: number;
+  type: TypeAward;
+  votants: number;
+  /** classement complet du vote (top 15) */
+  votes: VoteAward[];
+  /** équipes (All-NBA, All-Defensive, All-Rookie) */
+  equipes?: EquipeAward[];
+}
+
+const NB_VOTANTS = 100;
+const BAREMES: Partial<Record<TypeAward, number[]>> = { mvp: [10, 7, 5, 3, 1] };
+const BAREME_COURT = [5, 3, 1];
+
+const f1 = (x: number) => x.toFixed(1).replace('.', ',');
+const pct = (x: number) => `${(x * 100).toFixed(1).replace('.', ',')} %`;
+
+/** Nom d'un coach ou d'un GM d'une équipe de l'IA (stable dans la partie). */
+export function nomDirigeant(ligue: Ligue, equipeId: string, role: 'coach' | 'gm'): string {
+  if (equipeId === ligue.equipeJoueur && ligue.coach) return ligue.coach.nom;
+  const rng = new Aleatoire((hacher(role + equipeId) ^ ligue.graine) >>> 0);
+  const o = ORIGINES_US;
+  return `${o.prenoms[rng.entier(0, o.prenoms.length - 1)]} ${o.noms[rng.entier(0, o.noms.length - 1)]}`;
+}
+
+/** Production individuelle par match (points, rebonds, passes, efficacité, interceptions, contres, pertes). */
+export function production(m: Moyennes): number {
+  const efficacite = (m.tsPct - 0.575) * m.pts * 1.5;
+  return m.pts + 0.9 * m.reb + 1.4 * m.ast + 2 * m.stl + 1.6 * m.blk - 1.6 * m.tov + efficacite;
+}
+
+function scoreDefense(m: Moyennes, j: Joueur, defEquipe: number): number {
+  // Impact défensif (présence, dissuasion) : les qualités défensives du joueur, sur ses minutes.
+  const impact = (Math.max(j.attributs.defExt, j.attributs.defInt) - 70) * 0.08 * (m.min / 34);
+  return m.stl * 2.6 + m.blk * 2.8 + m.dreb * 0.55 + impact + defEquipe * 0.9 + m.min * 0.04;
+}
+
+function texteStats(m: Moyennes): string {
+  return `${f1(m.pts)} pts · ${f1(m.reb)} reb · ${f1(m.ast)} pd · ${pct(m.tsPct)} TS`;
+}
+
+function texteDefense(m: Moyennes): string {
+  return `${f1(m.stl)} int · ${f1(m.blk)} ctr · ${f1(m.dreb)} rb déf`;
+}
+
+interface Candidat {
+  id: string;
+  equipeId: string;
+  nom: string;
+  score: number;
+  stats: string;
+  poste?: 'G' | 'F' | 'C';
+}
+
+/** Vote de 100 journalistes : chacun perçoit les dossiers avec un peu de bruit et ses préférences. */
+function voter(rng: Aleatoire, candidats: Candidat[], bareme: number[], bruit: number, preference?: (c: Candidat, rngV: Aleatoire) => number): VoteAward[] {
+  const pts: Record<string, { points: number; premiers: number }> = {};
+  for (const c of candidats) pts[c.id] = { points: 0, premiers: 0 };
+  const base = candidats.slice(0, 25);
+  for (let v = 0; v < NB_VOTANTS; v++) {
+    const perso = new Aleatoire(rng.entier(1, 2 ** 30));
+    const tri = base
+      .map((c) => ({ c, s: c.score * Math.exp(perso.normale(0, bruit)) * (preference ? preference(c, perso) : 1) }))
+      .sort((a, b) => b.s - a.s);
+    tri.slice(0, bareme.length).forEach((x, i) => {
+      pts[x.c.id].points += bareme[i];
+      if (i === 0) pts[x.c.id].premiers++;
+    });
+  }
+  return candidats
+    .map((c) => ({ id: c.id, equipeId: c.equipeId, nom: c.nom, stats: c.stats, ...pts[c.id] }))
+    .filter((v) => v.points > 0)
+    .sort((a, b) => b.points - a.points || b.premiers - a.premiers)
+    .slice(0, 15);
+}
+
+/** Équipes par poste (2 arrières, 2 ailiers, 1 pivot) d'après un vote : chaque votant compose ses équipes. */
+function voterEquipes(rng: Aleatoire, candidats: Candidat[], nbEquipes: number, bruit: number, parPoste: boolean): { votes: VoteAward[]; equipes: EquipeAward[] } {
+  const bareme = [5, 3, 1].slice(0, nbEquipes);
+  const pts: Record<string, { points: number; premiers: number }> = {};
+  for (const c of candidats) pts[c.id] = { points: 0, premiers: 0 };
+  const quotas: Record<'G' | 'F' | 'C', number> = { G: 2, F: 2, C: 1 };
+  const base = candidats.slice(0, 40);
+  for (let v = 0; v < NB_VOTANTS; v++) {
+    const perso = new Aleatoire(rng.entier(1, 2 ** 30));
+    const tri = base.map((c) => ({ c, s: c.score * Math.exp(perso.normale(0, bruit)) })).sort((a, b) => b.s - a.s);
+    for (let e = 0; e < nbEquipes; e++) {
+      const pris = parPoste ? { G: 0, F: 0, C: 0 } : null;
+      let n = 0;
+      for (const x of tri) {
+        if (n >= 5) break;
+        if ((x as { pris?: boolean }).pris) continue;
+        if (pris && pris[x.c.poste!] >= quotas[x.c.poste!]) continue;
+        (x as { pris?: boolean }).pris = true;
+        if (pris) pris[x.c.poste!]++;
+        n++;
+        pts[x.c.id].points += bareme[e];
+        if (e === 0) pts[x.c.id].premiers++;
+      }
+    }
+  }
+  const classes = candidats
+    .map((c) => ({ c, ...pts[c.id] }))
+    .filter((x) => x.points > 0)
+    .sort((a, b) => b.points - a.points);
+  // Composition finale : par points, en respectant les postes.
+  const equipes: EquipeAward[] = [];
+  const restants = [...classes];
+  for (let e = 0; e < nbEquipes; e++) {
+    const ids: string[] = [];
+    const pris = { G: 0, F: 0, C: 0 };
+    for (const x of [...restants]) {
+      if (ids.length >= 5) break;
+      if (parPoste && pris[x.c.poste!] >= quotas[x.c.poste!]) continue;
+      ids.push(x.c.id);
+      pris[x.c.poste!]++;
+      restants.splice(restants.indexOf(x), 1);
+    }
+    equipes.push({ rang: e + 1, ids });
+  }
+  const votes = classes.slice(0, 25).map((x) => ({ id: x.c.id, equipeId: x.c.equipeId, nom: x.c.nom, stats: x.c.stats, points: x.points, premiers: x.premiers }));
+  return { votes, equipes };
+}
+
+const posteGroupe = (p: Joueur['poste']): 'G' | 'F' | 'C' => (p === 'PG' || p === 'SG' ? 'G' : p === 'C' ? 'C' : 'F');
+
+/** Calcule tous les awards de la saison qui vient de se terminer. */
+export function calculerAwards(ligue: Ligue): ResultatAward[] {
+  const rng = new Aleatoire((hacher('awards' + ligue.saison) ^ ligue.graine) >>> 0);
+  const saison = ligue.saison;
+  const classement = classementLigue(ligue.equipes, Object.values(ligue.resultats));
+  const bilan = Object.fromEntries(classement.map((l) => [l.equipeId, l]));
+  const nbMatchs = matchsSaison(ligue);
+  const min = minimumMatchs(nbMatchs);
+  // Défense d'équipe : points encaissés par match, comparés à la moyenne (positif = meilleure défense).
+  const encaisses = classement.map((l) => l.ptsContre / Math.max(1, l.v + l.d));
+  const moyEnc = encaisses.reduce((a, b) => a + b, 0) / Math.max(1, encaisses.length);
+  const defEquipe = (id: string) => (bilan[id] ? moyEnc - bilan[id].ptsContre / Math.max(1, bilan[id].v + bilan[id].d) : 0);
+  const pctEquipe = (id: string) => bilan[id]?.pct ?? 0.5;
+
+  const lignes = Object.values(ligue.stats.saison)
+    .map((s) => ({ s, m: moyennes(s), j: ligue.joueurs[s.joueurId] }))
+    .filter((x) => x.j);
+  const eligibles = lignes.filter((x) => x.m.mj >= min);
+  const cand = (x: (typeof lignes)[number], score: number, stats = texteStats(x.m)): Candidat => ({
+    id: x.j.id,
+    equipeId: x.s.equipeId,
+    nom: x.j.nom,
+    score,
+    stats,
+    poste: posteGroupe(x.j.poste),
+  });
+  const tri = (l: Candidat[]) => l.filter((c) => c.score > 0).sort((a, b) => b.score - a.score);
+  const res: ResultatAward[] = [];
+  const ajouter = (type: TypeAward, votes: VoteAward[], equipes?: EquipeAward[]) => res.push({ saison, type, votants: NB_VOTANTS, votes, ...(equipes ? { equipes } : {}) });
+
+  // MVP : production × bilan de l'équipe.
+  const scoreMvp = (x: (typeof lignes)[number]) => production(x.m) * Math.pow(0.35 + pctEquipe(x.s.equipeId), 1.6) * Math.min(1, x.m.min / 30);
+  const mvp = tri(eligibles.map((x) => cand(x, scoreMvp(x))));
+  // Certains votants pèsent plus le bilan, d'autres les stats pures.
+  ajouter(
+    'mvp',
+    voter(rng, mvp, BAREMES.mvp!, 0.07, (c, r) => Math.pow(0.35 + pctEquipe(c.equipeId), r.normale(0, 0.25))),
+  );
+  ajouter('allNba', ...Object.values(voterEquipes(rng, mvp, 3, 0.08, true)) as [VoteAward[], EquipeAward[]]);
+
+  // DPOY et All-Defensive.
+  const dpoy = tri(eligibles.map((x) => cand(x, scoreDefense(x.m, x.j, defEquipe(x.s.equipeId)), texteDefense(x.m))));
+  ajouter('dpoy', voter(rng, dpoy, BAREME_COURT, 0.1));
+  ajouter('allDefense', ...Object.values(voterEquipes(rng, dpoy, 2, 0.1, true)) as [VoteAward[], EquipeAward[]]);
+
+  // Rookie de l'année et All-Rookie : performance individuelle seule (minimum de matchs allégé).
+  const rookies = tri(
+    lignes.filter((x) => x.j.rookie && x.m.mj >= Math.round(min * 0.6)).map((x) => cand(x, production(x.m) * Math.min(1, x.m.min / 28))),
+  );
+  ajouter('roy', voter(rng, rookies, BAREME_COURT, 0.08));
+  ajouter('allRookie', ...Object.values(voterEquipes(rng, rookies, 2, 0.08, false)) as [VoteAward[], EquipeAward[]]);
+
+  // 6e homme : titulaire moins d'un match sur deux.
+  const sixieme = tri(eligibles.filter((x) => x.m.tit * 2 < x.m.mj).map((x) => cand(x, production(x.m) * (0.8 + pctEquipe(x.s.equipeId) * 0.4))));
+  ajouter('sixieme', voter(rng, sixieme, BAREME_COURT, 0.09));
+
+  // MIP : progression par rapport à la saison précédente (historique, ou stats réelles de départ).
+  const avant = (j: Joueur) => {
+    const h = ligue.carrieres?.[j.id]?.filter((l) => l.saison < saison).at(-1);
+    if (h) return { pts: h.pts, reb: h.reb, ast: h.ast, min: h.min };
+    if (j.rookie) return null;
+    return { pts: j.reference.pts, reb: j.reference.reb, ast: j.reference.pas, min: j.reference.min };
+  };
+  const mip = tri(
+    eligibles
+      .map((x) => {
+        const a = avant(x.j);
+        if (!a || x.j.rookie) return null;
+        const gain = x.m.pts - a.pts + 0.5 * (x.m.reb - a.reb) + 0.8 * (x.m.ast - a.ast) + (x.m.tsPct - 0.56) * 10;
+        const deja = a.pts >= 24 ? 0.4 : a.pts >= 20 ? 0.75 : 1; // une star installée progresse moins « visiblement »
+        return cand(x, gain * deja * Math.min(1, x.m.min / 26), `${f1(a.pts)} → ${f1(x.m.pts)} pts · ${f1(x.m.reb)} reb · ${f1(x.m.ast)} pd`);
+      })
+      .filter((c): c is Candidat => !!c),
+  );
+  ajouter('mip', voter(rng, mip, BAREME_COURT, 0.12));
+
+  // Coach de l'année : victoires comparées aux attentes des médias.
+  const prev = ligue.previsions.find((p) => p.saison === saison);
+  const attendu = (id: string) => {
+    const conf = ligue.equipes.find((e) => e.id === id)!.conference;
+    return prev?.classements[conf]?.find((c) => c.equipeId === id)?.victoires ?? nbMatchs / 2;
+  };
+  const coachs = tri(
+    ligue.equipes.map((e) => {
+      const b = bilan[e.id];
+      const surplus = b.v - attendu(e.id);
+      return {
+        id: e.id,
+        equipeId: e.id,
+        nom: nomDirigeant(ligue, e.id, 'coach'),
+        score: Math.max(0.1, surplus + 6 + b.pct * 10),
+        stats: `${b.v}-${b.d} (attendu : ${Math.round(attendu(e.id))} victoires)`,
+      };
+    }),
+  );
+  ajouter('coach', voter(rng, coachs, BAREME_COURT, 0.15));
+
+  // GM de l'année : progression par rapport à la saison précédente, transactions, bilan.
+  const precedent = ligue.bilansSaisons?.find((b) => b.saison === saison - 1)?.bilans;
+  const moves = (id: string) => ligue.transactions.filter((t) => t.saison === saison && t.equipeId === id && ['trade', 'signature'].includes(t.type)).length;
+  const gms = tri(
+    ligue.equipes.map((e) => {
+      const b = bilan[e.id];
+      const avantV = precedent?.[e.id]?.v ?? attendu(e.id);
+      const progression = b.v - avantV;
+      return {
+        id: e.id,
+        equipeId: e.id,
+        nom: nomDirigeant(ligue, e.id, 'gm'),
+        score: Math.max(0.1, progression * 0.8 + (b.v - attendu(e.id)) * 0.4 + Math.min(6, moves(e.id)) * 0.5 + b.pct * 8),
+        stats: `${b.v}-${b.d} (${progression >= 0 ? '+' : ''}${Math.round(progression)} victoires)`,
+      };
+    }),
+  );
+  ajouter('gm', voter(rng, gms, BAREME_COURT, 0.15));
+  return res;
+}
+
+// ---------- Historique de carrière ----------
+
+export interface LigneCarriere {
+  saison: number;
+  equipeId: string;
+  mj: number;
+  tit: number;
+  min: number;
+  pts: number;
+  reb: number;
+  ast: number;
+  stl: number;
+  blk: number;
+  tov: number;
+  fgPct: number;
+  tpPct: number;
+  ftPct: number;
+  /** playoffs */
+  po?: { mj: number; pts: number; reb: number; ast: number };
+}
+
+const r1 = (x: number) => Math.round(x * 10) / 10;
+const r3 = (x: number) => Math.round(x * 1000) / 1000;
+
+/** Fin de saison : la ligne de stats de chaque joueur entre dans son historique (et les bilans des équipes). */
+export function archiverSaison(ligue: Ligue): void {
+  ligue.carrieres ??= {};
+  for (const s of Object.values(ligue.stats.saison)) {
+    if (!s.mj) continue;
+    const m = moyennes(s);
+    const p = ligue.stats.playoffs[s.joueurId];
+    const pm = p && p.mj ? moyennes(p) : null;
+    const l: LigneCarriere = {
+      saison: ligue.saison,
+      equipeId: s.equipeId,
+      mj: m.mj,
+      tit: m.tit,
+      min: r1(m.min),
+      pts: r1(m.pts),
+      reb: r1(m.reb),
+      ast: r1(m.ast),
+      stl: r1(m.stl),
+      blk: r1(m.blk),
+      tov: r1(m.tov),
+      fgPct: r3(m.fgPct),
+      tpPct: r3(m.tpPct),
+      ftPct: r3(m.ftPct),
+      ...(pm ? { po: { mj: pm.mj, pts: r1(pm.pts), reb: r1(pm.reb), ast: r1(pm.ast) } } : {}),
+    };
+    const liste = (ligue.carrieres[s.joueurId] ??= []);
+    if (!liste.some((x) => x.saison === l.saison)) liste.push(l);
+  }
+  const bilans = Object.fromEntries(classementLigue(ligue.equipes, Object.values(ligue.resultats)).map((l) => [l.equipeId, { v: l.v, d: l.d }]));
+  ligue.bilansSaisons ??= [];
+  if (!ligue.bilansSaisons.some((b) => b.saison === ligue.saison)) ligue.bilansSaisons.push({ saison: ligue.saison, bilans });
+}
+
+/** Palmarès d'un joueur (ou d'une équipe pour coach et GM) : chaque award où il figure dans le top 10. */
+export function palmaresDe(ligue: Ligue, id: string): { saison: number; type: TypeAward; rang: number; equipe?: number }[] {
+  const res: { saison: number; type: TypeAward; rang: number; equipe?: number }[] = [];
+  for (const a of ligue.awards ?? []) {
+    if (a.equipes) {
+      const e = a.equipes.find((x) => x.ids.includes(id));
+      if (e) res.push({ saison: a.saison, type: a.type, rang: e.rang, equipe: e.rang });
+      continue;
+    }
+    const i = a.votes.findIndex((v) => v.id === id);
+    if (i >= 0 && i < 10) res.push({ saison: a.saison, type: a.type, rang: i + 1 });
+  }
+  return res.sort((a, b) => b.saison - a.saison || a.rang - b.rang);
+}

@@ -125,6 +125,23 @@ describe('saison complète', () => {
     expect(absents).toBeGreaterThan(5);
   });
 
+  it('les awards de fin de saison sont votés sur les stats, avec le détail des votes', () => {
+    const aw = ligue.awards!.filter((a) => a.saison === 2027);
+    expect(aw.map((a) => a.type).sort()).toEqual(['allDefense', 'allNba', 'allRookie', 'coach', 'dpoy', 'gm', 'mip', 'mvp', 'roy', 'sixieme']);
+    const mvp = aw.find((a) => a.type === 'mvp')!;
+    const total = mvp.votes.reduce((s, v) => s + v.points, 0);
+    expect(total).toBe(100 * (10 + 7 + 5 + 3 + 1));
+    // Le MVP a joué au moins 80 % des matchs, et son équipe a un bilan positif.
+    const s = ligue.stats.saison[mvp.votes[0].id];
+    expect(s.mj).toBeGreaterThanOrEqual(65);
+    const allNba = aw.find((a) => a.type === 'allNba')!;
+    expect(allNba.equipes).toHaveLength(3);
+    for (const e of allNba.equipes!) expect(e.ids).toHaveLength(5);
+    expect(aw.find((a) => a.type === 'roy')!.votes.every((v) => ligue.joueurs[v.id].rookie)).toBe(true);
+    // Historique de carrière archivé.
+    expect(ligue.carrieres![mvp.votes[0].id].at(-1)!.saison).toBe(2027);
+  });
+
   it('le proprio évalue la saison à la fin des playoffs', () => {
     expect(ligue.proprio!.evaluations).toHaveLength(1);
     expect(ligue.proprio!.evaluations[0].commentaires.length).toBeGreaterThan(0);

@@ -484,3 +484,17 @@ select.btn { padding: 6px 8px; }
 .champ-tactique select { max-width: 100%; min-width: 0; }
 .champ-tactique > span { font-weight: 700; }
 .attribut-coach { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--bord); }
+
+/* Cérémonie des awards */
+.etapes-ceremonie { display: flex; gap: 6px; flex-wrap: wrap; }
+.liste-ceremonie { list-style: none; padding: 0; margin: 6px 0 14px; display: grid; gap: 8px; }
+.liste-ceremonie li { padding: 8px 12px; border: 1px solid var(--bord); border-radius: 8px; background: var(--carte-2); }
+.apparition { animation: apparition 0.45s ease-out; }
+@keyframes apparition { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.gagnant-award { text-align: center; padding: 18px 10px; margin-bottom: 12px; border-radius: 12px; background: radial-gradient(circle at 50% 0%, rgba(255, 196, 0, 0.18), transparent 70%); border: 1px solid rgba(255, 196, 0, 0.35); }
+.trophee { font-size: 54px; animation: trophee 0.9s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes trophee { from { transform: scale(0.2) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.equipe-award { padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--bord); border-radius: 10px; animation: apparition 0.45s ease-out; }
+.equipe-award.premiere { border-color: rgba(255, 196, 0, 0.5); background: rgba(255, 196, 0, 0.06); }
+.joueurs-award { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .apparition, .trophee, .equipe-award { animation: none; } }

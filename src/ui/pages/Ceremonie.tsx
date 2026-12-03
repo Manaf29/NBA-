@@ -1,0 +1,243 @@
+import { useMemo, useState } from 'react';
+import { INFOS_AWARD, ORDRE_CEREMONIE, type ResultatAward } from '../../moteur/awards';
+import { nomSaison } from '../../moteur/saison';
+import { Carte, NomEquipe, NomJoueur, useJeu } from '../commun';
+
+const ESTRADE = ['🥇', '🥈', '🥉'];
+
+/** Nom d'un candidat : joueur cliquable, ou dirigeant (coach, GM) avec son équipe. */
+function Candidat({ a, i }: { a: ResultatAward; i: number }) {
+  const v = a.votes[i];
+  if (!v) return null;
+  if (a.type === 'coach' || a.type === 'gm')
+    return (
+      <span>
+        <strong>{v.nom}</strong> <span className="sous-titre">· <NomEquipe id={v.equipeId} court lien={false} /></span>
+      </span>
+    );
+  return (
+    <span>
+      <NomJoueur id={v.id} /> <span className="sous-titre">· <NomEquipe id={v.equipeId} court lien={false} /></span>
+    </span>
+  );
+}
+
+function TableVotes({ a, max = 10 }: { a: ResultatAward; max?: number }) {
+  return (
+    <div className="table-defile">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th className="gauche">{a.type === 'coach' ? 'Coach' : a.type === 'gm' ? 'GM' : 'Joueur'}</th>
+            <th className="gauche">Stats clés</th>
+            <th>Points</th>
+            <th>1res places</th>
+          </tr>
+        </thead>
+        <tbody>
+          {a.votes.slice(0, max).map((v, i) => (
+            <tr key={v.id}>
+              <td>{i + 1}</td>
+              <td className="gauche">
+                <Candidat a={a} i={i} />
+              </td>
+              <td className="gauche sous-titre">{v.stats}</td>
+              <td>{v.points}</td>
+              <td>{v.premiers}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Révélation d'un award individuel : nominés, puis finalistes, puis le gagnant d'un clic. */
+function AwardIndividuel({ a, etape, setEtape }: { a: ResultatAward; etape: number; setEtape: (n: number) => void }) {
+  const nomines = useMemo(() => [...a.votes.slice(0, 5)].sort((x, y) => x.nom.localeCompare(y.nom)), [a]);
+  const finalistes = useMemo(() => [...a.votes.slice(0, 3)].sort((x, y) => x.nom.localeCompare(y.nom)), [a]);
+  if (!a.votes.length) return <p className="sous-titre">Aucun candidat éligible cette saison.</p>;
+  return (
+    <div>
+      {etape === 0 && (
+        <>
+          <p className="sous-titre">Les nominés sont…</p>
+          <ul className="liste-ceremonie">
+            {nomines.map((v) => (
+              <li key={v.id}>
+                <Candidat a={a} i={a.votes.indexOf(v)} /> <span className="sous-titre">· {v.stats}</span>
+              </li>
+            ))}
+          </ul>
+          <button className="btn btn-principal" onClick={() => setEtape(1)}>
+            Voir les finalistes
+          </button>
+        </>
+      )}
+      {etape === 1 && (
+        <>
+          <p className="sous-titre">Les trois finalistes :</p>
+          <ul className="liste-ceremonie">
+            {finalistes.map((v) => (
+              <li key={v.id}>
+                <Candidat a={a} i={a.votes.indexOf(v)} /> <span className="sous-titre">· {v.stats}</span>
+              </li>
+            ))}
+          </ul>
+          <button className="btn btn-principal" onClick={() => setEtape(2)}>
+            🎤 Et le gagnant est…
+          </button>
+        </>
+      )}
+      {etape >= 2 && (
+        <>
+          <div className="gagnant-award">
+            <div className="trophee">🏆</div>
+            <div style={{ fontSize: 22, fontWeight: 800 }}>
+              <Candidat a={a} i={0} />
+            </div>
+            <div className="sous-titre">
+              {a.votes[0].stats} · {a.votes[0].points} points, {a.votes[0].premiers} votes de 1re place sur {a.votants}
+            </div>
+          </div>
+          <h3>Top 10 du vote</h3>
+          <TableVotes a={a} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Équipes (All-NBA, All-Defensive, All-Rookie) : dévoilées de la dernière à la première. */
+function AwardEquipes({ a, etape, setEtape }: { a: ResultatAward; etape: number; setEtape: (n: number) => void }) {
+  const equipes = [...(a.equipes ?? [])].reverse();
+  const visibles = equipes.slice(0, etape + 1);
+  const nomEq = (r: number) => `${r === 1 ? '1re' : `${r}e`} équipe`;
+  return (
+    <div>
+      {visibles.map((e) => (
+        <div key={e.rang} className={`equipe-award ${e.rang === 1 ? 'premiere' : ''}`}>
+          <strong>{nomEq(e.rang)}</strong>
+          <div className="joueurs-award">
+            {e.ids.map((id) => (
+              <span key={id}>
+                <NomJoueur id={id} />
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+      {etape < equipes.length - 1 ? (
+        <button className="btn btn-principal" onClick={() => setEtape(etape + 1)}>
+          Dévoiler la {nomEq(equipes[etape + 1].rang)}
+        </button>
+      ) : (
+        <>
+          <h3>Points obtenus</h3>
+          <TableVotes a={a} max={15} />
+        </>
+      )}
+    </div>
+  );
+}
+
+export function Ceremonie() {
+  const { ligue, actualiser } = useJeu();
+  const saisons = [...new Set((ligue.awards ?? []).map((a) => a.saison))].sort((a, b) => b - a);
+  const [saison, setSaison] = useState(saisons[0]);
+  const [index, setIndex] = useState(0);
+  const [etape, setEtape] = useState(0);
+  if (!saisons.length) return <Carte titre="Cérémonie des awards">La première cérémonie aura lieu à la fin des playoffs.</Carte>;
+  const awards = ORDRE_CEREMONIE.map((t) => (ligue.awards ?? []).find((a) => a.saison === saison && a.type === t)).filter((a): a is ResultatAward => !!a);
+  const a = awards[index];
+  const fini = index >= awards.length;
+  const deja = (ligue.ceremonieVue ?? 0) >= saison;
+  const suivant = async () => {
+    setIndex(index + 1);
+    setEtape(0);
+    if (index + 1 >= awards.length && !deja) {
+      ligue.ceremonieVue = saison;
+      await actualiser();
+    }
+  };
+  return (
+    <div style={{ display: 'grid', gap: 16 }}>
+      <Carte
+        titre={`Cérémonie des awards ${nomSaison(saison)}`}
+        actions={
+          saisons.length > 1 && (
+            <select
+              className="btn"
+              value={saison}
+              onChange={(e) => {
+                setSaison(Number(e.target.value));
+                setIndex(0);
+                setEtape(0);
+              }}
+            >
+              {saisons.map((s) => (
+                <option key={s} value={s}>
+                  {nomSaison(s)}
+                </option>
+              ))}
+            </select>
+          )
+        }
+      >
+        <p className="sous-titre">
+          Environ {awards[0]?.votants ?? 100} journalistes ont voté. Les awards récompensent la saison réalisée : stats, minimum de matchs et bilan de
+          l’équipe, jamais la note générale.
+        </p>
+        <div className="etapes-ceremonie">
+          {awards.map((x, i) => (
+            <button
+              key={x.type}
+              className={`btn ${i === index ? 'btn-principal' : ''}`}
+              disabled={!deja && i > index}
+              onClick={() => {
+                setIndex(i);
+                setEtape(deja || i < index ? 9 : 0);
+              }}
+            >
+              {INFOS_AWARD[x.type].court}
+            </button>
+          ))}
+        </div>
+      </Carte>
+      {fini ? (
+        <Carte titre="Palmarès de la saison">
+          <div className="liste-simple">
+            {awards
+              .filter((x) => !x.equipes)
+              .map((x) => (
+                <div key={x.type} style={{ padding: '4px 0' }}>
+                  {ESTRADE[0]} <strong>{INFOS_AWARD[x.type].nom}</strong> : {x.votes.length ? <Candidat a={x} i={0} /> : '–'}
+                </div>
+              ))}
+          </div>
+          <button
+            className="btn"
+            onClick={() => {
+              setIndex(0);
+              setEtape(0);
+            }}
+          >
+            Revoir la cérémonie
+          </button>
+        </Carte>
+      ) : (
+        <Carte titre={INFOS_AWARD[a.type].nom} actions={<span className="sous-titre">{INFOS_AWARD[a.type].critere}</span>}>
+          <div key={`${a.type}-${etape}`} className="apparition">
+            {a.equipes ? <AwardEquipes a={a} etape={Math.min(etape, (a.equipes?.length ?? 1) - 1)} setEtape={setEtape} /> : <AwardIndividuel a={a} etape={etape} setEtape={setEtape} />}
+          </div>
+          {(etape >= 2 || (a.equipes && etape >= a.equipes.length - 1)) && (
+            <button className="btn btn-principal" style={{ marginTop: 12 }} onClick={suivant}>
+              {index + 1 < awards.length ? `Award suivant : ${INFOS_AWARD[awards[index + 1].type].nom}` : 'Fin de la cérémonie'}
+            </button>
+          )}
+        </Carte>
+      )}
+    </div>
+  );
+}

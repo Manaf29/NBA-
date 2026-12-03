@@ -2,6 +2,7 @@ import type { Joueur } from '../../moteur/types';
 import { ATTRIBUTS } from '../../moteur/notes';
 import { profilJoueur } from '../../moteur/profils';
 import { libelleRecompense } from '../../moteur/recompenses';
+import { INFOS_AWARD, palmaresDe } from '../../moteur/awards';
 import { nomSaison } from '../../moteur/saison';
 import { moyennes } from '../../moteur/stats';
 import { libelleContrat } from '../contrat';
@@ -203,6 +204,73 @@ export function FicheJoueur({ id }: { id: string }) {
         </div>
         <p className="sous-titre">La « référence réelle » correspond aux moyennes des dernières saisons qui ont servi à calculer les notes.</p>
       </Carte>
+      {(ligue.carrieres?.[id]?.length ?? 0) > 0 && (
+        <Carte titre="Carrière">
+          <div className="table-defile">
+            <table>
+              <thead>
+                <tr>
+                  <th className="gauche">Saison</th>
+                  <th className="gauche">Équipe</th>
+                  <th>MJ</th>
+                  <th>Min</th>
+                  <th>Pts</th>
+                  <th>Rbd</th>
+                  <th>Pd</th>
+                  <th>Int</th>
+                  <th>Ctr</th>
+                  <th>TR%</th>
+                  <th>3P%</th>
+                  <th className="masque-mobile">Playoffs</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...ligue.carrieres![id]].reverse().map((l) => (
+                  <tr key={l.saison}>
+                    <td className="gauche">{nomSaison(l.saison)}</td>
+                    <td className="gauche">
+                      <NomEquipe id={l.equipeId} court />
+                    </td>
+                    <td>{l.mj}</td>
+                    <td>{f1(l.min)}</td>
+                    <td>{f1(l.pts)}</td>
+                    <td>{f1(l.reb)}</td>
+                    <td>{f1(l.ast)}</td>
+                    <td>{f1(l.stl)}</td>
+                    <td>{f1(l.blk)}</td>
+                    <td>{pct(l.fgPct)}</td>
+                    <td>{pct(l.tpPct)}</td>
+                    <td className="masque-mobile sous-titre">{l.po ? `${l.po.mj} m · ${f1(l.po.pts)} pts` : '–'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Carte>
+      )}
+      {palmaresDe(ligue, id).length > 0 && (
+        <Carte titre="Palmarès (awards de fin de saison)">
+          {palmaresDe(ligue, id).map((p) => (
+            <div key={`${p.saison}-${p.type}`} className="recompense">
+              <span>
+                {p.equipe ? (
+                  <>
+                    <strong>
+                      {INFOS_AWARD[p.type].nom} · {p.equipe === 1 ? '1re' : `${p.equipe}e`} équipe
+                    </strong>
+                  </>
+                ) : (
+                  <>
+                    {p.rang === 1 ? '🏆 ' : ''}
+                    <strong>{INFOS_AWARD[p.type].nom}</strong> · {p.rang === 1 ? 'vainqueur' : `${p.rang}e du vote`}
+                  </>
+                )}
+              </span>
+              <span className="sous-titre">{nomSaison(p.saison)}</span>
+            </div>
+          ))}
+        </Carte>
+      )}
       {(prix.length > 0 || ladders.length > 0) && (
         <Carte titre="Récompenses et MVP ladder">
           {[...prix].reverse().map((r) => (

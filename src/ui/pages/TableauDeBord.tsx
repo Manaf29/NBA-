@@ -60,6 +60,14 @@ export function TableauDeBord() {
           </button>
         </Carte>
       )}
+      {ligue.phase === 'terminee' && (ligue.awards ?? []).some((a) => a.saison === ligue.saison) && (ligue.ceremonieVue ?? 0) < ligue.saison && (
+        <Carte titre="🏆 Cérémonie des awards">
+          <p>Les votes des journalistes sont tombés : MVP, DPOY, Rookie de l’année, All-NBA… Découvre les lauréats un par un.</p>
+          <button className="btn btn-principal" onClick={() => aller({ page: 'ceremonie' })}>
+            Lancer la cérémonie
+          </button>
+        </Carte>
+      )}
       {ligue.emploi && ligue.emploi.offres.length > 0 && (
         <Carte titre={ligue.emploi.licencie ? '🚪 Tu as été renvoyé' : '📞 Des clubs t’appellent'}>
           <p>

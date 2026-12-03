@@ -348,7 +348,22 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      partie et à chaque intersaison. Durée du calendrier, trade deadline, minimum de matchs pour les leaders
      et prévisions des médias suivent le format.
    - Draft classique à 32 équipes : 64 choix, classe de prospects agrandie.
-8. Étapes 5 à 7 dans l'ordre du cahier des charges.
+8. 🚧 **Étape 5 — Événements**
+   - ✅ **5a. Awards de fin de saison et cérémonie** (`src/moteur/awards.ts`, onglet « Awards ») : MVP
+     (production × bilan de l'équipe), DPOY (interceptions, contres, rebonds défensifs, impact, défense de
+     l'équipe), Rookie de l'année (performance seule), MIP (progression par rapport à la saison précédente ;
+     la 1re saison, par rapport aux stats réelles), 6e homme (titulaire moins d'un match sur deux), Coach de
+     l'année (victoires face aux prévisions), GM de l'année (progression, transactions, bilan), All-NBA
+     (3 équipes : 2 arrières, 2 ailiers, 1 pivot), All-Defensive (2 équipes), All-Rookie (2 équipes). Minimum
+     de 80 % des matchs. **100 journalistes** votent avec leur part de subjectivité (barème 10-7-5-3-1 pour
+     le MVP, 5-3-1 pour les autres) : détail complet (points, votes de 1re place, top 10). **Cérémonie** du
+     plus petit award jusqu'au MVP : nominés, finalistes, gagnant révélé d'un clic (animation), top 10 ;
+     équipes dévoilées de la 3e à la 1re ; cérémonies des saisons passées consultables.
+   - ✅ **Historique de carrière** : chaque saison de chaque joueur (stats de saison et de playoffs) est
+     archivée, même après sa retraite ; fiche joueur : tableau « Carrière » et « Palmarès » (vainqueur, 2e,
+     3e… jusqu'au top 10). Coach et GM de l'année dans l'historique de ton coach. Bilans des équipes archivés.
+   - À venir : All-Star Weekend, Hall of Fame, pages d'historique de la ligue.
+9. Étapes 6 et 7 dans l'ordre du cahier des charges.
 
 ## Ce qui reste à faire (d'après le cahier des charges)
 

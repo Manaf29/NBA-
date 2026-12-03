@@ -16,6 +16,7 @@ import {
   seanceDuJour,
   type Entrainement,
 } from './entrainement';
+import { archiverSaison, calculerAwards, type LigneCarriere, type ResultatAward } from './awards';
 import { activerExpansion, avancerExpansion, equipesExpansion, expansionEnAttente, realigner, type EtatExpansion, type OptionsExpansion } from './expansion';
 import { accepterOffre, budgetStaffPour, creerProprio, debutSaisonProprio, evaluerSaison, nouveauBudget, type Emploi, type Proprio } from './proprio';
 import { genererCalendrier, type FormatSaison, type MatchPrevu } from './calendrier';
@@ -133,6 +134,14 @@ export interface Ligue {
   entrainement?: Entrainement;
   /** Expansion à 32 équipes (Las Vegas et Seattle). */
   expansion?: EtatExpansion;
+  /** Awards de fin de saison (toutes les saisons), avec le détail des votes. */
+  awards?: ResultatAward[];
+  /** Historique de carrière de chaque joueur (une ligne par saison), gardé après la retraite. */
+  carrieres?: Record<string, LigneCarriere[]>;
+  /** Bilans de chaque équipe, saison par saison. */
+  bilansSaisons?: { saison: number; bilans: Record<string, { v: number; d: number }> }[];
+  /** Cérémonie des awards déjà vue (saison). */
+  ceremonieVue?: number;
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -581,6 +590,9 @@ function planifierPlayoffs(ligue: Ligue) {
       finaliste: finale.vainqueur === finale.haut ? finale.bas : finale.haut,
       meilleurBilan: meilleur.equipeId,
     });
+    // Awards de la saison (dévoilés à la cérémonie), puis archives : stats de carrière, bilans.
+    ligue.awards = [...(ligue.awards ?? []), ...calculerAwards(ligue)];
+    archiverSaison(ligue);
     bilanCoach(ligue);
     return;
   }

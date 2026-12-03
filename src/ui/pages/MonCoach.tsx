@@ -1,5 +1,6 @@
 import { ATTRIBUTS_COACH, LIBELLE_PASSE, libelleReputation } from '../../moteur/coach';
 import { nomSaison } from '../../moteur/saison';
+import { INFOS_AWARD, palmaresDe } from '../../moteur/awards';
 import { Carte, NomEquipe, couleurNote, useJeu } from '../commun';
 
 function Barre({ valeur }: { valeur: number }) {
@@ -89,6 +90,7 @@ export function MonCoach() {
                   <th>Bilan</th>
                   <th className="gauche">Résultat</th>
                   <th>Réputation</th>
+                  <th className="gauche">Awards</th>
                 </tr>
               </thead>
               <tbody>
@@ -103,6 +105,12 @@ export function MonCoach() {
                     </td>
                     <td className="gauche">{h.resultat === 'Champion' ? '🏆 Champion' : h.resultat}</td>
                     <td>{h.reputationApres}</td>
+                    <td className="gauche sous-titre">
+                      {palmaresDe(ligue, h.equipeId)
+                        .filter((p) => p.saison === h.saison && (p.type === 'coach' || p.type === 'gm') && p.rang <= 3)
+                        .map((p) => `${INFOS_AWARD[p.type].court} de l’année : ${p.rang === 1 ? 'vainqueur' : `${p.rang}e`}`)
+                        .join(' · ') || '–'}
+                    </td>
                   </tr>
                 ))}
               </tbody>
