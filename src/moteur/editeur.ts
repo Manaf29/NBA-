@@ -16,12 +16,12 @@ export type Ajustements = Record<string, AjustementJoueur>;
 const borne = (x: number) => Math.max(25, Math.min(99, Math.round(x)));
 
 /** Attributs qui suivent la note générale quand on la change (pas l'endurance ni le mental « de caractère »). */
-const SUIVENT_GENERAL: CleAttribut[] = ATTRIBUTS.map((a) => a.cle).filter(
+export const SUIVENT_GENERAL: CleAttribut[] = ATTRIBUTS.map((a) => a.cle).filter(
   (c) => !['endurance', 'ethique', 'leadership', 'vitesse', 'detente', 'force'].includes(c),
 );
 
 function source(j: Joueur): JoueurSource {
-  return { id: j.id, nom: j.nom, equipe: j.equipeId, poste: j.poste, age: j.age, taille: j.taille, stats: j.reference, profil: j.profil, rookie: j.rookie, draft: j.draft };
+  return { id: j.id, nom: j.nom, equipe: j.equipeId, poste: j.poste, age: j.age, taille: j.taille, stats: j.reference, profil: j.profil, rookie: j.genere ? undefined : j.rookie, draft: j.genere ? undefined : j.draft };
 }
 
 /** Note générale recalculée à partir des attributs actuels. */

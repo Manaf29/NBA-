@@ -1,0 +1,485 @@
+// Loterie et draft : une classe de prospects inventés chaque année, au potentiel caché.
+// L'IA drafte selon ses recruteurs (perception imparfaite), sa vision (talent tout de suite ou potentiel)
+// et ses besoins (pas de bon meneur → elle vise un meneur).
+
+import { seuilsCap } from './contrats';
+import { SUIVENT_GENERAL, ajusterVersNote, generalCalcule } from './editeur';
+import { AGENT_LIBRE } from './intersaison';
+import { COLLEGES, ORIGINES_INTER, ORIGINES_US, ORIGINE_CANADA, PREPAS, type Origine } from './noms';
+import { noteEquipe } from './notes';
+import { Aleatoire, bruitStable, hacher } from './rng';
+import type { Ligue } from './saison';
+import type { CleAttribut, Joueur, Poste } from './types';
+
+export type SystemeLoterie = 'nba2019' | 'ancien' | '321';
+
+export const LIBELLE_LOTERIE: Record<SystemeLoterie, string> = {
+  nba2019: 'Système 2019 (14 % pour les 3 pires, 4 choix tirés)',
+  ancien: "Ancien système (avant 2019, 25 % pour le pire, 3 choix tirés)",
+  '321': '« 3-2-1 Lottery » à 16 équipes (version du jeu)',
+};
+
+export type TypeOrigine = 'college' | 'international' | 'prepa';
+
+export interface Prospect {
+  joueur: Joueur;
+  origine: TypeOrigine;
+  /** Ce que disent les experts (consensus des recruteurs) : note et potentiel estimés. */
+  noteVue: number;
+  potVue: number;
+  /** Rang dans le classement des experts (1 = meilleur prospect annoncé). */
+  rangExperts: number;
+}
+
+export interface ChoixDraft {
+  numero: number;
+  tour: 1 | 2;
+  equipeId: string;
+  joueurId?: string;
+}
+
+export interface LigneLoterie {
+  equipeId: string;
+  /** rang du bilan (1 = pire bilan) */
+  rangBilan: number;
+  v: number;
+  d: number;
+  /** chances d'obtenir le 1er choix, en % */
+  chances: number;
+  /** choix obtenu après la loterie */
+  numero: number;
+}
+
+export interface EtatDraft {
+  saison: number;
+  systeme: SystemeLoterie;
+  loterie: LigneLoterie[] | null;
+  ordre: ChoixDraft[];
+  prospects: Prospect[];
+  termine: boolean;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Ordre de draft et loterie
+
+function bilans(ligue: Ligue): Record<string, { v: number; d: number }> {
+  const b: Record<string, { v: number; d: number }> = {};
+  for (const e of ligue.equipes) b[e.id] = { v: 0, d: 0 };
+  for (const r of Object.values(ligue.resultats)) {
+    if (r.phase !== 'saison') continue;
+    const domGagne = r.scoreDom > r.scoreExt;
+    b[r.domicile][domGagne ? 'v' : 'd']++;
+    b[r.exterieur][domGagne ? 'd' : 'v']++;
+  }
+  return b;
+}
+
+/** Équipes du pire au meilleur bilan (égalités départagées au hasard, stable pour la saison). */
+function ordreBilans(ligue: Ligue): string[] {
+  const b = bilans(ligue);
+  const pct = (id: string) => b[id].v / Math.max(1, b[id].v + b[id].d);
+  return ligue.equipes
+    .map((e) => e.id)
+    .sort((x, y) => pct(x) - pct(y) || bruitStable(x, String(ligue.saison)) - bruitStable(y, String(ligue.saison)));
+}
+
+function equipesEnPlayoffs(ligue: Ligue): Set<string> {
+  return new Set(ligue.series.filter((s) => s.tour === 1).flatMap((s) => [s.haut, s.bas]));
+}
+
+/** Chances (en ‰) pour le 1er choix selon le rang du bilan et le système. */
+const CHANCES_2019 = [140, 140, 140, 125, 105, 90, 75, 60, 45, 30, 20, 15, 10, 5];
+const CHANCES_ANCIEN = [250, 199, 156, 119, 88, 63, 43, 28, 17, 11, 8, 7, 6, 5];
+// Version du jeu de la « 3-2-1 » : 16 équipes ; les 3 pires ont 2 boules, les suivantes 3, puis 2 et 1.
+const BOULES_321 = [2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 1, 1, 1];
+
+export function ordreDraft(ligue: Ligue, systeme: SystemeLoterie, rng: Aleatoire): { loterie: LigneLoterie[]; ordre: ChoixDraft[] } {
+  const b = bilans(ligue);
+  const tous = ordreBilans(ligue);
+  const playoffs = equipesEnPlayoffs(ligue);
+  const horsPlayoffs = tous.filter((id) => !playoffs.has(id));
+  const enPlayoffs = tous.filter((id) => playoffs.has(id));
+  let lot: string[];
+  let poids: number[];
+  let tires: number;
+  if (systeme === '321') {
+    // 14 équipes hors playoffs + les 2 têtes de série n°8 (passées par le play-in) les moins bien classées.
+    const huitiemes = enPlayoffs.filter((id) => ligue.seeds[id] === 8);
+    lot = [...horsPlayoffs, ...huitiemes].slice(0, 16);
+    poids = lot.map((_, i) => BOULES_321[i] ?? 1);
+    tires = 4;
+  } else {
+    lot = horsPlayoffs.slice(0, 14);
+    poids = lot.map((_, i) => (systeme === 'ancien' ? CHANCES_ANCIEN : CHANCES_2019)[i] ?? 5);
+    tires = systeme === 'ancien' ? 3 : 4;
+  }
+  const total = poids.reduce((a, c) => a + c, 0);
+  const restants = [...lot];
+  const poidsRestants = [...poids];
+  const gagnants: string[] = [];
+  for (let k = 0; k < tires; k++) {
+    const i = rng.indexPondere(poidsRestants);
+    gagnants.push(restants[i]);
+    restants.splice(i, 1);
+    poidsRestants.splice(i, 1);
+  }
+  const ordreLoterie = [...gagnants, ...restants];
+  const loterie: LigneLoterie[] = lot.map((id, i) => ({
+    equipeId: id,
+    rangBilan: i + 1,
+    v: b[id].v,
+    d: b[id].d,
+    chances: Math.round((poids[i] / total) * 1000) / 10,
+    numero: ordreLoterie.indexOf(id) + 1,
+  }));
+  const premierTour = [...ordreLoterie, ...tous.filter((id) => !lot.includes(id))];
+  const ordre: ChoixDraft[] = [
+    ...premierTour.map((equipeId, i) => ({ numero: i + 1, tour: 1 as const, equipeId })),
+    ...tous.map((equipeId, i) => ({ numero: 31 + i, tour: 2 as const, equipeId })),
+  ];
+  return { loterie, ordre };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Génération de la classe de prospects
+
+/** Note visée selon le rang attendu : n°1 vers 80, loterie dans les 70, fin de 1er tour vers 65, 2e tour dans les 60. */
+const CIBLE_RANG: [number, number][] = [
+  [1, 80],
+  [2, 79],
+  [3, 78],
+  [5, 76],
+  [10, 73],
+  [14, 71],
+  [20, 68],
+  [30, 65],
+  [45, 62],
+  [60, 60],
+  [80, 56],
+];
+
+function interpoler(appuis: [number, number][], x: number): number {
+  if (x <= appuis[0][0]) return appuis[0][1];
+  for (let i = 1; i < appuis.length; i++) {
+    const [x1, y1] = appuis[i];
+    if (x <= x1) {
+      const [x0, y0] = appuis[i - 1];
+      return y0 + ((x - x0) * (y1 - y0)) / (x1 - x0);
+    }
+  }
+  return appuis[appuis.length - 1][1];
+}
+
+const GAIN_AGE: Record<number, number> = { 18: 16, 19: 15, 20: 12, 21: 9, 22: 7, 23: 5 };
+const TAILLE_POSTE: Record<Poste, [number, number]> = { PG: [185, 196], SG: [191, 201], SF: [198, 206], PF: [203, 211], C: [208, 221] };
+const PHYSIQUE: CleAttribut[] = ['vitesse', 'detente', 'force', 'endurance'];
+const borne = (x: number, min = 25, max = 99) => Math.max(min, Math.min(max, Math.round(x)));
+
+function choisirDans<T>(rng: Aleatoire, l: T[]): T {
+  return l[rng.entier(0, l.length - 1)];
+}
+
+function slug(t: string): string {
+  return t
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+function identite(rng: Aleatoire, nomsPris: Set<string>): { nom: string; pays: string; formation: string; origine: TypeOrigine; age: number } {
+  const t = rng.suivant();
+  let o: Origine;
+  let origine: TypeOrigine;
+  let formation: string;
+  let age: number;
+  if (t < 0.62) {
+    origine = 'college';
+    o = rng.chance(0.08) ? ORIGINE_CANADA : ORIGINES_US;
+    formation = choisirDans(rng, COLLEGES);
+    age = choisirDans(rng, [19, 19, 19, 20, 20, 21, 21, 22, 22, 23]);
+  } else if (t < 0.9) {
+    origine = 'international';
+    o = choisirDans(rng, ORIGINES_INTER);
+    formation = choisirDans(rng, o.clubs);
+    age = choisirDans(rng, [19, 19, 20, 20, 21, 22]);
+  } else {
+    origine = 'prepa';
+    formation = choisirDans(rng, PREPAS);
+    o = formation === 'NBA Academy Africa' ? ORIGINES_INTER[5] : ORIGINES_US;
+    age = 19;
+  }
+  let nom = '';
+  for (let essai = 0; essai < 20; essai++) {
+    nom = `${choisirDans(rng, o.prenoms)} ${choisirDans(rng, o.noms)}`;
+    if (!nomsPris.has(nom)) break;
+  }
+  nomsPris.add(nom);
+  return { nom, pays: choisirDans(rng, o.pays), formation, origine, age };
+}
+
+/**
+ * Crée un prospect au niveau voulu. Son profil statistique et ses attributs partent d'un joueur actuel du même
+ * poste et de niveau proche (un « modèle »), puis sont bruités et ajustés pour tomber pile sur la note visée.
+ */
+function creerProspect(ligue: Ligue, rng: Aleatoire, id: string, poste: Poste, general: number, potentiel: number, ident: ReturnType<typeof identite>): Joueur {
+  const modeles = Object.values(ligue.joueurs)
+    .filter((j) => j.poste === poste && !j.generalManuel)
+    .sort((a, b) => Math.abs(a.general - general) - Math.abs(b.general - general))
+    .slice(0, 6);
+  const m = choisirDans(rng, modeles);
+  const attributs = { ...m.attributs };
+  for (const k of Object.keys(attributs) as CleAttribut[]) attributs[k] = borne(attributs[k] + rng.normale(0, 4));
+  // Un jeune : plus explosif, moins costaud, moins de lecture du jeu ; le caractère est le sien.
+  attributs.vitesse = borne(attributs.vitesse + 3);
+  attributs.detente = borne(attributs.detente + 3);
+  attributs.force = borne(attributs.force - 5);
+  attributs.qi = borne(attributs.qi - 4);
+  attributs.sangFroid = borne(attributs.sangFroid - 3);
+  attributs.ethique = borne(rng.normale(64, 13), 30, 97);
+  attributs.leadership = borne(rng.normale(50, 10), 25, 85);
+  const [tMin, tMax] = TAILLE_POSTE[poste];
+  const j: Joueur = {
+    id,
+    nom: ident.nom,
+    poste,
+    age: ident.age,
+    taille: rng.entier(tMin, tMax),
+    equipeId: AGENT_LIBRE,
+    attributs,
+    general,
+    potentiel,
+    tendances: { ...m.tendances, usage: m.tendances.usage * (0.95 + rng.suivant() * 0.1) },
+    forme: 0,
+    moral: 70,
+    blessure: null,
+    reference: { ...m.reference },
+    pays: ident.pays,
+    formation: ident.formation,
+    experience: 0,
+    genere: true,
+    classe: ligue.saison,
+  };
+  const poids = Object.fromEntries(SUIVENT_GENERAL.map((c) => [c, 1])) as Partial<Record<CleAttribut, number>>;
+  for (const c of PHYSIQUE) delete poids[c];
+  ajusterVersNote(j, general, poids);
+  j.general = generalCalcule(j);
+  j.potentiel = Math.max(j.general, potentiel);
+  return j;
+}
+
+/** Génère la classe de draft de la saison : ~80 prospects (60 draftés, les autres deviennent agents libres). */
+export function genererClasse(ligue: Ligue, rng: Aleatoire, taille = 80): Prospect[] {
+  const niveauClasse = rng.normale(0, 1.2); // certaines classes sont plus fortes que d'autres
+  const generationnel = rng.chance(0.1);
+  const pepites = new Set<number>();
+  const nbPepites = rng.entier(1, 3);
+  while (pepites.size < nbPepites) pepites.add(rng.entier(36, 70));
+  const nomsPris = new Set(Object.values(ligue.joueurs).map((j) => j.nom));
+  const postes: Poste[] = ['PG', 'SG', 'SF', 'PF', 'C'];
+  const liste: { j: Joueur; origine: TypeOrigine; erreur: number; erreurPot: number }[] = [];
+  for (let r = 1; r <= taille; r++) {
+    const ident = identite(rng, nomsPris);
+    let general = interpoler(CIBLE_RANG, r) + niveauClasse + rng.normale(0, r <= 10 ? 1.8 : 2.4);
+    let erreur = rng.normale(0, r <= 10 ? 2 : 3.2); // erreur des experts sur la note actuelle
+    let gain = (GAIN_AGE[ident.age] ?? 4) + rng.normale(0, 3.5);
+    if (r === 1 && generationnel) {
+      general = rng.chance(0.3) ? 85 : rng.entier(83, 84);
+      gain = rng.entier(11, 15);
+      ident.age = 19;
+    }
+    if (pepites.has(r)) {
+      // Pépite oubliée : bien meilleure que ce que pensent les experts.
+      general = rng.entier(67, 69);
+      erreur = -rng.entier(5, 8);
+      gain += 2;
+    }
+    if (r > taille - 4 && rng.chance(0.5)) general = rng.entier(52, 57); // quelques paris très lointains
+    general = borne(general, 50, 85);
+    const potentiel = borne(general + Math.max(1, gain), general, 99);
+    const poste = choisirDans(rng, postes);
+    const id = `d${ligue.saison}-${String(r).padStart(2, '0')}-${slug(ident.nom)}`;
+    const j = creerProspect(ligue, rng, id, poste, general, potentiel, ident);
+    liste.push({ j, origine: ident.origine, erreur, erreurPot: rng.normale(0, 4) + erreur * 0.5 });
+  }
+  const prospects: Prospect[] = liste.map(({ j, origine, erreur, erreurPot }) => ({
+    joueur: j,
+    origine,
+    noteVue: borne(j.general + erreur, 45, 90),
+    potVue: borne(j.potentiel + erreurPot, 50, 99),
+    rangExperts: 0,
+  }));
+  const valeurExperts = (p: Prospect) => p.noteVue * 0.55 + p.potVue * 0.45;
+  prospects.sort((a, b) => valeurExperts(b) - valeurExperts(a));
+  prospects.forEach((p, i) => (p.rangExperts = i + 1));
+  return prospects;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Déroulé de la draft
+
+export function draftEnCours(ligue: Ligue): EtatDraft | null {
+  return ligue.draft && ligue.draft.saison === ligue.saison ? ligue.draft : null;
+}
+
+/** Prépare la draft de la saison (classe de prospects) si ce n'est pas déjà fait. La saison doit être terminée. */
+export function preparerDraft(ligue: Ligue): EtatDraft {
+  const deja = draftEnCours(ligue);
+  if (deja) return deja;
+  const rng = new Aleatoire((hacher(`draft${ligue.saison}`) ^ ligue.graine) >>> 0);
+  ligue.draft = {
+    saison: ligue.saison,
+    systeme: ligue.reglages?.loterie ?? 'nba2019',
+    loterie: null,
+    ordre: [],
+    prospects: genererClasse(ligue, rng),
+    termine: false,
+  };
+  return ligue.draft;
+}
+
+export function tirerLoterie(ligue: Ligue, systeme?: SystemeLoterie): EtatDraft {
+  const d = preparerDraft(ligue);
+  if (d.loterie) return d;
+  if (systeme) d.systeme = systeme;
+  const rng = new Aleatoire((hacher(`loterie${ligue.saison}`) ^ ligue.graine) >>> 0);
+  const { loterie, ordre } = ordreDraft(ligue, d.systeme, rng);
+  d.loterie = loterie;
+  d.ordre = ordre;
+  return d;
+}
+
+export function choixCourant(d: EtatDraft): ChoixDraft | undefined {
+  return d.ordre.find((c) => !c.joueurId);
+}
+
+export function prospectsDisponibles(d: EtatDraft): Prospect[] {
+  const pris = new Set(d.ordre.map((c) => c.joueurId).filter(Boolean));
+  return d.prospects.filter((p) => !pris.has(p.joueur.id));
+}
+
+/** Salaire de l'échelle rookie (1er tour) en part du cap, selon le rang du choix. */
+const ECHELLE_ROOKIE: [number, number][] = [
+  [1, 0.087],
+  [2, 0.078],
+  [3, 0.07],
+  [5, 0.057],
+  [10, 0.04],
+  [14, 0.032],
+  [20, 0.023],
+  [30, 0.0175],
+];
+
+export function salaireRookie(numero: number, saison: number): number {
+  return Math.round((seuilsCap(saison + 1).cap * interpoler(ECHELLE_ROOKIE, numero)) / 10_000) * 10_000;
+}
+
+/** Sélectionne un prospect avec le choix en cours. */
+export function drafter(ligue: Ligue, prospectId: string): Joueur {
+  const d = draftEnCours(ligue);
+  if (!d || !d.loterie) throw new Error("La loterie n'a pas encore eu lieu.");
+  const c = choixCourant(d);
+  if (!c) throw new Error('La draft est terminée.');
+  const p = prospectsDisponibles(d).find((x) => x.joueur.id === prospectId);
+  if (!p) throw new Error('Ce prospect n’est plus disponible.');
+  c.joueurId = prospectId;
+  const j = structuredClone(p.joueur);
+  j.equipeId = c.equipeId;
+  j.rookie = true;
+  j.draft = { annee: ligue.saison, choix: c.numero };
+  const s = seuilsCap(ligue.saison + 1);
+  j.contrat =
+    c.tour === 1
+      ? { salaire: salaireRookie(c.numero, ligue.saison), annees: 4, type: 'rookie', option: 'equipe' }
+      : (c.numero <= 45 && j.general >= 62) || Object.values(ligue.joueurs).filter((x) => x.equipeId === c.equipeId && x.contrat?.type === 'twoWay').length >= 3
+        ? { salaire: s.minimum, annees: 2, type: 'rookie' }
+        : { salaire: s.twoWay, annees: 2, type: 'twoWay' };
+  ligue.joueurs[j.id] = j;
+  const nomEquipe = ligue.equipes.find((e) => e.id === c.equipeId)?.nom ?? c.equipeId;
+  ligue.transactions.push({
+    saison: ligue.saison,
+    type: 'draft',
+    joueurId: j.id,
+    nom: j.nom,
+    equipeId: c.equipeId,
+    salaire: j.contrat.salaire,
+    annees: j.contrat.annees,
+    texte: `Les ${nomEquipe} draftent ${j.nom} (${c.numero}${c.numero === 1 ? 'er' : 'e'} choix).`,
+  });
+  if (!choixCourant(d)) terminerDraft(ligue);
+  return j;
+}
+
+/**
+ * Le choix de l'IA : chaque équipe voit les prospects à travers ses recruteurs (petite erreur propre à l'équipe),
+ * pèse le talent immédiat contre le potentiel selon sa vision (une équipe faible reconstruit, une équipe forte
+ * veut de l'aide tout de suite) et ajoute un bonus au poste où elle manque le plus.
+ */
+export function choixIA(ligue: Ligue, equipeId: string): Prospect {
+  const d = draftEnCours(ligue)!;
+  const dispo = prospectsDisponibles(d);
+  const effectif = Object.values(ligue.joueurs).filter((j) => j.equipeId === equipeId);
+  const forces = ligue.equipes
+    .map((e) => ({ id: e.id, r: noteEquipe(Object.values(ligue.joueurs).filter((j) => j.equipeId === e.id).map((j) => j.general)) }))
+    .sort((a, b) => b.r - a.r);
+  const rangForce = forces.findIndex((f) => f.id === equipeId);
+  const poidsPotentiel = rangForce < 10 ? 0.32 : rangForce < 20 ? 0.45 : 0.58;
+  const meilleurAuPoste = (p: Poste) => Math.max(0, ...effectif.filter((j) => j.poste === p).map((j) => j.general));
+  const postes: Poste[] = ['PG', 'SG', 'SF', 'PF', 'C'];
+  const faible = [...postes].sort((a, b) => meilleurAuPoste(a) - meilleurAuPoste(b))[0];
+  const rng = new Aleatoire((hacher(`${equipeId}${ligue.saison}${dispo.length}`) ^ ligue.graine) >>> 0);
+  let meilleur = dispo[0];
+  let score = -Infinity;
+  for (const p of dispo) {
+    const vu = p.noteVue + bruitStable(equipeId + p.joueur.id, 'recrue') * 2.5;
+    const pot = p.potVue + bruitStable(equipeId + p.joueur.id, 'pot') * 3.5;
+    let s = vu * (1 - poidsPotentiel) + pot * poidsPotentiel;
+    if (p.joueur.poste === faible) s += 1.5;
+    if (p.joueur.poste === 'PG' && meilleurAuPoste('PG') < 76) s += 2; // pas de vrai meneur : priorité
+    s += rng.normale(0, 0.6);
+    if (s > score) {
+      score = s;
+      meilleur = p;
+    }
+  }
+  return meilleur;
+}
+
+/** Un seul choix, fait par l'IA pour l'équipe qui a la main. */
+export function choixSuivant(ligue: Ligue): void {
+  const d = tirerLoterie(ligue);
+  const c = choixCourant(d);
+  if (c) drafter(ligue, choixIA(ligue, c.equipeId).joueur.id);
+}
+
+/** Fait choisir l'IA jusqu'au tour de ton équipe (si `arretMonChoix`) ou jusqu'à la fin. */
+export function avancerDraft(ligue: Ligue, arretMonChoix = true): void {
+  const d = tirerLoterie(ligue);
+  for (let c = choixCourant(d); c; c = choixCourant(d)) {
+    if (arretMonChoix && c.equipeId === ligue.equipeJoueur) return;
+    drafter(ligue, choixIA(ligue, c.equipeId).joueur.id);
+  }
+}
+
+/** Fin de draft : les meilleurs non draftés deviennent agents libres, les autres partent (Europe, G League…). */
+export function terminerDraft(ligue: Ligue): void {
+  const d = draftEnCours(ligue);
+  if (!d || d.termine) return;
+  const restants = prospectsDisponibles(d).sort((a, b) => b.joueur.general + b.joueur.potentiel - a.joueur.general - a.joueur.potentiel);
+  for (const p of restants.slice(0, 15)) {
+    const j = structuredClone(p.joueur);
+    j.equipeId = AGENT_LIBRE;
+    j.rookie = true;
+    delete j.contrat;
+    ligue.joueurs[j.id] = j;
+  }
+  d.termine = true;
+}
+
+/** Joue toute la draft automatiquement (loterie comprise), ton choix compris. */
+export function draftAutomatique(ligue: Ligue): void {
+  preparerDraft(ligue);
+  avancerDraft(ligue, false);
+  terminerDraft(ligue);
+}

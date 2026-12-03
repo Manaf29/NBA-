@@ -49,8 +49,15 @@ export function TableauDeBord() {
             <NomEquipe id={champion} />
           </div>
           <p className="sous-titre">
-            {champion === moi ? 'Félicitations, tes joueurs sont champions NBA !' : 'Lance la saison suivante depuis le bouton en haut.'}
+            {champion === moi ? 'Félicitations, tes joueurs sont champions NBA !' : 'Place à l’intersaison.'}
           </p>
+          <p>
+            Prochaine étape : la <strong>loterie et la draft</strong>. Tu peux la jouer toi-même, ou lancer directement la saison
+            suivante (la draft se fera alors automatiquement).
+          </p>
+          <button className="btn btn-principal" onClick={() => aller({ page: 'draft' })}>
+            Aller à la draft
+          </button>
         </Carte>
       )}
       {bilanRecent && (

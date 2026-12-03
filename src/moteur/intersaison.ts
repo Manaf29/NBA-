@@ -41,8 +41,9 @@ function noter(ligue: Ligue, t: Omit<Transaction, 'saison'>) {
 }
 
 /** Retraites : l'âge, le niveau et l'envie décident. Un vieux joueur encore très fort continue. */
-export function retraites(ligue: Ligue, rng: Aleatoire): void {
+export function retraites(ligue: Ligue, rng: Aleatoire, exclure: (j: Joueur) => boolean = () => false): void {
   for (const j of Object.values(ligue.joueurs)) {
+    if (exclure(j)) continue;
     let p = 0;
     if (j.age >= 41) p = 0.95;
     else if (j.age >= 38) p = j.general >= 82 ? 0.3 : 0.75;
@@ -171,11 +172,68 @@ function posteFaible(effectif: Joueur[]): Joueur['poste'] {
 }
 
 /** Décompte d'une saison sur tous les contrats, avec une petite hausse annuelle (+5 %). */
-export function avancerContrats(ligue: Ligue): void {
+export function avancerContrats(ligue: Ligue, exclure: (j: Joueur) => boolean = () => false): void {
   for (const j of Object.values(ligue.joueurs)) {
-    if (!j.contrat) continue;
+    if (!j.contrat || exclure(j)) continue;
     j.contrat.annees--;
     if (j.contrat.annees > 0 && j.contrat.type !== 'twoWay') j.contrat.salaire = Math.round(j.contrat.salaire * 1.05);
     if (j.contrat.annees > 0 && j.contrat.type === 'twoWay') j.contrat.salaire = seuilsCap(ligue.saison).twoWay;
+  }
+}
+
+/** Agents libres trop justes pour la NBA : la plupart partent jouer ailleurs (Europe, G League, Chine…). */
+export function departsEtranger(ligue: Ligue, rng: Aleatoire, exclure: (j: Joueur) => boolean = () => false): void {
+  for (const j of Object.values(ligue.joueurs)) {
+    if (j.equipeId !== AGENT_LIBRE || exclure(j)) continue;
+    const p = j.general < 60 ? 0.85 : j.general < 64 ? 0.6 : j.general < 68 ? 0.25 : 0.05;
+    if (rng.chance(p)) {
+      noter(ligue, { type: 'depart', joueurId: j.id, nom: j.nom, equipeId: AGENT_LIBRE, texte: `${j.nom} quitte la NBA pour jouer à l'étranger.` });
+      delete ligue.joueurs[j.id];
+    }
+  }
+}
+
+/**
+ * Effectifs trop longs (plus de 15 contrats standard) : l'équipe coupe ses joueurs les moins utiles,
+ * en protégeant les choix de 1er tour et les gros contrats.
+ */
+export function ajusterEffectifs(ligue: Ligue): void {
+  for (const e of ligue.equipes) {
+    const effectif = sousContrat(Object.values(ligue.joueurs).filter((j) => j.equipeId === e.id));
+    if (effectif.length <= EFFECTIF_MAX) continue;
+    const utilite = (j: Joueur) =>
+      j.general + (j.age <= 23 ? (j.potentiel - j.general) * 0.5 : 0) + (j.contrat?.type === 'rookie' ? 4 : 0) + Math.min(6, (j.contrat?.salaire ?? 0) / 5e6);
+    const coupes = [...effectif].sort((a, b) => utilite(a) - utilite(b)).slice(0, effectif.length - EFFECTIF_MAX);
+    for (const j of coupes) {
+      if (j.age <= 24 && j.potentiel >= 68 && sousTwoWay(ligue, e.id) < 3) {
+        j.contrat = { salaire: seuilsCap(ligue.saison).twoWay, annees: 1, type: 'twoWay' };
+        continue;
+      }
+      noter(ligue, { type: 'coupe', joueurId: j.id, nom: j.nom, equipeId: e.id, texte: `${j.nom} est coupé par les ${e.nom}.` });
+      j.equipeId = AGENT_LIBRE;
+      j.contrat = undefined;
+    }
+  }
+}
+
+function sousTwoWay(ligue: Ligue, equipeId: string): number {
+  return Object.values(ligue.joueurs).filter((j) => j.equipeId === equipeId && j.contrat?.type === 'twoWay').length;
+}
+
+/** Chaque équipe complète ses 3 places two-way avec de jeunes agents libres prometteurs. */
+export function completerTwoWay(ligue: Ligue): void {
+  const s = seuilsCap(ligue.saison);
+  const libres = Object.values(ligue.joueurs)
+    .filter((j) => j.equipeId === AGENT_LIBRE && j.age <= 24 && (j.experience ?? 0) <= 3)
+    .sort((a, b) => b.general + b.potentiel - a.general - a.potentiel);
+  for (const e of ligue.equipes) {
+    let n = sousTwoWay(ligue, e.id);
+    while (n < 3 && libres.length) {
+      const j = libres.shift()!;
+      j.equipeId = e.id;
+      j.contrat = { salaire: s.twoWay, annees: 1, type: 'twoWay' };
+      noter(ligue, { type: 'signature', joueurId: j.id, nom: j.nom, equipeId: e.id, salaire: s.twoWay, annees: 1, texte: `${j.nom} signe un contrat two-way chez les ${e.nom}.` });
+      n++;
+    }
   }
 }

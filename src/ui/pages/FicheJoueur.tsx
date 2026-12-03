@@ -14,7 +14,7 @@ function salaire(s?: number): string {
   return s >= 1e6 ? `${(s / 1e6).toFixed(1).replace('.', ',')} M$` : `${Math.round(s / 1000)} k$`;
 }
 
-function nomPays(code: string): string {
+export function nomPays(code: string): string {
   try {
     return new Intl.DisplayNames(['fr'], { type: 'region' }).of(code.toUpperCase()) ?? code;
   } catch {

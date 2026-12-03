@@ -7,14 +7,15 @@ import { chargerJoueurs, EQUIPES_SOURCE } from './donnees';
 import { appliquerAjustement, type Ajustements } from './editeur';
 import { simulerMatch } from './match';
 import { contratInitial } from './contrats';
-import { avancerContrats, finsDeContrat, marcheAgentsLibres, retraites, type Retraite, type Transaction } from './intersaison';
+import { draftAutomatique, draftEnCours, type EtatDraft, type SystemeLoterie } from './draft';
+import { ajusterEffectifs, avancerContrats, completerTwoWay, departsEtranger, finsDeContrat, marcheAgentsLibres, retraites, type Retraite, type Transaction } from './intersaison';
 import { publierPrevisions, type Previsions } from './previsions';
 import { biaisPerformance, faireEvoluer, type BilanEvolutions } from './progression';
 import { publierRecompenses, type Ladder, type Recompense } from './recompenses';
 import { Aleatoire } from './rng';
 import type { Conference, Equipe, Joueur, LigneStats, PhaseMatch, ResultatMatch, StatsCumul } from './types';
 
-export const VERSION_SAUVEGARDE = 5;
+export const VERSION_SAUVEGARDE = 6;
 
 export type Phase = 'saison' | 'playin' | 'playoffs' | 'terminee';
 
@@ -85,6 +86,9 @@ export interface Ligue {
   /** Retraites, prolongations, signatures, départs… */
   transactions: Transaction[];
   retraites: Retraite[];
+  /** Draft de l'année (gardée jusqu'à la suivante pour consulter les résultats). */
+  draft?: EtatDraft;
+  reglages?: { loterie?: SystemeLoterie };
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -130,6 +134,10 @@ export function migrerLigue(l: Ligue): Ligue {
     for (const j of Object.values(l.joueurs)) j.contrat ??= contratInitial(j, l.saison);
     l.version = 5;
   }
+  if (l.version < 6) {
+    l.reglages ??= { loterie: 'nba2019' };
+    l.version = 6;
+  }
   return l;
 }
 
@@ -172,6 +180,7 @@ export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 21474
     previsions: [],
     transactions: [],
     retraites: [],
+    reglages: { loterie: 'nba2019' },
   };
   publierPrevisions(ligue);
   return ligue;
@@ -520,21 +529,29 @@ export function prochainMatch(ligue: Ligue, equipeId: string): MatchCalendrier |
 /** Passe à la saison suivante : mêmes effectifs, un an de plus, stats remises à zéro. */
 export function nouvelleSaison(ligue: Ligue): void {
   if (ligue.phase !== 'terminee') throw new Error("La saison en cours n'est pas terminée.");
+  // Draft : si tu ne l'as pas faite toi-même, elle se joue automatiquement (ton choix compris).
+  if (!draftEnCours(ligue)?.termine) draftAutomatique(ligue);
   const rng = new Aleatoire(ligue.graine);
+  const ancienne = ligue.saison;
+  const nouveau = (j: Joueur) => j.classe === ancienne; // la classe de draft qui vient d'arriver
   // Intersaison : chaque joueur progresse ou décline selon son âge, son temps de jeu, son travail et sa saison.
-  const tous = Object.values(ligue.joueurs);
+  const tous = Object.values(ligue.joueurs).filter((j) => !nouveau(j));
   const biais = biaisPerformance(tous, ligue.stats.saison);
   const entrees = tous.map((j) => faireEvoluer(j, ligue.stats.saison[j.id], rng, biais));
   ligue.evolutions.push({ saison: ligue.saison, entrees });
   if (ligue.evolutions.length > 3) ligue.evolutions.shift();
   // Retraites (avant de changer de saison), puis contrats : décompte, prolongations, agents libres.
-  retraites(ligue, rng);
+  retraites(ligue, rng, nouveau);
+  departsEtranger(ligue, rng, nouveau);
   ligue.saison++;
-  avancerContrats(ligue);
+  avancerContrats(ligue, nouveau);
   finsDeContrat(ligue, rng);
+  ajusterEffectifs(ligue);
   marcheAgentsLibres(ligue, rng);
+  completerTwoWay(ligue);
   if (ligue.transactions.length > 3000) ligue.transactions.splice(0, ligue.transactions.length - 3000);
   for (const j of Object.values(ligue.joueurs)) {
+    if (nouveau(j)) continue; // les rookies arrivent avec leur âge de première saison
     j.age++;
     if (j.rookie) delete j.rookie;
     j.experience = (j.experience ?? 0) + 1;

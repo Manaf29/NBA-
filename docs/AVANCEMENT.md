@@ -7,7 +7,7 @@ Dernière mise à jour : 3 décembre 2026.
 | Étape | Contenu | État |
 | --- | --- | --- |
 | 1 | Base jouable : 30 équipes, notes, moteur de match, saison, classements, play-in, playoffs | ✅ Faite (+ éditeur de notes, profils, récompenses et MVP ladder) |
-| 2 | Construction d'effectif : salary cap, contrats, draft, loterie, free agency, trades | 🚧 En cours (contrats, cap, retraites, agents libres faits) |
+| 2 | Construction d'effectif : salary cap, contrats, draft, loterie, free agency, trades | 🚧 En cours (contrats, cap, retraites, agents libres, loterie et draft faits) |
 | 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | À faire |
 | 4 | Expansion : Las Vegas, Seattle, expansion draft, conférences 16-16, formats de saison | À faire |
 | 5 | Événements : cérémonie des awards, All-Star Weekend, Hall of Fame, historique | À faire |
@@ -222,7 +222,22 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      avec son espace sous le cap, la mid-level ou le minimum). Sauvegarde v5 (les anciennes parties reçoivent
      leurs contrats automatiquement). Pour l'instant ton équipe signe aussi automatiquement : la négociation
      arrive avec la free agency.
-   - À venir : loterie et draft, free agency avec négociation, trades, statuts d'équipe et visions.
+   - ✅ **2b. Loterie et draft** (`src/moteur/draft.ts`, onglet « Draft ») : à la fin des playoffs, une classe de
+     80 prospects inventés (college, international, lycée/prépa ; noms, pays et clubs variés). Notes visées :
+     n°1 vers 80, générationnel rare (10 % des classes) à 83-85, loterie dans les 70, fin de 1er tour vers 65,
+     2e tour dans les 60 avec 1 à 3 pépites oubliées à 67-69 et quelques paris lointains dans les 50. Chaque
+     prospect part du profil d'un vrai joueur du même poste et de niveau proche, ajusté à la note voulue.
+     Potentiel caché ; les recruteurs (consensus) n'en voient qu'une estimation, avec des erreurs : des flops
+     et des pépites. Loterie au choix : 2019 (défaut), ancien système, « 3-2-1 » à 16 équipes (version du jeu,
+     les règles exactes de la NBA n'étant pas encore publiées : 2 boules pour les 3 pires, 3 pour les suivantes,
+     puis 2 et 1). Deux tours, 60 choix. Tu draftes toi-même (ou tu laisses simuler) ; l'IA choisit selon ses
+     recruteurs (erreur propre à chaque équipe), sa vision (une équipe faible mise sur le potentiel, une forte
+     sur le talent immédiat) et ses besoins (poste le plus faible, priorité au meneur si elle n'en a pas de bon).
+     Contrats : échelle rookie au 1er tour (4 ans, option équipe), minimum ou two-way au 2e tour. Les 15
+     meilleurs non draftés deviennent agents libres. Si tu lances la saison sans faire la draft, elle se joue
+     toute seule. Intersaison complétée : effectifs ramenés à 15 contrats (coupes), 3 places two-way par
+     équipe, agents libres trop faibles partant à l'étranger. Sauvegarde v6.
+   - À venir : free agency avec négociation, trades, statuts d'équipe et visions.
 6. Étapes 3 à 7 dans l'ordre du cahier des charges.
 
 ## Ce qui reste à faire (d'après le cahier des charges)

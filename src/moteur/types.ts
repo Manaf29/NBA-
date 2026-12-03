@@ -121,6 +121,10 @@ export interface Joueur {
   formation?: string;
   salaire?: number;
   contrat?: import('./contrats').Contrat;
+  /** Joueur inventé par le jeu (prospect de draft) : sa note ne dépend pas de son rang de draft. */
+  genere?: boolean;
+  /** Année de la draft dont il est issu (prospects inventés, draftés ou non). */
+  classe?: number;
 }
 
 export interface Equipe {

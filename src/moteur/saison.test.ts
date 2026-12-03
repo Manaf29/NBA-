@@ -143,7 +143,7 @@ describe('saison complète', () => {
     // Intersaison : bilan des progressions, crédible selon l'âge.
     const bilan = copie.evolutions[0];
     expect(bilan.saison).toBe(2027);
-    expect(bilan.entrees).toHaveLength(Object.keys(copie.joueurs).length + copie.retraites.length);
+    expect(bilan.entrees).toHaveLength(Object.keys(ligue.joueurs).length);
     const moy = (f: (a: number) => boolean) => {
       const l = bilan.entrees.filter((e) => f(e.age));
       return l.reduce((t, e) => t + e.apres - e.avant, 0) / l.length;
@@ -154,6 +154,7 @@ describe('saison complète', () => {
     expect(moy((a) => a >= 26 && a <= 28)).toBeGreaterThan(-1.5);
     for (const e of bilan.entrees) expect(Math.abs(e.apres - e.avant)).toBeLessThanOrEqual(15);
     // Les rookies ne le sont plus.
-    expect(Object.values(copie.joueurs).some((j) => j.rookie)).toBe(false);
+    // Seuls les nouveaux venus de la draft gardent le statut de rookie.
+    expect(Object.values(copie.joueurs).every((j) => !j.rookie || j.classe === 2027)).toBe(true);
   });
 });

@@ -18,6 +18,7 @@ import { FicheEquipe } from './pages/FicheEquipe';
 import { FicheJoueur } from './pages/FicheJoueur';
 import { Leaders } from './pages/Leaders';
 import { Transactions } from './pages/Transactions';
+import { Draft } from './pages/Draft';
 import { Playoffs } from './pages/Playoffs';
 import { Recompenses } from './pages/Recompenses';
 import { Evolutions } from './pages/Evolutions';
@@ -36,6 +37,7 @@ const ONGLETS: { page: Vue['page']; nom: string }[] = [
   { page: 'playoffs', nom: 'Play-in & playoffs' },
   { page: 'recompenses', nom: 'Récompenses & médias' },
   { page: 'evolutions', nom: 'Progressions' },
+  { page: 'draft', nom: 'Draft' },
   { page: 'transactions', nom: 'Transactions' },
 ];
 
@@ -146,7 +148,12 @@ export function App() {
     }
   }, [ligue, progression]);
 
-  const contexte = useMemo(() => (ligue ? { ligue, version, aller } : null), [ligue, version, aller]);
+  const actualiser = useCallback(async () => {
+    if (!ligue) return;
+    await sauvegarder(ligue);
+    setVersion((v) => v + 1);
+  }, [ligue]);
+  const contexte = useMemo(() => (ligue ? { ligue, version, aller, actualiser } : null), [ligue, version, aller, actualiser]);
 
   if (chargement) return <div className="contenu">Chargement…</div>;
   if (!ligue || !contexte) return <Accueil onOuvrir={ouvrir} erreur={erreur} />;
@@ -260,6 +267,7 @@ export function App() {
         {vue.page === 'recompenses' && <Recompenses />}
         {vue.page === 'evolutions' && <Evolutions />}
         {vue.page === 'transactions' && <Transactions />}
+        {vue.page === 'draft' && <Draft />}
         {vue.page === 'direct' && (direct ? <Direct key={direct.id} resultat={direct} /> : <div className="vide">Aucun match en direct.</div>)}
       </main>
       {progression && (
