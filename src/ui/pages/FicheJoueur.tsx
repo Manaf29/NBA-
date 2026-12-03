@@ -4,7 +4,7 @@ import { profilJoueur } from '../../moteur/profils';
 import { libelleRecompense } from '../../moteur/recompenses';
 import { nomSaison } from '../../moteur/saison';
 import { moyennes } from '../../moteur/stats';
-import { Carte, NomEquipe, Note, couleurNote, dateSaison, f1, pct, useJeu } from '../commun';
+import { Carte, NomEquipe, Note, Potentiel, couleurNote, dateSaison, f1, pct, useJeu } from '../commun';
 
 const COULEUR_STYLE: Record<string, string> = { Offensif: 'orange', Défensif: 'vert', Équilibré: '' };
 
@@ -87,7 +87,7 @@ export function FicheJoueur({ id }: { id: string }) {
             </div>
             <div>
               <strong>
-                <Note valeur={j.potentiel} />
+                <Potentiel j={j} />
               </strong>
               <span>Potentiel</span>
             </div>

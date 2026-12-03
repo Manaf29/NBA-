@@ -460,3 +460,4 @@ select.btn { padding: 6px 8px; }
 .recompense:first-child { border-top: 0; }
 .champ-date { display: inline-flex; gap: 6px; align-items: center; }
 .champ-date input { padding: 7px 8px; }
+.logo-img { object-fit: contain; flex-shrink: 0; display: inline-block; vertical-align: middle; }

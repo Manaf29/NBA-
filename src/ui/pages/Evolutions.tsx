@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { EvolutionJoueur } from '../../moteur/progression';
 import { nomSaison } from '../../moteur/saison';
-import { Carte, NomEquipe, NomJoueur, Note, useJeu } from '../commun';
+import { Carte, NomEquipe, NomJoueur, Note, Potentiel, useJeu } from '../commun';
 
 function Ecart({ e }: { e: EvolutionJoueur }) {
   const d = e.apres - e.avant;
@@ -10,6 +10,7 @@ function Ecart({ e }: { e: EvolutionJoueur }) {
 }
 
 function Tableau({ liste }: { liste: EvolutionJoueur[] }) {
+  const { ligue } = useJeu();
   if (!liste.length) return <div className="vide">Personne.</div>;
   return (
     <div className="table-defile">
@@ -46,7 +47,7 @@ function Tableau({ liste }: { liste: EvolutionJoueur[] }) {
                 <Ecart e={e} />
               </td>
               <td>
-                <Note valeur={e.potApres} />
+                {ligue.joueurs[e.joueurId] ? <Potentiel j={ligue.joueurs[e.joueurId]} /> : <Note valeur={e.potApres} />}
               </td>
               <td className="gauche masque-mobile sous-titre">{e.raison}</td>
             </tr>

@@ -1,6 +1,6 @@
 // Éléments d'interface partagés : contexte du jeu, logos, notes, formats.
 
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { formaterDate, type Ligue } from '../moteur/saison';
 import type { Equipe, ResultatMatch } from '../moteur/types';
 
@@ -45,8 +45,29 @@ function contraste(hex: string): string {
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#111' : '#fff';
 }
 
+/** Code des logos officiels sur le CDN d'ESPN (usage personnel, cahier des charges section 2). */
+const CODE_LOGO: Record<string, string> = { GSW: 'gs', NOP: 'no', NYK: 'ny', SAS: 'sa', UTA: 'utah', WAS: 'wsh' };
+const logosEnErreur = new Set<string>();
+
 export function Logo({ equipe, taille = 28 }: { equipe: Equipe; taille?: number }) {
   const [c1, c2] = equipe.couleurs;
+  const [erreur, setErreur] = useState(logosEnErreur.has(equipe.id));
+  if (!erreur)
+    return (
+      <img
+        className="logo-img"
+        src={`https://a.espncdn.com/i/teamlogos/nba/500/${CODE_LOGO[equipe.id] ?? equipe.id.toLowerCase()}.png`}
+        alt={equipe.id}
+        title={nomComplet(equipe)}
+        width={taille}
+        height={taille}
+        loading="lazy"
+        onError={() => {
+          logosEnErreur.add(equipe.id);
+          setErreur(true);
+        }}
+      />
+    );
   return (
     <span
       className="logo"
@@ -152,4 +173,36 @@ export function LigneMatch({ dom, ext, resultat, etiquette }: { dom: string; ext
 export function dateSaison(ligue: Ligue, saison: number, jour: number, court = false): string {
   const dateDebut = saison === ligue.saison ? ligue.dateDebut : `${saison - 1}-10-20`;
   return formaterDate({ dateDebut }, jour, court);
+}
+
+/** Petit hachage stable (0-1) pour que la fourchette d'un joueur ne bouge pas d'un écran à l'autre. */
+function stable(texte: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < texte.length; i++) h = Math.imul(h ^ texte.charCodeAt(i), 16777619);
+  return ((h >>> 0) % 1000) / 1000;
+}
+
+/**
+ * Potentiel tel que ton club le connaît : une fourchette, plus large pour les jeunes et pour les joueurs
+ * des autres équipes (en attendant les recruteurs et analystes de l'étape 3, qui l'affineront).
+ */
+export function fourchettePotentiel(j: { id: string; age: number; general: number; potentiel: number; equipeId: string }, monEquipe: string): [number, number] {
+  if (j.age >= 27 || j.potentiel <= j.general) return [j.potentiel, j.potentiel];
+  const largeur = j.equipeId === monEquipe ? 2 : j.age <= 21 ? 8 : j.age <= 24 ? 6 : 4;
+  let bas = Math.round(j.potentiel - largeur * stable(j.id));
+  bas = Math.max(j.general, bas);
+  const haut = Math.min(99, bas + largeur);
+  return [bas, haut];
+}
+
+export function Potentiel({ j }: { j: { id: string; age: number; general: number; potentiel: number; equipeId: string } }) {
+  const { ligue } = useJeu();
+  const [bas, haut] = fourchettePotentiel(j, ligue.equipeJoueur);
+  if (bas === haut) return <Note valeur={bas} />;
+  const c = couleurNote((bas + haut) / 2);
+  return (
+    <span className="note" style={{ color: c, background: `${c}22`, whiteSpace: 'nowrap' }} title="Potentiel estimé par ton staff">
+      {bas}-{haut}
+    </span>
+  );
 }

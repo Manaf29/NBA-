@@ -164,8 +164,7 @@ Dernière mise à jour : 3 décembre 2026.
   tactiques arrivent à l'étape 3 (prévues dans le moteur via les tendances et les constantes).
 - **Pas de progression des joueurs entre deux saisons** pour l'instant (seul l'âge augmente) : l'évolution
   arrive avec l'étape 2/3.
-- **Logos** : pastilles aux couleurs des équipes en attendant les vrais logos (le cahier des charges les
-  prévoit, à ajouter plus tard).
+- **Logos** : logos officiels via le CDN d'ESPN, pastille de couleur en secours.
 - **Hasard déterministe** (graine sauvegardée) : une partie rechargée continue exactement de la même façon,
   ce qui facilite les tests.
 - **Une seule page, sans routeur** : navigation interne avec bouton retour ; le jeu se sert depuis n'importe
@@ -200,7 +199,12 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      en plus : le match est identique qu'on le regarde ou non. Le déroulé n'est pas sauvegardé (trop lourd).
      Temps morts, changements manuels et tactiques en cours de match : avec les tactiques (étape 3).
    - ✅ Simuler jusqu'à une date précise (champ date dans la barre).
-   - ⏳ Potentiel partiellement caché, réglages.
+   - ✅ Potentiel partiellement caché : affiché en fourchette (ex. 84-92), large pour les jeunes des autres
+     équipes, serrée (2 points) pour tes joueurs, exact à partir de 27 ans. Les recruteurs et analystes de l'étape 3
+     l'affineront. La valeur exacte reste visible et modifiable dans l'éditeur de notes.
+   - ✅ Vrais logos : chargés depuis le CDN d'ESPN (usage personnel). Si l'image ne charge pas, la pastille aux
+     couleurs de l'équipe s'affiche à la place.
+   - Réglages de longueur de saison : avec les formats de l'étape 4.
 5. Étape 2 : contrats et salary cap, loterie, **draft** (classes de prospects inventés : n°1 vers 77-82, générationnel
    jusqu'à 84-85 mais rare, loterie dans les 70, fin de 1er tour vers 65, 2e tour dans les 60, quelques pépites
    oubliées vers 68-69 au 2e tour) ; **l'IA drafte selon ses recruteurs, sa vision et ses besoins** (pas de bon

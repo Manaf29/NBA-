@@ -5,7 +5,7 @@ import { effectif, equipeParId } from '../../moteur/saison';
 import { noteEquipe } from '../../moteur/notes';
 import { profilJoueur } from '../../moteur/profils';
 import { moyennes } from '../../moteur/stats';
-import { Carte, Logo, Note, NomJoueur, f1, nomComplet, pct, useJeu } from '../commun';
+import { Carte, Logo, Note, NomJoueur, Potentiel, f1, nomComplet, pct, useJeu } from '../commun';
 
 export function FicheEquipe({ id }: { id: string }) {
   const { ligue, version, aller } = useJeu();
@@ -100,7 +100,7 @@ export function FicheEquipe({ id }: { id: string }) {
                       <Note valeur={j.general} />
                     </td>
                     <td>
-                      <Note valeur={j.potentiel} />
+                      <Potentiel j={j} />
                     </td>
                     <td className="gauche masque-mobile sous-titre">
                       {profilJoueur(j).archetype}
