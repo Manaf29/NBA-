@@ -80,6 +80,15 @@ export function finsDeContrat(ligue: Ligue, rng: Aleatoire): void {
   for (const j of Object.values(ligue.joueurs)) {
     if (!j.contrat || j.contrat.annees > 0 || j.equipeId === AGENT_LIBRE) continue;
     const equipe = j.equipeId;
+    if (j.contrat.type === 'twoWay' && j.general >= 70) j.contrat = { ...j.contrat, type: 'standard' }; // devenu un vrai joueur NBA
+    if (equipe === ligue.equipeJoueur && j.contrat.type !== 'twoWay') {
+      // Ton joueur en fin de contrat : c'est toi qui décides pendant la free agency (avec ses Bird rights).
+      noter(ligue, { type: 'depart', joueurId: j.id, nom: j.nom, equipeId: equipe, texte: `${j.nom} arrive en fin de contrat : tu peux le re-signer pendant la free agency.` });
+      j.equipeId = AGENT_LIBRE;
+      j.contrat = undefined;
+      j.droitsBird = equipe;
+      continue;
+    }
     const effectif = Object.values(ligue.joueurs).filter((x) => x.equipeId === equipe);
     const rang = [...effectif].sort((a, b) => b.general - a.general).indexOf(j);
     const prix = valeurMarche(j, ligue.saison);
@@ -107,6 +116,7 @@ export function finsDeContrat(ligue: Ligue, rng: Aleatoire): void {
 
 function liberer(ligue: Ligue, j: Joueur, texte: string) {
   noter(ligue, { type: 'depart', joueurId: j.id, nom: j.nom, equipeId: j.equipeId, texte });
+  if (j.contrat?.type !== 'twoWay') j.droitsBird = j.equipeId;
   j.equipeId = AGENT_LIBRE;
   j.contrat = undefined;
 }
@@ -124,14 +134,16 @@ export function marcheAgentsLibres(ligue: Ligue, rng: Aleatoire, inclureJoueur =
     const equipes = [...ligue.equipes].sort(() => rng.suivant() - 0.5);
     let signe = false;
     for (const e of equipes) {
-      if (!inclureJoueur && e.id === ligue.equipeJoueur) continue;
       const effectif = sousContrat(Object.values(ligue.joueurs).filter((j) => j.equipeId === e.id));
+      const moi = e.id === ligue.equipeJoueur;
+      // Ton équipe : ton staff ne complète l'effectif (au minimum) que s'il manque des joueurs.
+      if (moi && (!inclureJoueur || effectif.length >= EFFECTIF_MIN)) continue;
       if (effectif.length >= EFFECTIF_MAX) continue;
       if (effectif.length >= EFFECTIF_MIN && rng.chance(0.6)) continue;
       const masse = masseSalariale(effectif);
       const espace = Math.max(0, s.cap - masse);
       // Au-dessus du cap : exception (mid-level) une fois, sinon minimum.
-      const budget = espace > s.minimum ? espace : masse < s.apron1 ? s.cap * 0.087 : s.minimum;
+      const budget = moi ? s.minimum : espace > s.minimum ? espace : masse < s.apron1 ? s.cap * 0.087 : s.minimum;
       const besoin = posteFaible(effectif);
       const candidats = libres()
         .map((j) => ({ j, prix: valeurMarche(j, ligue.saison) }))
@@ -197,8 +209,9 @@ export function departsEtranger(ligue: Ligue, rng: Aleatoire, exclure: (j: Joueu
  * Effectifs trop longs (plus de 15 contrats standard) : l'équipe coupe ses joueurs les moins utiles,
  * en protégeant les choix de 1er tour et les gros contrats.
  */
-export function ajusterEffectifs(ligue: Ligue): void {
+export function ajusterEffectifs(ligue: Ligue, sauf?: string): void {
   for (const e of ligue.equipes) {
+    if (e.id === sauf) continue;
     const effectif = sousContrat(Object.values(ligue.joueurs).filter((j) => j.equipeId === e.id));
     if (effectif.length <= EFFECTIF_MAX) continue;
     const utilite = (j: Joueur) =>

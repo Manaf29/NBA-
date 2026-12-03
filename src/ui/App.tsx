@@ -3,7 +3,8 @@ import {
   dateDuJour,
   formaterDate,
   nomSaison,
-  nouvelleSaison,
+  lancerSaison,
+  ouvrirIntersaison,
   simulerJour,
   prochainMatch,
   type Ligue,
@@ -19,6 +20,8 @@ import { FicheJoueur } from './pages/FicheJoueur';
 import { Leaders } from './pages/Leaders';
 import { Transactions } from './pages/Transactions';
 import { Draft } from './pages/Draft';
+import { FreeAgency } from './pages/FreeAgency';
+import { freeAgencyEnCours, jourFreeAgency } from '../moteur/freeagency';
 import { Playoffs } from './pages/Playoffs';
 import { Recompenses } from './pages/Recompenses';
 import { Evolutions } from './pages/Evolutions';
@@ -38,6 +41,7 @@ const ONGLETS: { page: Vue['page']; nom: string }[] = [
   { page: 'recompenses', nom: 'Récompenses & médias' },
   { page: 'evolutions', nom: 'Progressions' },
   { page: 'draft', nom: 'Draft' },
+  { page: 'freeagency', nom: 'Free agency' },
   { page: 'transactions', nom: 'Transactions' },
 ];
 
@@ -46,6 +50,7 @@ const LIBELLE_PHASE: Record<Ligue['phase'], string> = {
   playin: 'Play-in',
   playoffs: 'Playoffs',
   terminee: 'Saison terminée',
+  intersaison: 'Intersaison · free agency',
 };
 
 export function App() {
@@ -174,11 +179,11 @@ export function App() {
             <Logo equipe={monEquipe} taille={32} />
             <div>
               NBA GM <small>{nomSaison(ligue.saison)} · {LIBELLE_PHASE[phase]}</small>
-              <div className="date-jeu">{phase === 'terminee' ? 'Intersaison' : formaterDate(ligue, ligue.jour)}</div>
+              <div className="date-jeu">{phase === 'terminee' ? 'Fin de saison : draft' : phase === 'intersaison' ? 'Été : free agency' : formaterDate(ligue, ligue.jour)}</div>
             </div>
           </div>
           <div className="barre-sim">
-            {phase !== 'terminee' ? (
+            {phase !== 'terminee' && phase !== 'intersaison' ? (
               <>
                 <button className="btn btn-principal" onClick={() => simuler((_, n) => n >= 1, 'Simulation')}>
                   Jour suivant
@@ -223,18 +228,41 @@ export function App() {
                   {libelleFin}
                 </button>
               </>
-            ) : (
+            ) : phase === 'terminee' ? (
               <button
                 className="btn btn-principal"
+                title="La draft se jouera automatiquement si tu ne l'as pas faite"
                 onClick={async () => {
-                  nouvelleSaison(ligue);
-                  await sauvegarder(ligue);
-                  setVersion((v) => v + 1);
+                  ouvrirIntersaison(ligue);
+                  await actualiser();
                   aller({ page: 'evolutions' });
                 }}
               >
-                Lancer la saison {nomSaison(ligue.saison + 1)}
+                Passer à la free agency
               </button>
+            ) : (
+              <>
+                <button
+                  className="btn"
+                  disabled={!freeAgencyEnCours(ligue)}
+                  onClick={async () => {
+                    jourFreeAgency(ligue);
+                    await actualiser();
+                  }}
+                >
+                  Jour suivant (free agency {Math.min(ligue.freeAgency?.jour ?? 1, ligue.freeAgency?.jourMax ?? 10)}/{ligue.freeAgency?.jourMax ?? 10})
+                </button>
+                <button
+                  className="btn btn-principal"
+                  onClick={async () => {
+                    lancerSaison(ligue);
+                    await actualiser();
+                    aller({ page: 'tableau' });
+                  }}
+                >
+                  Lancer la saison {nomSaison(ligue.saison)}
+                </button>
+              </>
             )}
             <button className="btn" onClick={quitter} title="Revenir à l'écran d'accueil (la partie est sauvegardée)">
               Menu
@@ -268,6 +296,7 @@ export function App() {
         {vue.page === 'evolutions' && <Evolutions />}
         {vue.page === 'transactions' && <Transactions />}
         {vue.page === 'draft' && <Draft />}
+        {vue.page === 'freeagency' && <FreeAgency />}
         {vue.page === 'direct' && (direct ? <Direct key={direct.id} resultat={direct} /> : <div className="vide">Aucun match en direct.</div>)}
       </main>
       {progression && (

@@ -7,8 +7,9 @@ import { chargerJoueurs, EQUIPES_SOURCE } from './donnees';
 import { appliquerAjustement, type Ajustements } from './editeur';
 import { simulerMatch } from './match';
 import { contratInitial } from './contrats';
+import { ouvrirFreeAgency, terminerFreeAgency, type EtatFreeAgency } from './freeagency';
 import { draftAutomatique, draftEnCours, type EtatDraft, type SystemeLoterie } from './draft';
-import { ajusterEffectifs, avancerContrats, completerTwoWay, departsEtranger, finsDeContrat, marcheAgentsLibres, retraites, type Retraite, type Transaction } from './intersaison';
+import { AGENT_LIBRE, ajusterEffectifs, avancerContrats, completerTwoWay, departsEtranger, finsDeContrat, marcheAgentsLibres, retraites, type Retraite, type Transaction } from './intersaison';
 import { publierPrevisions, type Previsions } from './previsions';
 import { biaisPerformance, faireEvoluer, type BilanEvolutions } from './progression';
 import { publierRecompenses, type Ladder, type Recompense } from './recompenses';
@@ -17,7 +18,7 @@ import type { Conference, Equipe, Joueur, LigneStats, PhaseMatch, ResultatMatch,
 
 export const VERSION_SAUVEGARDE = 6;
 
-export type Phase = 'saison' | 'playin' | 'playoffs' | 'terminee';
+export type Phase = 'saison' | 'playin' | 'playoffs' | 'terminee' | 'intersaison';
 
 export interface MatchCalendrier extends MatchPrevu {
   phase: PhaseMatch;
@@ -89,6 +90,8 @@ export interface Ligue {
   /** Draft de l'année (gardée jusqu'à la suivante pour consulter les résultats). */
   draft?: EtatDraft;
   reglages?: { loterie?: SystemeLoterie };
+  /** Free agency de l'été (phase « intersaison »). */
+  freeAgency?: EtatFreeAgency;
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -527,14 +530,18 @@ export function prochainMatch(ligue: Ligue, equipeId: string): MatchCalendrier |
 }
 
 /** Passe à la saison suivante : mêmes effectifs, un an de plus, stats remises à zéro. */
-export function nouvelleSaison(ligue: Ligue): void {
+/**
+ * Ouvre l'intersaison (après la draft) : progressions, retraites, fins de contrat, puis la free agency
+ * où tu négocies toi-même. La saison suivante démarre avec `lancerSaison`.
+ */
+export function ouvrirIntersaison(ligue: Ligue): void {
   if (ligue.phase !== 'terminee') throw new Error("La saison en cours n'est pas terminée.");
   // Draft : si tu ne l'as pas faite toi-même, elle se joue automatiquement (ton choix compris).
   if (!draftEnCours(ligue)?.termine) draftAutomatique(ligue);
   const rng = new Aleatoire(ligue.graine);
   const ancienne = ligue.saison;
   const nouveau = (j: Joueur) => j.classe === ancienne; // la classe de draft qui vient d'arriver
-  // Intersaison : chaque joueur progresse ou décline selon son âge, son temps de jeu, son travail et sa saison.
+  // Chaque joueur progresse ou décline selon son âge, son temps de jeu, son travail et sa saison.
   const tous = Object.values(ligue.joueurs).filter((j) => !nouveau(j));
   const biais = biaisPerformance(tous, ligue.stats.saison);
   const entrees = tous.map((j) => faireEvoluer(j, ligue.stats.saison[j.id], rng, biais));
@@ -545,11 +552,6 @@ export function nouvelleSaison(ligue: Ligue): void {
   departsEtranger(ligue, rng, nouveau);
   ligue.saison++;
   avancerContrats(ligue, nouveau);
-  finsDeContrat(ligue, rng);
-  ajusterEffectifs(ligue);
-  marcheAgentsLibres(ligue, rng);
-  completerTwoWay(ligue);
-  if (ligue.transactions.length > 3000) ligue.transactions.splice(0, ligue.transactions.length - 3000);
   for (const j of Object.values(ligue.joueurs)) {
     if (nouveau(j)) continue; // les rookies arrivent avec leur âge de première saison
     j.age++;
@@ -559,6 +561,23 @@ export function nouvelleSaison(ligue: Ligue): void {
     j.forme = 0;
     j.moral = 60;
   }
+  finsDeContrat(ligue, rng);
+  ajusterEffectifs(ligue, ligue.equipeJoueur);
+  ligue.graine = rng.graine;
+  ouvrirFreeAgency(ligue);
+  ligue.phase = 'intersaison';
+}
+
+/** Termine la free agency et lance la saison régulière. */
+export function lancerSaison(ligue: Ligue): void {
+  if (ligue.phase !== 'intersaison') throw new Error("Ce n'est pas l'intersaison.");
+  terminerFreeAgency(ligue);
+  const rng = new Aleatoire(ligue.graine);
+  ajusterEffectifs(ligue);
+  marcheAgentsLibres(ligue, rng);
+  completerTwoWay(ligue);
+  for (const j of Object.values(ligue.joueurs)) if (j.equipeId !== AGENT_LIBRE) delete j.droitsBird;
+  if (ligue.transactions.length > 3000) ligue.transactions.splice(0, ligue.transactions.length - 3000);
   ligue.calendrier = genererCalendrier(ligue.equipes, rng).map((m) => ({ ...m, phase: 'saison' as const }));
   ligue.resultats = {};
   ligue.stats = { saison: {}, playoffs: {} };
@@ -572,4 +591,10 @@ export function nouvelleSaison(ligue: Ligue): void {
   ligue.dateDebut = `${ligue.saison - 1}-10-20`;
   ligue.graine = rng.graine;
   publierPrevisions(ligue);
+}
+
+/** Enchaîne tout l'été d'un coup (draft, intersaison, free agency automatique) jusqu'à la nouvelle saison. */
+export function nouvelleSaison(ligue: Ligue): void {
+  if (ligue.phase === 'terminee') ouvrirIntersaison(ligue);
+  lancerSaison(ligue);
 }

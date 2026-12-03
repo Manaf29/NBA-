@@ -1,0 +1,292 @@
+import { useState } from 'react';
+import { LIBELLE_STATUT_CAP, formaterMillions, masseSalariale, seuilsCap, statutCap } from '../../moteur/contrats';
+import {
+  LIBELLE_ROLE,
+  avisJoueur,
+  budgetPour,
+  evaluerOffre,
+  faireOffre,
+  freeAgencyEnCours,
+  libellePersonnalite,
+  personnalite,
+  retirerOffre,
+  type OffreFA,
+  type Role,
+} from '../../moteur/freeagency';
+import type { Joueur } from '../../moteur/types';
+import { Carte, NomEquipe, NomJoueur, Note, Potentiel, useJeu } from '../commun';
+
+export function FreeAgency() {
+  const { ligue, actualiser } = useJeu();
+  const fa = freeAgencyEnCours(ligue);
+  const [ouvert, setOuvert] = useState<string | null>(null);
+  const [filtre, setFiltre] = useState('');
+  const moi = ligue.equipeJoueur;
+
+  if (!fa) {
+    const signatures = ligue.transactions.filter((t) => t.saison === ligue.saison && (t.type === 'signature' || t.type === 'prolongation')).slice(-30).reverse();
+    return (
+      <div style={{ display: 'grid', gap: 16 }}>
+        <Carte titre="Free agency">
+          <p>
+            {ligue.phase === 'terminee'
+              ? 'La free agency s’ouvre après la draft : clique sur « Passer à la free agency » en haut.'
+              : 'La free agency a lieu pendant l’été, entre la draft et la nouvelle saison.'}
+          </p>
+        </Carte>
+        {signatures.length > 0 && <Journal titre="Dernières signatures" liste={signatures} />}
+      </div>
+    );
+  }
+
+  const s = seuilsCap(ligue.saison);
+  const monEffectif = Object.values(ligue.joueurs).filter((j) => j.equipeId === moi && j.contrat?.type !== 'twoWay');
+  const masse = masseSalariale(monEffectif);
+  const libres = Object.values(ligue.joueurs)
+    .filter((j) => j.equipeId === 'FA' && (!filtre || j.poste === filtre))
+    .sort((a, b) => b.general - a.general);
+  const mesFins = libres.filter((j) => j.droitsBird === moi);
+  const mesOffres = fa.offres.filter((o) => o.equipeId === moi);
+  const nbOffres = (id: string) => fa.offres.filter((o) => o.joueurId === id).length;
+  const signatures = ligue.transactions.filter((t) => t.saison === ligue.saison && (t.type === 'signature' || t.type === 'prolongation')).slice(-25).reverse();
+
+  return (
+    <div style={{ display: 'grid', gap: 16 }}>
+      <Carte titre={`Free agency — jour ${Math.min(fa.jour, fa.jourMax)} sur ${fa.jourMax}`}>
+        <div className="stat-cle">
+          <div>
+            <strong>{formaterMillions(masse)}</strong>
+            <span>Ta masse salariale</span>
+          </div>
+          <div>
+            <strong>{masse < s.cap ? formaterMillions(s.cap - masse) : '–'}</strong>
+            <span>Espace sous le cap</span>
+          </div>
+          <div>
+            <strong>{monEffectif.length}/15</strong>
+            <span>Contrats</span>
+          </div>
+          <div>
+            <strong>{fa.mleUtilisee.includes(moi) ? 'Utilisée' : 'Disponible'}</strong>
+            <span>Mid-level exception</span>
+          </div>
+        </div>
+        <p className="sous-titre">
+          Statut : {LIBELLE_STATUT_CAP[statutCap(masse, ligue.saison)]}. Fais tes offres, puis passe au jour suivant : chaque joueur compare toutes ses
+          offres (la tienne et celles de l'IA, jugées de la même façon) et signe s'il est convaincu. Ses exigences baissent un peu chaque jour.
+          Bird rights : tu peux re-signer tes propres joueurs au-dessus du cap.
+        </p>
+      </Carte>
+
+      {mesOffres.length > 0 && (
+        <Carte titre="Mes offres en cours">
+          {mesOffres.map((o) => (
+            <LigneOffre key={o.joueurId} o={o} onRetirer={async () => { retirerOffre(ligue, o.joueurId); await actualiser(); }} />
+          ))}
+        </Carte>
+      )}
+
+      {mesFins.length > 0 && (
+        <Carte titre="Tes joueurs en fin de contrat (Bird rights)">
+          <TableLibres liste={mesFins} ouvert={ouvert} setOuvert={setOuvert} nbOffres={nbOffres} />
+        </Carte>
+      )}
+
+      <Carte titre={`Agents libres (${libres.length})`}>
+        <div className="ligne-actions">
+          <select className="btn" value={filtre} onChange={(e) => setFiltre(e.target.value)}>
+            <option value="">Tous les postes</option>
+            {['PG', 'SG', 'SF', 'PF', 'C'].map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+        </div>
+        <TableLibres liste={libres.filter((j) => j.droitsBird !== moi).slice(0, 80)} ouvert={ouvert} setOuvert={setOuvert} nbOffres={nbOffres} />
+      </Carte>
+
+      {signatures.length > 0 && <Journal titre="Dernières signatures" liste={signatures} />}
+    </div>
+  );
+}
+
+function LigneOffre({ o, onRetirer }: { o: OffreFA; onRetirer: () => void }) {
+  const { ligue } = useJeu();
+  const j = ligue.joueurs[o.joueurId];
+  if (!j) return null;
+  const avis = avisJoueur(evaluerOffre(ligue, j, o));
+  return (
+    <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '4px 0' }}>
+      <NomJoueur id={j.id} />
+      <span>
+        {formaterMillions(o.salaire)} × {o.annees} an{o.annees > 1 ? 's' : ''} · {LIBELLE_ROLE[o.role]}
+        {o.option ? ` · option ${o.option === 'joueur' ? 'joueur' : 'équipe'}` : ''}
+      </span>
+      <span className={`badge ${avis.couleur}`}>{avis.texte}</span>
+      <button className="btn" onClick={onRetirer}>
+        Retirer
+      </button>
+    </div>
+  );
+}
+
+function TableLibres({
+  liste,
+  ouvert,
+  setOuvert,
+  nbOffres,
+}: {
+  liste: Joueur[];
+  ouvert: string | null;
+  setOuvert: (id: string | null) => void;
+  nbOffres: (id: string) => number;
+}) {
+  const { ligue } = useJeu();
+  const fa = ligue.freeAgency!;
+  return (
+    <div className="table-defile">
+      <table>
+        <thead>
+          <tr>
+            <th className="gauche">Joueur</th>
+            <th>Poste</th>
+            <th>Âge</th>
+            <th>Note</th>
+            <th>Pot.</th>
+            <th>Demande</th>
+            <th className="masque-mobile">Offres</th>
+            <th className="gauche masque-mobile">Ancienne équipe</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {liste.map((j) => {
+            const d = fa.demandes[j.id];
+            return [
+              <tr key={j.id}>
+                <td className="gauche">
+                  <NomJoueur id={j.id} />
+                  <div className="sous-titre">{libellePersonnalite(personnalite(j)).join(' · ')}</div>
+                </td>
+                <td>{j.poste}</td>
+                <td>{j.age}</td>
+                <td>
+                  <Note valeur={j.general} />
+                </td>
+                <td>
+                  <Potentiel j={j} />
+                </td>
+                <td style={{ whiteSpace: 'nowrap' }}>{d ? `${formaterMillions(d.salaire)} × ${d.annees}` : '–'}</td>
+                <td className="masque-mobile">{nbOffres(j.id) || ''}</td>
+                <td className="gauche masque-mobile">{j.droitsBird ? <NomEquipe id={j.droitsBird} court /> : <span className="sous-titre">–</span>}</td>
+                <td>
+                  <button className={`btn ${ouvert === j.id ? '' : 'btn-principal'}`} onClick={() => setOuvert(ouvert === j.id ? null : j.id)}>
+                    {ouvert === j.id ? 'Fermer' : 'Offre'}
+                  </button>
+                </td>
+              </tr>,
+              ouvert === j.id && (
+                <tr key={j.id + '-offre'}>
+                  <td colSpan={9} className="gauche">
+                    <FormulaireOffre j={j} onFini={() => setOuvert(null)} />
+                  </td>
+                </tr>
+              ),
+            ];
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function FormulaireOffre({ j, onFini }: { j: Joueur; onFini: () => void }) {
+  const { ligue, actualiser } = useJeu();
+  const fa = ligue.freeAgency!;
+  const d = fa.demandes[j.id];
+  const budget = budgetPour(ligue, ligue.equipeJoueur, j);
+  const existante = fa.offres.find((o) => o.joueurId === j.id && o.equipeId === ligue.equipeJoueur);
+  const [salaire, setSalaire] = useState(((existante?.salaire ?? Math.min(d?.salaire ?? 0, budget.max)) / 1e6).toFixed(1));
+  const [annees, setAnnees] = useState(existante?.annees ?? d?.annees ?? 2);
+  const [option, setOption] = useState<'' | 'joueur' | 'equipe'>(existante?.option ?? '');
+  const [role, setRole] = useState<Role>(existante?.role ?? (j.general >= 76 ? 'titulaire' : j.general >= 70 ? 'rotation' : 'banc'));
+  const [erreur, setErreur] = useState<string | null>(null);
+  const montant = Math.round(parseFloat(salaire.replace(',', '.')) * 1e6) || 0;
+  const offre = { salaire: montant, annees, role, ...(option ? { option } : {}) } as const;
+  const avis = avisJoueur(evaluerOffre(ligue, j, { ...offre, equipeId: ligue.equipeJoueur }));
+  return (
+    <div className="formulaire-offre">
+      <div className="ligne-actions">
+        <label>
+          Salaire (M$/an)
+          <input className="saisie" type="number" step="0.1" min="0" value={salaire} onChange={(e) => setSalaire(e.target.value)} style={{ width: 90 }} />
+        </label>
+        <label>
+          Durée
+          <select className="btn" value={annees} onChange={(e) => setAnnees(Number(e.target.value))}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <option key={n} value={n}>
+                {n} an{n > 1 ? 's' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Option
+          <select className="btn" value={option} onChange={(e) => setOption(e.target.value as '' | 'joueur' | 'equipe')}>
+            <option value="">Aucune</option>
+            <option value="joueur">Option joueur</option>
+            <option value="equipe">Option équipe</option>
+          </select>
+        </label>
+        <label>
+          Rôle promis
+          <select className="btn" value={role} onChange={(e) => setRole(e.target.value as Role)}>
+            {(Object.keys(LIBELLE_ROLE) as Role[]).map((r) => (
+              <option key={r} value={r}>
+                {LIBELLE_ROLE[r]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p className="sous-titre">
+        Il demande {d ? `${formaterMillions(d.salaire)} sur ${d.annees} an${d.annees > 1 ? 's' : ''}` : '–'}. Tu peux offrir jusqu'à{' '}
+        {formaterMillions(budget.max)} ({budget.moyen}).
+      </p>
+      <p>
+        Réaction : <span className={`badge ${avis.couleur}`}>{avis.texte}</span>
+      </p>
+      {erreur && <div className="erreur">{erreur}</div>}
+      <button
+        className="btn btn-principal"
+        onClick={async () => {
+          const e = faireOffre(ligue, { joueurId: j.id, ...offre });
+          setErreur(e);
+          if (!e) {
+            await actualiser();
+            onFini();
+          }
+        }}
+      >
+        {existante ? 'Modifier mon offre' : 'Envoyer l’offre'}
+      </button>
+    </div>
+  );
+}
+
+function Journal({ titre, liste }: { titre: string; liste: { joueurId: string; nom: string; equipeId: string; texte: string; salaire?: number; annees?: number }[] }) {
+  return (
+    <Carte titre={titre}>
+      <ul className="liste-simple">
+        {liste.map((t, i) => (
+          <li key={i}>
+            <NomEquipe id={t.equipeId} court /> {t.texte}
+            {t.salaire ? <span className="sous-titre"> ({formaterMillions(t.salaire)} × {t.annees})</span> : null}
+          </li>
+        ))}
+      </ul>
+    </Carte>
+  );
+}

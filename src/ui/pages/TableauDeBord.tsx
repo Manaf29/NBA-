@@ -43,7 +43,18 @@ export function TableauDeBord() {
 
   return (
     <div className="grille">
-      {champion && (
+      {ligue.phase === 'intersaison' && (
+        <Carte titre="☀️ Été : free agency">
+          <p>
+            Les agents libres attendent tes offres. Tes joueurs en fin de contrat peuvent être re-signés grâce aux Bird rights. Quand tu as fini,
+            lance la nouvelle saison depuis le bouton en haut.
+          </p>
+          <button className="btn btn-principal" onClick={() => aller({ page: 'freeagency' })}>
+            Aller à la free agency
+          </button>
+        </Carte>
+      )}
+      {champion && ligue.phase === 'terminee' && (
         <Carte titre={`🏆 Champion ${nomSaison(ligue.saison)}`}>
           <div style={{ fontSize: 20, fontWeight: 800 }}>
             <NomEquipe id={champion} />

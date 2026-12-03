@@ -45,7 +45,7 @@ export function Draft() {
   if (ligue.phase !== 'terminee') {
     return (
       <div style={{ display: 'grid', gap: 16 }}>
-        <Carte titre={`Draft ${ligue.saison}`}>
+        <Carte titre={ligue.phase === 'intersaison' ? 'Draft terminée' : `Draft ${ligue.saison}`}>
           <p>
             La loterie et la draft ont lieu à la fin de la saison, après les playoffs. Une nouvelle classe de prospects inventés
             (college, international, lycée) sera alors dévoilée, avec un potentiel caché.
@@ -136,8 +136,8 @@ export function Draft() {
         )}
         {d.termine && (
           <p>
-            Les meilleurs joueurs non draftés deviennent agents libres. Tu peux maintenant lancer la saison {nomSaison(ligue.saison + 1)} depuis le bouton en
-            haut : retraites, fins de contrat et agents libres suivront.
+            Les meilleurs joueurs non draftés deviennent agents libres. Prochaine étape : « Passer à la free agency » (en haut) pour les
+            progressions, les retraites, les fins de contrat et la négociation avec les agents libres avant la saison {nomSaison(ligue.saison + 1)}.
           </p>
         )}
       </Carte>

@@ -7,7 +7,7 @@ Dernière mise à jour : 3 décembre 2026.
 | Étape | Contenu | État |
 | --- | --- | --- |
 | 1 | Base jouable : 30 équipes, notes, moteur de match, saison, classements, play-in, playoffs | ✅ Faite (+ éditeur de notes, profils, récompenses et MVP ladder) |
-| 2 | Construction d'effectif : salary cap, contrats, draft, loterie, free agency, trades | 🚧 En cours (contrats, cap, retraites, agents libres, loterie et draft faits) |
+| 2 | Construction d'effectif : salary cap, contrats, draft, loterie, free agency, trades | 🚧 En cours (contrats, cap, draft, free agency faits ; trades à venir) |
 | 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | À faire |
 | 4 | Expansion : Las Vegas, Seattle, expansion draft, conférences 16-16, formats de saison | À faire |
 | 5 | Événements : cérémonie des awards, All-Star Weekend, Hall of Fame, historique | À faire |
@@ -237,7 +237,18 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      meilleurs non draftés deviennent agents libres. Si tu lances la saison sans faire la draft, elle se joue
      toute seule. Intersaison complétée : effectifs ramenés à 15 contrats (coupes), 3 places two-way par
      équipe, agents libres trop faibles partant à l'étranger. Sauvegarde v6.
-   - À venir : free agency avec négociation, trades, statuts d'équipe et visions.
+   - ✅ **2c. Free agency avec négociation** (`src/moteur/freeagency.ts`, onglet « Free agency ») : après la
+     draft, « Passer à la free agency » lance l'été (progressions, retraites, fins de contrat). Tes joueurs en
+     fin de contrat deviennent agents libres et tu peux les re-signer avec leurs Bird rights (au-dessus du cap).
+     L'été dure 10 jours : tu fais des offres (salaire, durée 1-5 ans, option joueur/équipe, rôle promis :
+     titulaire, rotation, fin de banc) et le joueur réagit tout de suite (très intéressé → pas intéressé). Chaque
+     jour, l'IA fait ses offres puis chaque joueur compare toutes les siennes avec **la même règle** : argent
+     (selon sa personnalité), durée, option, rôle (crédible ou non selon l'effectif), ambition (vétérans et stars
+     veulent gagner), grand marché, fidélité à son ancienne équipe. Ses exigences baissent de 5 % par jour.
+     Budget réel : espace sous le cap, mid-level exception (une fois, réduite au-dessus du 1er apron, aucune
+     au-dessus du 2e), minimum, Bird rights. « Lancer la saison » termine l'été (jours restants simulés,
+     effectifs ramenés à 13-15, places two-way). Les two-way devenus bons (70+) obtiennent un vrai contrat.
+   - À venir : trades (valeur unique), statuts d'équipe et visions, trade deadline.
 6. Étapes 3 à 7 dans l'ordre du cahier des charges.
 
 ## Ce qui reste à faire (d'après le cahier des charges)

@@ -125,6 +125,8 @@ export interface Joueur {
   genere?: boolean;
   /** Année de la draft dont il est issu (prospects inventés, draftés ou non). */
   classe?: number;
+  /** Agent libre : équipe qui détient ses Bird rights (elle peut le re-signer au-dessus du cap). */
+  droitsBird?: string;
 }
 
 export interface Equipe {
