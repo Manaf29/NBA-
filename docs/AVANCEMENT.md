@@ -157,8 +157,26 @@ Dernière mise à jour : 3 décembre 2026.
 - **Une seule page, sans routeur** : navigation interne avec bouton retour ; le jeu se sert depuis n'importe
   quel sous-dossier (`base: './'`), ce qui convient à GitHub Pages.
 
-## Ce qui reste (prochaines étapes)
+## Ce qui reste à faire (d'après le cahier des charges)
 
-- Étape 2 : salary cap 2026-27 (164,961 M$…), contrats, draft et loterie, free agency, trades avec une valeur unique.
-- Écran de match en direct (commentaire action par action, vitesses x1/x4/x16) : prévu en section 7, à
-  ajouter avec les tactiques (étape 3).
+**Manques de l'étape 1** : vrais logos (pastilles de couleur pour l'instant) ; écran de match en direct
+(commentaire action par action, x1/x4/x16, pause, temps morts, momentum) et résumé rapide ; simuler jusqu'à
+une date précise ; potentiel caché (affiché en entier pour l'instant) ; progression/déclin des joueurs entre
+les saisons ; longueur de saison réglable.
+
+- **Étape 2 — Construction d'effectif** : contrats (salaire, durée, options) ; salary cap 2026-27, plancher,
+  taxe, aprons et règles (exceptions, rookie scale, max, Bird rights) ; loterie (2019 par défaut, ancien
+  système, « 3-2-1 ») ; classes de draft inventées, 2 tours, non draftés ; free agency avec négociation ;
+  trades avec une seule logique de valeur ; statuts d'équipe (contender → rebuild), franchise player,
+  visions 2/5/10 ans ; trade deadline ; demandes de transfert des stars.
+- **Étape 3 — Ton coach et ton club** : création du coach (passé, attributs, réputation) ; tactiques
+  (attaque, défense, rotation) et délégation ; staff avec notes ; scouting ; G-League ; proprio, objectifs,
+  budget ; entraînements.
+- **Étape 4 — Expansion** : Las Vegas et Seattle, expansion draft, conférences 16-16, formats 82/65/62/30.
+- **Étape 5 — Événements** : awards de fin de saison (MVP, DPOY, ROY, MIP, 6e homme, coach, GM, All-NBA,
+  All-Defensive) avec ~100 votants et détail des votes ; cérémonie animée ; All-Star Weekend ; Hall of Fame ;
+  historique complet.
+- **Étape 6 — Côté FM** : conférences de presse, fil d'actualités, articles/reportages/portraits, entretiens,
+  causeries, réunion de début de saison, training camp à l'étranger, réunion annuelle, vie perso.
+- **Étape 7 — International** : Coupe du monde, JO, EuroBasket, sélections nationales.
+- **Questions ouvertes** : nom et logo de Las Vegas ; Memphis ou Minnesota à l'Est.
