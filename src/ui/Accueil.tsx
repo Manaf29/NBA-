@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { chargerJoueurs, EQUIPES_SOURCE } from '../moteur/donnees';
 import { nomSaison, nouvellePartie, type Ligue } from '../moteur/saison';
 import type { Equipe } from '../moteur/types';
-import { charger, listerParties, sauvegarder, supprimer, type ResumePartie } from '../sauvegarde/db';
+import { charger, chargerAjustements, listerParties, sauvegarder, supprimer, type ResumePartie } from '../sauvegarde/db';
 import { Logo, Note, nomComplet } from './commun';
 
 const PHASES: Record<string, string> = { saison: 'saison régulière', playin: 'play-in', playoffs: 'playoffs', terminee: 'saison terminée' };
@@ -35,7 +35,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
     if (!choix) return;
     setOccupe(true);
     try {
-      const l = nouvellePartie(choix);
+      const l = nouvellePartie(choix, undefined, await chargerAjustements());
       await sauvegarder(l);
       onOuvrir(l);
     } catch (e) {

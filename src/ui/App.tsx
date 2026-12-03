@@ -16,7 +16,9 @@ import { Classements } from './pages/Classements';
 import { FicheEquipe } from './pages/FicheEquipe';
 import { FicheJoueur } from './pages/FicheJoueur';
 import { Leaders } from './pages/Leaders';
+import { Editeur } from './pages/Editeur';
 import { Playoffs } from './pages/Playoffs';
+import { Recompenses } from './pages/Recompenses';
 import { TableauDeBord } from './pages/TableauDeBord';
 
 const CLE_DERNIERE = 'nba-gm:derniere-partie';
@@ -28,6 +30,8 @@ const ONGLETS: { page: Vue['page']; nom: string }[] = [
   { page: 'leaders', nom: 'Leaders' },
   { page: 'equipe', nom: 'Effectifs' },
   { page: 'playoffs', nom: 'Play-in & playoffs' },
+  { page: 'recompenses', nom: 'Récompenses & médias' },
+  { page: 'editeur', nom: 'Éditeur de notes' },
 ];
 
 const LIBELLE_PHASE: Record<Ligue['phase'], string> = {
@@ -117,7 +121,13 @@ export function App() {
     [ligue, progression],
   );
 
-  const contexte = useMemo(() => (ligue ? { ligue, version, aller } : null), [ligue, version, aller]);
+  const modifier = useCallback(async () => {
+    if (!ligue) return;
+    setVersion((v) => v + 1);
+    await sauvegarder(ligue);
+  }, [ligue]);
+
+  const contexte = useMemo(() => (ligue ? { ligue, version, aller, modifier } : null), [ligue, version, aller, modifier]);
 
   if (chargement) return <div className="contenu">Chargement…</div>;
   if (!ligue || !contexte) return <Accueil onOuvrir={ouvrir} erreur={erreur} />;
@@ -207,6 +217,8 @@ export function App() {
         {vue.page === 'joueur' && <FicheJoueur id={vue.id} />}
         {vue.page === 'match' && <BoxScore id={vue.id} />}
         {vue.page === 'playoffs' && <Playoffs />}
+        {vue.page === 'recompenses' && <Recompenses />}
+        {vue.page === 'editeur' && <Editeur equipeInitiale={vue.equipe ?? ligue.equipeJoueur} />}
       </main>
       {progression && (
         <div className="progression">

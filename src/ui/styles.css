@@ -366,3 +366,95 @@ select.btn { padding: 6px 8px; }
   th, td { padding: 5px 6px; }
   .masque-mobile { display: none; }
 }
+
+/* ---------- Éditeur de notes ---------- */
+.champ-note {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--bord);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--fond-2);
+}
+.champ-note button {
+  background: var(--carte-2);
+  border: 0;
+  width: 26px;
+  height: 30px;
+  font-weight: 700;
+}
+.champ-note button:hover { background: var(--bord); }
+.champ-note input {
+  width: 42px;
+  height: 30px;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  font: inherit;
+  font-weight: 800;
+  -moz-appearance: textfield;
+}
+.champ-note input::-webkit-outer-spin-button,
+.champ-note input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.saisie {
+  background: var(--fond-2);
+  color: var(--texte);
+  border: 1px solid var(--bord);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+  max-width: 100%;
+}
+.attribut-edit {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+.etiquettes { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.modifie { color: var(--accent-2); font-size: 12px; font-weight: 700; }
+
+/* ---------- Récompenses & médias ---------- */
+.ladder-entree {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 0;
+  border-top: 1px solid var(--bord);
+}
+.ladder-entree:first-child { border-top: 0; }
+.ladder-rang { font-size: 22px; font-weight: 900; color: var(--accent); text-align: center; line-height: 1.1; }
+.ladder-evol { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.ladder-evol.monte { color: var(--vert); }
+.ladder-evol.baisse { color: var(--rouge); }
+.ladder-evol.nouveau { color: var(--bleu); }
+.journaliste {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--carte-2);
+  border-radius: var(--rayon);
+  margin-bottom: 10px;
+}
+.journaliste .initiales {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  color: #fff;
+  flex-shrink: 0;
+}
+.recompense {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--bord);
+  flex-wrap: wrap;
+}
+.recompense:first-child { border-top: 0; }

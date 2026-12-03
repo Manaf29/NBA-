@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { classementConference } from '../../moteur/classement';
 import { effectif, equipeParId, formaterDate, matchsJouesMax, nomSaison } from '../../moteur/saison';
+import { libelleRecompense, mediaParId } from '../../moteur/recompenses';
 import { leaders } from '../../moteur/stats';
+import { Evolution } from './Recompenses';
 import { Carte, LigneMatch, NomEquipe, NomJoueur, f1, nomComplet, useJeu } from '../commun';
 
 export function TableauDeBord() {
@@ -25,6 +27,13 @@ export function TableauDeBord() {
   const { conf, maLigne, joues, aVenir, matchsJoues } = donnees;
   const blesses = effectif(ligue, moi).filter((j) => j.blessure);
   const champion = ligue.champion;
+  const ladder = [...ligue.ladders].reverse().find((l) => l.saison === ligue.saison);
+  const derniersPrix = (() => {
+    const l = ligue.recompenses.filter((r) => r.saison === ligue.saison);
+    if (!l.length) return [];
+    const jour = l[l.length - 1].jour;
+    return l.filter((r) => r.jour === jour);
+  })();
 
   return (
     <div className="grille">
@@ -113,6 +122,43 @@ export function TableauDeBord() {
             ))}
           </tbody>
         </table>
+      </Carte>
+
+      <Carte
+        titre="Récompenses & médias"
+        actions={
+          <button className="btn-lien" onClick={() => aller({ page: 'recompenses' })}>
+            Tout voir
+          </button>
+        }
+      >
+        {derniersPrix.length === 0 && !ladder && <div className="vide">Le premier joueur de la semaine sera désigné lundi prochain.</div>}
+        {derniersPrix.map((r) => (
+          <div key={r.type + r.conference} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+            <span>
+              <span className="sous-titre">
+                {libelleRecompense(r.type)} ({r.conference}) :
+              </span>{' '}
+              <NomJoueur id={r.joueurId} />
+            </span>
+            <span className="sous-titre">{f1(r.ligne.pts)} pts</span>
+          </div>
+        ))}
+        {ladder && (
+          <>
+            <h3 style={{ marginTop: 14 }}>
+              MVP ladder {ladder.final ? 'final' : `n°${ladder.numero}`} · {mediaParId(ladder.mediaId).media}
+            </h3>
+            {ladder.entrees.slice(0, 5).map((e) => (
+              <div key={e.joueurId} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                <span>
+                  <strong>{e.rang}.</strong> <NomJoueur id={e.joueurId} /> <span className="sous-titre">{e.equipeId}</span>
+                </span>
+                {ladder.numero > 1 && <Evolution e={e.evolution} />}
+              </div>
+            ))}
+          </>
+        )}
       </Carte>
 
       <Carte

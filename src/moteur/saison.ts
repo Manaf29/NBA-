@@ -4,11 +4,13 @@
 import { genererCalendrier, type MatchPrevu } from './calendrier';
 import { classementConference, classementLigue } from './classement';
 import { chargerJoueurs, EQUIPES_SOURCE } from './donnees';
+import { appliquerAjustement, type Ajustements } from './editeur';
 import { simulerMatch } from './match';
+import { publierRecompenses, type Ladder, type Recompense } from './recompenses';
 import { Aleatoire } from './rng';
 import type { Conference, Equipe, Joueur, LigneStats, PhaseMatch, ResultatMatch, StatsCumul } from './types';
 
-export const VERSION_SAUVEGARDE = 1;
+export const VERSION_SAUVEGARDE = 2;
 
 export type Phase = 'saison' | 'playin' | 'playoffs' | 'terminee';
 
@@ -70,6 +72,8 @@ export interface Ligue {
   dernierMatch: Record<string, number>;
   graine: number;
   palmares: Palmares[];
+  recompenses: Recompense[];
+  ladders: Ladder[];
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -93,11 +97,24 @@ export function nomSaison(saison: number): string {
   return `${saison - 1}-${String(saison).slice(2)}`;
 }
 
-/** Crée une nouvelle partie à partir des données réelles. */
-export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 2147483647): Ligue {
+/** Met à niveau une sauvegarde d'une version précédente. */
+export function migrerLigue(l: Ligue): Ligue {
+  if (l.version < 2) {
+    l.recompenses ??= [];
+    l.ladders ??= [];
+    l.version = 2;
+  }
+  return l;
+}
+
+/** Crée une nouvelle partie à partir des données réelles (et des ajustements de notes du joueur). */
+export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 2147483647, ajustements: Ajustements = {}): Ligue {
   const rng = new Aleatoire(graine);
   const joueurs: Record<string, Joueur> = {};
-  for (const j of chargerJoueurs()) joueurs[j.id] = j;
+  for (const j of chargerJoueurs()) {
+    if (ajustements[j.id]) appliquerAjustement(j, ajustements[j.id]);
+    joueurs[j.id] = j;
+  }
   const equipes = EQUIPES_SOURCE.map((e) => ({ ...e, couleurs: [...e.couleurs] as [string, string] }));
   const saison = 2027;
   const calendrier = genererCalendrier(equipes, rng).map((m) => ({ ...m, phase: 'saison' as const }));
@@ -123,6 +140,8 @@ export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 21474
     dernierMatch: {},
     graine: rng.graine,
     palmares: [],
+    recompenses: [],
+    ladders: [],
   };
 }
 
@@ -240,8 +259,10 @@ export function simulerJour(ligue: Ligue): ResultatMatch[] {
     if (j.blessure && --j.blessure.joursRestants <= 0) j.blessure = null;
   }
   ligue.graine = rng.graine;
+  const phaseAvant = ligue.phase;
   avancerPhase(ligue);
   ligue.jour++;
+  if (phaseAvant === 'saison') publierRecompenses(ligue, ligue.phase !== 'saison');
   ligue.majLe = new Date().toISOString();
   return resultats;
 }

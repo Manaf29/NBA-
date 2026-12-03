@@ -1,0 +1,9 @@
+[
+  { "id": "espn", "media": "ESPN", "journaliste": "Marcus Bell", "role": "rédacteur en chef NBA", "preferences": { "stats": 1.1, "victoires": 1.0, "defense": 0.9, "efficacite": 1.0 } },
+  { "id": "athletic", "media": "The Athletic", "journaliste": "Dana Whitfield", "role": "éditorialiste NBA", "preferences": { "stats": 0.95, "victoires": 1.15, "defense": 1.1, "efficacite": 1.15 } },
+  { "id": "bleacher", "media": "Bleacher Report", "journaliste": "Tyler Grant", "role": "rédacteur en chef", "preferences": { "stats": 1.25, "victoires": 0.85, "defense": 0.8, "efficacite": 0.9 } },
+  { "id": "nbacom", "media": "NBA.com", "journaliste": "Kevin Ortiz", "role": "chroniqueur, auteur du MVP ladder", "preferences": { "stats": 1.0, "victoires": 1.1, "defense": 1.0, "efficacite": 1.05 } },
+  { "id": "si", "media": "Sports Illustrated", "journaliste": "Rachel Moore", "role": "rédactrice en chef basket", "preferences": { "stats": 1.0, "victoires": 1.2, "defense": 1.0, "efficacite": 0.95 } },
+  { "id": "lequipe", "media": "L'Équipe", "journaliste": "Julien Marchand", "role": "rédacteur en chef basket", "preferences": { "stats": 1.05, "victoires": 1.05, "defense": 1.15, "efficacite": 1.0 } },
+  { "id": "basketusa", "media": "BasketUSA", "journaliste": "Thomas Leroy", "role": "rédacteur en chef", "preferences": { "stats": 1.15, "victoires": 0.95, "defense": 0.95, "efficacite": 1.05 } }
+]

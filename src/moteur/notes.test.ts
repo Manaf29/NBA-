@@ -3,7 +3,8 @@ import { chargerJoueurs, JOUEURS_SOURCE, EQUIPES_SOURCE } from './donnees';
 import { ATTRIBUTS } from './notes';
 
 const joueurs = chargerJoueurs();
-const parNom = (nom: string) => joueurs.find((j) => j.nom === nom)!;
+const sansAccents = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const parNom = (nom: string) => joueurs.find((j) => sansAccents(j.nom) === nom)!;
 
 describe('données', () => {
   it('contient les 30 équipes NBA, 15 par conférence', () => {
@@ -18,7 +19,7 @@ describe('données', () => {
     for (const e of EQUIPES_SOURCE) {
       const n = JOUEURS_SOURCE.filter((j) => j.equipe === e.id).length;
       expect(n).toBeGreaterThanOrEqual(12);
-      expect(n).toBeLessThanOrEqual(15);
+      expect(n).toBeLessThanOrEqual(20);
     }
   });
 

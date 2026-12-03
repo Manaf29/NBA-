@@ -70,16 +70,16 @@ describe('moteur de match', () => {
   });
 
   it('le hasard existe : une équipe nettement plus faible gagne parfois, mais pas trop souvent', () => {
-    // Équipe A : les 10 meilleurs joueurs d'une équipe moyenne ; équipe B : la même, privée de ses 2 meilleurs.
-    const base = joueurs.filter((j) => j.equipeId === 'ORL').sort((a, b) => b.general - a.general);
+    // Équipe A : une équipe portée par sa star ; équipe B : la même, privée de ses 2 meilleurs joueurs.
+    const base = joueurs.filter((j) => j.equipeId === 'MIA').sort((a, b) => b.general - a.general);
     const affaiblie = base.slice(2);
     const rng = new Aleatoire(99);
     let victoiresFaible = 0;
     const N = 300;
     for (let i = 0; i < N; i++) {
       const domFort = i % 2 === 0;
-      const fort = { equipeId: 'ORL', joueurs: base };
-      const faible = { equipeId: 'ORL', joueurs: affaiblie };
+      const fort = { equipeId: 'MIA', joueurs: base };
+      const faible = { equipeId: 'MIA', joueurs: affaiblie };
       const r = simulerMatch(domFort ? fort : faible, domFort ? faible : fort, rng, opts);
       const faibleGagne = domFort ? r.scoreExt > r.scoreDom : r.scoreDom > r.scoreExt;
       if (faibleGagne) victoiresFaible++;

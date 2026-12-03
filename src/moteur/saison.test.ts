@@ -1,11 +1,46 @@
 import { describe, expect, it } from 'vitest';
 import { classementConference } from './classement';
-import { nouvellePartie, nouvelleSaison, simulerJours, type Ligue } from './saison';
+import { dateDuJour, nouvellePartie, nouvelleSaison, simulerJours, type Ligue } from './saison';
 import { leaders, moyennes } from './stats';
 
 // Une saison complète, simulée une fois pour tous les tests de ce fichier.
 const ligue: Ligue = nouvellePartie('BOS', 12345);
 simulerJours(ligue, 400);
+
+describe('récompenses et médias', () => {
+  it('un joueur de la semaine par conférence, publié chaque lundi', () => {
+    const semaine = ligue.recompenses.filter((r) => r.type === 'semaine');
+    expect(semaine.length).toBeGreaterThanOrEqual(40);
+    for (const r of semaine) expect(dateDuJour(ligue, r.jour).getUTCDay()).toBe(1);
+    for (const conf of ['Est', 'Ouest']) {
+      const jours = semaine.filter((r) => r.conference === conf).map((r) => r.jour);
+      expect(new Set(jours).size).toBe(jours.length);
+    }
+  });
+
+  it('joueur et rookie du mois chaque mois, dans les deux conférences', () => {
+    const mois = ligue.recompenses.filter((r) => r.type === 'mois');
+    const rookies = ligue.recompenses.filter((r) => r.type === 'rookieMois');
+    expect(mois.length).toBeGreaterThanOrEqual(10);
+    expect(rookies.length).toBe(mois.length);
+    for (const r of rookies) expect(ligue.joueurs[r.joueurId].rookie).toBe(true);
+  });
+
+  it('un MVP ladder (top 10) chaque mois, jusqu’au ladder final', () => {
+    expect(ligue.ladders.length).toBeGreaterThanOrEqual(5);
+    for (const l of ligue.ladders) {
+      expect(l.entrees).toHaveLength(10);
+      expect(new Set(l.entrees.map((e) => e.joueurId)).size).toBe(10);
+      expect(l.titre.length).toBeGreaterThan(0);
+    }
+    expect(ligue.ladders.filter((l) => l.final)).toHaveLength(1);
+    expect(ligue.ladders[ligue.ladders.length - 1].final).toBe(true);
+    // Les candidats viennent plutôt d'équipes qui gagnent.
+    const final = ligue.ladders[ligue.ladders.length - 1];
+    const pctMoyen = final.entrees.reduce((s, e) => s + e.v / (e.v + e.d), 0) / 10;
+    expect(pctMoyen).toBeGreaterThan(0.5);
+  });
+});
 
 describe('saison complète', () => {
   it('se termine avec un champion', () => {

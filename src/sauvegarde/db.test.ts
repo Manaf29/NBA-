@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { nouvellePartie, simulerJours } from '../moteur/saison';
-import { charger, listerParties, sauvegarder, supprimer } from './db';
+import { charger, listerParties, sauvegarder, supprimer, chargerAjustements, sauvegarderAjustements } from './db';
 
 describe('sauvegarde IndexedDB', () => {
   it('sauvegarde, recharge à l’identique, liste et supprime une partie', async () => {
@@ -21,5 +21,11 @@ describe('sauvegarde IndexedDB', () => {
     expect(liste.map((p) => p.id)).toContain(ligue.id);
     await supprimer(ligue.id);
     expect(await charger(ligue.id)).toBeNull();
+  });
+
+  it('garde tes ajustements de notes pour les prochaines parties', async () => {
+    expect(await chargerAjustements()).toEqual({});
+    await sauvegarderAjustements({ 'giannis-antetokounmpo': { general: 95 } });
+    expect((await chargerAjustements())['giannis-antetokounmpo'].general).toBe(95);
   });
 });

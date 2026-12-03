@@ -64,6 +64,13 @@ export interface JoueurSource {
   profil?: ('star' | 'defenseur')[];
   /** Corrections manuelles des notes calculées, ex. { "defExt": 90 } */
   ajustements?: Partial<Attributs>;
+  rookie?: boolean;
+  experience?: number;
+  draft?: { annee: number; choix: number };
+  pays?: string;
+  formation?: string;
+  salaire?: number;
+  bref?: string;
 }
 
 /** Tendances de jeu dérivées des stats réelles : le rôle du joueur. */
@@ -102,6 +109,17 @@ export interface Joueur {
   moral: number;
   blessure: Blessure | null;
   reference: StatsReference;
+  profil?: ('star' | 'defenseur')[];
+  /** Archétype choisi à la main (sinon calculé automatiquement). */
+  archetype?: string;
+  /** Vrai si la note générale a été fixée à la main dans l'éditeur. */
+  generalManuel?: boolean;
+  rookie?: boolean;
+  experience?: number;
+  draft?: { annee: number; choix: number };
+  pays?: string;
+  formation?: string;
+  salaire?: number;
 }
 
 export interface Equipe {

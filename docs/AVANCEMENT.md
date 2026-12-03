@@ -6,7 +6,7 @@ Dernière mise à jour : 3 décembre 2026.
 
 | Étape | Contenu | État |
 | --- | --- | --- |
-| 1 | Base jouable : 30 équipes, notes, moteur de match, saison, classements, play-in, playoffs | ✅ Faite (voir réserves sur les données) |
+| 1 | Base jouable : 30 équipes, notes, moteur de match, saison, classements, play-in, playoffs | ✅ Faite (+ éditeur de notes, profils, récompenses et MVP ladder) |
 | 2 | Construction d'effectif : salary cap, contrats, draft, loterie, free agency, trades | À faire |
 | 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | À faire |
 | 4 | Expansion : Las Vegas, Seattle, expansion draft, conférences 16-16, formats de saison | À faire |
@@ -18,8 +18,18 @@ Dernière mise à jour : 3 décembre 2026.
 
 ### Données (`src/data/`)
 - 30 équipes réelles (ville, nom, conférence, division, couleurs).
-- 417 joueurs (12 à 15 par équipe) avec poste, âge, taille et stats de référence par match
-  (minutes, points, rebonds, passes, interceptions, contres, pertes, % aux tirs, 3 pts réussis et %, % LF).
+- 530 joueurs (effectifs réels 2026-27 de 15 à 18 joueurs, contrats two-way compris), importés de
+  Basketball-Reference début décembre 2026 par `scripts/importer-bbref.mjs` : poste, âge, taille,
+  expérience, draft, pays, université/club formateur, salaire 2026-27 et stats de référence par match.
+- Draft 2026 (75 rookies, dont AJ Dybantsa n°1 aux Wizards), free agency et transferts de l'été 2026 intégrés
+  (ex. : Trae Young et Anthony Davis aux Wizards, Giannis Antetokounmpo au Heat, LeBron James et Jaylen Brown
+  aux 76ers, Kawhi Leonard aux Raptors).
+- Stats de référence = mélange pondéré par les matchs joués : 2026-27 (×1,6), 2025-26 (×1), et 2024-25
+  (×0,6) seulement pour les joueurs ayant peu joué récemment. Un joueur transféré en cours de saison est
+  rattaché à sa dernière équipe. Rookies sans match : projection selon le rang de draft ; rookies avec peu
+  de matchs : mélange de leurs stats et de cette projection.
+- `medias.json` : 7 grands médias (ESPN, The Athletic, Bleacher Report, NBA.com, Sports Illustrated,
+  L'Équipe, BasketUSA) avec un journaliste et ses préférences (stats, victoires, défense, efficacité).
 - Profils optionnels : `star` (leadership, sang-froid) et `defenseur` (défenseur d'élite que les stats captent mal).
 - Champ `ajustements` pour corriger à la main n'importe quelle note.
 
@@ -30,6 +40,33 @@ Dernière mise à jour : 3 décembre 2026.
 - Note générale = 45 % attributs pondérés selon le poste (recentrés par poste) + 55 % score de production
   (type PER) + confiance du coach (minutes), étalonnée pour que les meilleurs soient vers 92-97.
 - Potentiel selon l'âge et l'éthique de travail.
+- Résultat actuel : Wembanyama 99, Jokić et Dončić 92, Giannis 91, Kawhi 90, SGA 89 ; médiane de la ligue 62.
+
+### Éditeur de notes (`src/moteur/editeur.ts`, onglet « Éditeur de notes »)
+- Tu peux changer la note générale, le potentiel, le profil (archétype) et chacun des 20 attributs.
+- Option « les attributs suivent la note générale » (activée par défaut) : monter un joueur de 90 à 95 monte
+  aussi ses attributs de jeu, donc il joue vraiment mieux en match. Sinon seule la note affichée change.
+- Boutons « Recalculer la note depuis les attributs » et « Réinitialiser ».
+- Les retouches sont appliquées à la partie en cours et gardées dans le navigateur (magasin `reglages`)
+  pour toutes les nouvelles parties. Export/import en fichier JSON.
+
+### Profils de joueurs (`src/moteur/profils.ts`)
+- 15 archétypes : meneur organisateur, meneur scoreur, scoreur, shooteur d'élite, 3&D, slasheur, défenseur
+  extérieur, ailier polyvalent, intérieur shooteur, intérieur offensif, protecteur de cercle, rebondeur,
+  pivot créateur, licorne, joueur de rôle. Calculés depuis les attributs et le rôle, modifiables dans l'éditeur.
+- Style (offensif / défensif / équilibré, comparé aux joueurs du même gabarit), étiquettes (Playmaker,
+  Option n°1, Shooteur, Rebondeur, Contreur, Défenseur, Finisseur, Clutch, Leader), description avec points
+  forts et points à améliorer.
+
+### Récompenses et médias (`src/moteur/recompenses.ts`, onglet « Récompenses & médias »)
+- Joueur de la semaine (chaque lundi), joueur du mois et rookie du mois (le 1er du mois), un par conférence.
+  Choix sur les stats de la période (game score) et les victoires de l'équipe, jamais sur la note.
+  Octobre est fusionné avec novembre (comme en NBA) ; le dernier mois est publié à la fin de la saison régulière.
+- MVP ladder mensuel (top 10, à partir du 1er décembre) signé par un journaliste d'un média qui change chaque
+  mois, avec titre, introduction, évolution des places et commentaire pour chaque joueur, puis un ladder final
+  à la fin de la saison régulière. Chaque média a ses préférences (certains valorisent plus les victoires,
+  d'autres les stats ou la défense). Minimum de matchs joués pour être classé.
+- Tout est conservé d'une saison à l'autre et visible sur la fiche du joueur et le tableau de bord.
 - Tendances de jeu tirées des vraies stats : usage, part de tirs à 3 pts, tirs au cercle, fautes provoquées,
   création (passes).
 
@@ -77,37 +114,30 @@ Dernière mise à jour : 3 décembre 2026.
 
 ### Sauvegarde et tests
 - Sauvegarde automatique dans IndexedDB après chaque simulation ; la dernière partie se rouvre seule.
-- 25 tests Vitest : données, notes, calendrier, réalisme des stats de match, hasard, fatigue/forme,
-  saison complète (82 matchs, play-in, 15 séries, leaders crédibles, blessures), sauvegarde/rechargement.
+- 35 tests Vitest : données, notes, calendrier, réalisme des stats de match, hasard, fatigue/forme,
+  saison complète (82 matchs, play-in, 15 séries, leaders crédibles, blessures), récompenses et MVP ladder,
+  éditeur et profils, sauvegarde/rechargement et ajustements.
+- Les sauvegardes de la version précédente sont mises à niveau automatiquement (version 2), mais elles gardent
+  les anciens effectifs : il faut une nouvelle partie pour avoir les effectifs 2026-27 réels.
 - Publication automatique sur GitHub Pages à chaque mise à jour de `main` (tests + construction avant mise en ligne).
 
-## Réserves sur les données (à vérifier)
+## Réserves sur les données
 
-Le conteneur de développement n'avait pas accès aux sites de stats ni à Wikipédia : les effectifs et les
-stats de référence ont été saisis de mémoire, à partir de l'état de la NBA connu vers le milieu de l'année
-2026. Concrètement :
-
-- **Effectifs** : basés sur les rosters 2025-26 après la trade deadline de février 2026. La draft 2026,
-  la free agency de l'été 2026 et les transferts de l'intersaison 2026 **ne sont pas intégrés**
-  (ex. : les rookies 2026 manquent, les joueurs en fin de contrat sont restés dans leur équipe).
-- **Transferts de la deadline 2026 retenus** (à confirmer) : Trae Young aux Wizards (CJ McCollum et
-  Corey Kispert aux Hawks), Anthony Davis aux Wizards (Khris Middleton, Marvin Bagley III et AJ Johnson
-  aux Mavericks), James Harden aux Cavaliers contre Darius Garland, Ivica Zubac aux Pacers (Bennedict
-  Mathurin et Isaiah Jackson aux Clippers), Jonathan Kuminga et Buddy Hield aux Hawks contre Kristaps
-  Porzingis, Jaren Jackson Jr. au Jazz (Walter Clayton Jr., Kyle Anderson, Taylor Hendricks aux Grizzlies),
-  Jaden Ivey aux Bulls (Kevin Huerter et Dario Saric aux Pistons), Nikola Vucevic aux Celtics contre
-  Anfernee Simons, Cam Thomas aux Bucks.
-- **Stats de référence** : moyennes approximatives des dernières saisons (souvent 2025-26, ou 2024-25 pour
-  les joueurs blessés une bonne partie de 2025-26 : Tatum, Haliburton, Lillard, Irving). Les âges sont
-  approximatifs pour la saison 2026-27.
-- Tout se corrige facilement dans `src/data/joueurs.json` (une ligne par joueur). Prochaine action conseillée :
-  mettre à jour les effectifs 2026-27 réels dès que l'accès à une source (Wikipédia, Basketball-Reference)
-  est possible.
+- Les effectifs sont ceux de Basketball-Reference début décembre 2026 : les mouvements après cette date ne
+  sont pas intégrés (relancer le script d'import pour mettre à jour).
+- Les stats de référence mélangent le début de saison 2026-27 et 2025-26 : un joueur en forme exceptionnelle
+  (ou en difficulté) sur ces premières semaines pèse plus que dans une note « à froid ». L'éditeur sert à
+  corriger les notes qui ne te conviennent pas.
+- Les journalistes des MVP ladders sont fictifs (les médias sont réels).
 
 ## Décisions prises
 
 - **Notes calculées à partir des stats**, pas saisies à la main : cohérent avec le cahier des charges et
-  facile à mettre à jour ; correction manuelle possible via `ajustements`.
+  facile à mettre à jour ; correction manuelle dans le jeu (éditeur) ou via `ajustements` dans le JSON.
+- **Éditeur de notes** : les retouches sont stockées à part (ajustements par joueur), pas dans les données,
+  pour qu'une mise à jour des effectifs ne les efface pas.
+- **Récompenses et ladders sur les stats et le bilan**, jamais sur la note générale (règle du cahier des charges).
+- **Journalistes fictifs** dans des médias réels, pour ne pas prêter de propos à de vraies personnes.
 - **Les résultats ne dépendent pas de la note générale seule** : le moteur utilise les attributs, les
   tendances (rôle), la fatigue, la forme, le moral, la régularité et le terrain. La note générale n'intervient
   que comme petit terme de « talent global » sur la qualité des tirs.
@@ -125,6 +155,5 @@ stats de référence ont été saisis de mémoire, à partir de l'état de la NB
 ## Ce qui reste (prochaines étapes)
 
 - Étape 2 : salary cap 2026-27 (164,961 M$…), contrats, draft et loterie, free agency, trades avec une valeur unique.
-- Mettre à jour les effectifs réels 2026-27 (draft 2026, free agency, transferts de l'été).
 - Écran de match en direct (commentaire action par action, vitesses x1/x4/x16) : prévu en section 7, à
   ajouter avec les tactiques (étape 3).

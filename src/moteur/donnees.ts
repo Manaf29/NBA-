@@ -26,6 +26,13 @@ export function creerJoueur(src: JoueurSource): Joueur {
     moral: 60,
     blessure: null,
     reference: src.stats,
+    ...(src.profil ? { profil: src.profil } : {}),
+    ...(src.rookie ? { rookie: true } : {}),
+    ...(src.experience !== undefined ? { experience: src.experience } : {}),
+    ...(src.draft ? { draft: src.draft } : {}),
+    ...(src.pays ? { pays: src.pays } : {}),
+    ...(src.formation ? { formation: src.formation } : {}),
+    ...(src.salaire ? { salaire: src.salaire } : {}),
   };
 }
 

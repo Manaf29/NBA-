@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { classementConference } from '../../moteur/classement';
 import { choisirCinq } from '../../moteur/match';
 import { effectif, equipeParId } from '../../moteur/saison';
+import { profilJoueur } from '../../moteur/profils';
 import { moyennes } from '../../moteur/stats';
 import { Carte, Logo, Note, NomJoueur, f1, nomComplet, pct, useJeu } from '../commun';
 
@@ -70,6 +71,7 @@ export function FicheEquipe({ id }: { id: string }) {
                 <th className="masque-mobile">Taille</th>
                 <th>Note</th>
                 <th>Pot.</th>
+                <th className="gauche masque-mobile">Profil</th>
                 <th className="gauche">État</th>
                 <th>MJ</th>
                 <th>Min</th>
@@ -100,6 +102,10 @@ export function FicheEquipe({ id }: { id: string }) {
                     <td>
                       <Note valeur={j.potentiel} />
                     </td>
+                    <td className="gauche masque-mobile sous-titre">
+                      {profilJoueur(j).archetype}
+                      {j.rookie && <span className="badge" style={{ marginLeft: 6 }}>R</span>}
+                    </td>
                     <td className="gauche">
                       {j.blessure ? (
                         <span className="badge rouge" title={j.blessure.nom}>
@@ -128,7 +134,12 @@ export function FicheEquipe({ id }: { id: string }) {
             </tbody>
           </table>
         </div>
-        <p className="sous-titre">« 5 » : cinq de départ actuel (choisi automatiquement ; les tactiques arrivent à l'étape 3).</p>
+        <div className="ligne-actions">
+          <button className="btn" onClick={() => aller({ page: 'editeur', equipe: id })}>
+            Modifier les notes de l'équipe
+          </button>
+        </div>
+        <p className="sous-titre">« R » : rookie. « 5 » : cinq de départ actuel (choisi automatiquement ; les tactiques arrivent à l'étape 3).</p>
       </Carte>
     </div>
   );

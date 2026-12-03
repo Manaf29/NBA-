@@ -1,7 +1,7 @@
 // Éléments d'interface partagés : contexte du jeu, logos, notes, formats.
 
 import { createContext, useContext, type ReactNode } from 'react';
-import type { Ligue } from '../moteur/saison';
+import { formaterDate, type Ligue } from '../moteur/saison';
 import type { Equipe, ResultatMatch } from '../moteur/types';
 
 export type Vue =
@@ -12,13 +12,17 @@ export type Vue =
   | { page: 'equipe'; id?: string }
   | { page: 'joueur'; id: string }
   | { page: 'match'; id: string }
-  | { page: 'playoffs' };
+  | { page: 'playoffs' }
+  | { page: 'recompenses' }
+  | { page: 'editeur'; equipe?: string };
 
 export interface ContexteJeu {
   ligue: Ligue;
   /** change à chaque simulation : sert de dépendance aux calculs mémorisés */
   version: number;
   aller: (vue: Vue) => void;
+  /** À appeler après une modification à la main de la ligue (éditeur) : rafraîchit et sauvegarde. */
+  modifier: () => Promise<void>;
 }
 
 export const Jeu = createContext<ContexteJeu | null>(null);
@@ -143,4 +147,10 @@ export function LigneMatch({ dom, ext, resultat, etiquette }: { dom: string; ext
       </div>
     </div>
   );
+}
+
+/** Date d'un jour d'une saison donnée (la saison en cours ou une saison passée). */
+export function dateSaison(ligue: Ligue, saison: number, jour: number, court = false): string {
+  const dateDebut = saison === ligue.saison ? ligue.dateDebut : `${saison - 1}-10-20`;
+  return formaterDate({ dateDebut }, jour, court);
 }

@@ -17,8 +17,14 @@ si tu changes d'ordinateur ou de navigateur, tu repars d'une nouvelle partie.
 
 ## Ce que contient l'étape 1 (base jouable)
 
-- Les 30 franchises NBA et leurs effectifs (417 joueurs), avec ~20 attributs notés sur 99, une note
-  générale et un potentiel.
+- Les 30 franchises NBA et leurs effectifs réels 2026-27 (530 joueurs, rookies de la draft 2026 et
+  transferts de l'été compris, importés de Basketball-Reference), avec ~20 attributs notés sur 99, une note
+  générale, un potentiel et un profil de jeu (playmaker, rebondeur, 3&D, protecteur de cercle…).
+- Un **éditeur de notes** dans le jeu : tu changes la note générale, le potentiel, le profil ou n'importe quel
+  attribut d'un joueur. Tes retouches sont gardées pour toutes tes parties (export/import en fichier possible).
+- Les récompenses en cours de saison : joueur de la semaine (chaque lundi), joueur du mois et rookie du mois
+  par conférence, et un **MVP ladder** (top 10) publié chaque mois par un journaliste d'un grand média
+  (ESPN, The Athletic, NBA.com, L'Équipe…), jusqu'au ladder final.
 - Un moteur de match possession par possession : fatigue, forme, moral, avantage du terrain,
   duels individuels, rotations, fautes, prolongations.
 - Une saison de 82 matchs au format NBA (division, conférence, inter-conférence), classements,
@@ -71,9 +77,22 @@ npm run build
 | `src/ui/` | Interface React |
 | `.github/workflows/` | Tests automatiques et publication GitHub Pages |
 
+### Mettre à jour les effectifs
+
+Les effectifs viennent de Basketball-Reference (stats des saisons 2026-27, 2025-26 et 2024-25, rosters,
+salaires, draft 2026). Pour les rafraîchir (il faut un accès internet à basketball-reference.com) :
+
+```bash
+node scripts/importer-bbref.mjs --telecharger
+```
+
+Le script réécrit `src/data/joueurs.json` en gardant les champs `profil` et `ajustements` déjà saisis.
+Une partie déjà commencée garde ses effectifs : lance une nouvelle partie pour avoir les nouveaux.
+
 ### Modifier un joueur
 
-Dans `src/data/joueurs.json`, chaque joueur a ses stats de référence (moyennes par match des
+Le plus simple : l'onglet **Éditeur de notes** dans le jeu, ou le bouton « Modifier les notes » sur la fiche
+d'un joueur. Pour corriger les données elles-mêmes : dans `src/data/joueurs.json`, chaque joueur a ses stats de référence (moyennes par match des
 dernières saisons). Les notes sont calculées à partir de ces stats au lancement d'une nouvelle partie.
 Pour forcer une note, ajoute un champ `ajustements`, par exemple :
 
