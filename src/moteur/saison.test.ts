@@ -130,7 +130,8 @@ describe('saison complète', () => {
     expect(aw.map((a) => a.type).sort()).toEqual(['allDefense', 'allNba', 'allRookie', 'coach', 'dpoy', 'gm', 'mip', 'mvp', 'roy', 'sixieme']);
     const mvp = aw.find((a) => a.type === 'mvp')!;
     const total = mvp.votes.reduce((s, v) => s + v.points, 0);
-    expect(total).toBe(100 * (10 + 7 + 5 + 3 + 1));
+    expect(total).toBeLessThanOrEqual(100 * (10 + 7 + 5 + 3 + 1)); // seul le top 15 est gardé
+    expect(total).toBeGreaterThan(2500);
     // Le MVP a joué au moins 80 % des matchs, et son équipe a un bilan positif.
     const s = ligue.stats.saison[mvp.votes[0].id];
     expect(s.mj).toBeGreaterThanOrEqual(65);
@@ -140,6 +141,20 @@ describe('saison complète', () => {
     expect(aw.find((a) => a.type === 'roy')!.votes.every((v) => ligue.joueurs[v.id].rookie)).toBe(true);
     // Historique de carrière archivé.
     expect(ligue.carrieres![mvp.votes[0].id].at(-1)!.saison).toBe(2027);
+  });
+
+  it('All-Star Weekend : 12 All-Stars par conférence, concours et MVP', () => {
+    const as = ligue.allStar!.find((a) => a.saison === 2027)!;
+    for (const c of ['Est', 'Ouest'] as const) {
+      const s = as.selections[c];
+      expect(s.titulaires).toHaveLength(5);
+      expect(s.remplacants).toHaveLength(7);
+      for (const id of [...s.titulaires, ...s.remplacants]) expect(ligue.equipes.find((e) => e.id === ligue.stats.saison[id].equipeId)!.conference).toBe(c);
+    }
+    expect(as.match.scoreA + as.match.scoreB).toBeGreaterThan(300);
+    expect(as.troisPoints.tours[0]).toHaveLength(8);
+    expect(as.dunk.tours[0]).toHaveLength(4);
+    expect(as.match.mvp).toBeTruthy();
   });
 
   it('le proprio évalue la saison à la fin des playoffs', () => {

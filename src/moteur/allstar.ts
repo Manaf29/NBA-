@@ -1,0 +1,268 @@
+// All-Star Weekend (cahier des charges, section 8) : vers la mi-février.
+// - Titulaires choisis par le vote des fans (popularité + stats), remplaçants par les coachs (stats + bilan).
+// - Un coach par équipe All-Star (meilleur bilan de chaque conférence), un MVP du All-Star Game.
+// - Match des rookies, concours à 3 points, concours de dunk.
+
+import { nomDirigeant, production } from './awards';
+import { classementLigue } from './classement';
+import { Aleatoire, hacher } from './rng';
+import { dernierJourSaison, type Ligue } from './saison';
+import { moyennes, type Moyennes } from './stats';
+import type { Conference, Joueur } from './types';
+
+export interface LigneAllStar {
+  id: string;
+  equipeId: string;
+  min: number;
+  pts: number;
+  reb: number;
+  ast: number;
+  tpm: number;
+}
+
+export interface MatchExhibition {
+  nomA: string;
+  nomB: string;
+  scoreA: number;
+  scoreB: number;
+  boxA: LigneAllStar[];
+  boxB: LigneAllStar[];
+  mvp: string;
+}
+
+export interface SelectionConference {
+  titulaires: string[];
+  remplacants: string[];
+  /** remplaçants désignés par le commissaire (blessés) */
+  remplacesBlesses: string[];
+  coach: { equipeId: string; nom: string };
+  /** vote des fans (en voix), top 10 */
+  votesFans: { id: string; voix: number }[];
+}
+
+export interface ConcoursTirs {
+  tours: { id: string; score: number }[][];
+  vainqueur: string;
+}
+
+export interface ConcoursDunk {
+  tours: { id: string; notes: number[]; dunks: string[] }[][];
+  vainqueur: string;
+}
+
+export interface AllStar {
+  saison: number;
+  jour: number;
+  selections: Record<Conference, SelectionConference>;
+  rookies: MatchExhibition;
+  troisPoints: ConcoursTirs;
+  dunk: ConcoursDunk;
+  match: MatchExhibition;
+}
+
+const GRANDS_MARCHES = new Set(['LAL', 'LAC', 'NYK', 'BKN', 'GSW', 'MIA', 'CHI', 'BOS', 'PHI', 'DAL', 'HOU', 'TOR']);
+
+/** Jour du All-Star Weekend : vers 70 % de la saison régulière (après la trade deadline). */
+export function jourAllStar(ligue: Ligue): number {
+  return Math.round(dernierJourSaison(ligue) * 0.7);
+}
+
+const estArriere = (j: Joueur) => j.poste === 'PG' || j.poste === 'SG';
+
+function lignes(ligue: Ligue) {
+  return Object.values(ligue.stats.saison)
+    .map((s) => ({ j: ligue.joueurs[s.joueurId], m: moyennes(s) }))
+    .filter((x) => x.j && x.j.equipeId !== 'FA' && x.m.mj >= 10);
+}
+
+/** Nombre de sélections All-Star d'un joueur avant cette saison. */
+export function selectionsAllStar(ligue: Ligue, id: string, avant = Infinity): number {
+  return (ligue.allStar ?? []).filter(
+    (a) => a.saison < avant && (['Est', 'Ouest'] as Conference[]).some((c) => a.selections[c].titulaires.includes(id) || a.selections[c].remplacants.includes(id)),
+  ).length;
+}
+
+/** Vote des fans : stats de la saison, notoriété (stats passées, sélections, grand marché) et un peu de passion. */
+export function voteFans(ligue: Ligue, conf: Conference): { id: string; voix: number }[] {
+  const rng = new Aleatoire((hacher('fans' + conf + ligue.saison) ^ ligue.graine) >>> 0);
+  return lignes(ligue)
+    .filter((x) => ligue.equipes.find((e) => e.id === x.j.equipeId)?.conference === conf)
+    .map((x) => {
+      const prod = production(x.m) * Math.min(1, x.m.min / 28);
+      const notoriete = x.j.reference.pts * 0.5 + selectionsAllStar(ligue, x.j.id, ligue.saison) * 1.5 + (GRANDS_MARCHES.has(x.j.equipeId) ? 3 : 0);
+      const score = Math.max(0, prod * 0.75 + notoriete) * Math.exp(rng.normale(0, 0.12));
+      return { id: x.j.id, voix: Math.round(Math.pow(score, 2.4) * 120) };
+    })
+    .sort((a, b) => b.voix - a.voix);
+}
+
+function selectionner(ligue: Ligue, conf: Conference): SelectionConference {
+  const pct = Object.fromEntries(classementLigue(ligue.equipes, Object.values(ligue.resultats)).map((l) => [l.equipeId, l]));
+  const fans = voteFans(ligue, conf);
+  const dispo = (id: string) => !ligue.joueurs[id].blessure;
+  const titulaires: string[] = [];
+  // 2 arrières et 3 intérieurs/ailiers, d'après le vote des fans.
+  for (const f of fans) {
+    const j = ligue.joueurs[f.id];
+    const arr = titulaires.filter((id) => estArriere(ligue.joueurs[id])).length;
+    if (estArriere(j) ? arr < 2 : titulaires.length - arr < 3) titulaires.push(f.id);
+    if (titulaires.length === 5) break;
+  }
+  // Remplaçants : les coachs votent sur les stats et le bilan (2 arrières, 3 intérieurs, 2 jokers).
+  const coachs = lignes(ligue)
+    .filter((x) => ligue.equipes.find((e) => e.id === x.j.equipeId)?.conference === conf && !titulaires.includes(x.j.id))
+    .map((x) => ({ id: x.j.id, s: production(x.m) * Math.min(1, x.m.min / 28) * (0.6 + (pct[x.j.equipeId]?.pct ?? 0.5) * 0.8) }))
+    .sort((a, b) => b.s - a.s);
+  const remplacants: string[] = [];
+  const quota = (id: string) => {
+    const arr = remplacants.filter((x) => estArriere(ligue.joueurs[x])).length;
+    const int = remplacants.length - arr;
+    return estArriere(ligue.joueurs[id]) ? arr < 2 || remplacants.length >= 5 : int < 3 || remplacants.length >= 5;
+  };
+  for (const c of coachs) {
+    if (remplacants.length >= 7) break;
+    if (quota(c.id)) remplacants.push(c.id);
+  }
+  // Blessés : le commissaire désigne un remplaçant.
+  const remplacesBlesses: string[] = [];
+  for (const liste of [titulaires, remplacants])
+    for (let i = 0; i < liste.length; i++)
+      if (!dispo(liste[i])) {
+        const sub = coachs.find((c) => dispo(c.id) && !titulaires.includes(c.id) && !remplacants.includes(c.id) && !remplacesBlesses.includes(c.id));
+        if (sub) remplacesBlesses.push(sub.id);
+      }
+  const meilleure = ligue.equipes
+    .filter((e) => e.conference === conf)
+    .sort((a, b) => (pct[b.id]?.pct ?? 0) - (pct[a.id]?.pct ?? 0))[0];
+  return {
+    titulaires,
+    remplacants,
+    remplacesBlesses,
+    coach: { equipeId: meilleure.id, nom: nomDirigeant(ligue, meilleure.id, 'coach') },
+    votesFans: fans.slice(0, 10),
+  };
+}
+
+/** Match d'exhibition : on joue pour le spectacle, peu de défense, beaucoup de points. */
+function exhibition(rng: Aleatoire, ligue: Ligue, a: string[], b: string[], nomA: string, nomB: string, rythme: number): MatchExhibition {
+  const m = (ids: string[]) => ids.map((id) => ligue.joueurs[id]).filter(Boolean);
+  const box = (js: Joueur[]): LigneAllStar[] =>
+    js.map((j, i) => {
+      const min = Math.max(8, Math.round((i < 5 ? 25 : 17) + rng.normale(0, 3)));
+      const att = [j.attributs.tir3, j.attributs.finition, j.attributs.miDistance];
+      const talent = (Math.max(...att) + att.reduce((x, y) => x + y, 0) / 3) / 2;
+      const tpm = Math.max(0, Math.round(((j.attributs.tir3 - 50) / 12) * (min / 24) * rythme + rng.normale(0, 1.3)));
+      const pts = Math.max(2, Math.round(((talent - 45) / 2.1) * (min / 24) * rythme + tpm + rng.normale(0, 4)));
+      return {
+        id: j.id,
+        equipeId: j.equipeId,
+        min,
+        pts,
+        reb: Math.max(0, Math.round(((j.attributs.rebond - 40) / 7) * (min / 24) + rng.normale(0, 1.5))),
+        ast: Math.max(0, Math.round(((j.attributs.passe - 40) / 7) * (min / 24) + rng.normale(0, 1.5))),
+        tpm,
+      };
+    });
+  const boxA = box(m(a));
+  const boxB = box(m(b));
+  let scoreA = boxA.reduce((s, l) => s + l.pts, 0);
+  let scoreB = boxB.reduce((s, l) => s + l.pts, 0);
+  if (scoreA === scoreB) {
+    boxA[0].pts += 2;
+    scoreA += 2;
+  }
+  const gagnants = scoreA > scoreB ? boxA : boxB;
+  const mvp = [...gagnants].sort((x, y) => y.pts + y.reb * 0.7 + y.ast * 0.7 - (x.pts + x.reb * 0.7 + x.ast * 0.7))[0].id;
+  return { nomA, nomB, scoreA, scoreB, boxA, boxB, mvp };
+}
+
+/** Concours à 3 points : 8 tireurs, 27 tirs (dont les ballons « money » à 2 points), finale à 3. */
+function concoursTirs(rng: Aleatoire, ligue: Ligue, tous: { j: Joueur; m: Moyennes }[]): ConcoursTirs {
+  const tireurs = tous
+    .filter((x) => x.m.tpa >= 4 && x.m.mj >= 20)
+    .sort((a, b) => b.m.tpm * (0.5 + b.m.tpPct) - a.m.tpm * (0.5 + a.m.tpPct))
+    .slice(0, 8)
+    .map((x) => x.j);
+  const serie = (j: Joueur) => {
+    let score = 0;
+    for (let rack = 0; rack < 5; rack++)
+      for (let b = 0; b < 5; b++) {
+        const p = Math.max(0.2, Math.min(0.8, 0.42 + (j.attributs.tir3 - 75) * 0.014 - rack * 0.01));
+        if (rng.chance(p)) score += b === 4 || rack === 4 ? 2 : 1; // dernier ballon de chaque rack + rack « money »
+      }
+    for (let k = 0; k < 2; k++) if (rng.chance(0.45 + (j.attributs.tir3 - 75) * 0.01)) score += 3; // ballons « Starry » à 3 points
+    return score;
+  };
+  const t1 = tireurs.map((j) => ({ id: j.id, score: serie(j) })).sort((a, b) => b.score - a.score);
+  const t2 = t1.slice(0, 3).map((x) => ({ id: x.id, score: serie(ligue.joueurs[x.id]) })).sort((a, b) => b.score - a.score);
+  return { tours: [t1, t2], vainqueur: t2[0]?.id ?? '' };
+}
+
+const DUNKS = [
+  'un moulin à 360°',
+  'un passage entre les jambes',
+  'un dunk depuis la ligne des lancers francs',
+  'un dunk par-dessus une mascotte',
+  'un « tomahawk » en reverse',
+  'un alley-oop rebondi sur le panneau',
+  'un 540° les yeux bandés',
+  'un dunk par-dessus un coéquipier assis',
+  'un « double clutch » main gauche',
+  'un dunk du coude',
+];
+
+/** Concours de dunk : 4 athlètes, 5 juges notent de 6 à 10, deux dunks par tour, finale à deux. */
+function concoursDunk(rng: Aleatoire, ligue: Ligue, tous: { j: Joueur; m: Moyennes }[]): ConcoursDunk {
+  const athletes = tous
+    .filter((x) => x.j.age <= 27 && x.j.poste !== 'C' && x.j.general < 86)
+    .sort((a, b) => b.j.attributs.detente + b.j.attributs.vitesse * 0.3 - (a.j.attributs.detente + a.j.attributs.vitesse * 0.3))
+    .slice(0, 4)
+    .map((x) => x.j);
+  const passage = (j: Joueur) => {
+    const notes: number[] = [];
+    const dunks: string[] = [];
+    for (let d = 0; d < 2; d++) {
+      const qualite = (j.attributs.detente - 70) / 6 + rng.normale(0, 1.2);
+      const n = Math.max(30, Math.min(50, Math.round(42 + qualite * 1.6)));
+      notes.push(n);
+      dunks.push(DUNKS[rng.entier(0, DUNKS.length - 1)]);
+    }
+    return { id: j.id, notes, dunks };
+  };
+  const total = (x: { notes: number[] }) => x.notes.reduce((a, b) => a + b, 0);
+  const t1 = athletes.map(passage).sort((a, b) => total(b) - total(a));
+  const t2 = t1.slice(0, 2).map((x) => passage(ligue.joueurs[x.id])).sort((a, b) => total(b) - total(a));
+  return { tours: [t1, t2], vainqueur: t2[0]?.id ?? '' };
+}
+
+/** Le All-Star Weekend de la saison (appelé le jour venu). */
+export function jouerAllStar(ligue: Ligue): AllStar {
+  const rng = new Aleatoire((hacher('allstar' + ligue.saison) ^ ligue.graine) >>> 0);
+  const selections = { Est: selectionner(ligue, 'Est'), Ouest: selectionner(ligue, 'Ouest') } as Record<Conference, SelectionConference>;
+  const effectifAS = (c: Conference) => {
+    const s = selections[c];
+    return [...s.titulaires, ...s.remplacants, ...s.remplacesBlesses].filter((id) => !ligue.joueurs[id].blessure);
+  };
+  const tous = lignes(ligue);
+  // Match des rookies : rookies contre joueurs de 2e année.
+  const jeunes = (exp: (j: Joueur) => boolean) =>
+    tous
+      .filter((x) => exp(x.j))
+      .sort((a, b) => production(b.m) - production(a.m))
+      .slice(0, 10)
+      .map((x) => x.j.id);
+  const rookies = exhibition(rng, ligue, jeunes((j) => !!j.rookie), jeunes((j) => !j.rookie && (j.experience ?? 9) <= 1), 'Rookies', 'Sophomores', 1.2);
+  const as: AllStar = {
+    saison: ligue.saison,
+    jour: ligue.jour,
+    selections,
+    rookies,
+    troisPoints: concoursTirs(rng, ligue, tous),
+    dunk: concoursDunk(rng, ligue, tous),
+    match: exhibition(rng, ligue, effectifAS('Est'), effectifAS('Ouest'), 'Est', 'Ouest', 1.38),
+  };
+  // Une sélection fait plaisir.
+  for (const c of ['Est', 'Ouest'] as Conference[]) for (const id of effectifAS(c)) ligue.joueurs[id].moral = Math.min(95, ligue.joueurs[id].moral + 5);
+  ligue.allStar = [...(ligue.allStar ?? []).filter((a) => a.saison !== ligue.saison), as];
+  return as;
+}

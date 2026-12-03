@@ -68,6 +68,23 @@ export function TableauDeBord() {
           </button>
         </Carte>
       )}
+      {(() => {
+        const as = ligue.allStar?.find((a) => a.saison === ligue.saison);
+        if (!as || ligue.phase !== 'saison' || ligue.jour - as.jour > 6) return null;
+        const mesAS = (['Est', 'Ouest'] as const).flatMap((c) => [...as.selections[c].titulaires, ...as.selections[c].remplacants, ...as.selections[c].remplacesBlesses]).filter((id) => ligue.joueurs[id]?.equipeId === moi);
+        return (
+          <Carte titre="⭐ All-Star Weekend">
+            <p>
+              {as.match.scoreA > as.match.scoreB ? 'L’Est' : 'L’Ouest'} remporte le All-Star Game {Math.max(as.match.scoreA, as.match.scoreB)}-
+              {Math.min(as.match.scoreA, as.match.scoreB)}. MVP : <NomJoueur id={as.match.mvp} />.
+              {mesAS.length > 0 && ` ${mesAS.length} de tes joueurs étaient sélectionnés.`}
+            </p>
+            <button className="btn btn-principal" onClick={() => aller({ page: 'allstar' })}>
+              Tout le week-end
+            </button>
+          </Carte>
+        );
+      })()}
       {ligue.emploi && ligue.emploi.offres.length > 0 && (
         <Carte titre={ligue.emploi.licencie ? '🚪 Tu as été renvoyé' : '📞 Des clubs t’appellent'}>
           <p>

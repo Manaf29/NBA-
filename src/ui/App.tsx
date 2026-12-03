@@ -24,6 +24,7 @@ import { TactiqueVue } from './pages/TactiqueVue';
 import { MonCoach } from './pages/MonCoach';
 import { StaffVue } from './pages/StaffVue';
 import { Ceremonie } from './pages/Ceremonie';
+import { AllStarVue } from './pages/AllStarVue';
 import { ExpansionVue } from './pages/ExpansionVue';
 import { EntrainementVue } from './pages/EntrainementVue';
 import { ProprioVue } from './pages/ProprioVue';
@@ -51,6 +52,7 @@ const ONGLETS: { page: Vue['page']; nom: string }[] = [
   { page: 'staff', nom: 'Staff' },
   { page: 'proprio', nom: 'Proprio' },
   { page: 'expansion', nom: 'Expansion' },
+  { page: 'allstar', nom: 'All-Star' },
   { page: 'ceremonie', nom: 'Awards' },
   { page: 'playoffs', nom: 'Play-in & playoffs' },
   { page: 'recompenses', nom: 'Récompenses & médias' },
@@ -320,6 +322,7 @@ export function App() {
         {vue.page === 'coach' && <MonCoach />}
         {vue.page === 'staff' && <StaffVue />}
         {vue.page === 'ceremonie' && <Ceremonie />}
+        {vue.page === 'allstar' && <AllStarVue />}
         {vue.page === 'expansion' && <ExpansionVue />}
         {vue.page === 'entrainement' && <EntrainementVue />}
         {vue.page === 'proprio' && <ProprioVue />}

@@ -362,7 +362,15 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
    - ✅ **Historique de carrière** : chaque saison de chaque joueur (stats de saison et de playoffs) est
      archivée, même après sa retraite ; fiche joueur : tableau « Carrière » et « Palmarès » (vainqueur, 2e,
      3e… jusqu'au top 10). Coach et GM de l'année dans l'historique de ton coach. Bilans des équipes archivés.
-   - À venir : All-Star Weekend, Hall of Fame, pages d'historique de la ligue.
+   - ✅ **5b. All-Star Weekend** (`src/moteur/allstar.ts`, onglet « All-Star ») vers 70 % de la saison (après la
+     trade deadline) : 12 All-Stars par conférence. Titulaires (2 arrières, 3 intérieurs) élus par les fans
+     (stats de la saison + notoriété : stats passées, sélections précédentes, grand marché), remplaçants par
+     les coachs (stats et bilan, 2 arrières, 3 intérieurs, 2 jokers), blessés remplacés par le commissaire.
+     Coach : celui du meilleur bilan de chaque conférence. Résultats provisoires du vote des fans avant
+     l'événement. Match des rookies (rookies contre sophomores), concours à 3 points (8 tireurs, finale à 3),
+     concours de dunk (4 athlètes, 5 juges, finale à 2, dunks décrits), All-Star Game avec feuille de match
+     et MVP. Sélections et titres inscrits au palmarès du joueur ; une sélection remonte le moral.
+   - À venir : Hall of Fame, pages d'historique de la ligue.
 9. Étapes 6 et 7 dans l'ordre du cahier des charges.
 
 ## Ce qui reste à faire (d'après le cahier des charges)

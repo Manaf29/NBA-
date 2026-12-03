@@ -3,6 +3,7 @@ import { ATTRIBUTS } from '../../moteur/notes';
 import { profilJoueur } from '../../moteur/profils';
 import { libelleRecompense } from '../../moteur/recompenses';
 import { INFOS_AWARD, palmaresDe } from '../../moteur/awards';
+import { selectionsAllStar } from '../../moteur/allstar';
 import { nomSaison } from '../../moteur/saison';
 import { moyennes } from '../../moteur/stats';
 import { libelleContrat } from '../contrat';
@@ -248,8 +249,25 @@ export function FicheJoueur({ id }: { id: string }) {
           </div>
         </Carte>
       )}
-      {palmaresDe(ligue, id).length > 0 && (
-        <Carte titre="Palmarès (awards de fin de saison)">
+      {(palmaresDe(ligue, id).length > 0 || selectionsAllStar(ligue, id) > 0) && (
+        <Carte titre="Palmarès">
+          {selectionsAllStar(ligue, id) > 0 && (
+            <div className="recompense">
+              <span>
+                ⭐ <strong>All-Star</strong> · {selectionsAllStar(ligue, id)} sélection{selectionsAllStar(ligue, id) > 1 ? 's' : ''}
+              </span>
+              <span className="sous-titre">
+                {(ligue.allStar ?? [])
+                  .flatMap((a) => [
+                    a.match.mvp === id ? `MVP du All-Star Game ${nomSaison(a.saison)}` : '',
+                    a.troisPoints.vainqueur === id ? `concours à 3 pts ${nomSaison(a.saison)}` : '',
+                    a.dunk.vainqueur === id ? `concours de dunk ${nomSaison(a.saison)}` : '',
+                  ])
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            </div>
+          )}
           {palmaresDe(ligue, id).map((p) => (
             <div key={`${p.saison}-${p.type}`} className="recompense">
               <span>

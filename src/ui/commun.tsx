@@ -27,7 +27,8 @@ export type Vue =
   | { page: 'proprio' }
   | { page: 'entrainement' }
   | { page: 'expansion' }
-  | { page: 'ceremonie' };
+  | { page: 'ceremonie' }
+  | { page: 'allstar' };
 
 export interface ContexteJeu {
   ligue: Ligue;

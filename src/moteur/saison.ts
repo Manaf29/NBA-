@@ -16,6 +16,7 @@ import {
   seanceDuJour,
   type Entrainement,
 } from './entrainement';
+import { jourAllStar, jouerAllStar, type AllStar } from './allstar';
 import { archiverSaison, calculerAwards, type LigneCarriere, type ResultatAward } from './awards';
 import { activerExpansion, avancerExpansion, equipesExpansion, expansionEnAttente, realigner, type EtatExpansion, type OptionsExpansion } from './expansion';
 import { accepterOffre, budgetStaffPour, creerProprio, debutSaisonProprio, evaluerSaison, nouveauBudget, type Emploi, type Proprio } from './proprio';
@@ -142,6 +143,8 @@ export interface Ligue {
   bilansSaisons?: { saison: number; bilans: Record<string, { v: number; d: number }> }[];
   /** Cérémonie des awards déjà vue (saison). */
   ceremonieVue?: number;
+  /** All-Star Weekends (un par saison). */
+  allStar?: AllStar[];
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -428,6 +431,8 @@ export function matchsDuJour(ligue: Ligue, jour = ligue.jour): MatchCalendrier[]
 export function simulerJour(ligue: Ligue, direct?: string): ResultatMatch[] {
   if (ligue.phase === 'terminee' || ligue.phase === 'intersaison') return [];
   if (expansionEnAttente(ligue)) terminerExpansion(ligue);
+  // All-Star Weekend à la mi-février.
+  if (ligue.phase === 'saison' && ligue.jour >= jourAllStar(ligue) && !ligue.allStar?.some((a) => a.saison === ligue.saison)) jouerAllStar(ligue);
   const rng = new Aleatoire(ligue.graine);
   const resultats: ResultatMatch[] = [];
   for (const m of matchsDuJour(ligue)) {
