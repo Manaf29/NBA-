@@ -20,7 +20,7 @@ si tu changes d'ordinateur ou de navigateur, tu repars d'une nouvelle partie.
 - Les 30 franchises NBA et leurs effectifs réels 2026-27 (530 joueurs, rookies de la draft 2026 et
   transferts de l'été compris, importés de Basketball-Reference), avec ~20 attributs notés sur 99, une note
   générale, un potentiel et un profil de jeu (playmaker, rebondeur, 3&D, protecteur de cercle…).
-- Un **éditeur de notes** dans le jeu : tu changes la note générale, le potentiel, le profil ou n'importe quel
+- Un **éditeur de notes** sur l'écran d'accueil, avant de lancer une partie : tu changes la note générale, le potentiel, le profil ou n'importe quel
   attribut d'un joueur. Tes retouches sont gardées pour toutes tes parties (export/import en fichier possible).
 - Les récompenses en cours de saison : joueur de la semaine (chaque lundi), joueur du mois et rookie du mois
   par conférence, et un **MVP ladder** (top 10) publié chaque mois par un journaliste d'un grand média
@@ -91,8 +91,7 @@ Une partie déjà commencée garde ses effectifs : lance une nouvelle partie pou
 
 ### Modifier un joueur
 
-Le plus simple : l'onglet **Éditeur de notes** dans le jeu, ou le bouton « Modifier les notes » sur la fiche
-d'un joueur. Pour corriger les données elles-mêmes : dans `src/data/joueurs.json`, chaque joueur a ses stats de référence (moyennes par match des
+Le plus simple : le bouton **Ouvrir l'éditeur de notes** sur l'écran d'accueil, avant de lancer une partie. Pour corriger les données elles-mêmes : dans `src/data/joueurs.json`, chaque joueur a ses stats de référence (moyennes par match des
 dernières saisons). Les notes sont calculées à partir de ces stats au lancement d'une nouvelle partie.
 Pour forcer une note, ajoute un champ `ajustements`, par exemple :
 

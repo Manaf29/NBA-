@@ -134,11 +134,6 @@ export function FicheEquipe({ id }: { id: string }) {
             </tbody>
           </table>
         </div>
-        <div className="ligne-actions">
-          <button className="btn" onClick={() => aller({ page: 'editeur', equipe: id })}>
-            Modifier les notes de l'équipe
-          </button>
-        </div>
         <p className="sous-titre">« R » : rookie. « 5 » : cinq de départ actuel (choisi automatiquement ; les tactiques arrivent à l'étape 3).</p>
       </Carte>
     </div>

@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { chargerJoueurs, EQUIPES_SOURCE } from '../moteur/donnees';
+import { appliquerAjustement, type Ajustements } from '../moteur/editeur';
 import { nomSaison, nouvellePartie, type Ligue } from '../moteur/saison';
 import type { Equipe } from '../moteur/types';
 import { charger, chargerAjustements, listerParties, sauvegarder, supprimer, type ResumePartie } from '../sauvegarde/db';
 import { Logo, Note, nomComplet } from './commun';
+import { Editeur } from './pages/Editeur';
 
 const PHASES: Record<string, string> = { saison: 'saison régulière', playin: 'play-in', playoffs: 'playoffs', terminee: 'saison terminée' };
 
@@ -12,22 +14,28 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
   const [choix, setChoix] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(erreur);
   const [occupe, setOccupe] = useState(false);
+  const [editeur, setEditeur] = useState(false);
+  const [ajustements, setAjustements] = useState<Ajustements>({});
 
   const rafraichir = () => listerParties().then(setParties).catch((e) => setMessage(String(e.message ?? e)));
   useEffect(() => {
     rafraichir();
   }, []);
+  useEffect(() => {
+    if (!editeur) chargerAjustements().then(setAjustements).catch(() => undefined);
+  }, [editeur]);
 
   // Force de chaque équipe : moyenne des 8 meilleures notes.
   const forces = useMemo(() => {
     const js = chargerJoueurs();
+    for (const j of js) if (ajustements[j.id]) appliquerAjustement(j, ajustements[j.id]);
     const res: Record<string, number> = {};
     for (const e of EQUIPES_SOURCE) {
       const notes = js.filter((j) => j.equipeId === e.id).map((j) => j.general).sort((a, b) => b - a).slice(0, 8);
       res[e.id] = notes.reduce((a, b) => a + b, 0) / notes.length;
     }
     return res;
-  }, []);
+  }, [ajustements]);
 
   const parId = (id: string) => EQUIPES_SOURCE.find((e) => e.id === id)!;
 
@@ -79,6 +87,10 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
     </div>
   );
 
+  if (editeur) return <Editeur onRetour={() => setEditeur(false)} />;
+
+  const nbRetouches = Object.keys(ajustements).length;
+
   return (
     <div className="accueil">
       <div className="accueil-titre">
@@ -86,6 +98,17 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
         <div className="sous-titre">Simulation NBA en mode GM · saison {nomSaison(2027)}</div>
       </div>
       {message && <div className="erreur">{message}</div>}
+
+      <section className="carte" style={{ marginBottom: 20 }}>
+        <h2>Éditeur de notes</h2>
+        <p className="sous-titre" style={{ marginTop: 0 }}>
+          Règle toi-même les notes, les potentiels et les profils des joueurs avant de lancer une nouvelle partie.
+          {nbRetouches > 0 && ` ${nbRetouches} joueur(s) retouché(s) pour l'instant.`}
+        </p>
+        <button className="btn btn-principal" onClick={() => setEditeur(true)}>
+          Ouvrir l'éditeur de notes
+        </button>
+      </section>
 
       {parties.length > 0 && (
         <section className="carte" style={{ marginBottom: 20 }}>

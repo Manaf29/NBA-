@@ -1,21 +1,32 @@
-import { useMemo, useRef, useState } from 'react';
-import { appliquerAjustement, fixerGeneral, fixerPotentiel } from '../../moteur/editeur';
-import { ARCHETYPES, archetypeAuto } from '../../moteur/profils';
+// Éditeur de notes, ouvert depuis l'écran d'accueil, AVANT de lancer une partie.
+// Les retouches sont gardées dans le navigateur et appliquées à chaque nouvelle partie.
+
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { chargerJoueurs, EQUIPES_SOURCE } from '../../moteur/donnees';
+import { appliquerAjustement, fixerAttribut, fixerGeneral, fixerPotentiel, generalCalcule } from '../../moteur/editeur';
+import { ATTRIBUTS } from '../../moteur/notes';
+import { ARCHETYPES, archetypeAuto, profilJoueur } from '../../moteur/profils';
 import type { Joueur } from '../../moteur/types';
 import { chargerAjustements, sauvegarderAjustements } from '../../sauvegarde/db';
 import { ChampNote } from '../ChampNote';
-import { Carte, NomEquipe, NomJoueur, useJeu } from '../commun';
+import { Logo } from '../commun';
 import { lireJson, memoriser, origine, reinitialiser, telechargerJson } from '../edition';
 
 const TOUTE_LA_LIGUE = '*';
+const sansAccents = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
-export function estModifie(j: Joueur): boolean {
+function estModifie(j: Joueur): boolean {
   const o = origine(j.id);
   if (!o) return false;
-  return !!j.archetype || j.general !== o.general || j.potentiel !== o.potentiel || Object.keys(o.attributs).some((k) => o.attributs[k as keyof typeof o.attributs] !== j.attributs[k as keyof typeof o.attributs]);
+  return (
+    !!j.archetype ||
+    j.general !== o.general ||
+    j.potentiel !== o.potentiel ||
+    ATTRIBUTS.some(({ cle }) => o.attributs[cle] !== j.attributs[cle])
+  );
 }
 
-export function SelectArchetype({ joueur, onChange }: { joueur: Joueur; onChange: (a: string | undefined) => void }) {
+function SelectArchetype({ joueur, onChange }: { joueur: Joueur; onChange: (a: string | undefined) => void }) {
   return (
     <select className="saisie" value={joueur.archetype ?? ''} onChange={(e) => onChange(e.target.value || undefined)}>
       <option value="">Auto : {archetypeAuto(joueur)}</option>
@@ -28,34 +39,89 @@ export function SelectArchetype({ joueur, onChange }: { joueur: Joueur; onChange
   );
 }
 
-export function Editeur({ equipeInitiale }: { equipeInitiale: string }) {
-  const { ligue, version, modifier } = useJeu();
-  const [equipe, setEquipe] = useState(equipeInitiale);
+/** Panneau détaillé d'un joueur : les 20 attributs et son profil. */
+function DetailJoueur({ j, changer }: { j: Joueur; changer: (action: () => void) => void }) {
+  const groupes = [...new Set(ATTRIBUTS.map((a) => a.groupe))];
+  const profil = profilJoueur(j);
+  return (
+    <div style={{ display: 'grid', gap: 10, padding: '6px 0 12px' }}>
+      <div className="sous-titre">
+        <strong style={{ color: 'var(--texte)' }}>{profil.archetype}</strong> · profil {profil.style.toLowerCase()}
+        {profil.etiquettes.length > 0 && ` · ${profil.etiquettes.join(', ')}`}
+        <br />
+        {profil.description}
+      </div>
+      <div className="attributs">
+        {groupes.map((g) => (
+          <div key={g}>
+            <h3>{g}</h3>
+            {ATTRIBUTS.filter((a) => a.groupe === g).map((a) => (
+              <div key={a.cle} className="attribut-edit">
+                <span>{a.nom}</span>
+                <ChampNote valeur={j.attributs[a.cle]} onChange={(x) => changer(() => fixerAttribut(j, a.cle, x))} />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div>
+        <button
+          className="btn"
+          title="La note générale redevient celle calculée à partir des attributs"
+          onClick={() =>
+            changer(() => {
+              delete j.generalManuel;
+              j.general = generalCalcule(j);
+              if (j.potentiel < j.general) j.potentiel = j.general;
+            })
+          }
+        >
+          Recalculer la note générale depuis les attributs
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function Editeur({ onRetour }: { onRetour: () => void }) {
+  const [joueurs, setJoueurs] = useState<Joueur[] | null>(null);
+  const [version, setVersion] = useState(0);
+  const [equipe, setEquipe] = useState(TOUTE_LA_LIGUE);
   const [recherche, setRecherche] = useState('');
   const [suivre, setSuivre] = useState(true);
+  const [ouvert, setOuvert] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const fichier = useRef<HTMLInputElement>(null);
 
+  // Les joueurs tels qu'ils seront dans ta prochaine partie : notes calculées + tes retouches.
+  const recharger = async () => {
+    const aj = await chargerAjustements();
+    const js = chargerJoueurs();
+    for (const j of js) if (aj[j.id]) appliquerAjustement(j, aj[j.id]);
+    setJoueurs(js);
+    setVersion((v) => v + 1);
+  };
+  useEffect(() => {
+    recharger().catch((e) => setMessage(String(e.message ?? e)));
+  }, []);
+
   const liste = useMemo(() => {
-    const r = recherche.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-    let l = Object.values(ligue.joueurs);
-    if (r) l = l.filter((j) => j.nom.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(r));
+    if (!joueurs) return [];
+    const r = sansAccents(recherche.trim());
+    let l = joueurs;
+    if (r) l = l.filter((j) => sansAccents(j.nom).includes(r));
     else if (equipe !== TOUTE_LA_LIGUE) l = l.filter((j) => j.equipeId === equipe);
-    l.sort((a, b) => b.general - a.general);
+    l = [...l].sort((a, b) => b.general - a.general);
     return r || equipe !== TOUTE_LA_LIGUE ? l : l.slice(0, 100);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ligue, version, equipe, recherche]);
+  }, [joueurs, version, equipe, recherche]);
 
-  const nbModifies = useMemo(() => Object.values(ligue.joueurs).filter(estModifie).length, [ligue, version]);
+  const nbModifies = useMemo(() => (joueurs ?? []).filter(estModifie).length, [joueurs, version]);
 
   const changer = async (j: Joueur, action: () => void) => {
     action();
+    setVersion((v) => v + 1);
     await memoriser([j]);
-    await modifier();
-  };
-
-  const exporter = async () => {
-    telechargerJson('notes-nba-gm.json', await chargerAjustements());
   };
 
   const importer = async (f: File) => {
@@ -64,15 +130,12 @@ export function Editeur({ equipeInitiale }: { equipeInitiale: string }) {
       const actuels = await chargerAjustements();
       let n = 0;
       for (const [id, a] of Object.entries(aj)) {
-        const j = ligue.joueurs[id];
-        if (!j) continue;
-        reinitialiser(j);
-        appliquerAjustement(j, a);
+        if (!origine(id)) continue;
         actuels[id] = a;
         n++;
       }
       await sauvegarderAjustements(actuels);
-      await modifier();
+      await recharger();
       setMessage(`${n} joueur(s) mis à jour depuis le fichier.`);
     } catch (e) {
       setMessage(`Import impossible : ${(e as Error).message}`);
@@ -81,24 +144,31 @@ export function Editeur({ equipeInitiale }: { equipeInitiale: string }) {
 
   const toutReinitialiser = async () => {
     if (!confirm('Remettre toutes les notes sur les valeurs calculées depuis les stats ? Tes retouches seront perdues.')) return;
-    for (const j of Object.values(ligue.joueurs)) reinitialiser(j);
     await sauvegarderAjustements({});
-    await modifier();
+    await recharger();
     setMessage('Toutes les notes sont revenues aux valeurs calculées.');
   };
 
+  const avecEquipe = !!recherche || equipe === TOUTE_LA_LIGUE;
+
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <Carte titre="Éditeur de notes">
+    <div className="accueil" style={{ maxWidth: 1200 }}>
+      <div className="ligne-actions" style={{ marginBottom: 12 }}>
+        <button className="btn btn-principal" onClick={onRetour}>
+          ← Retour à l'accueil
+        </button>
+      </div>
+      <section className="carte" style={{ marginBottom: 16 }}>
+        <h2>Éditeur de notes</h2>
         <p className="sous-titre" style={{ marginTop: 0 }}>
-          Pas d'accord avec une note ? Change-la ici. Tes retouches s'appliquent tout de suite à cette partie et sont gardées
-          pour toutes tes prochaines parties. Pour changer un attribut précis (tir à 3 pts, défense…), ouvre la fiche du joueur
-          et clique sur « Modifier les notes ».
+          Pas d'accord avec une note ? Change-la ici avant de lancer ta partie. Tes retouches sont enregistrées tout de suite
+          et s'appliquent à <strong>toutes tes nouvelles parties</strong> (une partie déjà commencée garde ses notes). Clique
+          sur un joueur pour régler ses attributs un par un (tir à 3 pts, défense, rebond…).
         </p>
         <div className="ligne-actions" style={{ flexWrap: 'wrap' }}>
           <select className="btn" value={equipe} onChange={(e) => setEquipe(e.target.value)}>
             <option value={TOUTE_LA_LIGUE}>Toute la ligue (top 100)</option>
-            {[...ligue.equipes]
+            {[...EQUIPES_SOURCE]
               .sort((a, b) => a.ville.localeCompare(b.ville))
               .map((e) => (
                 <option key={e.id} value={e.id}>
@@ -117,7 +187,7 @@ export function Editeur({ equipeInitiale }: { equipeInitiale: string }) {
           match. Décochée : seule la note affichée change.
         </p>
         <div className="ligne-actions" style={{ flexWrap: 'wrap' }}>
-          <button className="btn" onClick={exporter}>
+          <button className="btn" onClick={async () => telechargerJson('notes-nba-gm.json', await chargerAjustements())}>
             Exporter mes notes
           </button>
           <button className="btn" onClick={() => fichier.current?.click()}>
@@ -140,68 +210,87 @@ export function Editeur({ equipeInitiale }: { equipeInitiale: string }) {
           />
         </div>
         {message && <p className="sous-titre">{message}</p>}
-      </Carte>
-      <Carte>
-        <div className="table-defile">
-          <table>
-            <thead>
-              <tr>
-                <th className="gauche">Joueur</th>
-                {(recherche || equipe === TOUTE_LA_LIGUE) && <th className="gauche masque-mobile">Équipe</th>}
-                <th>Poste</th>
-                <th>Âge</th>
-                <th>Note</th>
-                <th>Potentiel</th>
-                <th className="gauche">Profil</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {liste.map((j) => {
-                const modif = estModifie(j);
-                return (
-                  <tr key={j.id}>
-                    <td className="gauche">
-                      <NomJoueur id={j.id} /> {modif && <span className="modifie">● retouché</span>}
-                    </td>
-                    {(recherche || equipe === TOUTE_LA_LIGUE) && (
-                      <td className="gauche masque-mobile">
-                        <NomEquipe id={j.equipeId} court />
-                      </td>
-                    )}
-                    <td>{j.poste}</td>
-                    <td>{j.age}</td>
-                    <td>
-                      <ChampNote valeur={j.general} min={35} onChange={(v) => changer(j, () => fixerGeneral(j, v, suivre))} />
-                    </td>
-                    <td>
-                      <ChampNote valeur={j.potentiel} min={35} onChange={(v) => changer(j, () => fixerPotentiel(j, v))} />
-                    </td>
-                    <td className="gauche">
-                      <SelectArchetype
-                        joueur={j}
-                        onChange={(a) =>
-                          changer(j, () => {
-                            if (a) j.archetype = a;
-                            else delete j.archetype;
-                          })
-                        }
-                      />
-                    </td>
-                    <td>
-                      {modif && (
-                        <button className="btn" title="Revenir aux notes calculées" onClick={() => changer(j, () => reinitialiser(j))}>
-                          ↺
-                        </button>
+      </section>
+      <section className="carte">
+        {!joueurs ? (
+          <div className="vide">Chargement…</div>
+        ) : (
+          <div className="table-defile">
+            <table>
+              <thead>
+                <tr>
+                  <th className="gauche">Joueur</th>
+                  {avecEquipe && <th className="gauche">Équipe</th>}
+                  <th>Poste</th>
+                  <th>Âge</th>
+                  <th>Note</th>
+                  <th>Potentiel</th>
+                  <th className="gauche">Profil</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {liste.map((j) => {
+                  const modif = estModifie(j);
+                  const eq = EQUIPES_SOURCE.find((e) => e.id === j.equipeId)!;
+                  return (
+                    <Fragment key={j.id}>
+                      <tr>
+                        <td className="gauche">
+                          <button className="btn-lien" onClick={() => setOuvert(ouvert === j.id ? null : j.id)}>
+                            {ouvert === j.id ? '▾' : '▸'} {j.nom}
+                          </button>{' '}
+                          {j.rookie && <span className="badge">R</span>} {modif && <span className="modifie">● retouché</span>}
+                        </td>
+                        {avecEquipe && (
+                          <td className="gauche">
+                            <span className="equipe-nom">
+                              <Logo equipe={eq} taille={22} /> <span className="masque-mobile">{eq.nom}</span>
+                            </span>
+                          </td>
+                        )}
+                        <td>{j.poste}</td>
+                        <td>{j.age}</td>
+                        <td>
+                          <ChampNote valeur={j.general} min={35} onChange={(v) => changer(j, () => fixerGeneral(j, v, suivre))} />
+                        </td>
+                        <td>
+                          <ChampNote valeur={j.potentiel} min={35} onChange={(v) => changer(j, () => fixerPotentiel(j, v))} />
+                        </td>
+                        <td className="gauche">
+                          <SelectArchetype
+                            joueur={j}
+                            onChange={(a) =>
+                              changer(j, () => {
+                                if (a) j.archetype = a;
+                                else delete j.archetype;
+                              })
+                            }
+                          />
+                        </td>
+                        <td>
+                          {modif && (
+                            <button className="btn" title="Revenir aux notes calculées" onClick={() => changer(j, () => reinitialiser(j))}>
+                              ↺
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                      {ouvert === j.id && (
+                        <tr>
+                          <td colSpan={avecEquipe ? 8 : 7} className="gauche" style={{ whiteSpace: 'normal' }}>
+                            <DetailJoueur j={j} changer={(action) => changer(j, action)} />
+                          </td>
+                        </tr>
                       )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </Carte>
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

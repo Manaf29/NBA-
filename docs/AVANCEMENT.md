@@ -42,13 +42,14 @@ Dernière mise à jour : 3 décembre 2026.
 - Potentiel selon l'âge et l'éthique de travail.
 - Résultat actuel : Wembanyama 99, Jokić et Dončić 92, Giannis 91, Kawhi 90, SGA 89 ; médiane de la ligue 62.
 
-### Éditeur de notes (`src/moteur/editeur.ts`, onglet « Éditeur de notes »)
+### Éditeur de notes (`src/moteur/editeur.ts`, bouton « Ouvrir l'éditeur de notes » sur l'écran d'accueil)
 - Tu peux changer la note générale, le potentiel, le profil (archétype) et chacun des 20 attributs.
 - Option « les attributs suivent la note générale » (activée par défaut) : monter un joueur de 90 à 95 monte
   aussi ses attributs de jeu, donc il joue vraiment mieux en match. Sinon seule la note affichée change.
 - Boutons « Recalculer la note depuis les attributs » et « Réinitialiser ».
-- Les retouches sont appliquées à la partie en cours et gardées dans le navigateur (magasin `reglages`)
-  pour toutes les nouvelles parties. Export/import en fichier JSON.
+- L'éditeur s'ouvre depuis l'écran d'accueil, **avant** de lancer une partie (pas pendant une partie, à la
+  demande de Manaf). Les retouches sont gardées dans le navigateur (magasin `reglages`) et appliquées à chaque
+  nouvelle partie ; une partie déjà commencée garde ses notes. Export/import en fichier JSON.
 
 ### Profils de joueurs (`src/moteur/profils.ts`)
 - 15 archétypes : meneur organisateur, meneur scoreur, scoreur, shooteur d'élite, 3&D, slasheur, défenseur
@@ -138,6 +139,10 @@ Dernière mise à jour : 3 décembre 2026.
   pour qu'une mise à jour des effectifs ne les efface pas.
 - **Récompenses et ladders sur les stats et le bilan**, jamais sur la note générale (règle du cahier des charges).
 - **Journalistes fictifs** dans des médias réels, pour ne pas prêter de propos à de vraies personnes.
+- **Médias : seuls le MVP ladder et les récompenses sont faits.** Les conférences de presse, le fil d'actualités,
+  les articles, reportages et portraits (section 11 du cahier des charges) sont prévus à l'étape 6 (côté FM).
+- **GitHub Pages** : le dépôt est privé ; avec un compte GitHub gratuit, Pages n'est disponible que pour les
+  dépôts publics (ou avec GitHub Pro).
 - **Les résultats ne dépendent pas de la note générale seule** : le moteur utilise les attributs, les
   tendances (rôle), la fatigue, la forme, le moral, la régularité et le terrain. La note générale n'intervient
   que comme petit terme de « talent global » sur la qualité des tirs.

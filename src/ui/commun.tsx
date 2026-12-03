@@ -13,16 +13,13 @@ export type Vue =
   | { page: 'joueur'; id: string }
   | { page: 'match'; id: string }
   | { page: 'playoffs' }
-  | { page: 'recompenses' }
-  | { page: 'editeur'; equipe?: string };
+  | { page: 'recompenses' };
 
 export interface ContexteJeu {
   ligue: Ligue;
   /** change à chaque simulation : sert de dépendance aux calculs mémorisés */
   version: number;
   aller: (vue: Vue) => void;
-  /** À appeler après une modification à la main de la ligue (éditeur) : rafraîchit et sauvegarde. */
-  modifier: () => Promise<void>;
 }
 
 export const Jeu = createContext<ContexteJeu | null>(null);

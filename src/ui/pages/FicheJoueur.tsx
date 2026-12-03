@@ -1,15 +1,10 @@
-import { useState } from 'react';
-import { fixerAttribut, fixerGeneral, fixerPotentiel, generalCalcule } from '../../moteur/editeur';
+import type { Joueur } from '../../moteur/types';
 import { ATTRIBUTS } from '../../moteur/notes';
 import { profilJoueur } from '../../moteur/profils';
 import { libelleRecompense } from '../../moteur/recompenses';
 import { nomSaison } from '../../moteur/saison';
 import { moyennes } from '../../moteur/stats';
-import type { Joueur } from '../../moteur/types';
-import { ChampNote } from '../ChampNote';
 import { Carte, NomEquipe, Note, couleurNote, dateSaison, f1, pct, useJeu } from '../commun';
-import { memoriser, reinitialiser } from '../edition';
-import { estModifie, SelectArchetype } from './Editeur';
 
 const COULEUR_STYLE: Record<string, string> = { Offensif: 'orange', Défensif: 'vert', Équilibré: '' };
 
@@ -39,20 +34,13 @@ function Bio({ j }: { j: Joueur }) {
 }
 
 export function FicheJoueur({ id }: { id: string }) {
-  const { ligue, modifier } = useJeu();
-  const [edition, setEdition] = useState(false);
-  const [suivre, setSuivre] = useState(true);
+  const { ligue } = useJeu();
   const j = ligue.joueurs[id];
   if (!j) return <div className="vide">Joueur introuvable.</div>;
   const profil = profilJoueur(j);
-  const modif = estModifie(j);
   const prix = ligue.recompenses.filter((r) => r.joueurId === id);
   const ladders = ligue.ladders.filter((l) => l.entrees.some((e) => e.joueurId === id));
-  const changer = async (action: () => void) => {
-    action();
-    await memoriser([j]);
-    await modifier();
-  };
+
   const groupes = [...new Set(ATTRIBUTS.map((a) => a.groupe))];
   const saison = ligue.stats.saison[id] ? moyennes(ligue.stats.saison[id]) : null;
   const po = ligue.stats.playoffs[id] ? moyennes(ligue.stats.playoffs[id]) : null;
@@ -136,76 +124,13 @@ export function FicheJoueur({ id }: { id: string }) {
         )}
         <p style={{ marginBottom: 0 }}>{profil.description}</p>
       </Carte>
-      <Carte
-        titre="Attributs"
-        actions={
-          <button className={`btn ${edition ? 'btn-principal' : ''}`} onClick={() => setEdition(!edition)}>
-            {edition ? 'Terminé' : 'Modifier les notes'}
-          </button>
-        }
-      >
-        {edition && (
-          <div className="carte" style={{ background: 'var(--carte-2)', marginBottom: 14, display: 'grid', gap: 10 }}>
-            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
-              <span>
-                Note générale <ChampNote valeur={j.general} min={35} onChange={(v) => changer(() => fixerGeneral(j, v, suivre))} />
-              </span>
-              <span>
-                Potentiel <ChampNote valeur={j.potentiel} min={35} onChange={(v) => changer(() => fixerPotentiel(j, v))} />
-              </span>
-              <span>
-                Profil{' '}
-                <SelectArchetype
-                  joueur={j}
-                  onChange={(a) =>
-                    changer(() => {
-                      if (a) j.archetype = a;
-                      else delete j.archetype;
-                    })
-                  }
-                />
-              </span>
-            </div>
-            <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-              <input type="checkbox" checked={suivre} onChange={(e) => setSuivre(e.target.checked)} />
-              Quand je change la note générale, les attributs de jeu suivent (le joueur joue vraiment mieux ou moins bien)
-            </label>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button
-                className="btn"
-                title="La note générale redevient celle calculée à partir des attributs ci-dessous"
-                onClick={() =>
-                  changer(() => {
-                    delete j.generalManuel;
-                    j.general = generalCalcule(j);
-                    if (j.potentiel < j.general) j.potentiel = j.general;
-                  })
-                }
-              >
-                Recalculer la note depuis les attributs
-              </button>
-              {modif && (
-                <button className="btn" onClick={() => changer(() => reinitialiser(j))}>
-                  Réinitialiser ce joueur
-                </button>
-              )}
-            </div>
-            <span className="sous-titre">Tes retouches sont sauvegardées et reprises dans tes prochaines parties.</span>
-          </div>
-        )}
+      <Carte titre="Attributs">
         <div className="attributs">
           {groupes.map((g) => (
             <div key={g}>
               <h3>{g}</h3>
               {ATTRIBUTS.filter((a) => a.groupe === g).map((a) => {
                 const v = j.attributs[a.cle];
-                if (edition)
-                  return (
-                    <div key={a.cle} className="attribut-edit">
-                      <span>{a.nom}</span>
-                      <ChampNote valeur={v} onChange={(x) => changer(() => fixerAttribut(j, a.cle, x))} />
-                    </div>
-                  );
                 return (
                   <div key={a.cle} className="attribut">
                     <span>{a.nom}</span>
