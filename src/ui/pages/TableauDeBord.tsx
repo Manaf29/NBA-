@@ -9,6 +9,7 @@ import { entrainement, modeDuMatch, type ModeMatch } from '../../moteur/entraine
 import { Evolution } from './Recompenses';
 import { LigneActu } from './Actualites';
 import { filActualites } from '../../moteur/actualites';
+import { demandesEntretien } from '../../moteur/vestiaire';
 import { PrevisionsVue } from './PrevisionsVue';
 import { Carte, LigneMatch, NomEquipe, NomJoueur, f1, nomComplet, useJeu } from '../commun';
 
@@ -48,6 +49,7 @@ export function TableauDeBord() {
 
   const conferences = ligue.presse?.enAttente ?? [];
   const aLaUne = filActualites(ligue, { importanceMin: 2 }).slice(0, 4);
+  const aVoir = ligue.phase === 'intersaison' || ligue.phase === 'terminee' ? [] : demandesEntretien(ligue);
 
   return (
     <div className="grille">
@@ -273,6 +275,20 @@ export function TableauDeBord() {
         ))}
       </Carte>
 
+      {aVoir.length > 0 && (
+        <Carte titre="✋ Le vestiaire gronde">
+          <ul className="liste-simple">
+            {aVoir.map((j) => (
+              <li key={j.id}>
+                <NomJoueur id={j.id} /> {j.demandeTransfert ? 'a demandé son transfert.' : 'n’est pas content de son temps de jeu et demande à te voir.'}
+              </li>
+            ))}
+          </ul>
+          <button className="btn btn-principal" onClick={() => aller({ page: 'vestiaire', id: aVoir[0].id })}>
+            Recevoir {aVoir.length > 1 ? 'les joueurs' : aVoir[0].nom}
+          </button>
+        </Carte>
+      )}
       {aLaUne.length > 0 && (
         <Carte titre="📰 À la une" actions={<button className="btn" onClick={() => aller({ page: 'actualites' })}>Toutes les actualités</button>}>
           <div className="fil-actus">

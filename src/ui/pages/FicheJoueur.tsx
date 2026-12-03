@@ -1,3 +1,5 @@
+import { filActualites } from '../../moteur/actualites';
+import { LigneActu } from './Actualites';
 import type { Joueur } from '../../moteur/types';
 import { ATTRIBUTS } from '../../moteur/notes';
 import { profilJoueur } from '../../moteur/profils';
@@ -38,7 +40,7 @@ function Bio({ j }: { j: Joueur }) {
 }
 
 export function FicheJoueur({ id }: { id: string }) {
-  const { ligue } = useJeu();
+  const { ligue, aller } = useJeu();
   const j = ligue.joueurs[id];
   const titres = ligue.palmares.filter((p) => ligue.carrieres?.[id]?.some((l) => l.saison === p.saison && l.equipeId === p.champion && l.po));
   if (!j) return <div className="vide">Joueur introuvable.</div>;
@@ -126,7 +128,28 @@ export function FicheJoueur({ id }: { id: string }) {
             <span className="badge rouge">Blessé</span> {j.blessure.nom}, encore {j.blessure.joursRestants} jour(s).
           </p>
         )}
+        {j.demandeTransfert && (
+          <p>
+            <span className="badge rouge">Demande de transfert</span> Il veut quitter son équipe : sa valeur d’échange est réduite.
+          </p>
+        )}
+        {j.equipeId === ligue.equipeJoueur && (
+          <button className="btn" onClick={() => aller({ page: 'vestiaire', id: j.id })}>
+            💬 Entretien individuel
+          </button>
+        )}
       </Carte>
+      {filActualites(ligue, { joueur: j.id }).length > 0 && (
+        <Carte titre="📰 Dans les médias">
+          <div className="fil-actus">
+            {filActualites(ligue, { joueur: j.id })
+              .slice(0, 4)
+              .map((a) => (
+                <LigneActu key={a.id} a={a} />
+              ))}
+          </div>
+        </Carte>
+      )}
       <Carte titre="Profil de jeu">
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <strong style={{ fontSize: 18 }}>{profil.archetype}</strong>

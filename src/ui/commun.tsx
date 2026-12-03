@@ -30,7 +30,8 @@ export type Vue =
   | { page: 'ceremonie' }
   | { page: 'allstar' }
   | { page: 'histoire' }
-  | { page: 'actualites' };
+  | { page: 'actualites' }
+  | { page: 'vestiaire'; id?: string };
 
 export interface ContexteJeu {
   ligue: Ligue;

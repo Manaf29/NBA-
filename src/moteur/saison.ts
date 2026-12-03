@@ -2,6 +2,7 @@
 // saison régulière, play-in, playoffs, puis passage à la saison suivante.
 
 import { actusDebutSaison, actusFinDeSaison, genererActualites, type Actu } from './actualites';
+import { humeurApresMatch, journeeVestiaire, type EtatVestiaire } from './vestiaire';
 import { apresJourneePresse, conferenceDebutSaison, expirerConferences, type EtatPresse } from './presse';
 import {
   FATIGUE_MATCH,
@@ -157,6 +158,8 @@ export interface Ligue {
   actualites?: Actu[];
   /** Conférences de presse en attente, historique et pronostics. */
   presse?: EtatPresse;
+  /** Vestiaire : promesses faites aux joueurs, entretiens. */
+  vestiaire?: EtatVestiaire;
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -468,6 +471,8 @@ export function simulerJour(ligue: Ligue, direct?: string): ResultatMatch[] {
   const moi = ligue.equipeJoueur;
   const joue = (jour: number) => ligue.calendrier.some((m) => m.jour === jour && (m.domicile === moi || m.exterieur === moi));
   if ((ligue.phase === 'saison' || ligue.phase === 'playoffs') && !joue(ligue.jour)) seanceDuJour(ligue, effectif(ligue, moi), joue(ligue.jour - 1), joue(ligue.jour + 1));
+  if (joue(ligue.jour)) humeurApresMatch(ligue);
+  if (ligue.phase === 'saison' || ligue.phase === 'playoffs') journeeVestiaire(ligue);
   // Récupération des blessés.
   for (const j of Object.values(ligue.joueurs)) {
     if (j.blessure && --j.blessure.joursRestants <= 0) j.blessure = null;
@@ -751,7 +756,10 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   const entrees = tous.map((j) => faireEvoluer(j, ligue.stats.saison[j.id], rng, biais, bonusDev(j)));
   equilibrerNotes(tous, ligue.niveauReference, rng, entrees);
   progresCibles(ligue, tous, rng);
-  for (const j of tous) delete j.gLeague; // tout le monde rentre pour le training camp
+  for (const j of tous) {
+    delete j.gLeague; // tout le monde rentre pour le training camp
+    if (j.frustration) j.frustration = Math.round(j.frustration * 0.4); // l'été apaise les tensions
+  }
   ligue.evolutions.push({ saison: ligue.saison, entrees });
   if (ligue.evolutions.length > 3) ligue.evolutions.shift();
   // Retraites (avant de changer de saison), puis contrats : décompte, prolongations, agents libres.

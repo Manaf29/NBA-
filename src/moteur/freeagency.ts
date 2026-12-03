@@ -190,6 +190,8 @@ function signer(ligue: Ligue, j: Joueur, o: OffreFA): void {
   if (o.option) c.option = o.option;
   j.contrat = c;
   j.moral = 70;
+  j.frustration = 0;
+  delete j.demandeTransfert;
   delete j.droitsBird;
   fa.offres = fa.offres.filter((x) => x.joueurId !== j.id);
   delete fa.demandes[j.id];

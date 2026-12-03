@@ -109,6 +109,8 @@ export function valeurJoueur(ligue: Ligue, j: Joueur, statut: StatutEquipe): num
   if (statut === 'reconstruction' && j.age >= 30) v *= 0.6;
   if (statut === 'contender' && j.age <= 22 && j.general < 72) v *= 0.85;
   if (j.blessure && j.blessure.joursRestants > 30) v *= 0.8;
+  // Toute la ligue sait qu'il veut partir : son équipe a moins de poids pour négocier.
+  if (j.demandeTransfert) v *= 0.85;
   return Math.round(v * 100) / 100;
 }
 
@@ -251,7 +253,12 @@ export function executerTrade(ligue: Ligue, o: OffreTrade): void {
   }
   for (const id of [...o.joueursA, ...o.joueursB]) {
     const j = ligue.joueurs[id];
-    j.moral = Math.max(30, j.moral - 5);
+    // Un joueur qui voulait partir est ravi ; les autres encaissent le choc du départ.
+    if (j.demandeTransfert) {
+      delete j.demandeTransfert;
+      j.moral = Math.min(95, j.moral + 15);
+    } else j.moral = Math.max(30, j.moral - 5);
+    j.frustration = 0;
     ligue.transactions.push({ saison: ligue.saison, type: 'trade', joueurId: id, nom: j.nom, equipeId: j.equipeId, texte });
   }
   if (!o.joueursA.length && !o.joueursB.length)

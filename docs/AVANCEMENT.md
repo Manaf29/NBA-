@@ -11,7 +11,7 @@ Dernière mise à jour : 3 décembre 2026.
 | 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | ✅ Faite (coach, tactiques, staff, proprio, entraînement, G-League, délégation) |
 | 4 | Expansion : Las Vegas, Seattle, expansion draft, conférences 16-16, formats de saison | ✅ Faite |
 | 5 | Événements : cérémonie des awards, All-Star Weekend, Hall of Fame, historique | ✅ Faite |
-| 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | En cours (6a actualités et presse faits) |
+| 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | En cours (6a actualités et presse, 6b vestiaire et entretiens faits) |
 | 7 | International : Coupe du monde, JO, EuroBasket, sélections | À faire |
 
 ## Étape 1 — ce qui est fait
@@ -399,7 +399,23 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      motive), popularité, confiance du proprio. Promettre la victoire engage : +2/+3 de popularité si elle
      vient, −2/−3 et du moral en moins sinon. Une conférence ignorée est assurée par l'assistant (−1 de
      popularité, « le coach boude la presse » dans les news).
-   - À faire : 6b entretiens individuels et demandes de transfert ; 6c causeries, réunion de début de saison
+   - ✅ **6b. Vestiaire, entretiens individuels et demandes de transfert** (`src/moteur/vestiaire.ts`, onglet
+     « Vestiaire », bouton « Entretien individuel » sur la fiche de tes joueurs, carte « Le vestiaire gronde »).
+     Chaque joueur attend des minutes selon son rang dans l'effectif (≈30 pour les deux meilleurs, 25, 17, 10,
+     rien au-delà du 10e ; jeunes et vétérans plus souples). Après chaque match, l'écart avec ses minutes
+     réelles fait monter une **frustration** (0-100) et baisser le moral ; à 40 il demande à te voir, à 75 un
+     joueur de note ≥ 72 peut **demander son transfert** (news, moral du groupe −1). Avec la rotation
+     automatique, le vestiaire reste calme : la frustration vient de tes choix. **Entretiens** (un tous les
+     10 jours par joueur) : temps de jeu (promettre des minutes, expliquer qu'il doit gagner sa place,
+     rappeler que c'est toi qui décides), état d'esprit (encourager, exiger plus), demande de transfert
+     (convaincre de rester, promettre un échange avant la deadline, refuser). Les réussites dépendent de ta
+     motivation, de ta popularité, des résultats, de l'âge et de la forme. **Promesses** vérifiées à
+     l'échéance : tenue (moral +4), non tenue (moral −15, frustration +35 ; échange promis non fait : tout le
+     vestiaire le sait). Les **stars de l'IA** dans une équipe qui coule (≥ 82, 26 ans et plus, moins de 35 %
+     de victoires) demandent aussi leur transfert (2 ou 3 par saison). **Une seule logique de valeur** : un
+     joueur qui demande son transfert vaut 15 % de moins dans `valeurJoueur`, pour toi comme pour l'IA ;
+     l'échange efface la demande (moral +15). La fiche joueur montre aussi ses dernières actualités.
+   - À faire : 6c causeries, réunion de début de saison
      et capitaine, training camp (à l'étranger) ; 6d réunion annuelle du commissaire, vie perso, carrière des
      coachs de l'IA (Hall of Fame des coachs).
 10. Étape 7 ensuite.
