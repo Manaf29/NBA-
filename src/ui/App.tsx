@@ -17,6 +17,7 @@ import { Classements } from './pages/Classements';
 import { FicheEquipe } from './pages/FicheEquipe';
 import { FicheJoueur } from './pages/FicheJoueur';
 import { Leaders } from './pages/Leaders';
+import { Transactions } from './pages/Transactions';
 import { Playoffs } from './pages/Playoffs';
 import { Recompenses } from './pages/Recompenses';
 import { Evolutions } from './pages/Evolutions';
@@ -35,6 +36,7 @@ const ONGLETS: { page: Vue['page']; nom: string }[] = [
   { page: 'playoffs', nom: 'Play-in & playoffs' },
   { page: 'recompenses', nom: 'Récompenses & médias' },
   { page: 'evolutions', nom: 'Progressions' },
+  { page: 'transactions', nom: 'Transactions' },
 ];
 
 const LIBELLE_PHASE: Record<Ligue['phase'], string> = {
@@ -257,6 +259,7 @@ export function App() {
         {vue.page === 'playoffs' && <Playoffs />}
         {vue.page === 'recompenses' && <Recompenses />}
         {vue.page === 'evolutions' && <Evolutions />}
+        {vue.page === 'transactions' && <Transactions />}
         {vue.page === 'direct' && (direct ? <Direct key={direct.id} resultat={direct} /> : <div className="vide">Aucun match en direct.</div>)}
       </main>
       {progression && (

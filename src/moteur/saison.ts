@@ -6,13 +6,15 @@ import { classementConference, classementLigue } from './classement';
 import { chargerJoueurs, EQUIPES_SOURCE } from './donnees';
 import { appliquerAjustement, type Ajustements } from './editeur';
 import { simulerMatch } from './match';
+import { contratInitial } from './contrats';
+import { avancerContrats, finsDeContrat, marcheAgentsLibres, retraites, type Retraite, type Transaction } from './intersaison';
 import { publierPrevisions, type Previsions } from './previsions';
 import { biaisPerformance, faireEvoluer, type BilanEvolutions } from './progression';
 import { publierRecompenses, type Ladder, type Recompense } from './recompenses';
 import { Aleatoire } from './rng';
 import type { Conference, Equipe, Joueur, LigneStats, PhaseMatch, ResultatMatch, StatsCumul } from './types';
 
-export const VERSION_SAUVEGARDE = 4;
+export const VERSION_SAUVEGARDE = 5;
 
 export type Phase = 'saison' | 'playin' | 'playoffs' | 'terminee';
 
@@ -80,6 +82,9 @@ export interface Ligue {
   evolutions: BilanEvolutions[];
   /** Prévisions de début de saison des médias. */
   previsions: Previsions[];
+  /** Retraites, prolongations, signatures, départs… */
+  transactions: Transaction[];
+  retraites: Retraite[];
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -118,6 +123,12 @@ export function migrerLigue(l: Ligue): Ligue {
     l.previsions ??= [];
     if (l.phase === 'saison' && l.jour < 30) publierPrevisions(l);
     l.version = 4;
+  }
+  if (l.version < 5) {
+    l.transactions ??= [];
+    l.retraites ??= [];
+    for (const j of Object.values(l.joueurs)) j.contrat ??= contratInitial(j, l.saison);
+    l.version = 5;
   }
   return l;
 }
@@ -159,6 +170,8 @@ export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 21474
     ladders: [],
     evolutions: [],
     previsions: [],
+    transactions: [],
+    retraites: [],
   };
   publierPrevisions(ligue);
   return ligue;
@@ -514,7 +527,13 @@ export function nouvelleSaison(ligue: Ligue): void {
   const entrees = tous.map((j) => faireEvoluer(j, ligue.stats.saison[j.id], rng, biais));
   ligue.evolutions.push({ saison: ligue.saison, entrees });
   if (ligue.evolutions.length > 3) ligue.evolutions.shift();
+  // Retraites (avant de changer de saison), puis contrats : décompte, prolongations, agents libres.
+  retraites(ligue, rng);
   ligue.saison++;
+  avancerContrats(ligue);
+  finsDeContrat(ligue, rng);
+  marcheAgentsLibres(ligue, rng);
+  if (ligue.transactions.length > 3000) ligue.transactions.splice(0, ligue.transactions.length - 3000);
   for (const j of Object.values(ligue.joueurs)) {
     j.age++;
     if (j.rookie) delete j.rookie;

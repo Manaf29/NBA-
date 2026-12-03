@@ -7,7 +7,7 @@ Dernière mise à jour : 3 décembre 2026.
 | Étape | Contenu | État |
 | --- | --- | --- |
 | 1 | Base jouable : 30 équipes, notes, moteur de match, saison, classements, play-in, playoffs | ✅ Faite (+ éditeur de notes, profils, récompenses et MVP ladder) |
-| 2 | Construction d'effectif : salary cap, contrats, draft, loterie, free agency, trades | À faire |
+| 2 | Construction d'effectif : salary cap, contrats, draft, loterie, free agency, trades | 🚧 En cours (contrats, cap, retraites, agents libres faits) |
 | 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | À faire |
 | 4 | Expansion : Las Vegas, Seattle, expansion draft, conférences 16-16, formats de saison | À faire |
 | 5 | Événements : cérémonie des awards, All-Star Weekend, Hall of Fame, historique | À faire |
@@ -209,6 +209,20 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
    jusqu'à 84-85 mais rare, loterie dans les 70, fin de 1er tour vers 65, 2e tour dans les 60, quelques pépites
    oubliées vers 68-69 au 2e tour) ; **l'IA drafte selon ses recruteurs, sa vision et ses besoins** (pas de bon
    meneur → elle vise un meneur) ; free agency ; trades à valeur unique.
+   - ✅ **2a. Contrats et salary cap** (`src/moteur/contrats.ts`) : chaque joueur a un contrat (salaire réel
+     2026-27, années restantes estimées, type rookie / standard / max / minimum / two-way, option sur la dernière
+     année). Seuils 2026-27 : cap 165,0 M$, plancher 148,5 M$, taxe 200,4 M$, 1er apron 209,0 M$, 2e apron
+     221,7 M$ ; +7 % par saison. Valeur de marché selon la note, l'âge et le potentiel (sert aux prolongations,
+     aux signatures et servira aux trades). Fiche équipe : masse salariale, jauge cap/taxe/aprons, taxe estimée,
+     colonnes salaire et contrat. Fiche joueur : contrat.
+   - ✅ **Intersaison, 1re partie** (`src/moteur/intersaison.ts`, onglet « Transactions ») : retraites (l'âge et
+     le niveau décident : un vétéran encore fort continue), décompte des contrats (+5 %/an), fins de contrat
+     (l'équipe prolonge selon le rang du joueur, son âge, son prix et sa masse salariale ; les bons rookies sont
+     presque toujours prolongés), marché des agents libres (chaque équipe vise d'abord son poste le plus faible,
+     avec son espace sous le cap, la mid-level ou le minimum). Sauvegarde v5 (les anciennes parties reçoivent
+     leurs contrats automatiquement). Pour l'instant ton équipe signe aussi automatiquement : la négociation
+     arrive avec la free agency.
+   - À venir : loterie et draft, free agency avec négociation, trades, statuts d'équipe et visions.
 6. Étapes 3 à 7 dans l'ordre du cahier des charges.
 
 ## Ce qui reste à faire (d'après le cahier des charges)

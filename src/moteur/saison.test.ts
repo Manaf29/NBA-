@@ -124,17 +124,26 @@ describe('saison complète', () => {
 
   it('enchaîne sur une nouvelle saison', () => {
     const copie: Ligue = structuredClone(ligue);
-    const age = copie.joueurs['lebron-james'].age;
+    const age = copie.joueurs['shai-gilgeous-alexander'].age;
     nouvelleSaison(copie);
     expect(copie.saison).toBe(2028);
     expect(copie.phase).toBe('saison');
     expect(Object.keys(copie.resultats)).toHaveLength(0);
     expect(copie.calendrier).toHaveLength(1230);
-    expect(copie.joueurs['lebron-james'].age).toBe(age + 1);
+    expect(copie.joueurs['shai-gilgeous-alexander'].age).toBe(age + 1);
+    // Intersaison : retraites, contrats et effectifs complets.
+    expect(copie.retraites.length).toBeGreaterThan(5);
+    expect(copie.retraites.length).toBeLessThan(80);
+    for (const e of copie.equipes) {
+      const eff = Object.values(copie.joueurs).filter((j) => j.equipeId === e.id && j.contrat?.type !== 'twoWay');
+      expect(eff.length).toBeGreaterThanOrEqual(12);
+      expect(eff.length).toBeLessThanOrEqual(16);
+    }
+    for (const j of Object.values(copie.joueurs)) if (j.equipeId !== 'FA') expect(j.contrat?.annees).toBeGreaterThan(0);
     // Intersaison : bilan des progressions, crédible selon l'âge.
     const bilan = copie.evolutions[0];
     expect(bilan.saison).toBe(2027);
-    expect(bilan.entrees).toHaveLength(Object.keys(copie.joueurs).length);
+    expect(bilan.entrees).toHaveLength(Object.keys(copie.joueurs).length + copie.retraites.length);
     const moy = (f: (a: number) => boolean) => {
       const l = bilan.entrees.filter((e) => f(e.age));
       return l.reduce((t, e) => t + e.apres - e.avant, 0) / l.length;

@@ -4,6 +4,7 @@ import { profilJoueur } from '../../moteur/profils';
 import { libelleRecompense } from '../../moteur/recompenses';
 import { nomSaison } from '../../moteur/saison';
 import { moyennes } from '../../moteur/stats';
+import { libelleContrat } from '../contrat';
 import { Carte, NomEquipe, Note, Potentiel, couleurNote, dateSaison, f1, pct, useJeu } from '../commun';
 
 const COULEUR_STYLE: Record<string, string> = { Offensif: 'orange', Défensif: 'vert', Équilibré: '' };
@@ -29,7 +30,8 @@ function Bio({ j }: { j: Joueur }) {
   else if (j.experience !== undefined) elems.push('Non drafté');
   if (j.formation) elems.push(j.formation);
   if (j.pays) elems.push(nomPays(j.pays));
-  if (j.salaire) elems.push(`Salaire 2026-27 : ${salaire(j.salaire)}`);
+  if (j.contrat) elems.push(`Contrat : ${salaire(j.contrat.salaire)} · ${libelleContrat(j.contrat)}`);
+  else elems.push('Agent libre');
   return elems.length ? <div className="sous-titre">{elems.join(' · ')}</div> : null;
 }
 

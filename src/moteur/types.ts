@@ -120,6 +120,7 @@ export interface Joueur {
   pays?: string;
   formation?: string;
   salaire?: number;
+  contrat?: import('./contrats').Contrat;
 }
 
 export interface Equipe {

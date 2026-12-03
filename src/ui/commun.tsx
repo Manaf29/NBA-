@@ -15,7 +15,8 @@ export type Vue =
   | { page: 'playoffs' }
   | { page: 'recompenses' }
   | { page: 'evolutions' }
-  | { page: 'direct' };
+  | { page: 'direct' }
+  | { page: 'transactions' };
 
 export interface ContexteJeu {
   ligue: Ligue;
@@ -81,7 +82,8 @@ export function Logo({ equipe, taille = 28 }: { equipe: Equipe; taille?: number 
 
 export function NomEquipe({ id, court = false, lien = true }: { id: string; court?: boolean; lien?: boolean }) {
   const { ligue, aller } = useJeu();
-  const e = ligue.equipes.find((x) => x.id === id)!;
+  const e = ligue.equipes.find((x) => x.id === id);
+  if (!e) return <span className="sous-titre">Agent libre</span>;
   const contenu = (
     <span className="equipe-nom">
       <Logo equipe={e} taille={court ? 22 : 26} />

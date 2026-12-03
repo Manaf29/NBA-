@@ -461,3 +461,15 @@ select.btn { padding: 6px 8px; }
 .champ-date { display: inline-flex; gap: 6px; align-items: center; }
 .champ-date input { padding: 7px 8px; }
 .logo-img { object-fit: contain; flex-shrink: 0; display: inline-block; vertical-align: middle; }
+
+/* Salary cap */
+.jauge-cap { position: relative; height: 14px; background: var(--carte-2); border-radius: 7px; margin: 22px 0 8px; }
+.jauge-remplie { height: 100%; border-radius: 7px; background: var(--vert); }
+.jauge-remplie.auDessusCap { background: var(--accent-2); }
+.jauge-remplie.taxe { background: var(--accent); }
+.jauge-remplie.apron1, .jauge-remplie.apron2 { background: var(--rouge); }
+.jauge-cap .repere { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--texte-2); }
+.jauge-cap .repere i { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: 10px; font-style: normal; color: var(--texte-2); white-space: nowrap; }
+.liste-simple { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.jauge-cap .repere:nth-of-type(odd) i { bottom: auto; top: 100%; }
+.jauge-cap { margin-bottom: 22px; }

@@ -5,6 +5,8 @@ import { effectif, equipeParId } from '../../moteur/saison';
 import { noteEquipe } from '../../moteur/notes';
 import { profilJoueur } from '../../moteur/profils';
 import { moyennes } from '../../moteur/stats';
+import { LIBELLE_STATUT_CAP, formaterMillions, masseSalariale, seuilsCap, statutCap, taxeDeLuxe } from '../../moteur/contrats';
+import { libelleContrat } from '../contrat';
 import { Carte, Logo, Note, NomJoueur, Potentiel, f1, nomComplet, pct, useJeu } from '../commun';
 
 export function FicheEquipe({ id }: { id: string }) {
@@ -17,6 +19,11 @@ export function FicheEquipe({ id }: { id: string }) {
     [ligue, version, id, equipe.conference],
   );
   const force = noteEquipe(joueurs.map((j) => j.general));
+  const masse = masseSalariale(joueurs);
+  const seuils = seuilsCap(ligue.saison);
+  const statut = statutCap(masse, ligue.saison);
+  const taxe = taxeDeLuxe(masse, ligue.saison);
+  const barre = (v: number) => `${Math.min(100, (v / (seuils.apron2 * 1.1)) * 100)}%`;
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
@@ -60,6 +67,39 @@ export function FicheEquipe({ id }: { id: string }) {
           </div>
         </div>
       </Carte>
+      <Carte titre="Masse salariale">
+        <div className="stat-cle">
+          <div>
+            <strong>{formaterMillions(masse)}</strong>
+            <span>Masse salariale</span>
+          </div>
+          <div>
+            <strong>{formaterMillions(Math.abs(seuils.cap - masse))}</strong>
+            <span>{masse <= seuils.cap ? 'Espace sous le cap' : 'Au-dessus du cap'}</span>
+          </div>
+          <div>
+            <strong>{taxe > 0 ? formaterMillions(taxe) : '–'}</strong>
+            <span>Taxe de luxe estimée</span>
+          </div>
+        </div>
+        <div className="jauge-cap">
+          <div className={`jauge-remplie ${statut}`} style={{ width: barre(masse) }} />
+          {[
+            ['Cap', seuils.cap],
+            ['Taxe', seuils.taxe],
+            ['1er apron', seuils.apron1],
+            ['2e apron', seuils.apron2],
+          ].map(([n, v]) => (
+            <span key={n} className="repere" style={{ left: barre(v as number) }} title={`${n} : ${formaterMillions(v as number)}`}>
+              <i>{n}</i>
+            </span>
+          ))}
+        </div>
+        <p className="sous-titre">
+          Statut : <strong>{LIBELLE_STATUT_CAP[statut]}</strong> · cap {formaterMillions(seuils.cap)}, taxe {formaterMillions(seuils.taxe)}, 1er apron{' '}
+          {formaterMillions(seuils.apron1)}, 2e apron {formaterMillions(seuils.apron2)} (saison {ligue.saison - 1}-{String(ligue.saison).slice(2)}).
+        </p>
+      </Carte>
       <Carte titre="Effectif">
         <div className="table-defile">
           <table>
@@ -73,6 +113,8 @@ export function FicheEquipe({ id }: { id: string }) {
                 <th>Pot.</th>
                 <th className="gauche masque-mobile">Profil</th>
                 <th className="gauche">État</th>
+                <th>Salaire</th>
+                <th className="masque-mobile">Contrat</th>
                 <th>MJ</th>
                 <th>Min</th>
                 <th>Pts</th>
@@ -119,6 +161,8 @@ export function FicheEquipe({ id }: { id: string }) {
                         ''
                       )}
                     </td>
+                    <td>{j.contrat ? formaterMillions(j.contrat.salaire) : '–'}</td>
+                    <td className="masque-mobile sous-titre">{libelleContrat(j.contrat)}</td>
                     <td>{m?.mj ?? 0}</td>
                     <td>{m ? f1(m.min) : '–'}</td>
                     <td>{m ? f1(m.pts) : '–'}</td>

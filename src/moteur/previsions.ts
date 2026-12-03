@@ -46,7 +46,8 @@ function production(j: Joueur): number {
 export function publierPrevisions(ligue: Ligue): Previsions {
   const rng = new Aleatoire((ligue.saison * 7919 + ligue.graine) >>> 0);
   const media = MEDIAS[(ligue.saison * 3 + 1) % MEDIAS.length];
-  const joueurs = Object.values(ligue.joueurs);
+  // Les agents libres ne comptent pas dans les prévisions.
+  const joueurs = Object.values(ligue.joueurs).filter((j) => j.equipeId !== 'FA');
   const parEquipe = (id: string) => joueurs.filter((j) => j.equipeId === id);
   const noms = (id: string) => ligue.equipes.find((e) => e.id === id)!;
 

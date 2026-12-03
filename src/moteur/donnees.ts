@@ -2,6 +2,7 @@
 
 import equipesJson from '../data/equipes.json';
 import joueursJson from '../data/joueurs.json';
+import { contratInitial } from './contrats';
 import { calculerAttributs, calculerGeneral, calculerPotentiel, calculerTendances, echelle, noteBruteGenerale } from './notes';
 import type { Equipe, Joueur, JoueurSource } from './types';
 
@@ -42,6 +43,7 @@ export function creerJoueur(src: JoueurSource): Joueur {
     ...(src.pays ? { pays: src.pays } : {}),
     ...(src.formation ? { formation: src.formation } : {}),
     ...(src.salaire ? { salaire: src.salaire } : {}),
+    contrat: contratInitial({ id: src.id, age: src.age, salaire: src.salaire, experience: src.experience, draft: src.draft, rookie: src.rookie }),
   };
 }
 
