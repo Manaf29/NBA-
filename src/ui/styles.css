@@ -479,3 +479,6 @@ select.btn { padding: 6px 8px; }
 .jauge-avis { height: 12px; background: var(--carte-2); border-radius: 6px; overflow: hidden; margin: 4px 0 10px; max-width: 420px; }
 .jauge-avis div { height: 100%; }
 .succes { color: var(--vert); border: 1px solid rgba(62, 207, 142, 0.4); border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+.grille-tactique { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 10px 0; }
+.champ-tactique { display: grid; gap: 4px; align-content: start; }
+.champ-tactique > span { font-weight: 700; }

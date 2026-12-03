@@ -14,7 +14,8 @@ export function FicheEquipe({ id }: { id: string }) {
   const { ligue, version, aller } = useJeu();
   const equipe = equipeParId(ligue, id);
   const joueurs = effectif(ligue, id);
-  const cinq = new Set(choisirCinq(joueurs.filter((j) => !j.blessure)).map((j) => j.id));
+  const cinqTactique = ligue.tactiques?.[id]?.cinq?.filter((x) => joueurs.some((j) => j.id === x && !j.blessure));
+  const cinq = new Set(cinqTactique?.length === 5 ? cinqTactique : choisirCinq(joueurs.filter((j) => !j.blessure)).map((j) => j.id));
   const ligne = useMemo(
     () => classementConference(ligue.equipes, Object.values(ligue.resultats), equipe.conference).find((l) => l.equipeId === id)!,
     [ligue, version, id, equipe.conference],
@@ -180,7 +181,7 @@ export function FicheEquipe({ id }: { id: string }) {
             </tbody>
           </table>
         </div>
-        <p className="sous-titre">« R » : rookie. « 5 » : cinq de départ actuel (choisi automatiquement ; les tactiques arrivent à l'étape 3).</p>
+        <p className="sous-titre">« R » : rookie. « 5 » : cinq de départ actuel (réglable dans l'onglet Tactique).</p>
       </Carte>
     </div>
   );

@@ -8,7 +8,7 @@ Dernière mise à jour : 3 décembre 2026.
 | --- | --- | --- |
 | 1 | Base jouable : 30 équipes, notes, moteur de match, saison, classements, play-in, playoffs | ✅ Faite (+ éditeur de notes, profils, récompenses et MVP ladder) |
 | 2 | Construction d'effectif : salary cap, contrats, draft, loterie, free agency, trades | ✅ Faite (contrats, cap, draft, free agency, trades) — reste : demandes de transfert, visions 2/5/10 ans (avec le proprio, étape 3) |
-| 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | À faire |
+| 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | 🚧 En cours (tactiques faites) |
 | 4 | Expansion : Las Vegas, Seattle, expansion draft, conférences 16-16, formats de saison | À faire |
 | 5 | Événements : cérémonie des awards, All-Star Weekend, Hall of Fame, historique | À faire |
 | 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | À faire |
@@ -268,7 +268,19 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      l'échelle est recalée, la hiérarchie et les progressions restent), discipline financière de l'IA
      (au-delà de la taxe et du 2e apron elle ne prolonge que l'essentiel), plancher salarial (une équipe en
      dessous paie la différence à ses joueurs), potentiel des prospects un peu adouci. Sauvegarde v8.
-6. Étapes 3 à 7 dans l'ordre du cahier des charges.
+6. Étape 3 — Ton coach et ton club :
+   - ✅ **3a. Tactiques** (`src/moteur/tactiques.ts`, onglet « Tactique ») : rythme (lent, normal, rapide),
+     attaque (équilibrée, isolation, pick & roll, motion offense, jeu intérieur), volume de tirs à 3 pts,
+     défense (individuelle, zone 2-3, zone 3-2, press, switch), prise à deux sur la star adverse ; rotation :
+     cinq de départ, minutes cibles, joueurs de fin de match. Chaque réglage agit sur chaque possession avec
+     des contres (zone redoutable contre les mauvais shooteurs et punie par les bons, switch qui casse le
+     pick & roll mais ouvre l'isolation, press qui fatigue, raquette encombrée en jeu intérieur sans vrai
+     intérieur…). L'IA choisit sa tactique selon son effectif et adapte sa défense à l'adversaire. Mode
+     automatique (conseil du staff) tant que tu ne prends pas la main. Moyennes NBA inchangées (117 pts,
+     37 tirs à 3 pts, 26,5 passes décisives par équipe).
+   - À venir : création du coach, staff et scouting, proprio (vision, objectifs, budget), entraînement et
+     G-League, délégation des matchs.
+7. Étapes 4 à 7 dans l'ordre du cahier des charges.
 
 ## Ce qui reste à faire (d'après le cahier des charges)
 

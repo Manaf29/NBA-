@@ -110,3 +110,27 @@ describe('moteur de match', () => {
     }
   });
 });
+
+describe('tactiques', () => {
+  it('le cinq et les minutes choisis par le coach sont respectés', async () => {
+    const { chargerJoueurs } = await import('./donnees');
+    const { simulerMatch } = await import('./match');
+    const { Aleatoire } = await import('./rng');
+    const tous = chargerJoueurs();
+    const bos = tous.filter((j) => j.equipeId === 'BOS').sort((a, b) => a.general - b.general);
+    const mia = tous.filter((j) => j.equipeId === 'MIA');
+    const cinq = bos.slice(0, 5).map((j) => j.id); // les 5 moins bien notés titulaires
+    const minutes = Object.fromEntries(bos.map((j, i) => [j.id, i < 5 ? 36 : i < 9 ? 15 : 0]));
+    const r = simulerMatch(
+      { equipeId: 'BOS', joueurs: bos, tactique: { rythme: 'normal', attaque: 'equilibre', volume3: 'normal', defense: 'individuelle', priseADeux: false, cinq, minutes } },
+      { equipeId: 'MIA', joueurs: mia },
+      new Aleatoire(3),
+      { id: 't', jour: 0, phase: 'saison' },
+    );
+    const lignes = r.box.filter((l) => l.equipeId === 'BOS');
+    for (const id of cinq) expect(lignes.find((l) => l.joueurId === id)!.titulaire).toBe(true);
+    const minutesDe = (id: string) => lignes.find((l) => l.joueurId === id)!.sec / 60;
+    expect(minutesDe(cinq[0])).toBeGreaterThan(28);
+    expect(minutesDe(bos[bos.length - 1].id)).toBeLessThan(6);
+  });
+});

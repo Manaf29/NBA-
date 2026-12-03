@@ -19,7 +19,8 @@ export type Vue =
   | { page: 'transactions' }
   | { page: 'draft' }
   | { page: 'freeagency' }
-  | { page: 'echanges' };
+  | { page: 'echanges' }
+  | { page: 'tactique' };
 
 export interface ContexteJeu {
   ligue: Ligue;

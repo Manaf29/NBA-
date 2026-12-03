@@ -3,6 +3,7 @@
 // de leur forme et de leur moral, de l'avantage du terrain et d'une part de hasard contrôlée.
 
 import type { Aleatoire } from './rng';
+import { TACTIQUE_DEFAUT, effets, type EffetsTactiques, type Tactique } from './tactiques';
 import type { ActionMatch, Joueur, LigneStats, ResultatMatch, PhaseMatch } from './types';
 
 export interface ContexteEquipe {
@@ -10,6 +11,8 @@ export interface ContexteEquipe {
   joueurs: Joueur[]; // joueurs disponibles (non blessés)
   /** Joue le 2e soir d'un back-to-back : énergie de départ réduite. */
   backToBack?: boolean;
+  /** Tactique de l'équipe (attaque, défense, rotation). */
+  tactique?: Tactique;
 }
 
 export interface OptionsMatch {
@@ -65,6 +68,11 @@ interface EtatEquipe {
   domicile: boolean;
   rythme: number;
   dernierChangement: number;
+  tactique: Tactique;
+  /** multiplicateur de fatigue (rythme rapide, press) */
+  fatigue: number;
+  /** joueurs choisis pour les fins de match serrées */
+  finDeMatch: Set<string>;
 }
 
 const ORDRE_POSTE = { PG: 0, SG: 1, SF: 2, PF: 3, C: 4 } as const;
@@ -102,12 +110,22 @@ const MINUTES_RANG = [35, 34, 33, 32, 30, 25, 21, 17, 13, 0, 0, 0, 0, 0, 0, 0];
 const MINUTES_RANG_PLAYOFFS = [39, 38, 37, 35, 33, 23, 17, 12, 6, 0, 0, 0, 0, 0, 0, 0];
 
 function preparerEquipe(ctx: ContexteEquipe, domicile: boolean, opts: OptionsMatch, rng: Aleatoire): EtatEquipe {
-  const cinq = choisirCinq(ctx.joueurs);
-  const banc = ctx.joueurs.filter((j) => !cinq.includes(j)).sort((a, b) => b.general - a.general);
+  const t = ctx.tactique ?? TACTIQUE_DEFAUT;
+  // Cinq de départ : celui de la tactique si ses joueurs sont disponibles, complété automatiquement.
+  const choisis = (t.cinq ?? []).map((id) => ctx.joueurs.find((j) => j.id === id)).filter((j): j is Joueur => !!j);
+  const cinq = choisis.length === 5 ? choisis : choisis.length ? [...choisis, ...choisirCinq(ctx.joueurs.filter((j) => !choisis.includes(j)))].slice(0, 5) : choisirCinq(ctx.joueurs);
+  const minutesManuelles = t.minutes && Object.keys(t.minutes).length > 0;
+  const banc = ctx.joueurs
+    .filter((j) => !cinq.includes(j))
+    .sort((a, b) => (minutesManuelles ? (t.minutes![b.id] ?? 0) - (t.minutes![a.id] ?? 0) : 0) || b.general - a.general);
   const rotation = [...cinq, ...banc];
   const table = opts.intensitePlayoffs ? MINUTES_RANG_PLAYOFFS : MINUTES_RANG;
-  // Ajuste les minutes au talent et à l'endurance, puis normalise à 240 minutes.
+  // Ajuste les minutes au talent et à l'endurance (ou applique celles du coach), puis normalise à 240 minutes.
   const brut = rotation.map((j, i) => {
+    if (minutesManuelles) {
+      const m = t.minutes![j.id] ?? 0;
+      return opts.intensitePlayoffs && i < 5 ? m * 1.08 : m;
+    }
     let m = table[i] ?? 0;
     if (m > 0) m *= 0.85 + (j.attributs.endurance / 100) * 0.2;
     if (i < 5 && j.general >= 90) m += 1.5;
@@ -138,6 +156,9 @@ function preparerEquipe(ctx: ContexteEquipe, domicile: boolean, opts: OptionsMat
     domicile,
     rythme: 1 + (vitesseMoy - 68) / 600,
     dernierChangement: 0,
+    tactique: t,
+    fatigue: (t.rythme === 'rapide' ? 1.1 : t.rythme === 'lent' ? 0.92 : 1) * (t.defense === 'press' ? 1.2 : 1),
+    finDeMatch: new Set((t.finDeMatch ?? []).filter((id) => ctx.joueurs.some((j) => j.id === id))),
   };
 }
 
@@ -202,7 +223,7 @@ export function simulerMatch(
       for (const e of eq.joueurs) {
         if (e.surTerrain) {
           e.ligne.sec += dt;
-          const drain = 0.2 / (600 * (0.5 + e.j.attributs.endurance / 100));
+          const drain = (0.2 * eq.fatigue) / (600 * (0.5 + e.j.attributs.endurance / 100));
           e.energie = Math.max(0.45, e.energie - drain * dt);
         } else {
           e.energie = Math.min(1, e.energie + 0.0007 * dt);
@@ -234,7 +255,10 @@ export function simulerMatch(
     const besoin = (e: EtatJoueur) => {
       if (e.exclu) return -1e9;
       if (garbage) return e.rangRotation * 40 + e.energie * 100;
-      if (finDeMatch && ecart <= 12) return (e.cible > 0 ? 1200 - e.rangRotation * 60 : -500) + e.energie * 400;
+      if (finDeMatch && ecart <= 12) {
+        if (eq.finDeMatch.size) return (eq.finDeMatch.has(e.j.id) ? 2000 : e.cible > 0 ? 600 - e.rangRotation * 60 : -500) + e.energie * 400;
+        return (e.cible > 0 ? 1200 - e.rangRotation * 60 : -500) + e.energie * 400;
+      }
       const retard = e.cible * ecoule - e.ligne.sec;
       return retard + (e.energie - 0.85) * 900 + (e.cible > 0 ? 0 : -600);
     };
@@ -328,11 +352,15 @@ export function simulerMatch(
   };
 
   /** Un tir : renvoie 'garde' si l'attaque garde le ballon (rebond offensif). */
-  const tir = (att: EtatJoueur[], eqAtt: EtatEquipe, eqDef: EtatEquipe, secondeChance: boolean, tireurImpose?: EtatJoueur): boolean => {
-    const tireur = tireurImpose ?? choisir(att, (e) => Math.pow(Math.max(4, e.j.tendances.usage), 1.25) * (0.7 + e.energie * 0.3));
+  const tir = (att: EtatJoueur[], eqAtt: EtatEquipe, eqDef: EtatEquipe, secondeChance: boolean, fx: EffetsTactiques, tireurImpose?: EtatJoueur): boolean => {
+    // Prise à deux : la star adverse (meilleur joueur sur le terrain) tire moins et moins bien.
+    const star = eqDef.tactique.priseADeux ? att.reduce((m, e) => (e.j.general > m.j.general ? e : m), att[0]) : null;
+    const tireur =
+      tireurImpose ?? choisir(att, (e) => Math.pow(Math.max(4, e.j.tendances.usage), fx.concentration) * (0.7 + e.energie * 0.3) * (e === star ? 0.7 : 1));
     const t = tireur.j.tendances;
-    const p3 = secondeChance ? t.part3 * 0.6 : t.part3;
-    const pCercle = (1 - p3) * (secondeChance ? Math.min(0.95, t.partCercle + 0.2) : t.partCercle);
+    const part3 = Math.min(0.8, t.part3 * fx.part3);
+    const p3 = secondeChance ? part3 * 0.6 : part3;
+    const pCercle = (1 - p3) * Math.min(0.95, (secondeChance ? t.partCercle + 0.2 : t.partCercle) + fx.partCercle);
     const r = rng.suivant();
     const type: TypeTir = r < p3 ? 'trois' : r < p3 + pCercle ? 'cercle' : 'mi';
     // Défenseur direct : même rang de poste dans le cinq adverse.
@@ -363,6 +391,8 @@ export function simulerMatch(
     p -= penaliteCreation(att);
     // Talent global : les meilleurs joueurs se créent de meilleurs tirs, les meilleurs défenseurs les compliquent.
     p += (tireur.j.general - 78) * 0.0025 - (def.j.general - 78) * 0.0012;
+    p += type === 'trois' ? fx.p3 : type === 'mi' ? fx.pMi : fx.pCercle;
+    if (star) p += tireur === star ? -0.04 : type === 'trois' ? 0.012 : 0.004;
     const plafond = type === 'cercle' ? 0.74 : type === 'mi' ? 0.56 : 0.47;
     p = Math.max(0.12, Math.min(plafond, p));
 
@@ -375,7 +405,7 @@ export function simulerMatch(
       const reussi = rng.chance(p * 0.42);
       if (reussi) {
         const pts = type === 'trois' ? 3 : 2;
-        enregistrerPanier(tireur, eqAtt, att, type, pts);
+        enregistrerPanier(tireur, eqAtt, att, type, pts, false, fx);
         const rate = lancers(eqAtt, tireur, 1);
         if (rate) return rebond(eqAtt, eqDef, true);
         return false;
@@ -388,7 +418,7 @@ export function simulerMatch(
     tireur.ligne.fga++;
     if (type === 'trois') tireur.ligne.tpa++;
     if (rng.chance(p)) {
-      enregistrerPanier(tireur, eqAtt, att, type, type === 'trois' ? 3 : 2, true);
+      enregistrerPanier(tireur, eqAtt, att, type, type === 'trois' ? 3 : 2, true, fx);
       return false;
     }
     // Tir manqué : contré ?
@@ -402,7 +432,7 @@ export function simulerMatch(
     return rebond(eqAtt, eqDef);
   };
 
-  const enregistrerPanier = (tireur: EtatJoueur, eq: EtatEquipe, att: EtatJoueur[], type: TypeTir, pts: number, compterTir = false) => {
+  const enregistrerPanier = (tireur: EtatJoueur, eq: EtatEquipe, att: EtatJoueur[], type: TypeTir, pts: number, compterTir: boolean, fx: EffetsTactiques) => {
     if (!compterTir) {
       tireur.ligne.fga++;
       if (type === 'trois') tireur.ligne.tpa++;
@@ -411,7 +441,7 @@ export function simulerMatch(
     if (type === 'trois') tireur.ligne.tpm++;
     tireur.ligne.pts += pts;
     marquer(eq, pts);
-    const pAssist = C.tauxAssiste[type];
+    const pAssist = Math.min(0.95, C.tauxAssiste[type] * fx.passes);
     let passe = '';
     if (rng.chance(pAssist)) {
       const autres = att.filter((e) => e !== tireur);
@@ -428,14 +458,16 @@ export function simulerMatch(
   const possession = (eqAtt: EtatEquipe, dureePeriode: number) => {
     const eqDef = adversaire(eqAtt);
     const restant = dureePeriode - temps;
-    let duree = Math.max(4, Math.min(24, rng.normale(C.dureePossession / ((eqAtt.rythme + eqDef.rythme) / 2), 4.2)));
+    const fx = effets(eqAtt.tactique, eqDef.tactique, eqAtt.terrain.map((e) => e.j), eqDef.terrain.map((e) => e.j));
+    // Le rythme se joue à deux : chaque équipe impose le sien sur ses possessions, en partie seulement.
+    let duree = Math.max(4, Math.min(24, rng.normale((C.dureePossession * fx.duree) / ((eqAtt.rythme + eqDef.rythme) / 2), 4.2)));
     if (restant <= 24 && restant < duree + 3) duree = restant; // dernière possession de la période
     const att = eqAtt.terrain;
 
     // Perte de balle ?
     const meneur = choisir(att, (e) => attr(e, 'dribble') + attr(e, 'passe'));
     const intDef = eqDef.terrain.reduce((s, e) => s + attr(e, 'interception'), 0) / 5;
-    const pPerte = C.tauxPerteBase * (1 + (intDef - 55) / 220 - ((attr(meneur, 'dribble') + attr(meneur, 'passe')) / 2 - 62) / 260 - (eqAtt.domicile ? 0.02 : 0));
+    const pPerte = fx.pertes * C.tauxPerteBase * (1 + (intDef - 55) / 220 - ((attr(meneur, 'dribble') + attr(meneur, 'passe')) / 2 - 62) / 260 - (eqAtt.domicile ? 0.02 : 0));
     if (rng.chance(pPerte)) {
       ajouterTemps(Math.max(2, duree * 0.6));
       const fautif = rng.chance(0.55) ? meneur : choisir(att, (e) => e.j.reference.bp + 0.4);
@@ -467,14 +499,14 @@ export function simulerMatch(
     }
 
     // Tir, puis éventuelles secondes chances.
-    let garde = tir(att, eqAtt, eqDef, false);
+    let garde = tir(att, eqAtt, eqDef, false, fx);
     let essais = 0;
     while (garde && essais < 3) {
       essais++;
       const reste = dureePeriode - temps;
       if (reste <= 1) break;
       ajouterTemps(Math.min(reste, Math.max(2, rng.normale(6, 3))));
-      garde = tir(att, eqAtt, eqDef, true);
+      garde = tir(att, eqAtt, eqDef, true, fx);
     }
   };
 

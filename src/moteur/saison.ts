@@ -14,7 +14,8 @@ import { AGENT_LIBRE, ajusterEffectifs, respecterPlancher, avancerContrats, comp
 import { publierPrevisions, type Previsions } from './previsions';
 import { biaisPerformance, equilibrerNotes, faireEvoluer, niveauLigue, type BilanEvolutions } from './progression';
 import { publierRecompenses, type Ladder, type Recompense } from './recompenses';
-import { Aleatoire } from './rng';
+import { Aleatoire, hacher } from './rng';
+import { ajusterContre, tactiqueAuto, type Tactique } from './tactiques';
 import type { Conference, Equipe, Joueur, LigneStats, PhaseMatch, ResultatMatch, StatsCumul } from './types';
 
 export const VERSION_SAUVEGARDE = 8;
@@ -97,6 +98,8 @@ export interface Ligue {
   choix: ChoixFutur[];
   /** Niveau des 150 meilleurs joueurs au début de la partie : la référence contre l'inflation des notes. */
   niveauReference: number;
+  /** Tactiques choisies par toi (les équipes de l'IA choisissent la leur à chaque match). */
+  tactiques?: Record<string, Tactique>;
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -269,7 +272,7 @@ function apresMatch(ligue: Ligue, r: ResultatMatch, rng: Aleatoire) {
   }
 }
 
-function joueursDisponibles(ligue: Ligue, equipeId: string): Joueur[] {
+export function joueursDisponibles(ligue: Ligue, equipeId: string): Joueur[] {
   const tous = effectif(ligue, equipeId);
   const valides = tous.filter((j) => !j.blessure);
   if (valides.length >= 8) return valides;
@@ -278,11 +281,21 @@ function joueursDisponibles(ligue: Ligue, equipeId: string): Joueur[] {
   return [...valides, ...blesses.slice(0, 8 - valides.length)];
 }
 
+/** Tactique d'une équipe pour un match : la tienne si tu l'as réglée, sinon celle de l'IA (avec contre tactique). */
+export function tactiqueMatch(ligue: Ligue, id: string, adversaires: Joueur[], matchId: string): Tactique {
+  const mienne = ligue.tactiques?.[id];
+  if (mienne) return mienne;
+  const base = tactiqueAuto(joueursDisponibles(ligue, id));
+  return ajusterContre(base, adversaires, (hacher(matchId + id) % 1000) / 1000);
+}
+
 function jouerMatch(ligue: Ligue, m: MatchCalendrier, rng: Aleatoire, journal = false): ResultatMatch {
+  const dispo = { [m.domicile]: joueursDisponibles(ligue, m.domicile), [m.exterieur]: joueursDisponibles(ligue, m.exterieur) };
   const contexte = (id: string) => ({
     equipeId: id,
-    joueurs: joueursDisponibles(ligue, id),
+    joueurs: dispo[id],
     backToBack: ligue.dernierMatch[id] === m.jour - 1,
+    tactique: tactiqueMatch(ligue, id, dispo[id === m.domicile ? m.exterieur : m.domicile], m.id),
   });
   const r = simulerMatch(contexte(m.domicile), contexte(m.exterieur), rng, {
     id: m.id,
