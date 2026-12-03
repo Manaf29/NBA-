@@ -3,6 +3,7 @@
 
 import { actusDebutSaison, actusFinDeSaison, genererActualites, type Actu } from './actualites';
 import { appliquerCauserie, bonusCapitaine, type EtatGroupe } from './groupe';
+import type { TrainingCamp } from './trainingcamp';
 import { humeurApresMatch, journeeVestiaire, type EtatVestiaire } from './vestiaire';
 import { apresJourneePresse, conferenceDebutSaison, expirerConferences, type EtatPresse } from './presse';
 import {
@@ -163,6 +164,10 @@ export interface Ligue {
   vestiaire?: EtatVestiaire;
   /** Vie du groupe : réunion de rentrée, capitaine, causeries. */
   groupe?: EtatGroupe;
+  /** Training camps des derniers étés. */
+  camps?: TrainingCamp[];
+  /** Agents libres testés au camp : leur potentiel est connu exactement. */
+  campReveles?: string[];
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };

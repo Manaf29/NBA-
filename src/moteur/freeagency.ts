@@ -174,6 +174,16 @@ export function faireOffre(ligue: Ligue, o: Omit<OffreFA, 'jour' | 'equipeId'>):
   return null;
 }
 
+/** Signature directe pour 1 an à un salaire donné (invité du training camp). */
+export function signerMinimum(ligue: Ligue, joueurId: string, salaire: number): string | null {
+  const j = ligue.joueurs[joueurId];
+  if (!j || j.equipeId !== AGENT_LIBRE) return 'Ce joueur n’est plus libre.';
+  if (!ligue.freeAgency) return 'Les signatures se font pendant l’été.';
+  if (effectifStandard(ligue, ligue.equipeJoueur).length >= EFFECTIF_MAX_FA) return 'Ton effectif est complet (15 contrats).';
+  signer(ligue, j, { joueurId, equipeId: ligue.equipeJoueur, salaire, annees: 1, role: 'banc', jour: ligue.freeAgency.jour });
+  return null;
+}
+
 export function retirerOffre(ligue: Ligue, joueurId: string): void {
   const fa = ligue.freeAgency;
   if (fa) fa.offres = fa.offres.filter((x) => !(x.joueurId === joueurId && x.equipeId === ligue.equipeJoueur));

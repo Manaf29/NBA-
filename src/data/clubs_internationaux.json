@@ -1,0 +1,51 @@
+{
+  "europe": [
+    { "id": "rma", "nom": "Real Madrid", "pays": "Espagne", "niveau": 71 },
+    { "id": "fcb", "nom": "FC Barcelone", "pays": "Espagne", "niveau": 70 },
+    { "id": "fen", "nom": "Fenerbahçe", "pays": "Turquie", "niveau": 71 },
+    { "id": "efs", "nom": "Anadolu Efes", "pays": "Turquie", "niveau": 69 },
+    { "id": "oly", "nom": "Olympiacos", "pays": "Grèce", "niveau": 71 },
+    { "id": "pao", "nom": "Panathinaïkos", "pays": "Grèce", "niveau": 70 },
+    { "id": "par", "nom": "Partizan Belgrade", "pays": "Serbie", "niveau": 68 },
+    { "id": "zve", "nom": "Étoile rouge de Belgrade", "pays": "Serbie", "niveau": 68 },
+    { "id": "mon", "nom": "AS Monaco", "pays": "France", "niveau": 69 },
+    { "id": "pba", "nom": "Paris Basketball", "pays": "France", "niveau": 67 },
+    { "id": "asv", "nom": "LDLC ASVEL", "pays": "France", "niveau": 65 },
+    { "id": "zal", "nom": "Žalgiris Kaunas", "pays": "Lituanie", "niveau": 67 },
+    { "id": "bay", "nom": "Bayern Munich", "pays": "Allemagne", "niveau": 67 },
+    { "id": "vir", "nom": "Virtus Bologne", "pays": "Italie", "niveau": 66 },
+    { "id": "mta", "nom": "Maccabi Tel-Aviv", "pays": "Israël", "niveau": 67 }
+  ],
+  "asie": [
+    { "id": "gst", "nom": "Guangdong Southern Tigers", "pays": "Chine", "niveau": 63 },
+    { "id": "bjd", "nom": "Beijing Ducks", "pays": "Chine", "niveau": 61 },
+    { "id": "lsf", "nom": "Liaoning Flying Leopards", "pays": "Chine", "niveau": 63 },
+    { "id": "ryu", "nom": "Ryukyu Golden Kings", "pays": "Japon", "niveau": 62 },
+    { "id": "alv", "nom": "Alvark Tokyo", "pays": "Japon", "niveau": 61 },
+    { "id": "skk", "nom": "Seoul SK Knights", "pays": "Corée du Sud", "niveau": 58 },
+    { "id": "smb", "nom": "San Miguel Beermen", "pays": "Philippines", "niveau": 57 },
+    { "id": "dub", "nom": "Dubaï Basketball", "pays": "Émirats arabes unis", "niveau": 64 }
+  ],
+  "oceanie": [
+    { "id": "syd", "nom": "Sydney Kings", "pays": "Australie", "niveau": 63 },
+    { "id": "per", "nom": "Perth Wildcats", "pays": "Australie", "niveau": 62 },
+    { "id": "mel", "nom": "Melbourne United", "pays": "Australie", "niveau": 63 },
+    { "id": "tas", "nom": "Tasmania JackJumpers", "pays": "Australie", "niveau": 61 },
+    { "id": "nzb", "nom": "New Zealand Breakers", "pays": "Nouvelle-Zélande", "niveau": 61 }
+  ],
+  "ameriqueSud": [
+    { "id": "fla", "nom": "Flamengo", "pays": "Brésil", "niveau": 61 },
+    { "id": "fra", "nom": "Franca", "pays": "Brésil", "niveau": 60 },
+    { "id": "qui", "nom": "Quimsa", "pays": "Argentine", "niveau": 59 },
+    { "id": "boc", "nom": "Boca Juniors", "pays": "Argentine", "niveau": 58 },
+    { "id": "rqu", "nom": "Real Estelí", "pays": "Nicaragua", "niveau": 54 }
+  ],
+  "afrique": [
+    { "id": "pet", "nom": "Petro de Luanda", "pays": "Angola", "niveau": 58 },
+    { "id": "ahl", "nom": "Al Ahly", "pays": "Égypte", "niveau": 57 },
+    { "id": "usm", "nom": "US Monastir", "pays": "Tunisie", "niveau": 57 },
+    { "id": "fus", "nom": "FUS Rabat", "pays": "Maroc", "niveau": 55 },
+    { "id": "apr", "nom": "APR", "pays": "Rwanda", "niveau": 54 },
+    { "id": "rivers", "nom": "Rivers Hoopers", "pays": "Nigeria", "niveau": 54 }
+  ]
+}

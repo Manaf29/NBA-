@@ -31,7 +31,8 @@ export type Vue =
   | { page: 'allstar' }
   | { page: 'histoire' }
   | { page: 'actualites' }
-  | { page: 'vestiaire'; id?: string };
+  | { page: 'vestiaire'; id?: string }
+  | { page: 'trainingcamp' };
 
 export interface ContexteJeu {
   ligue: Ligue;
@@ -222,7 +223,7 @@ export function fourchettePotentiel(
 
 export function Potentiel({ j }: { j: { id: string; age: number; general: number; potentiel: number; equipeId: string } }) {
   const { ligue } = useJeu();
-  const [bas, haut] = fourchettePotentiel(j, ligue.equipeJoueur, detectionEffective(ligue, 'analyste'));
+  const [bas, haut] = (ligue.campReveles ?? []).includes(j.id) ? [j.potentiel, j.potentiel] : fourchettePotentiel(j, ligue.equipeJoueur, detectionEffective(ligue, 'analyste'));
   if (bas === haut) return <Note valeur={bas} />;
   const c = couleurNote((bas + haut) / 2);
   return (

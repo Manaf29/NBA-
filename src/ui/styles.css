@@ -515,3 +515,14 @@ select.btn { padding: 6px 8px; }
 .jauge { width: 90px; height: 8px; background: var(--carte-2); border-radius: 4px; overflow: hidden; }
 .jauge > div { height: 100%; }
 .reaction-joueur p { font-size: 1.05em; font-style: italic; }
+
+/* Training camp */
+.carte-monde { width: 100%; height: auto; display: block; }
+.carte-monde .ocean { fill: var(--fond-2); }
+.carte-monde .continent path { fill: var(--carte-2); stroke: var(--bord); stroke-width: 2; transition: fill 0.15s; }
+.carte-monde .continent:hover path { fill: var(--bord); }
+.carte-monde .continent.choisi path { fill: var(--accent); stroke: var(--accent-2); }
+.carte-monde .continent text { fill: var(--texte); font-size: 22px; font-weight: 700; pointer-events: none; }
+.carte-monde .continent.choisi text { fill: #111; }
+.choix-clubs { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn-principal .sous-titre { color: inherit; opacity: 0.75; }

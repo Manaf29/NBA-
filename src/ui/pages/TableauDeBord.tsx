@@ -10,6 +10,7 @@ import { Evolution } from './Recompenses';
 import { LigneActu } from './Actualites';
 import { CarteCauserie } from './Groupe';
 import { reunionPossible } from '../../moteur/groupe';
+import { campPossible } from '../../moteur/trainingcamp';
 import { filActualites } from '../../moteur/actualites';
 import { demandesEntretien } from '../../moteur/vestiaire';
 import { PrevisionsVue } from './PrevisionsVue';
@@ -278,6 +279,14 @@ export function TableauDeBord() {
       </Carte>
 
       <CarteCauserie />
+      {!campPossible(ligue) && (
+        <Carte titre="🏕️ Training camp">
+          <p>Avant de lancer la saison, organise ton camp d’entraînement : à domicile ou en tournée à l’étranger, avec des agents libres à l’essai.</p>
+          <button className="btn btn-principal" onClick={() => aller({ page: 'trainingcamp' })}>
+            Préparer le camp
+          </button>
+        </Carte>
+      )}
       {reunionPossible(ligue) && (
         <Carte titre="📋 Réunion de début de saison">
           <p>Fixe l’objectif devant le groupe, les règles de vie et choisis ton capitaine.</p>

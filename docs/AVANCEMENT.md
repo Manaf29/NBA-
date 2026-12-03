@@ -11,7 +11,7 @@ Dernière mise à jour : 3 décembre 2026.
 | 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | ✅ Faite (coach, tactiques, staff, proprio, entraînement, G-League, délégation) |
 | 4 | Expansion : Las Vegas, Seattle, expansion draft, conférences 16-16, formats de saison | ✅ Faite |
 | 5 | Événements : cérémonie des awards, All-Star Weekend, Hall of Fame, historique | ✅ Faite |
-| 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | En cours (6a presse et actualités, 6b vestiaire, 6c causeries et réunion faits) |
+| 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | En cours (6a presse et actualités, 6b vestiaire, 6c causeries et réunion, 6d training camp faits) |
 | 7 | International : Coupe du monde, JO, EuroBasket, sélections | À faire |
 
 ## Étape 1 — ce qui est fait
@@ -429,7 +429,16 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      star vexée s'il n'a pas le brassard ; un capitaine sans expérience vexe les vétérans). Le capitaine aide
      le moral à remonter après chaque match (−3 à +3 selon son leadership). Présenter les rôles fait baisser
      la frustration de 10.
-   - À faire : 6d training camp (à domicile ou à l'étranger) ; 6e réunion annuelle du commissaire, vie perso, carrière des
+   - ✅ **6d. Training camp** (`src/moteur/trainingcamp.ts`, onglet « Training camp », carte au tableau de bord
+     pendant l'été). Une fois par été, avant de lancer la saison : à domicile (moral +3, pas de voyage) ou en
+     tournée sur un continent choisi sur une carte (Europe, Asie, Océanie, Amérique latine, Afrique) face à
+     3 ou 4 clubs locaux choisis dans `src/data/clubs_internationaux.json` (Real Madrid, Fenerbahçe,
+     Olympiacos, Monaco, Sydney Kings, Flamengo, Petro de Luanda…, niveau modifiable). Tournée : groupe soudé
+     (moral +2, frustration −8), popularité +2, proprio +1, joueurs originaires du continent fêtés (moral
+     +6), mais forme −0,5 à −1,5 selon le voyage ; une défaite contre un petit club fait rire les médias.
+     Jusqu'à 3 agents libres invités à l'essai : leur vrai potentiel est révélé (partout dans le jeu) et on
+     peut les signer pour un an à 90 % de leur demande (dans les limites du cap). News de la tournée.
+   - À faire : 6e réunion annuelle du commissaire, vie perso, carrière des
      coachs de l'IA (Hall of Fame des coachs).
 10. Étape 7 ensuite.
 
