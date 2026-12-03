@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { classementConference } from './classement';
+import { nouvellePartie, nouvelleSaison, simulerJours, type Ligue } from './saison';
+import { leaders, moyennes } from './stats';
+
+// Une saison complète, simulée une fois pour tous les tests de ce fichier.
+const ligue: Ligue = nouvellePartie('BOS', 12345);
+simulerJours(ligue, 400);
+
+describe('saison complète', () => {
+  it('se termine avec un champion', () => {
+    expect(ligue.phase).toBe('terminee');
+    expect(ligue.champion).toBeTruthy();
+    expect(ligue.palmares).toHaveLength(1);
+  });
+
+  it('chaque équipe joue 82 matchs de saison régulière', () => {
+    const res = Object.values(ligue.resultats).filter((r) => r.phase === 'saison');
+    expect(res).toHaveLength(1230);
+    for (const e of ligue.equipes) {
+      expect(res.filter((r) => r.domicile === e.id || r.exterieur === e.id)).toHaveLength(82);
+    }
+  });
+
+  it('les bilans sont crédibles (pas d’équipe à 80 victoires ni à 5)', () => {
+    for (const conf of ['Est', 'Ouest'] as const) {
+      const cl = classementConference(ligue.equipes, Object.values(ligue.resultats), conf);
+      expect(cl).toHaveLength(15);
+      expect(cl[0].v).toBeLessThanOrEqual(74);
+      expect(cl[0].v).toBeGreaterThanOrEqual(50);
+      expect(cl[14].v).toBeGreaterThanOrEqual(10);
+      expect(cl[14].v).toBeLessThanOrEqual(35);
+      for (let i = 1; i < cl.length; i++) expect(cl[i].pct).toBeLessThanOrEqual(cl[i - 1].pct);
+    }
+  });
+
+  it('play-in : 6 matchs, les 7e à 10e de chaque conférence', () => {
+    expect(ligue.playin).toHaveLength(6);
+    for (const p of ligue.playin) expect(p.vainqueur).toBeTruthy();
+  });
+
+  it('playoffs : 15 séries, chacune gagnée en 4 victoires, avec 4 à 7 matchs', () => {
+    expect(ligue.series).toHaveLength(15);
+    for (const s of ligue.series) {
+      expect(Math.max(s.vHaut, s.vBas)).toBe(4);
+      expect(s.matchs.length).toBeGreaterThanOrEqual(4);
+      expect(s.matchs.length).toBeLessThanOrEqual(7);
+      expect(s.vHaut + s.vBas).toBe(s.matchs.length);
+    }
+    const finale = ligue.series.find((s) => s.tour === 4)!;
+    expect(finale.vainqueur).toBe(ligue.champion);
+    expect(finale.conference).toBe('Finale');
+  });
+
+  it('les leaders statistiques restent proches des vraies moyennes NBA', () => {
+    const pts = leaders(ligue.stats.saison, 'pts', 82);
+    expect(pts[0].pts).toBeGreaterThan(26);
+    expect(pts[0].pts).toBeLessThan(40);
+    const reb = leaders(ligue.stats.saison, 'reb', 82);
+    expect(reb[0].reb).toBeGreaterThan(10);
+    expect(reb[0].reb).toBeLessThan(17);
+    const ast = leaders(ligue.stats.saison, 'ast', 82);
+    expect(ast[0].ast).toBeGreaterThan(7);
+    expect(ast[0].ast).toBeLessThan(13);
+    // Personne à 40 points de moyenne.
+    for (const s of Object.values(ligue.stats.saison)) {
+      const m = moyennes(s);
+      if (m.mj >= 20) expect(m.pts).toBeLessThan(40);
+    }
+  });
+
+  it('des blessures surviennent au cours de la saison', () => {
+    const mjMax = Math.max(...Object.values(ligue.stats.saison).map((s) => s.mj));
+    expect(mjMax).toBeLessThanOrEqual(82);
+    const absents = Object.values(ligue.stats.saison).filter((s) => s.mj < 70 && moyennes(s).min > 25).length;
+    expect(absents).toBeGreaterThan(5);
+  });
+
+  it('enchaîne sur une nouvelle saison', () => {
+    const copie: Ligue = structuredClone(ligue);
+    const age = copie.joueurs['lebron-james'].age;
+    nouvelleSaison(copie);
+    expect(copie.saison).toBe(2028);
+    expect(copie.phase).toBe('saison');
+    expect(Object.keys(copie.resultats)).toHaveLength(0);
+    expect(copie.calendrier).toHaveLength(1230);
+    expect(copie.joueurs['lebron-james'].age).toBe(age + 1);
+  });
+});

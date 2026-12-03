@@ -1,0 +1,484 @@
+// État d'une partie (la « ligue ») et déroulement de la saison :
+// saison régulière, play-in, playoffs, puis passage à la saison suivante.
+
+import { genererCalendrier, type MatchPrevu } from './calendrier';
+import { classementConference, classementLigue } from './classement';
+import { chargerJoueurs, EQUIPES_SOURCE } from './donnees';
+import { simulerMatch } from './match';
+import { Aleatoire } from './rng';
+import type { Conference, Equipe, Joueur, LigneStats, PhaseMatch, ResultatMatch, StatsCumul } from './types';
+
+export const VERSION_SAUVEGARDE = 1;
+
+export type Phase = 'saison' | 'playin' | 'playoffs' | 'terminee';
+
+export interface MatchCalendrier extends MatchPrevu {
+  phase: PhaseMatch;
+  /** pour les playoffs : série concernée ; pour le play-in : identifiant du match */
+  serieId?: string;
+}
+
+export interface MatchPlayIn {
+  id: string;
+  conference: Conference;
+  type: '7-8' | '9-10' | 'decisif';
+  domicile: string;
+  exterieur: string;
+  vainqueur?: string;
+}
+
+export interface Serie {
+  id: string;
+  tour: 1 | 2 | 3 | 4;
+  conference: Conference | 'Finale';
+  haut: string; // a l'avantage du terrain
+  bas: string;
+  seedHaut: number;
+  seedBas: number;
+  vHaut: number;
+  vBas: number;
+  matchs: string[];
+  vainqueur?: string;
+}
+
+export interface Palmares {
+  saison: number;
+  champion: string;
+  finaliste: string;
+  meilleurBilan: string;
+}
+
+export interface Ligue {
+  version: number;
+  id: string;
+  creeLe: string;
+  majLe: string;
+  saison: number; // 2027 = saison 2026-27
+  equipeJoueur: string;
+  equipes: Equipe[];
+  joueurs: Record<string, Joueur>;
+  jour: number;
+  dateDebut: string;
+  phase: Phase;
+  calendrier: MatchCalendrier[];
+  resultats: Record<string, ResultatMatch>;
+  stats: { saison: Record<string, StatsCumul>; playoffs: Record<string, StatsCumul> };
+  playin: MatchPlayIn[];
+  series: Serie[];
+  seeds: Record<string, number>;
+  champion?: string;
+  dernierMatch: Record<string, number>;
+  graine: number;
+  palmares: Palmares[];
+}
+
+const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
+
+export function dateDuJour(ligue: Pick<Ligue, 'dateDebut'>, jour: number): Date {
+  const d = new Date(ligue.dateDebut + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + jour);
+  return d;
+}
+
+export function formaterDate(ligue: Pick<Ligue, 'dateDebut'>, jour: number, court = false): string {
+  return dateDuJour(ligue, jour).toLocaleDateString('fr-FR', {
+    weekday: court ? undefined : 'short',
+    day: 'numeric',
+    month: court ? 'short' : 'long',
+    timeZone: 'UTC',
+  });
+}
+
+export function nomSaison(saison: number): string {
+  return `${saison - 1}-${String(saison).slice(2)}`;
+}
+
+/** Crée une nouvelle partie à partir des données réelles. */
+export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 2147483647): Ligue {
+  const rng = new Aleatoire(graine);
+  const joueurs: Record<string, Joueur> = {};
+  for (const j of chargerJoueurs()) joueurs[j.id] = j;
+  const equipes = EQUIPES_SOURCE.map((e) => ({ ...e, couleurs: [...e.couleurs] as [string, string] }));
+  const saison = 2027;
+  const calendrier = genererCalendrier(equipes, rng).map((m) => ({ ...m, phase: 'saison' as const }));
+  const maintenant = new Date().toISOString();
+  return {
+    version: VERSION_SAUVEGARDE,
+    id: `partie-${Date.now().toString(36)}-${rng.entier(0, 9999)}`,
+    creeLe: maintenant,
+    majLe: maintenant,
+    saison,
+    equipeJoueur,
+    equipes,
+    joueurs,
+    jour: 0,
+    dateDebut: DEBUT_SAISON[saison] ?? `${saison - 1}-10-20`,
+    phase: 'saison',
+    calendrier,
+    resultats: {},
+    stats: { saison: {}, playoffs: {} },
+    playin: [],
+    series: [],
+    seeds: {},
+    dernierMatch: {},
+    graine: rng.graine,
+    palmares: [],
+  };
+}
+
+export function effectif(ligue: Ligue, equipeId: string): Joueur[] {
+  return Object.values(ligue.joueurs)
+    .filter((j) => j.equipeId === equipeId)
+    .sort((a, b) => b.general - a.general);
+}
+
+export function equipeParId(ligue: Ligue, id: string): Equipe {
+  const e = ligue.equipes.find((x) => x.id === id);
+  if (!e) throw new Error(`Équipe inconnue : ${id}`);
+  return e;
+}
+
+function ajouterStats(table: Record<string, StatsCumul>, l: LigneStats) {
+  if (l.sec <= 0) return;
+  const s = (table[l.joueurId] ??= {
+    joueurId: l.joueurId, equipeId: l.equipeId, mj: 0, tit: 0, sec: 0, pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0,
+    ftm: 0, fta: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0, pm: 0,
+  });
+  s.equipeId = l.equipeId;
+  s.mj++;
+  if (l.titulaire) s.tit++;
+  for (const k of ['sec', 'pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pf', 'pm'] as const) {
+    s[k] += l[k];
+  }
+}
+
+const BLESSURES: { nom: string; min: number; max: number; poids: number }[] = [
+  { nom: 'Contracture', min: 1, max: 4, poids: 30 },
+  { nom: 'Entorse de la cheville', min: 3, max: 14, poids: 28 },
+  { nom: 'Douleur au genou', min: 2, max: 12, poids: 14 },
+  { nom: 'Lésion aux ischio-jambiers', min: 8, max: 25, poids: 10 },
+  { nom: 'Mal de dos', min: 2, max: 10, poids: 8 },
+  { nom: 'Fracture de la main', min: 25, max: 45, poids: 4 },
+  { nom: 'Entorse du genou', min: 20, max: 50, poids: 4 },
+  { nom: 'Rupture du ligament croisé', min: 240, max: 320, poids: 1 },
+  { nom: "Rupture du tendon d'Achille", min: 250, max: 340, poids: 1 },
+];
+
+/** Après un match : forme, moral, blessures. */
+function apresMatch(ligue: Ligue, r: ResultatMatch, rng: Aleatoire) {
+  const gagnant = r.scoreDom > r.scoreExt ? r.domicile : r.exterieur;
+  for (const l of r.box) {
+    const j = ligue.joueurs[l.joueurId];
+    if (!j) continue;
+    const victoire = l.equipeId === gagnant;
+    j.moral = Math.max(20, Math.min(95, j.moral + (victoire ? 1.2 : -1.2) + (60 - j.moral) * 0.04));
+    if (l.sec <= 0) {
+      j.forme *= 0.9;
+      continue;
+    }
+    const min = l.sec / 60;
+    const attendu = ((j.reference.pts + j.reference.reb * 0.6 + j.reference.pas * 0.8) / Math.max(10, j.reference.min)) * min;
+    const reel = l.pts + (l.oreb + l.dreb) * 0.6 + l.ast * 0.8 - l.tov * 0.8;
+    const ecart = (reel - attendu) / Math.max(4, attendu);
+    j.forme = Math.max(-10, Math.min(10, j.forme * 0.75 + ecart * 2 + rng.normale(0, 1.3)));
+    const pBlessure = 0.011 * (l.sec / 2100) * (1 + Math.max(0, j.age - 31) * 0.08);
+    if (!j.blessure && rng.chance(pBlessure)) {
+      const type = BLESSURES[rng.indexPondere(BLESSURES.map((b) => b.poids))];
+      j.blessure = { nom: type.nom, joursRestants: rng.entier(type.min, type.max) };
+    }
+  }
+}
+
+function joueursDisponibles(ligue: Ligue, equipeId: string): Joueur[] {
+  const tous = effectif(ligue, equipeId);
+  const valides = tous.filter((j) => !j.blessure);
+  if (valides.length >= 8) return valides;
+  // Trop de blessés : les moins touchés jouent quand même.
+  const blesses = tous.filter((j) => j.blessure).sort((a, b) => a.blessure!.joursRestants - b.blessure!.joursRestants);
+  return [...valides, ...blesses.slice(0, 8 - valides.length)];
+}
+
+function jouerMatch(ligue: Ligue, m: MatchCalendrier, rng: Aleatoire): ResultatMatch {
+  const contexte = (id: string) => ({
+    equipeId: id,
+    joueurs: joueursDisponibles(ligue, id),
+    backToBack: ligue.dernierMatch[id] === m.jour - 1,
+  });
+  const r = simulerMatch(contexte(m.domicile), contexte(m.exterieur), rng, {
+    id: m.id,
+    jour: m.jour,
+    phase: m.phase,
+    intensitePlayoffs: m.phase === 'playoffs',
+  });
+  ligue.resultats[m.id] = r;
+  ligue.dernierMatch[m.domicile] = m.jour;
+  ligue.dernierMatch[m.exterieur] = m.jour;
+  const table = m.phase === 'playoffs' ? ligue.stats.playoffs : m.phase === 'saison' ? ligue.stats.saison : null;
+  if (table) for (const l of r.box) ajouterStats(table, l);
+  apresMatch(ligue, r, rng);
+  return r;
+}
+
+export function matchsDuJour(ligue: Ligue, jour = ligue.jour): MatchCalendrier[] {
+  return ligue.calendrier.filter((m) => m.jour === jour);
+}
+
+/** Simule une journée complète. Renvoie les résultats du jour. */
+export function simulerJour(ligue: Ligue): ResultatMatch[] {
+  if (ligue.phase === 'terminee') return [];
+  const rng = new Aleatoire(ligue.graine);
+  const resultats: ResultatMatch[] = [];
+  for (const m of matchsDuJour(ligue)) {
+    if (ligue.resultats[m.id]) continue;
+    const r = jouerMatch(ligue, m, rng);
+    resultats.push(r);
+    if (m.phase === 'playin') resoudrePlayIn(ligue, m, r);
+    if (m.phase === 'playoffs') resoudreSerie(ligue, m, r);
+  }
+  // Récupération des blessés.
+  for (const j of Object.values(ligue.joueurs)) {
+    if (j.blessure && --j.blessure.joursRestants <= 0) j.blessure = null;
+  }
+  ligue.graine = rng.graine;
+  avancerPhase(ligue);
+  ligue.jour++;
+  ligue.majLe = new Date().toISOString();
+  return resultats;
+}
+
+function toutJoue(ligue: Ligue, phase: PhaseMatch) {
+  return ligue.calendrier.filter((m) => m.phase === phase).every((m) => ligue.resultats[m.id]);
+}
+
+let compteurId = 0;
+function nouvelId(ligue: Ligue, prefixe: string) {
+  compteurId++;
+  return `${prefixe}${ligue.saison}-${ligue.calendrier.length + 1}-${compteurId}`;
+}
+
+function planifier(ligue: Ligue, m: Omit<MatchCalendrier, 'id'>, prefixe: string): MatchCalendrier {
+  const match = { ...m, id: nouvelId(ligue, prefixe) };
+  ligue.calendrier.push(match);
+  return match;
+}
+
+function avancerPhase(ligue: Ligue) {
+  if (ligue.phase === 'saison' && toutJoue(ligue, 'saison')) {
+    lancerPlayIn(ligue, ligue.jour + 2);
+  } else if (ligue.phase === 'playin' && toutJoue(ligue, 'playin') && ligue.playin.every((p) => p.vainqueur)) {
+    const decisifsFinis = ligue.playin.filter((p) => p.type === 'decisif').length === 2;
+    if (decisifsFinis) lancerPlayoffs(ligue, ligue.jour + 3);
+  } else if (ligue.phase === 'playoffs') {
+    planifierPlayoffs(ligue);
+  }
+}
+
+// ---------- Play-in ----------
+
+function lancerPlayIn(ligue: Ligue, jour: number) {
+  ligue.phase = 'playin';
+  for (const conf of ['Est', 'Ouest'] as Conference[]) {
+    const cl = classementConference(ligue.equipes, Object.values(ligue.resultats), conf);
+    cl.forEach((l) => (ligue.seeds[l.equipeId] = l.rang));
+    const s = (rang: number) => cl[rang - 1].equipeId;
+    for (const [type, dom, ext] of [['7-8', 7, 8], ['9-10', 9, 10]] as const) {
+      const m = planifier(ligue, { jour, domicile: s(dom), exterieur: s(ext), phase: 'playin' }, 'P');
+      ligue.playin.push({ id: m.id, conference: conf, type, domicile: m.domicile, exterieur: m.exterieur });
+    }
+  }
+}
+
+function resoudrePlayIn(ligue: Ligue, m: MatchCalendrier, r: ResultatMatch) {
+  const p = ligue.playin.find((x) => x.id === m.id);
+  if (!p) return;
+  p.vainqueur = r.scoreDom > r.scoreExt ? r.domicile : r.exterieur;
+  const conf = ligue.playin.filter((x) => x.conference === p.conference);
+  const m78 = conf.find((x) => x.type === '7-8');
+  const m910 = conf.find((x) => x.type === '9-10');
+  if (m78?.vainqueur && m910?.vainqueur && !conf.some((x) => x.type === 'decisif')) {
+    const perdant78 = m78.vainqueur === m78.domicile ? m78.exterieur : m78.domicile;
+    const d = planifier(ligue, { jour: m.jour + 2, domicile: perdant78, exterieur: m910.vainqueur, phase: 'playin' }, 'P');
+    ligue.playin.push({ id: d.id, conference: p.conference, type: 'decisif', domicile: d.domicile, exterieur: d.exterieur });
+  }
+}
+
+// ---------- Playoffs ----------
+
+function lancerPlayoffs(ligue: Ligue, jour: number) {
+  ligue.phase = 'playoffs';
+  for (const conf of ['Est', 'Ouest'] as Conference[]) {
+    const cl = classementConference(ligue.equipes, Object.values(ligue.resultats), conf);
+    const top6 = cl.slice(0, 6).map((l) => l.equipeId);
+    const pi = ligue.playin.filter((p) => p.conference === conf);
+    const septieme = pi.find((p) => p.type === '7-8')!.vainqueur!;
+    const huitieme = pi.find((p) => p.type === 'decisif')!.vainqueur!;
+    const tete = [...top6, septieme, huitieme];
+    tete.forEach((id, i) => (ligue.seeds[id] = i + 1));
+    for (const [a, b] of [[1, 8], [4, 5], [3, 6], [2, 7]]) {
+      ligue.series.push({
+        id: `${conf}-T1-${a}${b}`,
+        tour: 1,
+        conference: conf,
+        haut: tete[a - 1],
+        bas: tete[b - 1],
+        seedHaut: a,
+        seedBas: b,
+        vHaut: 0,
+        vBas: 0,
+        matchs: [],
+      });
+    }
+  }
+  for (const s of ligue.series) planifierMatchSerie(ligue, s, jour);
+}
+
+/** Format 2-2-1-1-1 : matchs 1, 2, 5 et 7 chez l'équipe qui a l'avantage du terrain. */
+function planifierMatchSerie(ligue: Ligue, s: Serie, jour: number) {
+  const n = s.matchs.length + 1;
+  const chezHaut = [1, 2, 5, 7].includes(n);
+  const m = planifier(
+    ligue,
+    { jour, domicile: chezHaut ? s.haut : s.bas, exterieur: chezHaut ? s.bas : s.haut, phase: 'playoffs', serieId: s.id },
+    'O',
+  );
+  s.matchs.push(m.id);
+}
+
+function resoudreSerie(ligue: Ligue, m: MatchCalendrier, r: ResultatMatch) {
+  const s = ligue.series.find((x) => x.id === m.serieId);
+  if (!s) return;
+  const vainqueur = r.scoreDom > r.scoreExt ? r.domicile : r.exterieur;
+  if (vainqueur === s.haut) s.vHaut++;
+  else s.vBas++;
+  if (s.vHaut === 4) s.vainqueur = s.haut;
+  if (s.vBas === 4) s.vainqueur = s.bas;
+}
+
+function bilan(ligue: Ligue, id: string) {
+  const l = classementLigue(ligue.equipes, Object.values(ligue.resultats)).find((x) => x.equipeId === id)!;
+  return { pct: l.pct, rang: l.rang };
+}
+
+function planifierPlayoffs(ligue: Ligue) {
+  const prochainJour = ligue.jour + 2;
+  const tourActuel = Math.max(...ligue.series.map((s) => s.tour)) as Serie['tour'];
+  const actives = ligue.series.filter((s) => s.tour === tourActuel);
+  // Séries en cours : prochain match si aucun n'est en attente.
+  for (const s of actives) {
+    if (s.vainqueur) continue;
+    const enAttente = s.matchs.some((id) => !ligue.resultats[id]);
+    if (!enAttente) planifierMatchSerie(ligue, s, prochainJour);
+  }
+  if (!actives.every((s) => s.vainqueur)) return;
+  if (tourActuel === 4) {
+    const finale = actives[0];
+    ligue.champion = finale.vainqueur;
+    ligue.phase = 'terminee';
+    const meilleur = classementLigue(ligue.equipes, Object.values(ligue.resultats))[0];
+    ligue.palmares.push({
+      saison: ligue.saison,
+      champion: finale.vainqueur!,
+      finaliste: finale.vainqueur === finale.haut ? finale.bas : finale.haut,
+      meilleurBilan: meilleur.equipeId,
+    });
+    return;
+  }
+  // Tour suivant.
+  const tour = (tourActuel + 1) as Serie['tour'];
+  const nouvelles: Serie[] = [];
+  const creer = (a: Serie, b: Serie, conference: Serie['conference']) => {
+    const x = a.vainqueur!;
+    const y = b.vainqueur!;
+    let haut = x;
+    let bas = y;
+    if (conference === 'Finale') {
+      const bx = bilan(ligue, x);
+      const by = bilan(ligue, y);
+      if (by.rang < bx.rang) [haut, bas] = [y, x];
+    } else if (ligue.seeds[y] < ligue.seeds[x]) [haut, bas] = [y, x];
+    nouvelles.push({
+      id: `${conference}-T${tour}-${haut}-${bas}`,
+      tour,
+      conference,
+      haut,
+      bas,
+      seedHaut: ligue.seeds[haut],
+      seedBas: ligue.seeds[bas],
+      vHaut: 0,
+      vBas: 0,
+      matchs: [],
+    });
+  };
+  if (tour === 4) {
+    const est = actives.find((s) => s.conference === 'Est')!;
+    const ouest = actives.find((s) => s.conference === 'Ouest')!;
+    creer(est, ouest, 'Finale');
+  } else {
+    for (const conf of ['Est', 'Ouest'] as Conference[]) {
+      const c = actives.filter((s) => s.conference === conf); // ordre du tableau conservé
+      for (let i = 0; i < c.length; i += 2) creer(c[i], c[i + 1], conf);
+    }
+  }
+  ligue.series.push(...nouvelles);
+  for (const s of nouvelles) planifierMatchSerie(ligue, s, prochainJour + 1);
+}
+
+// ---------- Commandes de simulation ----------
+
+export function simulerJours(ligue: Ligue, n: number): number {
+  let joues = 0;
+  for (let i = 0; i < n && ligue.phase !== 'terminee'; i++) {
+    simulerJour(ligue);
+    joues++;
+  }
+  return joues;
+}
+
+/** Nombre de matchs de saison régulière joués par l'équipe qui en a joué le plus. */
+export function matchsJouesMax(ligue: Ligue): number {
+  const n: Record<string, number> = {};
+  for (const r of Object.values(ligue.resultats)) {
+    if (r.phase !== 'saison') continue;
+    n[r.domicile] = (n[r.domicile] ?? 0) + 1;
+    n[r.exterieur] = (n[r.exterieur] ?? 0) + 1;
+  }
+  return Math.max(0, ...Object.values(n));
+}
+
+export function finSaisonReguliere(ligue: Ligue): boolean {
+  return ligue.phase !== 'saison';
+}
+
+/** Prochain jour où l'équipe joue (ou null). */
+export function prochainMatch(ligue: Ligue, equipeId: string): MatchCalendrier | null {
+  return (
+    ligue.calendrier
+      .filter((m) => !ligue.resultats[m.id] && (m.domicile === equipeId || m.exterieur === equipeId))
+      .sort((a, b) => a.jour - b.jour)[0] ?? null
+  );
+}
+
+/** Passe à la saison suivante : mêmes effectifs, un an de plus, stats remises à zéro. */
+export function nouvelleSaison(ligue: Ligue): void {
+  if (ligue.phase !== 'terminee') throw new Error("La saison en cours n'est pas terminée.");
+  const rng = new Aleatoire(ligue.graine);
+  ligue.saison++;
+  for (const j of Object.values(ligue.joueurs)) {
+    j.age++;
+    j.blessure = null;
+    j.forme = 0;
+    j.moral = 60;
+  }
+  ligue.calendrier = genererCalendrier(ligue.equipes, rng).map((m) => ({ ...m, phase: 'saison' as const }));
+  ligue.resultats = {};
+  ligue.stats = { saison: {}, playoffs: {} };
+  ligue.playin = [];
+  ligue.series = [];
+  ligue.seeds = {};
+  ligue.champion = undefined;
+  ligue.dernierMatch = {};
+  ligue.jour = 0;
+  ligue.phase = 'saison';
+  ligue.dateDebut = `${ligue.saison - 1}-10-20`;
+  ligue.graine = rng.graine;
+}

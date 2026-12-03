@@ -1,0 +1,115 @@
+import { nomSaison, type Serie } from '../../moteur/saison';
+import type { Conference } from '../../moteur/types';
+import { Carte, LigneMatch, NomEquipe, useJeu } from '../commun';
+
+const NOMS_TOURS: Record<number, string> = {
+  1: '1er tour',
+  2: 'Demi-finales de conférence',
+  3: 'Finale de conférence',
+  4: 'Finales NBA',
+};
+
+function BlocSerie({ s }: { s: Serie }) {
+  const { ligue, aller } = useJeu();
+  const etat = s.vainqueur
+    ? `${ligue.equipes.find((e) => e.id === s.vainqueur)!.nom} gagne ${Math.max(s.vHaut, s.vBas)}-${Math.min(s.vHaut, s.vBas)}`
+    : s.vHaut === s.vBas
+      ? `Égalité ${s.vHaut}-${s.vBas}`
+      : `${ligue.equipes.find((e) => e.id === (s.vHaut > s.vBas ? s.haut : s.bas))!.nom} mène ${Math.max(s.vHaut, s.vBas)}-${Math.min(s.vHaut, s.vBas)}`;
+  return (
+    <div className="serie">
+      {[
+        [s.haut, s.seedHaut, s.vHaut],
+        [s.bas, s.seedBas, s.vBas],
+      ].map(([id, seed, v]) => (
+        <div key={id as string} className="ligne-eq" style={{ fontWeight: s.vainqueur === id ? 700 : 400, opacity: s.vainqueur && s.vainqueur !== id ? 0.55 : 1 }}>
+          <span>
+            <span className="sous-titre">{s.conference === 'Finale' ? '' : seed}</span> <NomEquipe id={id as string} court />
+          </span>
+          <strong>{v}</strong>
+        </div>
+      ))}
+      <div className="sous-titre" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
+        <span>{etat}</span>
+        <span>
+          {s.matchs
+            .filter((m) => ligue.resultats[m])
+            .map((m, i) => (
+              <button key={m} className="btn-lien" style={{ marginLeft: 6 }} onClick={() => aller({ page: 'match', id: m })} title={`Match ${i + 1}`}>
+                M{i + 1}
+              </button>
+            ))}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function Playoffs() {
+  const { ligue } = useJeu();
+  if (ligue.phase === 'saison') {
+    return (
+      <Carte titre="Play-in et playoffs">
+        <p>
+          La saison régulière est en cours. À la fin des 82 matchs, les 7e à 10e de chaque conférence disputent le play-in
+          (7e contre 8e, 9e contre 10e, puis un match décisif), et les 6 premiers sont directement qualifiés pour les playoffs.
+        </p>
+        <p className="sous-titre">Toutes les séries de playoffs se jouent au meilleur des 7 matchs (format 2-2-1-1-1).</p>
+      </Carte>
+    );
+  }
+  const confs: Conference[] = ['Est', 'Ouest'];
+  const finale = ligue.series.find((s) => s.tour === 4);
+  return (
+    <div style={{ display: 'grid', gap: 16 }}>
+      {ligue.champion && (
+        <Carte titre={`🏆 Champion NBA ${nomSaison(ligue.saison)}`}>
+          <div style={{ fontSize: 22, fontWeight: 800 }}>
+            <NomEquipe id={ligue.champion} />
+          </div>
+        </Carte>
+      )}
+      {finale && (
+        <Carte titre={NOMS_TOURS[4]}>
+          <BlocSerie s={finale} />
+        </Carte>
+      )}
+      {ligue.series.length > 0 &&
+        confs.map((c) => (
+          <Carte key={c} titre={`Conférence ${c}`}>
+            <div className="tableau-playoffs">
+              {[1, 2, 3].map((t) => {
+                const series = ligue.series.filter((s) => s.conference === c && s.tour === t);
+                return (
+                  <div key={t}>
+                    <h3>{NOMS_TOURS[t]}</h3>
+                    {series.length === 0 ? <div className="vide">À venir</div> : series.map((s) => <BlocSerie key={s.id} s={s} />)}
+                  </div>
+                );
+              })}
+            </div>
+          </Carte>
+        ))}
+      <Carte titre="Play-in">
+        <div className="grille">
+          {confs.map((c) => (
+            <div key={c}>
+              <h3>Conférence {c}</h3>
+              {ligue.playin
+                .filter((p) => p.conference === c)
+                .map((p) => (
+                  <LigneMatch
+                    key={p.id}
+                    dom={p.domicile}
+                    ext={p.exterieur}
+                    resultat={ligue.resultats[p.id]}
+                    etiquette={p.type === '7-8' ? '7e vs 8e' : p.type === '9-10' ? '9e vs 10e' : 'Pour la 8e place'}
+                  />
+                ))}
+            </div>
+          ))}
+        </div>
+      </Carte>
+    </div>
+  );
+}

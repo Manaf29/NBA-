@@ -1,0 +1,146 @@
+// Éléments d'interface partagés : contexte du jeu, logos, notes, formats.
+
+import { createContext, useContext, type ReactNode } from 'react';
+import type { Ligue } from '../moteur/saison';
+import type { Equipe, ResultatMatch } from '../moteur/types';
+
+export type Vue =
+  | { page: 'tableau' }
+  | { page: 'calendrier'; jour?: number }
+  | { page: 'classements' }
+  | { page: 'leaders' }
+  | { page: 'equipe'; id?: string }
+  | { page: 'joueur'; id: string }
+  | { page: 'match'; id: string }
+  | { page: 'playoffs' };
+
+export interface ContexteJeu {
+  ligue: Ligue;
+  /** change à chaque simulation : sert de dépendance aux calculs mémorisés */
+  version: number;
+  aller: (vue: Vue) => void;
+}
+
+export const Jeu = createContext<ContexteJeu | null>(null);
+
+export function useJeu(): ContexteJeu {
+  const c = useContext(Jeu);
+  if (!c) throw new Error('Contexte du jeu absent');
+  return c;
+}
+
+export function nomComplet(e: Equipe): string {
+  return `${e.ville} ${e.nom}`;
+}
+
+/** Couleur lisible sur fond sombre pour le texte du logo. */
+function contraste(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#111' : '#fff';
+}
+
+export function Logo({ equipe, taille = 28 }: { equipe: Equipe; taille?: number }) {
+  const [c1, c2] = equipe.couleurs;
+  return (
+    <span
+      className="logo"
+      style={{ width: taille, height: taille, background: c1, borderColor: c2, color: contraste(c1), fontSize: taille * 0.34 }}
+      title={nomComplet(equipe)}
+    >
+      {equipe.id}
+    </span>
+  );
+}
+
+export function NomEquipe({ id, court = false, lien = true }: { id: string; court?: boolean; lien?: boolean }) {
+  const { ligue, aller } = useJeu();
+  const e = ligue.equipes.find((x) => x.id === id)!;
+  const contenu = (
+    <span className="equipe-nom">
+      <Logo equipe={e} taille={court ? 22 : 26} />
+      <span>{court ? e.nom : nomComplet(e)}</span>
+    </span>
+  );
+  if (!lien) return contenu;
+  return (
+    <button className="btn-lien" style={{ color: 'inherit' }} onClick={(ev) => { ev.stopPropagation(); aller({ page: 'equipe', id }); }}>
+      {contenu}
+    </button>
+  );
+}
+
+export function NomJoueur({ id }: { id: string }) {
+  const { ligue, aller } = useJeu();
+  const j = ligue.joueurs[id];
+  return (
+    <button className="btn-lien" onClick={(ev) => { ev.stopPropagation(); aller({ page: 'joueur', id }); }}>
+      {j?.nom ?? id}
+    </button>
+  );
+}
+
+export function couleurNote(n: number): string {
+  if (n >= 90) return '#3ecf8e';
+  if (n >= 80) return '#7bd88f';
+  if (n >= 70) return '#e2c44d';
+  if (n >= 60) return '#f29b4b';
+  return '#ff6b6b';
+}
+
+export function Note({ valeur }: { valeur: number }) {
+  const c = couleurNote(valeur);
+  return (
+    <span className="note" style={{ color: c, background: `${c}22` }}>
+      {Math.round(valeur)}
+    </span>
+  );
+}
+
+export const f1 = (x: number) => x.toFixed(1);
+export const pct = (x: number) => (x * 100).toFixed(1);
+export const minutes = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+
+export function Carte({ titre, children, actions }: { titre?: ReactNode; children: ReactNode; actions?: ReactNode }) {
+  return (
+    <section className="carte">
+      {(titre || actions) && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
+          {titre && <h2 style={{ margin: 0 }}>{titre}</h2>}
+          {actions}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+const LIBELLE_PHASE: Record<string, string> = { saison: '', playin: 'Play-in', playoffs: 'Playoffs' };
+
+/** Ligne de score cliquable (ou affiche à venir). */
+export function LigneMatch({ dom, ext, resultat, etiquette }: { dom: string; ext: string; resultat?: ResultatMatch; etiquette?: string }) {
+  const { aller } = useJeu();
+  const gDom = resultat ? resultat.scoreDom > resultat.scoreExt : false;
+  const prol = resultat ? resultat.quartsDom.length - 4 : 0;
+  return (
+    <div className={`score-match ${resultat ? 'cliquable' : ''}`} onClick={() => resultat && aller({ page: 'match', id: resultat.id })}>
+      <div className="equipes">
+        <div className={`ligne-eq ${resultat ? (gDom ? 'perdant' : 'gagnant') : ''}`}>
+          <NomEquipe id={ext} court lien={false} />
+          <span>{resultat?.scoreExt ?? ''}</span>
+        </div>
+        <div className={`ligne-eq ${resultat ? (gDom ? 'gagnant' : 'perdant') : ''}`}>
+          <NomEquipe id={dom} court lien={false} />
+          <span>{resultat?.scoreDom ?? ''}</span>
+        </div>
+      </div>
+      <div className="etiquette">
+        {resultat ? (prol > 0 ? `Final (${prol > 1 ? prol : ''}Prol.)` : 'Final') : 'À venir'}
+        {etiquette && <div>{etiquette}</div>}
+        {resultat && LIBELLE_PHASE[resultat.phase] && <div>{LIBELLE_PHASE[resultat.phase]}</div>}
+      </div>
+    </div>
+  );
+}

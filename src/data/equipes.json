@@ -1,0 +1,332 @@
+[
+  {
+    "id": "ATL",
+    "ville": "Atlanta",
+    "nom": "Hawks",
+    "conference": "Est",
+    "division": "Sud-Est",
+    "couleurs": [
+      "#E03A3E",
+      "#C1D32F"
+    ]
+  },
+  {
+    "id": "BOS",
+    "ville": "Boston",
+    "nom": "Celtics",
+    "conference": "Est",
+    "division": "Atlantique",
+    "couleurs": [
+      "#007A33",
+      "#BA9653"
+    ]
+  },
+  {
+    "id": "BKN",
+    "ville": "Brooklyn",
+    "nom": "Nets",
+    "conference": "Est",
+    "division": "Atlantique",
+    "couleurs": [
+      "#222222",
+      "#FFFFFF"
+    ]
+  },
+  {
+    "id": "CHA",
+    "ville": "Charlotte",
+    "nom": "Hornets",
+    "conference": "Est",
+    "division": "Sud-Est",
+    "couleurs": [
+      "#1D1160",
+      "#00788C"
+    ]
+  },
+  {
+    "id": "CHI",
+    "ville": "Chicago",
+    "nom": "Bulls",
+    "conference": "Est",
+    "division": "Centrale",
+    "couleurs": [
+      "#CE1141",
+      "#000000"
+    ]
+  },
+  {
+    "id": "CLE",
+    "ville": "Cleveland",
+    "nom": "Cavaliers",
+    "conference": "Est",
+    "division": "Centrale",
+    "couleurs": [
+      "#860038",
+      "#FDBB30"
+    ]
+  },
+  {
+    "id": "DAL",
+    "ville": "Dallas",
+    "nom": "Mavericks",
+    "conference": "Ouest",
+    "division": "Sud-Ouest",
+    "couleurs": [
+      "#00538C",
+      "#B8C4CA"
+    ]
+  },
+  {
+    "id": "DEN",
+    "ville": "Denver",
+    "nom": "Nuggets",
+    "conference": "Ouest",
+    "division": "Nord-Ouest",
+    "couleurs": [
+      "#0E2240",
+      "#FEC524"
+    ]
+  },
+  {
+    "id": "DET",
+    "ville": "Detroit",
+    "nom": "Pistons",
+    "conference": "Est",
+    "division": "Centrale",
+    "couleurs": [
+      "#C8102E",
+      "#1D42BA"
+    ]
+  },
+  {
+    "id": "GSW",
+    "ville": "Golden State",
+    "nom": "Warriors",
+    "conference": "Ouest",
+    "division": "Pacifique",
+    "couleurs": [
+      "#1D428A",
+      "#FFC72C"
+    ]
+  },
+  {
+    "id": "HOU",
+    "ville": "Houston",
+    "nom": "Rockets",
+    "conference": "Ouest",
+    "division": "Sud-Ouest",
+    "couleurs": [
+      "#CE1141",
+      "#C4CED4"
+    ]
+  },
+  {
+    "id": "IND",
+    "ville": "Indiana",
+    "nom": "Pacers",
+    "conference": "Est",
+    "division": "Centrale",
+    "couleurs": [
+      "#002D62",
+      "#FDBB30"
+    ]
+  },
+  {
+    "id": "LAC",
+    "ville": "Los Angeles",
+    "nom": "Clippers",
+    "conference": "Ouest",
+    "division": "Pacifique",
+    "couleurs": [
+      "#C8102E",
+      "#1D428A"
+    ]
+  },
+  {
+    "id": "LAL",
+    "ville": "Los Angeles",
+    "nom": "Lakers",
+    "conference": "Ouest",
+    "division": "Pacifique",
+    "couleurs": [
+      "#552583",
+      "#FDB927"
+    ]
+  },
+  {
+    "id": "MEM",
+    "ville": "Memphis",
+    "nom": "Grizzlies",
+    "conference": "Ouest",
+    "division": "Sud-Ouest",
+    "couleurs": [
+      "#5D76A9",
+      "#12173F"
+    ]
+  },
+  {
+    "id": "MIA",
+    "ville": "Miami",
+    "nom": "Heat",
+    "conference": "Est",
+    "division": "Sud-Est",
+    "couleurs": [
+      "#98002E",
+      "#F9A01B"
+    ]
+  },
+  {
+    "id": "MIL",
+    "ville": "Milwaukee",
+    "nom": "Bucks",
+    "conference": "Est",
+    "division": "Centrale",
+    "couleurs": [
+      "#00471B",
+      "#EEE1C6"
+    ]
+  },
+  {
+    "id": "MIN",
+    "ville": "Minnesota",
+    "nom": "Timberwolves",
+    "conference": "Ouest",
+    "division": "Nord-Ouest",
+    "couleurs": [
+      "#0C2340",
+      "#78BE20"
+    ]
+  },
+  {
+    "id": "NOP",
+    "ville": "New Orleans",
+    "nom": "Pelicans",
+    "conference": "Ouest",
+    "division": "Sud-Ouest",
+    "couleurs": [
+      "#0C2340",
+      "#C8102E"
+    ]
+  },
+  {
+    "id": "NYK",
+    "ville": "New York",
+    "nom": "Knicks",
+    "conference": "Est",
+    "division": "Atlantique",
+    "couleurs": [
+      "#006BB6",
+      "#F58426"
+    ]
+  },
+  {
+    "id": "OKC",
+    "ville": "Oklahoma City",
+    "nom": "Thunder",
+    "conference": "Ouest",
+    "division": "Nord-Ouest",
+    "couleurs": [
+      "#007AC1",
+      "#EF3B24"
+    ]
+  },
+  {
+    "id": "ORL",
+    "ville": "Orlando",
+    "nom": "Magic",
+    "conference": "Est",
+    "division": "Sud-Est",
+    "couleurs": [
+      "#0077C0",
+      "#C4CED4"
+    ]
+  },
+  {
+    "id": "PHI",
+    "ville": "Philadelphie",
+    "nom": "76ers",
+    "conference": "Est",
+    "division": "Atlantique",
+    "couleurs": [
+      "#006BB6",
+      "#ED174C"
+    ]
+  },
+  {
+    "id": "PHX",
+    "ville": "Phoenix",
+    "nom": "Suns",
+    "conference": "Ouest",
+    "division": "Pacifique",
+    "couleurs": [
+      "#1D1160",
+      "#E56020"
+    ]
+  },
+  {
+    "id": "POR",
+    "ville": "Portland",
+    "nom": "Trail Blazers",
+    "conference": "Ouest",
+    "division": "Nord-Ouest",
+    "couleurs": [
+      "#E03A3E",
+      "#000000"
+    ]
+  },
+  {
+    "id": "SAC",
+    "ville": "Sacramento",
+    "nom": "Kings",
+    "conference": "Ouest",
+    "division": "Pacifique",
+    "couleurs": [
+      "#5A2D81",
+      "#63727A"
+    ]
+  },
+  {
+    "id": "SAS",
+    "ville": "San Antonio",
+    "nom": "Spurs",
+    "conference": "Ouest",
+    "division": "Sud-Ouest",
+    "couleurs": [
+      "#C4CED4",
+      "#000000"
+    ]
+  },
+  {
+    "id": "TOR",
+    "ville": "Toronto",
+    "nom": "Raptors",
+    "conference": "Est",
+    "division": "Atlantique",
+    "couleurs": [
+      "#CE1141",
+      "#000000"
+    ]
+  },
+  {
+    "id": "UTA",
+    "ville": "Utah",
+    "nom": "Jazz",
+    "conference": "Ouest",
+    "division": "Nord-Ouest",
+    "couleurs": [
+      "#002B5C",
+      "#F9A01B"
+    ]
+  },
+  {
+    "id": "WAS",
+    "ville": "Washington",
+    "nom": "Wizards",
+    "conference": "Est",
+    "division": "Sud-Est",
+    "couleurs": [
+      "#002B5C",
+      "#E31837"
+    ]
+  }
+]
