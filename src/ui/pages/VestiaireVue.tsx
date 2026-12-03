@@ -11,6 +11,7 @@ import {
   sujetsEntretien,
 } from '../../moteur/vestiaire';
 import { Carte, NomJoueur, f1, useJeu } from '../commun';
+import { ReunionRentree } from './Groupe';
 
 function humeur(moral: number) {
   return moral >= 75 ? '😄' : moral >= 60 ? '🙂' : moral >= 45 ? '😐' : moral >= 32 ? '😠' : '🤬';
@@ -88,6 +89,7 @@ export function VestiaireVue({ joueurInitial }: { joueurInitial?: string }) {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       {choisi && <Entretien key={choisi} id={choisi} fermer={() => setChoisi(undefined)} />}
+      <ReunionRentree />
       <Carte titre="🏀 Le vestiaire">
         <p className="sous-titre">
           Chaque joueur attend un temps de jeu à la hauteur de son rang dans l’effectif. S’il joue moins, sa frustration monte : au-delà de{' '}
@@ -126,7 +128,7 @@ export function VestiaireVue({ joueurInitial }: { joueurInitial?: string }) {
                 return (
                   <tr key={j.id}>
                     <td className="gauche">
-                      <NomJoueur id={j.id} />
+                      <NomJoueur id={j.id} /> {ligue.groupe?.capitaine === j.id && <span className="badge" title="Capitaine">C</span>}
                     </td>
                     <td>{j.general}</td>
                     <td>

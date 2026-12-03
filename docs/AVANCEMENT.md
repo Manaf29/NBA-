@@ -11,7 +11,7 @@ Dernière mise à jour : 3 décembre 2026.
 | 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | ✅ Faite (coach, tactiques, staff, proprio, entraînement, G-League, délégation) |
 | 4 | Expansion : Las Vegas, Seattle, expansion draft, conférences 16-16, formats de saison | ✅ Faite |
 | 5 | Événements : cérémonie des awards, All-Star Weekend, Hall of Fame, historique | ✅ Faite |
-| 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | En cours (6a actualités et presse, 6b vestiaire et entretiens faits) |
+| 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | En cours (6a presse et actualités, 6b vestiaire, 6c causeries et réunion faits) |
 | 7 | International : Coupe du monde, JO, EuroBasket, sélections | À faire |
 
 ## Étape 1 — ce qui est fait
@@ -415,8 +415,21 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      de victoires) demandent aussi leur transfert (2 ou 3 par saison). **Une seule logique de valeur** : un
      joueur qui demande son transfert vaut 15 % de moins dans `valeurJoueur`, pour toi comme pour l'IA ;
      l'échange efface la demande (moral +15). La fiche joueur montre aussi ses dernières actualités.
-   - À faire : 6c causeries, réunion de début de saison
-     et capitaine, training camp (à l'étranger) ; 6d réunion annuelle du commissaire, vie perso, carrière des
+   - ✅ **6c. Causeries, réunion de rentrée et capitaine** (`src/moteur/groupe.ts`, carte « Causerie
+     d'avant-match » au tableau de bord les jours de match, « Réunion de début de saison » dans le Vestiaire).
+     **Causeries** : 4 tons (motivant, exigeant, calme, détendu) ; le jeu donne le contexte (enjeu, favori ou
+     outsider, série, moral du groupe, discours répétés). L'effet dépend du ton ET du contexte (motivant
+     porte dans les gros matchs ou en outsider ; exigeant relance après des défaites mais crispe un groupe
+     fragile ; détendu fait remonter un moral en berne mais relâche un favori ; calme aide dans les matchs à
+     enjeu) et s'use si on répète le même discours. Elle agit juste avant le match sur le moral et la forme
+     (donc sur le moteur de match), amplifiée par ta motivation. **Réunion de rentrée** (une par saison,
+     l'été ou les 14 premiers jours) : objectif annoncé (réaliste +3, ambitieux +2, irréaliste −1, trop
+     modeste : les cadres sont déçus), règles du groupe (stricte : moral −2/−4 mais frustration ×0,8 ;
+     souple : moral +3 mais frustration ×1,2), capitaine (leadership selon âge, expérience et niveau ; la
+     star vexée s'il n'a pas le brassard ; un capitaine sans expérience vexe les vétérans). Le capitaine aide
+     le moral à remonter après chaque match (−3 à +3 selon son leadership). Présenter les rôles fait baisser
+     la frustration de 10.
+   - À faire : 6d training camp (à domicile ou à l'étranger) ; 6e réunion annuelle du commissaire, vie perso, carrière des
      coachs de l'IA (Hall of Fame des coachs).
 10. Étape 7 ensuite.
 

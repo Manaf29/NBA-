@@ -2,6 +2,7 @@
 // saison régulière, play-in, playoffs, puis passage à la saison suivante.
 
 import { actusDebutSaison, actusFinDeSaison, genererActualites, type Actu } from './actualites';
+import { appliquerCauserie, bonusCapitaine, type EtatGroupe } from './groupe';
 import { humeurApresMatch, journeeVestiaire, type EtatVestiaire } from './vestiaire';
 import { apresJourneePresse, conferenceDebutSaison, expirerConferences, type EtatPresse } from './presse';
 import {
@@ -160,6 +161,8 @@ export interface Ligue {
   presse?: EtatPresse;
   /** Vestiaire : promesses faites aux joueurs, entretiens. */
   vestiaire?: EtatVestiaire;
+  /** Vie du groupe : réunion de rentrée, capitaine, causeries. */
+  groupe?: EtatGroupe;
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -357,7 +360,7 @@ function apresMatch(ligue: Ligue, r: ResultatMatch, rng: Aleatoire) {
     const victoire = l.equipeId === gagnant;
     // Un coach motivateur garde son vestiaire concentré, même dans les mauvaises séries.
     const motivation = attributCoach(ligue, l.equipeId, 'motivation');
-    const repos = 60 + (motivation - 60) / 3 + (noteStaff(ligue, l.equipeId, 'psychologue') - 60) / 6;
+    const repos = 60 + (motivation - 60) / 3 + (noteStaff(ligue, l.equipeId, 'psychologue') - 60) / 6 + bonusCapitaine(ligue, l.equipeId);
     j.moral = Math.max(20, Math.min(95, j.moral + (victoire ? 1.2 : -1.2 * (1 - (motivation - 60) / 100)) + (repos - j.moral) * 0.04));
     if (l.sec <= 0) {
       j.forme *= 0.9;
@@ -449,6 +452,7 @@ export function simulerJour(ligue: Ligue, direct?: string): ResultatMatch[] {
   if (ligue.phase === 'terminee' || ligue.phase === 'intersaison') return [];
   if (expansionEnAttente(ligue)) terminerExpansion(ligue);
   expirerConferences(ligue);
+  appliquerCauserie(ligue);
   const jourJoue = ligue.jour;
   const blessesAvant = new Set(Object.values(ligue.joueurs).filter((j) => j.blessure).map((j) => j.id));
   const transactionsAvant = ligue.transactions.length;

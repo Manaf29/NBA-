@@ -4,6 +4,7 @@
 // de discuter, de promettre (et il faudra tenir) ou de fermer la porte.
 
 import { attributCoach } from './coach';
+import { multFrustration } from './groupe';
 import { publier } from './actualites';
 import { Aleatoire, hacher } from './rng';
 import { jourDeadline } from './trades';
@@ -84,13 +85,14 @@ export function minutesReelles(ligue: Ligue, j: Joueur): number | null {
 /** Après un match de ton équipe : le temps de jeu nourrit ou apaise la frustration. */
 export function humeurApresMatch(ligue: Ligue): void {
   const moi = ligue.equipeJoueur;
+  const k = multFrustration(ligue);
   for (const j of rotation(ligue, moi)) {
     if (j.blessure) continue;
     const reel = minutesReelles(ligue, j);
     if (reel === null) continue;
     const ecart = minutesAttendues(ligue, j) - reel;
     if (ecart > 4) {
-      frustration(j, ecart * 0.25);
+      frustration(j, ecart * 0.25 * k);
       moral(j, -Math.min(0.5, ecart * 0.03));
     } else frustration(j, -1);
     if (j.moral < 35) frustration(j, 0.6);

@@ -8,6 +8,8 @@ import { LIBELLE_FORMAT, matchsParEquipe, type FormatSaison } from '../../moteur
 import { entrainement, modeDuMatch, type ModeMatch } from '../../moteur/entrainement';
 import { Evolution } from './Recompenses';
 import { LigneActu } from './Actualites';
+import { CarteCauserie } from './Groupe';
+import { reunionPossible } from '../../moteur/groupe';
 import { filActualites } from '../../moteur/actualites';
 import { demandesEntretien } from '../../moteur/vestiaire';
 import { PrevisionsVue } from './PrevisionsVue';
@@ -275,6 +277,15 @@ export function TableauDeBord() {
         ))}
       </Carte>
 
+      <CarteCauserie />
+      {reunionPossible(ligue) && (
+        <Carte titre="📋 Réunion de début de saison">
+          <p>Fixe l’objectif devant le groupe, les règles de vie et choisis ton capitaine.</p>
+          <button className="btn btn-principal" onClick={() => aller({ page: 'vestiaire' })}>
+            Réunir le groupe
+          </button>
+        </Carte>
+      )}
       {aVoir.length > 0 && (
         <Carte titre="✋ Le vestiaire gronde">
           <ul className="liste-simple">

@@ -109,7 +109,7 @@ function star(ligue: Ligue, equipe: string): Joueur | undefined {
 }
 
 /** Rang prévu (prévisions des médias) ou réel de ton équipe sur l'ensemble de la ligue. */
-function rangEquipe(ligue: Ligue, equipe: string): number {
+export function rangEquipe(ligue: Ligue, equipe: string): number {
   const res = Object.values(ligue.resultats).filter((r) => r.phase === 'saison');
   if (res.length >= ligue.equipes.length * 5) return classementLigue(ligue.equipes, res).findIndex((l) => l.equipeId === equipe) + 1;
   const prev = ligue.previsions.find((p) => p.saison === ligue.saison);
