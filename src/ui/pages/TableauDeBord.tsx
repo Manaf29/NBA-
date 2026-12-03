@@ -7,6 +7,8 @@ import { LIBELLE_OBJECTIF } from '../../moteur/proprio';
 import { LIBELLE_FORMAT, matchsParEquipe, type FormatSaison } from '../../moteur/calendrier';
 import { entrainement, modeDuMatch, type ModeMatch } from '../../moteur/entrainement';
 import { Evolution } from './Recompenses';
+import { LigneActu } from './Actualites';
+import { filActualites } from '../../moteur/actualites';
 import { PrevisionsVue } from './PrevisionsVue';
 import { Carte, LigneMatch, NomEquipe, NomJoueur, f1, nomComplet, useJeu } from '../commun';
 
@@ -44,8 +46,22 @@ export function TableauDeBord() {
     return l.filter((r) => r.jour === jour);
   })();
 
+  const conferences = ligue.presse?.enAttente ?? [];
+  const aLaUne = filActualites(ligue, { importanceMin: 2 }).slice(0, 4);
+
   return (
     <div className="grille">
+      {conferences.length > 0 && (
+        <Carte titre="🎤 Conférence de presse">
+          <p>
+            {conferences.length === 1 ? 'Les journalistes t’attendent' : `${conferences.length} conférences t’attendent`} : <strong>{conferences[0].titre}</strong>. Tes réponses
+            jouent sur le moral du groupe, ta popularité et parfois la confiance du proprio.
+          </p>
+          <button className="btn btn-principal" onClick={() => aller({ page: 'actualites' })}>
+            Répondre aux journalistes
+          </button>
+        </Carte>
+      )}
       {ligue.expansion && !ligue.expansion.terminee && (ligue.expansion.active || ligue.phase === 'terminee') && (
         <Carte titre="🆕 Draft d’expansion">
           <p>
@@ -257,6 +273,15 @@ export function TableauDeBord() {
         ))}
       </Carte>
 
+      {aLaUne.length > 0 && (
+        <Carte titre="📰 À la une" actions={<button className="btn" onClick={() => aller({ page: 'actualites' })}>Toutes les actualités</button>}>
+          <div className="fil-actus">
+            {aLaUne.map((a) => (
+              <LigneActu key={a.id} a={a} />
+            ))}
+          </div>
+        </Carte>
+      )}
       <Carte titre="Derniers résultats">
         {joues.length === 0 && <div className="vide">La saison n'a pas encore commencé : clique sur « Jour suivant ».</div>}
         {joues.map((m) => (

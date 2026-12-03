@@ -26,6 +26,7 @@ import { StaffVue } from './pages/StaffVue';
 import { Ceremonie } from './pages/Ceremonie';
 import { AllStarVue } from './pages/AllStarVue';
 import { Histoire } from './pages/Histoire';
+import { Actualites } from './pages/Actualites';
 import { ExpansionVue } from './pages/ExpansionVue';
 import { EntrainementVue } from './pages/EntrainementVue';
 import { ProprioVue } from './pages/ProprioVue';
@@ -43,6 +44,7 @@ const CLE_DERNIERE = 'nba-gm:derniere-partie';
 
 const ONGLETS: { page: Vue['page']; nom: string }[] = [
   { page: 'tableau', nom: 'Tableau de bord' },
+  { page: 'actualites', nom: 'Actualités' },
   { page: 'coach', nom: 'Mon coach' },
   { page: 'calendrier', nom: 'Calendrier' },
   { page: 'classements', nom: 'Classements' },
@@ -326,6 +328,7 @@ export function App() {
         {vue.page === 'ceremonie' && <Ceremonie />}
         {vue.page === 'allstar' && <AllStarVue />}
         {vue.page === 'histoire' && <Histoire />}
+        {vue.page === 'actualites' && <Actualites />}
         {vue.page === 'expansion' && <ExpansionVue />}
         {vue.page === 'entrainement' && <EntrainementVue />}
         {vue.page === 'proprio' && <ProprioVue />}

@@ -1,6 +1,8 @@
 // État d'une partie (la « ligue ») et déroulement de la saison :
 // saison régulière, play-in, playoffs, puis passage à la saison suivante.
 
+import { actusDebutSaison, actusFinDeSaison, genererActualites, type Actu } from './actualites';
+import { apresJourneePresse, conferenceDebutSaison, expirerConferences, type EtatPresse } from './presse';
 import {
   FATIGUE_MATCH,
   RISQUE_BLESSURE,
@@ -151,6 +153,10 @@ export interface Ligue {
   /** Hall of Fame : intronisés et derniers scrutins. */
   hallOfFame?: Intronise[];
   scrutinsHof?: Scrutin[];
+  /** Fil d'actualités de la ligue (les plus anciennes au début). */
+  actualites?: Actu[];
+  /** Conférences de presse en attente, historique et pronostics. */
+  presse?: EtatPresse;
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -296,6 +302,8 @@ export function nouvellePartie(
   ligue.proprio = creerProprio(ligue, equipeJoueur);
   ligue.budgetStaff = budgetStaffPour(ligue, ligue.proprio);
   publierPrevisions(ligue);
+  actusDebutSaison(ligue);
+  conferenceDebutSaison(ligue);
   return ligue;
 }
 
@@ -437,8 +445,16 @@ export function matchsDuJour(ligue: Ligue, jour = ligue.jour): MatchCalendrier[]
 export function simulerJour(ligue: Ligue, direct?: string): ResultatMatch[] {
   if (ligue.phase === 'terminee' || ligue.phase === 'intersaison') return [];
   if (expansionEnAttente(ligue)) terminerExpansion(ligue);
+  expirerConferences(ligue);
+  const jourJoue = ligue.jour;
+  const blessesAvant = new Set(Object.values(ligue.joueurs).filter((j) => j.blessure).map((j) => j.id));
+  const transactionsAvant = ligue.transactions.length;
   // All-Star Weekend à la mi-février.
-  if (ligue.phase === 'saison' && ligue.jour >= jourAllStar(ligue) && !ligue.allStar?.some((a) => a.saison === ligue.saison)) jouerAllStar(ligue);
+  let allStarJoue = false;
+  if (ligue.phase === 'saison' && ligue.jour >= jourAllStar(ligue) && !ligue.allStar?.some((a) => a.saison === ligue.saison)) {
+    jouerAllStar(ligue);
+    allStarJoue = true;
+  }
   const rng = new Aleatoire(ligue.graine);
   const resultats: ResultatMatch[] = [];
   for (const m of matchsDuJour(ligue)) {
@@ -462,6 +478,9 @@ export function simulerJour(ligue: Ligue, direct?: string): ResultatMatch[] {
   ligue.jour++;
   if (phaseAvant === 'saison') tradesIA(ligue, rngTrades(ligue));
   if (phaseAvant === 'saison') publierRecompenses(ligue, ligue.phase !== 'saison');
+  genererActualites(ligue, { jour: jourJoue, resultats, blessesAvant, transactionsAvant, allStarJoue });
+  if (phaseAvant === 'playoffs' && (ligue.phase as Phase) === 'terminee') actusFinDeSaison(ligue);
+  apresJourneePresse(ligue, resultats, transactionsAvant, jourJoue);
   ligue.majLe = new Date().toISOString();
   return resultats;
 }
@@ -793,6 +812,9 @@ export function lancerSaison(ligue: Ligue): void {
   ligue.dateDebut = `${ligue.saison - 1}-10-20`;
   ligue.graine = rng.graine;
   publierPrevisions(ligue);
+  expirerConferences(ligue);
+  actusDebutSaison(ligue);
+  conferenceDebutSaison(ligue);
 }
 
 /** Enchaîne tout l'été d'un coup (draft, intersaison, free agency automatique) jusqu'à la nouvelle saison. */

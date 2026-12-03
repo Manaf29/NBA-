@@ -11,7 +11,7 @@ Dernière mise à jour : 3 décembre 2026.
 | 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | ✅ Faite (coach, tactiques, staff, proprio, entraînement, G-League, délégation) |
 | 4 | Expansion : Las Vegas, Seattle, expansion draft, conférences 16-16, formats de saison | ✅ Faite |
 | 5 | Événements : cérémonie des awards, All-Star Weekend, Hall of Fame, historique | ✅ Faite |
-| 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | À faire |
+| 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | En cours (6a actualités et presse faits) |
 | 7 | International : Coupe du monde, JO, EuroBasket, sélections | À faire |
 
 ## Étape 1 — ce qui est fait
@@ -382,7 +382,27 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      joueur : titres et MVP des Finales au palmarès.
    - Coachs au Hall of Fame : à brancher quand les coachs de l'IA auront une vraie carrière (étape 6).
    - L'étape 5 est terminée.
-9. Étapes 6 et 7 dans l'ordre du cahier des charges.
+9. **Étape 6 — Côté FM**, découpée en morceaux jouables :
+   - ✅ **6a. Actualités et conférences de presse** (`src/moteur/actualites.ts`, `src/moteur/presse.ts`,
+     onglet « Actualités », cartes « À la une » et « Conférence de presse » au tableau de bord).
+     **Fil d'actualités** tiré de ce qui se passe vraiment dans la partie : résumé de chaque match de ton
+     équipe, grosses performances (40 pts, triple-doubles, 10 paniers à 3 pts…), blessures sérieuses,
+     trades et grosses signatures, séries de victoires/défaites, séries de playoffs et champion, All-Star
+     Game, MVP. Rumeurs (stars d'équipes en difficulté, joueurs mécontents de ton équipe). Les médias
+     publient chaque semaine un portrait, un reportage (l'équipe qui surprend le plus par rapport aux
+     pronostics) ou un power ranking ; bilan du mercato et pronostics à la rentrée. Filtres : à la une, mon
+     équipe, performances, blessures, transactions, rumeurs, magazines, presse. 600 actualités gardées.
+     **Conférences de presse** : à la rentrée (objectif, star, recrue de l'été, pression du proprio), avant
+     les gros matchs (choc au sommet, play-in, match 1 et matchs couperets de playoffs), après ces matchs et
+     après chaque fin de série, à l'arrivée d'une recrue (note ≥ 78). Quatre tons : confiant, prudent,
+     combatif, esquiver. Effets : moral du groupe ou du joueur visé, motivation de l'adversaire (une pique le
+     motive), popularité, confiance du proprio. Promettre la victoire engage : +2/+3 de popularité si elle
+     vient, −2/−3 et du moral en moins sinon. Une conférence ignorée est assurée par l'assistant (−1 de
+     popularité, « le coach boude la presse » dans les news).
+   - À faire : 6b entretiens individuels et demandes de transfert ; 6c causeries, réunion de début de saison
+     et capitaine, training camp (à l'étranger) ; 6d réunion annuelle du commissaire, vie perso, carrière des
+     coachs de l'IA (Hall of Fame des coachs).
+10. Étape 7 ensuite.
 
 ## Ce qui reste à faire (d'après le cahier des charges)
 
