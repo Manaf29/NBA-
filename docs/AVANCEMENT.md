@@ -518,6 +518,10 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
     playoffs modifiables ensuite (onglet Règles de la ligue).
   - Vie perso : destinations de vacances (en saison et l'été), nouveaux achats (penthouse, chalet, montre,
     art, cave, bateau, jet), petits plaisirs, fondation (dons → popularité).
+- **Lot C — interface** ✅ : navigation par rubriques (menu latéral, onglets en haut), bouton « Continuer »
+  (`continuer.ts`), Mon calendrier (`MonCalendrier.tsx`), match en direct interactif (`Intervention` dans
+  `match.ts`, `simulerMatchDirect` et `simulerJour(…, resultatImpose)` dans `saison.ts`), magazine
+  (`Magazine.tsx`), cérémonie animée, tableau de bord refait, « Envoyer mon assistant » en conférence de presse.
 
 ## Ce qui reste à faire (d'après le cahier des charges)
 

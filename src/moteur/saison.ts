@@ -36,7 +36,7 @@ import { genererCalendrier, type FormatSaison, type MatchPrevu } from './calendr
 import { classementConference, classementLigue } from './classement';
 import { chargerJoueurs, EQUIPES_SOURCE } from './donnees';
 import { appliquerAjustement, type Ajustements } from './editeur';
-import { simulerMatch } from './match';
+import { simulerMatch, type Intervention } from './match';
 import { contratInitial } from './contrats';
 import { avancerStaff, noteStaff, staffInitial, type MembreStaff } from './staff';
 import { attributCoach, bilanSaisonCoach, bonusTactique, coachParDefaut, type Coach } from './coach';
@@ -464,7 +464,7 @@ export function tactiqueMatch(ligue: Ligue, id: string, adversaires: Joueur[], m
   return ajusterContre(base, adversaires, (hacher(matchId + id) % 1000) / 1000);
 }
 
-function jouerMatch(ligue: Ligue, m: MatchCalendrier, rng: Aleatoire, journal = false): ResultatMatch {
+function contextesMatch(ligue: Ligue, m: MatchCalendrier) {
   const dispo = { [m.domicile]: joueursDisponibles(ligue, m.domicile), [m.exterieur]: joueursDisponibles(ligue, m.exterieur) };
   const contexte = (id: string) => ({
     equipeId: id,
@@ -479,13 +479,40 @@ function jouerMatch(ligue: Ligue, m: MatchCalendrier, rng: Aleatoire, journal = 
     bonusDefense: (noteStaff(ligue, id, 'assistantDefense') - 60) * 0.0002 + bonusEntrainement(ligue, id).defense,
     fatigueStaff: (1 - (noteStaff(ligue, id, 'preparateur') - 60) / 400) * (id === ligue.equipeJoueur ? FATIGUE_MATCH[intensiteActuelle(ligue)] : 1),
   });
-  const r = simulerMatch(contexte(m.domicile), contexte(m.exterieur), rng, {
-    id: m.id,
-    jour: m.jour,
-    phase: m.phase,
-    intensitePlayoffs: m.phase === 'playoffs',
-    journal,
-  });
+  return [contexte(m.domicile), contexte(m.exterieur)] as const;
+}
+
+/** Mon match du jour, s'il y en a un (pour le direct). */
+export function monMatchDuJour(ligue: Ligue): MatchCalendrier | null {
+  const moi = ligue.equipeJoueur;
+  return matchsDuJour(ligue).find((m) => !ligue.resultats[m.id] && (m.domicile === moi || m.exterieur === moi)) ?? null;
+}
+
+/**
+ * Match en direct : simulé à part (sa propre graine) avec les décisions prises en direct. Rejouer avec une décision
+ * de plus ne change rien à ce qui s'est passé avant elle. Rien n'est enregistré : à la fin, `simulerJour(ligue,
+ * undefined, resultat)` inscrit ce résultat.
+ */
+export function simulerMatchDirect(ligue: Ligue, interventions: Intervention[] = []): ResultatMatch | null {
+  const m = monMatchDuJour(ligue);
+  if (!m) return null;
+  const [d, e] = contextesMatch(ligue, m);
+  const rng = new Aleatoire((hacher('direct-' + m.id) ^ ligue.graine) >>> 0);
+  return simulerMatch(d, e, rng, { id: m.id, jour: m.jour, phase: m.phase, intensitePlayoffs: m.phase === 'playoffs', journal: true, interventions });
+}
+
+function jouerMatch(ligue: Ligue, m: MatchCalendrier, rng: Aleatoire, journal = false, impose?: ResultatMatch): ResultatMatch {
+  const [cd, ce] = contextesMatch(ligue, m);
+  const r =
+    impose && impose.id === m.id
+      ? impose
+      : simulerMatch(cd, ce, rng, {
+          id: m.id,
+          jour: m.jour,
+          phase: m.phase,
+          intensitePlayoffs: m.phase === 'playoffs',
+          journal,
+        });
   // Le déroulé action par action n'est jamais sauvegardé (trop lourd) : il sert seulement au direct.
   const { actions, ...sansActions } = r;
   ligue.resultats[m.id] = sansActions;
@@ -505,7 +532,7 @@ export function matchsDuJour(ligue: Ligue, jour = ligue.jour): MatchCalendrier[]
  * Simule une journée complète. Renvoie les résultats du jour.
  * `direct` : id d'une équipe dont on veut le match action par action (champ `actions` du résultat).
  */
-export function simulerJour(ligue: Ligue, direct?: string): ResultatMatch[] {
+export function simulerJour(ligue: Ligue, direct?: string, impose?: ResultatMatch): ResultatMatch[] {
   if (ligue.phase === 'terminee' || ligue.phase === 'intersaison') return [];
   if (expansionEnAttente(ligue)) terminerExpansion(ligue);
   expirerConferences(ligue);
@@ -523,7 +550,7 @@ export function simulerJour(ligue: Ligue, direct?: string): ResultatMatch[] {
   const resultats: ResultatMatch[] = [];
   for (const m of matchsDuJour(ligue)) {
     if (ligue.resultats[m.id]) continue;
-    const r = jouerMatch(ligue, m, rng, !!direct && (m.domicile === direct || m.exterieur === direct));
+    const r = jouerMatch(ligue, m, rng, !!direct && (m.domicile === direct || m.exterieur === direct), impose);
     resultats.push(r);
     if (m.phase === 'playin') resoudrePlayIn(ligue, m, r);
     if (m.phase === 'playoffs') resoudreSerie(ligue, m, r);

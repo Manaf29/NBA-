@@ -6,6 +6,7 @@ import {
   lancerSaison,
   ouvrirIntersaison,
   simulerJour,
+  simulerMatchDirect,
   prochainMatch,
   type Ligue,
 } from '../moteur/saison';
@@ -42,43 +43,83 @@ import { Recompenses } from './pages/Recompenses';
 import { Evolutions } from './pages/Evolutions';
 import { Direct } from './pages/Direct';
 import type { ResultatMatch } from '../moteur/types';
+import type { Intervention } from '../moteur/match';
 import { excedentEffectif } from '../moteur/intersaison';
 import { TableauDeBord } from './pages/TableauDeBord';
 import { InternationalVue } from './pages/InternationalVue';
 import { GLeagueVue } from './pages/GLeagueVue';
+import { MonCalendrier } from './pages/MonCalendrier';
+import { Magazine } from './pages/Magazine';
+import { preparerContinuer, type Arret } from '../moteur/continuer';
 
 const CLE_DERNIERE = 'nba-gm:derniere-partie';
 
-const ONGLETS: { page: Vue['page']; nom: string }[] = [
-  { page: 'tableau', nom: 'Tableau de bord' },
-  { page: 'actualites', nom: 'Actualités' },
-  { page: 'coach', nom: 'Mon coach' },
-  { page: 'vieperso', nom: 'Vie perso' },
-  { page: 'calendrier', nom: 'Calendrier' },
-  { page: 'classements', nom: 'Classements' },
-  { page: 'leaders', nom: 'Leaders' },
-  { page: 'equipe', nom: 'Effectifs' },
-  { page: 'vestiaire', nom: 'Vestiaire' },
-  { page: 'tactique', nom: 'Tactique' },
-  { page: 'entrainement', nom: 'Entraînement' },
-  { page: 'trainingcamp', nom: 'Training camp' },
-  { page: 'staff', nom: 'Staff' },
-  { page: 'gleague', nom: 'G-League' },
-  { page: 'proprio', nom: 'Propriétaire' },
-  { page: 'expansion', nom: 'Expansion' },
-  { page: 'allstar', nom: 'All-Star' },
-  { page: 'ceremonie', nom: 'Awards' },
-  { page: 'histoire', nom: 'Histoire' },
-  { page: 'international', nom: 'International' },
-  { page: 'commissaire', nom: 'Règles de la ligue' },
-  { page: 'playoffs', nom: 'Play-in & playoffs' },
-  { page: 'recompenses', nom: 'Récompenses & médias' },
-  { page: 'evolutions', nom: 'Progressions' },
-  { page: 'echanges', nom: 'Échanges' },
-  { page: 'draft', nom: 'Draft' },
-  { page: 'freeagency', nom: 'Free agency' },
-  { page: 'transactions', nom: 'Transactions' },
+type IdRubrique = 'accueil' | 'moi' | 'equipe' | 'club' | 'nba' | 'medias' | 'international';
+
+const RUBRIQUES: { id: IdRubrique; nom: string; icone: string; pages: { page: Vue['page']; nom: string }[] }[] = [
+  { id: 'accueil', nom: 'Accueil', icone: '🏠', pages: [{ page: 'tableau', nom: 'Tableau de bord' }, { page: 'agenda', nom: 'Mon calendrier' }] },
+  { id: 'moi', nom: 'Moi', icone: '👤', pages: [{ page: 'coach', nom: 'Profil et carrière' }, { page: 'vieperso', nom: 'Vie perso' }] },
+  {
+    id: 'equipe',
+    nom: 'Mon équipe',
+    icone: '🏀',
+    pages: [
+      { page: 'equipe', nom: 'Effectif' },
+      { page: 'tactique', nom: 'Tactique et minutes' },
+      { page: 'vestiaire', nom: 'Vestiaire' },
+      { page: 'entrainement', nom: 'Entraînement' },
+      { page: 'trainingcamp', nom: 'Training camp' },
+      { page: 'staff', nom: 'Staff' },
+      { page: 'gleague', nom: 'G-League' },
+    ],
+  },
+  {
+    id: 'club',
+    nom: 'Club',
+    icone: '🏢',
+    pages: [
+      { page: 'proprio', nom: 'Propriétaire' },
+      { page: 'echanges', nom: 'Échanges' },
+      { page: 'freeagency', nom: 'Free agency' },
+      { page: 'draft', nom: 'Draft' },
+      { page: 'transactions', nom: 'Transactions' },
+      { page: 'expansion', nom: 'Expansion' },
+    ],
+  },
+  {
+    id: 'nba',
+    nom: 'NBA',
+    icone: '🏆',
+    pages: [
+      { page: 'calendrier', nom: 'Résultats' },
+      { page: 'classements', nom: 'Classements' },
+      { page: 'leaders', nom: 'Statistiques' },
+      { page: 'playoffs', nom: 'Play-in et playoffs' },
+      { page: 'evolutions', nom: 'Progressions' },
+      { page: 'allstar', nom: 'All-Star' },
+      { page: 'ceremonie', nom: 'Awards' },
+      { page: 'histoire', nom: 'Histoire' },
+      { page: 'commissaire', nom: 'Règles de la ligue' },
+    ],
+  },
+  {
+    id: 'medias',
+    nom: 'Médias',
+    icone: '📰',
+    pages: [
+      { page: 'magazine', nom: 'Le magazine' },
+      { page: 'actualites', nom: 'Actualités et presse' },
+      { page: 'recompenses', nom: 'Classements des médias' },
+    ],
+  },
+  { id: 'international', nom: 'International', icone: '🌍', pages: [{ page: 'international', nom: 'Compétitions' }] },
 ];
+
+/** Rubrique d'une page (les fiches joueur, matchs et direct gardent la rubrique en cours). */
+function rubriqueDe(vue: Vue, moi: string): IdRubrique | null {
+  if (vue.page === 'equipe' && vue.id && vue.id !== moi) return 'nba';
+  return RUBRIQUES.find((r) => r.pages.some((p) => p.page === vue.page))?.id ?? null;
+}
 
 const LIBELLE_PHASE: Record<Ligue['phase'], string> = {
   saison: 'Saison régulière',
@@ -95,8 +136,9 @@ export function App() {
   const [progression, setProgression] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [chargement, setChargement] = useState(true);
-  const [direct, setDirect] = useState<ResultatMatch | null>(null);
+  const [direct, setDirect] = useState<{ resultat: ResultatMatch; interventions: Intervention[]; valide: boolean } | null>(null);
   const [dateCible, setDateCible] = useState('');
+  const [arret, setArret] = useState<Arret | null>(null);
 
   // Reprend automatiquement la dernière partie jouée.
   useEffect(() => {
@@ -144,13 +186,23 @@ export function App() {
 
   const retour = () => setHistorique((h) => (h.length > 1 ? h.slice(0, -1) : h));
 
+  /** Un match en direct commencé mais pas fini : son résultat (joué jusqu'au bout) est inscrit avant d'avancer. */
+  const directEnAttente = (l: Ligue) => (direct && !direct.valide && l.calendrier.some((m) => m.id === direct.resultat.id && m.jour === l.jour && !l.resultats[m.id]) ? direct : null);
+
   /** Simule jour après jour jusqu'à ce que `stop` soit vrai, en laissant respirer l'interface. */
   const simuler = useCallback(
     async (stop: (l: Ligue, joues: number) => boolean, libelle: string) => {
       if (!ligue || progression) return;
       setErreur(null);
+      setArret(null);
       let joues = 0;
       try {
+        const d = directEnAttente(ligue);
+        if (d) {
+          simulerJour(ligue, undefined, d.resultat);
+          setDirect({ ...d, valide: true });
+          joues++;
+        }
         while (!stop(ligue, joues) && ligue.phase !== 'terminee') {
           simulerJour(ligue);
           joues++;
@@ -167,26 +219,46 @@ export function App() {
         setVersion((v) => v + 1);
       }
     },
-    [ligue, progression],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ligue, progression, direct],
   );
 
-  /** Joue la journée en suivant mon match action par action. */
-  const jouerEnDirect = useCallback(async () => {
+  /** Ouvre (ou reprend) mon match du jour en direct : rien n'est inscrit avant la fin. */
+  const jouerEnDirect = useCallback(() => {
     if (!ligue || progression) return;
     setErreur(null);
     try {
-      const r = simulerJour(ligue, ligue.equipeJoueur).find((x) => x.actions);
-      await sauvegarder(ligue);
-      setVersion((v) => v + 1);
-      if (r) {
-        setDirect(r);
-        setHistorique((h) => [...h.slice(-30), { page: 'direct' }]);
-        window.scrollTo({ top: 0 });
+      if (!directEnAttente(ligue)) {
+        const r = simulerMatchDirect(ligue);
+        if (!r) return;
+        setDirect({ resultat: r, interventions: [], valide: false });
       }
+      setHistorique((h) => [...h.slice(-30), { page: 'direct' }]);
+      window.scrollTo({ top: 0 });
     } catch (e) {
       setErreur(`Erreur pendant le match : ${(e as Error).message}`);
     }
-  }, [ligue, progression]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ligue, progression, direct]);
+
+  const intervenir = useCallback(
+    (iv: Intervention) => {
+      if (!ligue || !direct || direct.valide) return;
+      const interventions = [...direct.interventions, iv];
+      const r = simulerMatchDirect(ligue, interventions);
+      if (r) setDirect({ resultat: r, interventions, valide: false });
+    },
+    [ligue, direct],
+  );
+
+  const terminerDirect = useCallback(async () => {
+    if (!ligue || !direct || direct.valide) return;
+    if (directEnAttente(ligue)) simulerJour(ligue, undefined, direct.resultat);
+    setDirect({ ...direct, valide: true });
+    await sauvegarder(ligue);
+    setVersion((v) => v + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ligue, direct]);
 
   const actualiser = useCallback(async () => {
     if (!ligue) return;
@@ -206,132 +278,199 @@ export function App() {
   const finDePhase = (l: Ligue) => l.phase !== phase;
   const libelleFin = phase === 'saison' ? 'Fin de saison régulière' : phase === 'playin' ? 'Fin du play-in' : 'Fin des playoffs';
 
+  const idRubrique =
+    [...historique].reverse().map((v) => rubriqueDe(v, ligue.equipeJoueur)).find((r): r is IdRubrique => !!r) ?? 'accueil';
+  const rubrique = RUBRIQUES.find((r) => r.id === idRubrique)!;
+  const pagesVisibles = rubrique.pages.filter((o) => o.page !== 'expansion' || ligue.expansion);
+  const pageActive = (p: Vue['page']) => vue.page === p && (p !== 'equipe' || !('id' in vue) || !vue.id || vue.id === ligue.equipeJoueur);
+  const matchAujourdhui = monProchain && monProchain.jour === ligue.jour && (phase === 'saison' || phase === 'playin' || phase === 'playoffs');
+
+  const continuer = async () => {
+    const { stop, etat } = preparerContinuer(ligue);
+    setArret(null);
+    await simuler(stop, 'On avance');
+    setArret(etat.arret);
+  };
+
   return (
     <Jeu.Provider value={contexte}>
-      <header className="entete">
-        <div className="entete-haut">
-          <div className="titre-jeu">
-            <Logo equipe={monEquipe} taille={32} />
-            <div>
-              NBA GM <small>{nomSaison(ligue.saison)} · {LIBELLE_PHASE[phase]}</small>
-              <div className="date-jeu">{phase === 'terminee' ? 'Fin de saison : draft' : phase === 'intersaison' ? 'Été : free agency' : formaterDate(ligue, ligue.jour)}</div>
-            </div>
+      <div className="cadre">
+        <aside className="menu-lateral">
+          <div className="menu-logo" title={`${monEquipe.ville} ${monEquipe.nom}`}>
+            <Logo equipe={monEquipe} taille={36} />
+            <span className="menu-libelle">NBA GM</span>
           </div>
-          <div className="barre-sim">
-            {phase !== 'terminee' && phase !== 'intersaison' ? (
-              <>
-                <button className="btn btn-principal" onClick={() => simuler((_, n) => n >= 1, 'Simulation')}>
-                  Jour suivant
-                </button>
-                <button className="btn" onClick={() => simuler((_, n) => n >= 7, 'Simulation')}>
-                  Semaine
-                </button>
-                <button className="btn masque-mobile" onClick={() => simuler((_, n) => n >= 30, 'Simulation')}>
-                  Mois
-                </button>
-                {monProchain && monProchain.jour === ligue.jour && (
-                  <button className="btn btn-principal" onClick={jouerEnDirect} title="Suivre mon match action par action">
-                    ▶ Mon match en direct
-                  </button>
-                )}
-                {monProchain && (
-                  <button
-                    className="btn"
-                    title="Simule jusqu'à mon prochain match inclus"
-                    onClick={() => simuler((l) => l.jour > monProchain.jour, 'Simulation')}
-                  >
-                    Mon prochain match
-                  </button>
-                )}
-                <span className="champ-date masque-mobile" title="Simuler jusqu'à une date précise">
-                  <input
-                    type="date"
-                    className="saisie"
-                    value={dateCible}
-                    min={dateDuJour(ligue, ligue.jour).toISOString().slice(0, 10)}
-                    onChange={(e) => setDateCible(e.target.value)}
-                  />
-                  <button
-                    className="btn"
-                    disabled={!dateCible}
-                    onClick={() => simuler((l) => dateDuJour(l, l.jour).toISOString().slice(0, 10) >= dateCible, 'Simulation')}
-                  >
-                    Jusqu'à cette date
-                  </button>
-                </span>
-                <button className="btn" onClick={() => simuler(finDePhase, libelleFin)}>
-                  {libelleFin}
-                </button>
-              </>
-            ) : phase === 'terminee' ? (
-              <button
-                className="btn btn-principal"
-                title="La draft se jouera automatiquement si tu ne l'as pas faite"
-                onClick={async () => {
-                  if (ligue.emploi?.licencie) {
-                    aller({ page: 'proprio' });
-                    return;
-                  }
-                  ouvrirIntersaison(ligue);
-                  await actualiser();
-                  aller({ page: 'evolutions' });
-                }}
-              >
-                Passer à la free agency
-              </button>
-            ) : (
-              <>
-                <button
-                  className="btn"
-                  disabled={!freeAgencyEnCours(ligue)}
-                  onClick={async () => {
-                    jourFreeAgency(ligue);
-                    await actualiser();
-                  }}
-                >
-                  Jour suivant (free agency {Math.min(ligue.freeAgency?.jour ?? 1, ligue.freeAgency?.jourMax ?? 10)}/{ligue.freeAgency?.jourMax ?? 10})
-                </button>
-                <button
-                  className="btn btn-principal"
-                  onClick={async () => {
-                    const trop = excedentEffectif(ligue);
-                    if (trop > 0) {
-                      const ok = window.confirm(
-                        `Tu as ${trop} joueur(s) de trop : 15 contrats au maximum pour commencer la saison (les two-way ne comptent pas).\n\n` +
-                          `OK : ton assistant coupe les ${trop} moins utiles.\nAnnuler : tu choisis toi-même (libérer, échanger, two-way) dans l’effectif.`,
-                      );
-                      if (!ok) {
-                        aller({ page: 'equipe' });
-                        return;
-                      }
-                    }
-                    lancerSaison(ligue, { couperAuto: true });
-                    await actualiser();
-                    aller({ page: 'tableau' });
-                  }}
-                >
-                  Lancer la saison {nomSaison(ligue.saison)}
-                </button>
-              </>
-            )}
-            <button className="btn" onClick={quitter} title="Revenir à l'écran d'accueil (la partie est sauvegardée)">
-              Menu
-            </button>
-          </div>
-        </div>
-        <nav className="nav">
-          {historique.length > 1 && (
-            <button onClick={retour} title="Retour">
-              ←
-            </button>
-          )}
-          {ONGLETS.filter((o) => o.page !== 'expansion' || ligue.expansion).map((o) => (
-            <button key={o.page} className={vue.page === o.page ? 'actif' : ''} onClick={() => aller({ page: o.page } as Vue)}>
-              {o.nom}
+          {RUBRIQUES.map((r) => (
+            <button
+              key={r.id}
+              className={`menu-item ${r.id === idRubrique ? 'actif' : ''}`}
+              onClick={() => aller({ page: r.pages[0].page } as Vue)}
+            >
+              <span className="menu-icone">{r.icone}</span>
+              <span className="menu-libelle">{r.nom}</span>
             </button>
           ))}
-        </nav>
-      </header>
+          <button className="menu-item menu-bas" onClick={quitter} title="Revenir à l'écran d'accueil (la partie est sauvegardée)">
+            <span className="menu-icone">⏏️</span>
+            <span className="menu-libelle">Quitter</span>
+          </button>
+        </aside>
+        <div className="zone">
+          <header className="entete">
+            <div className="entete-haut">
+              <div className="titre-jeu">
+                <div>
+                  {monEquipe.ville} {monEquipe.nom} <small>{nomSaison(ligue.saison)} · {LIBELLE_PHASE[phase]}</small>
+                  <div className="date-jeu">
+                    {phase === 'terminee' ? 'Fin de saison : draft' : phase === 'intersaison' ? 'Été : free agency' : formaterDate(ligue, ligue.jour)}
+                    {matchAujourdhui && <span className="badge-match">Jour de match</span>}
+                  </div>
+                </div>
+              </div>
+              <div className="barre-sim">
+                {phase !== 'terminee' && phase !== 'intersaison' ? (
+                  <>
+                    {matchAujourdhui && (
+                      <button className="btn btn-direct" onClick={jouerEnDirect} title="Suivre mon match action par action">
+                        {directEnAttente(ligue) ? '▶ Reprendre le direct' : '▶ Jouer en direct'}
+                      </button>
+                    )}
+                    <button className="btn btn-principal btn-continuer" onClick={continuer} title="Avance et s’arrête tout seul au prochain événement">
+                      Continuer ▸
+                    </button>
+                    <details className="menu-sim">
+                      <summary className="btn" title="Autres façons d’avancer">
+                        ⋯
+                      </summary>
+                      <div
+                        className="menu-sim-liste"
+                        onClick={(e) => {
+                          if ((e.target as HTMLElement).tagName === 'BUTTON') e.currentTarget.parentElement?.removeAttribute('open');
+                        }}
+                      >
+                        <button className="btn" onClick={() => simuler((_, n) => n >= 1, 'Simulation')}>
+                          Un jour
+                        </button>
+                        <button className="btn" onClick={() => simuler((_, n) => n >= 7, 'Simulation')}>
+                          Une semaine
+                        </button>
+                        <button className="btn" onClick={() => simuler((_, n) => n >= 30, 'Simulation')}>
+                          Un mois
+                        </button>
+                        {monProchain && (
+                          <button className="btn" onClick={() => simuler((l) => l.jour > monProchain.jour, 'Simulation')}>
+                            Jusqu’après mon prochain match
+                          </button>
+                        )}
+                        <span className="champ-date">
+                          <input
+                            type="date"
+                            className="saisie"
+                            value={dateCible}
+                            min={dateDuJour(ligue, ligue.jour).toISOString().slice(0, 10)}
+                            onChange={(e) => setDateCible(e.target.value)}
+                          />
+                          <button
+                            className="btn"
+                            disabled={!dateCible}
+                            onClick={() => simuler((l) => dateDuJour(l, l.jour).toISOString().slice(0, 10) >= dateCible, 'Simulation')}
+                          >
+                            Jusqu’à cette date
+                          </button>
+                        </span>
+                        <button className="btn" onClick={() => simuler(finDePhase, libelleFin)}>
+                          {libelleFin}
+                        </button>
+                      </div>
+                    </details>
+                  </>
+                ) : phase === 'terminee' ? (
+                  <button
+                    className="btn btn-principal btn-continuer"
+                    title="La draft se jouera automatiquement si tu ne l'as pas faite"
+                    onClick={async () => {
+                      if (ligue.emploi?.licencie) {
+                        aller({ page: 'proprio' });
+                        return;
+                      }
+                      setArret(null);
+                      ouvrirIntersaison(ligue);
+                      await actualiser();
+                      aller({ page: 'evolutions' });
+                    }}
+                  >
+                    Passer à la free agency ▸
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      className="btn"
+                      disabled={!freeAgencyEnCours(ligue)}
+                      onClick={async () => {
+                        jourFreeAgency(ligue);
+                        await actualiser();
+                      }}
+                    >
+                      Jour suivant (free agency {Math.min(ligue.freeAgency?.jour ?? 1, ligue.freeAgency?.jourMax ?? 10)}/{ligue.freeAgency?.jourMax ?? 10})
+                    </button>
+                    <button
+                      className="btn btn-principal btn-continuer"
+                      onClick={async () => {
+                        const trop = excedentEffectif(ligue);
+                        if (trop > 0) {
+                          const ok = window.confirm(
+                            `Tu as ${trop} joueur(s) de trop : 15 contrats au maximum pour commencer la saison (les two-way ne comptent pas).\n\n` +
+                              `OK : ton assistant coupe les ${trop} moins utiles.\nAnnuler : tu choisis toi-même (libérer, échanger, two-way) dans l’effectif.`,
+                          );
+                          if (!ok) {
+                            aller({ page: 'equipe' });
+                            return;
+                          }
+                        }
+                        setArret(null);
+                        lancerSaison(ligue, { couperAuto: true });
+                        await actualiser();
+                        aller({ page: 'tableau' });
+                      }}
+                    >
+                      Lancer la saison {nomSaison(ligue.saison)} ▸
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+            <nav className="nav">
+              {historique.length > 1 && (
+                <button onClick={retour} title="Retour">
+                  ←
+                </button>
+              )}
+              {pagesVisibles.map((o) => (
+                <button key={o.page} className={pageActive(o.page) ? 'actif' : ''} onClick={() => aller({ page: o.page } as Vue)}>
+                  {o.nom}
+                </button>
+              ))}
+            </nav>
+            {arret && (
+              <div className="bandeau-arret">
+                <span>⏸ {arret.raison}</span>
+                {arret.page && (
+                  <button
+                    className="btn-lien"
+                    onClick={() => {
+                      aller({ page: arret.page! } as Vue);
+                      setArret(null);
+                    }}
+                  >
+                    Voir
+                  </button>
+                )}
+                <button className="btn-lien" onClick={() => setArret(null)} title="Fermer">
+                  ✕
+                </button>
+              </div>
+            )}
+          </header>
       <main className="contenu">
         {erreur && <div className="erreur">{erreur}</div>}
         {vue.page === 'tableau' && <TableauDeBord />}
@@ -364,8 +503,24 @@ export function App() {
         {vue.page === 'proprio' && <ProprioVue />}
         {vue.page === 'echanges' && <Echanges key={JSON.stringify(vue.offre ?? null)} initiale={vue.offre} />}
         {vue.page === 'freeagency' && <FreeAgency />}
-        {vue.page === 'direct' && (direct ? <Direct key={direct.id} resultat={direct} /> : <div className="vide">Aucun match en direct.</div>)}
+        {vue.page === 'direct' &&
+          (direct ? (
+            <Direct
+              key={direct.resultat.id}
+              resultat={direct.resultat}
+              interventions={direct.interventions}
+              valide={direct.valide}
+              onIntervenir={intervenir}
+              onTerminer={terminerDirect}
+            />
+          ) : (
+            <div className="vide">Aucun match en direct.</div>
+          ))}
+        {vue.page === 'agenda' && <MonCalendrier />}
+        {vue.page === 'magazine' && <Magazine />}
       </main>
+        </div>
+      </div>
       {progression && (
         <div className="progression">
           <div className="carte">{progression}</div>

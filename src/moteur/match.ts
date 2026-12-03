@@ -29,6 +29,22 @@ export interface OptionsMatch {
   intensitePlayoffs?: boolean;
   /** Enregistre le déroulé action par action (match en direct). Ne change pas le résultat. */
   journal?: boolean;
+  /** Décisions prises en direct (temps morts, discours, tactique, cinq), appliquées à leur moment. */
+  interventions?: Intervention[];
+}
+
+export type Discours = 'calme' | 'motivant' | 'exigeant';
+
+/** Décision du coach pendant le match en direct, à la seconde de jeu `t` (depuis le coup d'envoi). */
+export interface Intervention {
+  t: number;
+  equipeId: string;
+  tempsMort?: boolean;
+  discours?: Discours;
+  /** nouvelle tactique (attaque, défense, rythme, volume à 3 pts, prise à deux) */
+  tactique?: Partial<Pick<Tactique, 'rythme' | 'attaque' | 'volume3' | 'defense' | 'priseADeux'>>;
+  /** cinq imposé sur le terrain */
+  cinq?: string[];
 }
 
 /** Constantes calées sur les moyennes NBA récentes (~99 possessions, ~115 pts par équipe). */
@@ -62,6 +78,9 @@ interface EtatJoueur {
   exclu: boolean;
   /** effet forme + moral, en points d'attribut */
   bonus: number;
+  /** coup de fouet temporaire (temps mort, discours) */
+  boost?: number;
+  boostFin?: number;
 }
 
 interface EtatEquipe {
@@ -185,7 +204,7 @@ function penaliteCreation(terrain: EtatJoueur[]): number {
 /** Valeur effective d'un attribut : fatigue, forme et moral comptent. */
 function attr(e: EtatJoueur, cle: keyof Joueur['attributs']): number {
   const fatigue = (1 - e.energie) * 22;
-  return e.j.attributs[cle] + e.bonus - fatigue;
+  return e.j.attributs[cle] + e.bonus + (e.boost ?? 0) - fatigue;
 }
 
 export function simulerMatch(
@@ -242,6 +261,56 @@ export function simulerMatch(
     }
     temps += dt;
     tempsTotal += dt;
+    for (const eq of [D, E]) for (const e of eq.joueurs) if (e.boost && tempsTotal >= (e.boostFin ?? 0)) e.boost = 0;
+  };
+
+  // Décisions du coach en direct : appliquées au début de la première possession après leur moment.
+  const aAppliquer = [...(opts.interventions ?? [])].sort((a, b) => a.t - b.t);
+  const appliquerInterventions = () => {
+    while (aAppliquer.length && aAppliquer[0].t <= tempsTotal) {
+      const iv = aAppliquer.shift()!;
+      const eq = iv.equipeId === D.id ? D : iv.equipeId === E.id ? E : null;
+      if (!eq) continue;
+      const booster = (v: number, duree: number) => {
+        for (const e of eq.joueurs) {
+          e.boost = Math.max(e.boost ?? 0, v);
+          e.boostFin = tempsTotal + duree;
+        }
+      };
+      if (iv.tempsMort) {
+        for (const e of eq.terrain) e.energie = Math.min(1, e.energie + 0.04);
+        booster(1.5, 150);
+        noter('info', `Temps mort demandé par le coach (${eq.points}-${adversaire(eq).points}).`, eq);
+      }
+      if (iv.discours) {
+        const retard = adversaire(eq).points - eq.points;
+        const v = iv.discours === 'calme' ? 2 : iv.discours === 'motivant' ? 3 : retard >= 6 ? 4 : -1;
+        booster(v, iv.discours === 'calme' ? 300 : 200);
+        if (iv.discours === 'motivant') for (const e of eq.joueurs) e.energie = Math.max(0.45, e.energie - 0.02);
+        const textes = { calme: 'Discours posé : le coach remet de l’ordre.', motivant: 'Discours enflammé : le coach galvanise ses joueurs !', exigeant: retard >= 6 ? 'Le coach hausse le ton : réaction attendue.' : 'Le coach hausse le ton… les joueurs n’apprécient pas.' };
+        noter('info', textes[iv.discours], eq);
+      }
+      if (iv.tactique) {
+        const mult = (t: Tactique) => (t.rythme === 'rapide' ? 1.1 : t.rythme === 'lent' ? 0.92 : 1) * (t.defense === 'press' ? 1.2 : 1);
+        const staff = eq.fatigue / mult(eq.tactique);
+        eq.tactique = { ...eq.tactique, ...iv.tactique };
+        eq.fatigue = mult(eq.tactique) * staff;
+        noter('info', 'Changement de tactique demandé depuis le banc.', eq);
+      }
+      if (iv.cinq && iv.cinq.length === 5) {
+        const voulus = iv.cinq.map((id) => eq.joueurs.find((e) => e.j.id === id && !e.exclu)).filter((e): e is EtatJoueur => !!e);
+        if (voulus.length === 5) {
+          for (const e of eq.terrain) e.surTerrain = false;
+          for (const e of voulus) {
+            if (!e.surTerrain) e.entreeA = tempsTotal;
+            e.surTerrain = true;
+          }
+          eq.terrain = voulus;
+          eq.dernierChangement = tempsTotal + 120; // la rotation automatique attend un peu
+          noter('changement', `Le coach fait entrer son cinq : ${voulus.map(nom).join(', ')}.`, eq);
+        }
+      }
+    }
   };
 
   const marquer = (eq: EtatEquipe, pts: number) => {
@@ -531,6 +600,7 @@ export function simulerMatch(
     // Les pauses permettent de récupérer un peu.
     for (const eq of [D, E]) for (const e of eq.joueurs) e.energie = Math.min(1, e.energie + (periode === 2 ? 0.12 : 0.05));
     while (temps < duree - 0.5) {
+      appliquerInterventions();
       gererRotation(D, duree);
       gererRotation(E, duree);
       possession(attaque, duree);

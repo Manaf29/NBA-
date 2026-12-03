@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { INFOS_AWARD, ORDRE_CEREMONIE, type ResultatAward } from '../../moteur/awards';
 import { nomSaison } from '../../moteur/saison';
-import { Carte, NomEquipe, NomJoueur, useJeu } from '../commun';
+import { Carte, Logo, NomEquipe, NomJoueur, useJeu } from '../commun';
 
 const ESTRADE = ['🥇', '🥈', '🥉'];
 
@@ -53,23 +53,78 @@ function TableVotes({ a, max = 10 }: { a: ResultatAward; max?: number }) {
   );
 }
 
+/** Carte d'un nominé : logo de son équipe, nom et stats, qui apparaît en décalé. */
+function CarteNomine({ a, i, delai }: { a: ResultatAward; i: number; delai: number }) {
+  const { ligue } = useJeu();
+  const v = a.votes[i];
+  const eq = ligue.equipes.find((e) => e.id === v.equipeId);
+  return (
+    <div className="carte-nomine" style={{ animationDelay: `${delai * 140}ms`, borderTopColor: eq?.couleurs[0] }}>
+      {eq && <Logo equipe={eq} taille={44} />}
+      <div style={{ fontWeight: 700, marginTop: 6 }}>
+        <Candidat a={a} i={i} />
+      </div>
+      <div className="sous-titre">{v.stats}</div>
+    </div>
+  );
+}
+
+const CONFETTIS = Array.from({ length: 36 }, (_, k) => ({ x: (k * 37) % 100, d: (k * 53) % 900, r: (k * 71) % 360, c: k % 3 }));
+
+/** Le gagnant : carte aux couleurs de son équipe, trophée et confettis. */
+function Gagnant({ a }: { a: ResultatAward }) {
+  const { ligue } = useJeu();
+  const v = a.votes[0];
+  const eq = ligue.equipes.find((e) => e.id === v.equipeId);
+  const [c1, c2] = eq?.couleurs ?? ['#333', '#f2c200'];
+  const couleurs = [c1, c2, '#ffd23f'];
+  return (
+    <div className="gagnant-scene" style={{ background: `radial-gradient(circle at 50% 0%, ${c2}55, ${c1}dd 55%, #0b0f19 100%)` }}>
+      <div className="confettis" aria-hidden>
+        {CONFETTIS.map((x, k) => (
+          <i key={k} style={{ left: `${x.x}%`, animationDelay: `${x.d}ms`, background: couleurs[x.c], transform: `rotate(${x.r}deg)` }} />
+        ))}
+      </div>
+      <div className="trophee">🏆</div>
+      {eq && (
+        <div className="gagnant-logo">
+          <Logo equipe={eq} taille={88} />
+        </div>
+      )}
+      <div className="gagnant-nom">
+        <Candidat a={a} i={0} />
+      </div>
+      <div className="gagnant-detail">
+        {v.stats} · {v.points} points, {v.premiers} votes de 1re place sur {a.votants}
+      </div>
+    </div>
+  );
+}
+
 /** Révélation d'un award individuel : nominés, puis finalistes, puis le gagnant d'un clic. */
 function AwardIndividuel({ a, etape, setEtape }: { a: ResultatAward; etape: number; setEtape: (n: number) => void }) {
   const nomines = useMemo(() => [...a.votes.slice(0, 5)].sort((x, y) => x.nom.localeCompare(y.nom)), [a]);
   const finalistes = useMemo(() => [...a.votes.slice(0, 3)].sort((x, y) => x.nom.localeCompare(y.nom)), [a]);
+  const [suspense, setSuspense] = useState(false);
+  useEffect(() => {
+    if (!suspense) return;
+    const t = setTimeout(() => {
+      setSuspense(false);
+      setEtape(2);
+    }, 1700);
+    return () => clearTimeout(t);
+  }, [suspense, setEtape]);
   if (!a.votes.length) return <p className="sous-titre">Aucun candidat éligible cette saison.</p>;
   return (
     <div>
       {etape === 0 && (
         <>
           <p className="sous-titre">Les nominés sont…</p>
-          <ul className="liste-ceremonie">
-            {nomines.map((v) => (
-              <li key={v.id}>
-                <Candidat a={a} i={a.votes.indexOf(v)} /> <span className="sous-titre">· {v.stats}</span>
-              </li>
+          <div className="nomines">
+            {nomines.map((v, k) => (
+              <CarteNomine key={v.id} a={a} i={a.votes.indexOf(v)} delai={k} />
             ))}
-          </ul>
+          </div>
           <button className="btn btn-principal" onClick={() => setEtape(1)}>
             Voir les finalistes
           </button>
@@ -78,29 +133,23 @@ function AwardIndividuel({ a, etape, setEtape }: { a: ResultatAward; etape: numb
       {etape === 1 && (
         <>
           <p className="sous-titre">Les trois finalistes :</p>
-          <ul className="liste-ceremonie">
-            {finalistes.map((v) => (
-              <li key={v.id}>
-                <Candidat a={a} i={a.votes.indexOf(v)} /> <span className="sous-titre">· {v.stats}</span>
-              </li>
+          <div className="nomines finalistes">
+            {finalistes.map((v, k) => (
+              <CarteNomine key={v.id} a={a} i={a.votes.indexOf(v)} delai={k} />
             ))}
-          </ul>
-          <button className="btn btn-principal" onClick={() => setEtape(2)}>
-            🎤 Et le gagnant est…
-          </button>
+          </div>
+          {suspense ? (
+            <div className="enveloppe">✉️ Ouverture de l’enveloppe…</div>
+          ) : (
+            <button className="btn btn-principal" onClick={() => setSuspense(true)}>
+              🎤 Et le gagnant est…
+            </button>
+          )}
         </>
       )}
       {etape >= 2 && (
         <>
-          <div className="gagnant-award">
-            <div className="trophee">🏆</div>
-            <div style={{ fontSize: 22, fontWeight: 800 }}>
-              <Candidat a={a} i={0} />
-            </div>
-            <div className="sous-titre">
-              {a.votes[0].stats} · {a.votes[0].points} points, {a.votes[0].premiers} votes de 1re place sur {a.votants}
-            </div>
-          </div>
+          <Gagnant a={a} />
           <h3>Top 10 du vote</h3>
           <TableVotes a={a} />
         </>

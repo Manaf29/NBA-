@@ -36,7 +36,9 @@ export type Vue =
   | { page: 'commissaire' }
   | { page: 'vieperso' }
   | { page: 'international' }
-  | { page: 'gleague' };
+  | { page: 'gleague' }
+  | { page: 'agenda'; mois?: string }
+  | { page: 'magazine' };
 
 export interface ContexteJeu {
   ligue: Ligue;

@@ -1,0 +1,48 @@
+// Bouton « Continuer » (façon Football Manager) : on avance jour après jour et on s'arrête tout seul dès qu'un
+// événement te concerne (jour de match, conférence de presse, joueur qui veut te voir, blessure, deadline,
+// All-Star, fin de phase, grosse actu sur ton équipe).
+
+import { jourAllStar } from './allstar';
+import { jourDeadline } from './trades';
+import { demandesEntretien } from './vestiaire';
+import { prochainMatch, type Ligue } from './saison';
+
+export interface Arret {
+  raison: string;
+  /** page à ouvrir pour réagir */
+  page?: 'actualites' | 'vestiaire' | 'echanges' | 'allstar' | 'tableau' | 'equipe' | 'playoffs';
+}
+
+/** Prépare une condition d'arrêt à partir de l'état actuel ; `arret` dit pourquoi on s'est arrêté. */
+export function preparerContinuer(ligue: Ligue, maxJours = 60) {
+  const moi = ligue.equipeJoueur;
+  const phase = ligue.phase;
+  const actusVues = new Set((ligue.actualites ?? []).map((a) => a.id));
+  const conferences = ligue.presse?.enAttente.length ?? 0;
+  const entretiens = new Set(demandesEntretien(ligue).map((j) => j.id));
+  const etat: { arret: Arret | null } = { arret: null };
+  const stop = (l: Ligue, joues: number): boolean => {
+    if (joues === 0) return false;
+    const fin = (a: Arret) => ((etat.arret = a), true);
+    if (l.phase !== phase) {
+      const noms: Record<string, string> = { playin: 'Le play-in commence', playoffs: 'Les playoffs commencent', terminee: 'La saison est terminée' };
+      return fin({ raison: noms[l.phase] ?? 'Nouvelle phase', page: l.phase === 'terminee' ? 'tableau' : 'playoffs' });
+    }
+    if ((l.presse?.enAttente.length ?? 0) > conferences) return fin({ raison: 'Les journalistes t’attendent en conférence de presse', page: 'actualites' });
+    const nouvelles = (l.actualites ?? []).filter((a) => !actusVues.has(a.id) && a.equipes.includes(moi));
+    const grave = nouvelles.find((a) => a.type === 'blessure' || a.importance >= 3 || (a.importance >= 2 && a.type !== 'match' && a.type !== 'performance'));
+    if (grave) return fin({ raison: grave.titre, page: grave.type === 'blessure' ? 'equipe' : 'actualites' });
+    const veulent = demandesEntretien(l).find((j) => !entretiens.has(j.id));
+    if (veulent) return fin({ raison: `${veulent.nom} demande à te voir`, page: 'vestiaire' });
+    if (l.phase === 'saison') {
+      const dl = jourDeadline(l);
+      if (l.jour === dl - 1) return fin({ raison: 'Trade deadline demain : dernier jour pour les échanges', page: 'echanges' });
+      if (l.jour === jourAllStar(l)) return fin({ raison: 'C’est le week-end du All-Star', page: 'allstar' });
+    }
+    const pm = prochainMatch(l, moi);
+    if (pm && pm.jour === l.jour) return fin({ raison: 'Jour de match' });
+    if (joues >= maxJours) return fin({ raison: `${maxJours} jours simulés` });
+    return false;
+  };
+  return { stop, etat };
+}

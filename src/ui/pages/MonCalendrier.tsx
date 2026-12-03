@@ -1,0 +1,143 @@
+import { useState } from 'react';
+import { jourAllStar, villeAllStar } from '../../moteur/allstar';
+import { dateDuJour, dernierJourSaison, equipeParId, formaterDate, prochainMatch } from '../../moteur/saison';
+import { jourDeadline } from '../../moteur/trades';
+import { Carte, Logo, useJeu } from '../commun';
+
+const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Mon calendrier : vue mensuelle (mes matchs, événements de la ligue) et le prochain match bien en avant. */
+export function MonCalendrier() {
+  const { ligue, aller } = useJeu();
+  const moi = ligue.equipeJoueur;
+  const aujourdHui = dateDuJour(ligue, ligue.jour);
+  const [mois, setMois] = useState(() => iso(aujourdHui).slice(0, 7));
+  const [an, m] = mois.split('-').map(Number);
+  const premier = new Date(Date.UTC(an, m - 1, 1, 12));
+  const nbJours = new Date(Date.UTC(an, m, 0, 12)).getUTCDate();
+  const decalage = (premier.getUTCDay() + 6) % 7;
+
+  // Index jour → matchs de mon équipe, et événements.
+  const jourDe = (d: Date) => Math.round((d.getTime() - dateDuJour(ligue, 0).getTime()) / 86400000);
+  const mesMatchs = new Map(ligue.calendrier.filter((x) => x.domicile === moi || x.exterieur === moi).map((x) => [x.jour, x]));
+  const evenements = new Map<number, string[]>();
+  const ajouter = (j: number, t: string) => evenements.set(j, [...(evenements.get(j) ?? []), t]);
+  if (ligue.phase === 'saison' || ligue.phase === 'playin' || ligue.phase === 'playoffs') {
+    const fin = dernierJourSaison(ligue);
+    ajouter(jourDeadline(ligue), '⏰ Trade deadline');
+    ajouter(jourAllStar(ligue), `⭐ All-Star (${villeAllStar(ligue, ligue.saison)})`);
+    ajouter(fin, '🏁 Fin de saison régulière');
+    ajouter(fin + 2, '🎟️ Play-in');
+    ajouter(0, '🏀 Début de saison');
+  }
+  const pm = prochainMatch(ligue, moi);
+  const changer = (delta: number) => {
+    const d = new Date(Date.UTC(an, m - 1 + delta, 1, 12));
+    setMois(iso(d).slice(0, 7));
+  };
+  const nomMois = premier.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const bilan = (() => {
+    let v = 0,
+      d = 0;
+    for (const x of mesMatchs.values()) {
+      const r = ligue.resultats[x.id];
+      if (!r) continue;
+      const gagne = (r.scoreDom > r.scoreExt) === (r.domicile === moi);
+      const dd = dateDuJour(ligue, x.jour);
+      if (dd.getUTCFullYear() === an && dd.getUTCMonth() === m - 1) gagne ? v++ : d++;
+    }
+    return { v, d };
+  })();
+
+  return (
+    <div style={{ display: 'grid', gap: 16 }}>
+      {pm && (
+        <section className="carte prochain-match">
+          <div className="sous-titre">Prochain match · {formaterDate(ligue, pm.jour)}{pm.jour === ligue.jour ? ' · aujourd’hui' : pm.jour === ligue.jour + 1 ? ' · demain' : ''}</div>
+          <div className="affiche">
+            <div className="affiche-equipe">
+              <Logo equipe={equipeParId(ligue, pm.exterieur)} taille={64} />
+              <strong>{equipeParId(ligue, pm.exterieur).nom}</strong>
+            </div>
+            <div className="affiche-vs">@</div>
+            <div className="affiche-equipe">
+              <Logo equipe={equipeParId(ligue, pm.domicile)} taille={64} />
+              <strong>{equipeParId(ligue, pm.domicile).nom}</strong>
+            </div>
+          </div>
+          <div className="sous-titre" style={{ textAlign: 'center' }}>
+            {pm.domicile === moi ? 'À domicile' : 'À l’extérieur'}
+            {pm.phase !== 'saison' ? ` · ${pm.phase === 'playin' ? 'play-in' : 'playoffs'}` : ''}
+          </div>
+        </section>
+      )}
+      <Carte
+        titre={<span style={{ textTransform: 'capitalize' }}>📅 {nomMois}</span>}
+        actions={
+          <span style={{ display: 'flex', gap: 6 }}>
+            <button className="btn" onClick={() => changer(-1)}>
+              ◀
+            </button>
+            <button className="btn" onClick={() => setMois(iso(aujourdHui).slice(0, 7))}>
+              Aujourd’hui
+            </button>
+            <button className="btn" onClick={() => changer(1)}>
+              ▶
+            </button>
+          </span>
+        }
+      >
+        <div className="sous-titre" style={{ marginBottom: 8 }}>
+          Ce mois-ci : {bilan.v} victoire(s), {bilan.d} défaite(s)
+        </div>
+        <div className="cal-grille">
+          {JOURS.map((j) => (
+            <div key={j} className="cal-entete">
+              {j}
+            </div>
+          ))}
+          {Array.from({ length: decalage }, (_, i) => (
+            <div key={'v' + i} className="cal-case vide-case" />
+          ))}
+          {Array.from({ length: nbJours }, (_, i) => {
+            const d = new Date(Date.UTC(an, m - 1, i + 1, 12));
+            const j = jourDe(d);
+            const match = mesMatchs.get(j);
+            const r = match ? ligue.resultats[match.id] : undefined;
+            const adv = match ? (match.domicile === moi ? match.exterieur : match.domicile) : null;
+            const gagne = r ? (r.scoreDom > r.scoreExt) === (r.domicile === moi) : null;
+            const ev = evenements.get(j) ?? [];
+            return (
+              <div
+                key={i}
+                className={`cal-case ${j === ligue.jour ? 'aujourdhui' : ''} ${match ? 'avec-match' : ''} ${gagne === true ? 'gagne' : gagne === false ? 'perdu' : ''}`}
+                onClick={() => (r ? aller({ page: 'match', id: r.id }) : match ? aller({ page: 'calendrier', jour: j }) : undefined)}
+              >
+                <div className="cal-num">{i + 1}</div>
+                {match && adv && (
+                  <div className="cal-match">
+                    <Logo equipe={equipeParId(ligue, adv)} taille={22} />
+                    <span>
+                      {match.domicile === moi ? 'vs' : '@'} {adv}
+                    </span>
+                    {r && (
+                      <span className="cal-score">
+                        {gagne ? 'V' : 'D'} {r.domicile === moi ? r.scoreDom : r.scoreExt}-{r.domicile === moi ? r.scoreExt : r.scoreDom}
+                      </span>
+                    )}
+                  </div>
+                )}
+                {ev.map((e) => (
+                  <div key={e} className="cal-evenement">
+                    {e}
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      </Carte>
+    </div>
+  );
+}

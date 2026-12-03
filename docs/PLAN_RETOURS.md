@@ -64,7 +64,7 @@ rachat de franchise ou projet d'expansion (groupe d'investisseurs, propriétaire
 paramètres de nouvelle partie ; vie perso enrichie (destinations, achats, petits plaisirs, fondation). Les minutes
 par joueur existaient déjà dans Tactique : elles seront mises en avant avec la nouvelle navigation (lot C).
 
-## Lot C — Interface, façon FM / NBA 2K
+## Lot C — Interface, façon FM / NBA 2K ✅ fait
 
 1. **Navigation** : une barre de menu toujours affichée (pas de défilement) avec quelques grandes rubriques
    (ex. : Accueil, Moi, Mon équipe, NBA, Médias, Club, International). Un clic ouvre la rubrique et ses pages
@@ -79,6 +79,17 @@ par joueur existaient déjà dans Tactique : elles seront mises en avant avec la
 5. **Médias** : prévisions et articles mis en page comme un magazine (aéré, couvertures, images).
 6. **Cérémonie des awards** : révélation plus belle et animée.
 7. **Tableau de bord** : refait, plus joli.
+
+Ce qui a été fait (lot C) : menu latéral toujours visible (Accueil, Moi, Mon équipe, Club, NBA, Médias,
+International ; barre d'icônes en bas sur téléphone) et onglets de la rubrique en haut ; bouton « Continuer » qui
+s'arrête tout seul (jour de match, conférence de presse, joueur qui veut te voir, blessure, veille de deadline,
+All-Star, fin de phase, grosse actu) avec un bandeau qui dit pourquoi, les autres façons d'avancer dans le menu « ⋯ » ;
+« Mon calendrier » mensuel (matchs, résultats, événements, prochain match en grand) ; match en direct interactif
+(pause, pause auto à chaque quart-temps, fin du quart-temps, fin du match, temps morts, discours, tactique,
+changements, vitesses discrètes) : chaque décision rejoue la suite du match sans toucher au passé, et le résultat
+n'est inscrit qu'à la fin ; conférence de presse : « Envoyer mon assistant » sans conséquence ; magazine (une aux
+couleurs de l'équipe, grands formats, prévisions, course au MVP, brèves) ; cérémonie animée (cartes des nominés,
+enveloppe, gagnant avec confettis) ; tableau de bord avec un bandeau d'équipe (bilan, rang, prochain match, alertes).
 
 ## Lot D — Cahier des charges
 

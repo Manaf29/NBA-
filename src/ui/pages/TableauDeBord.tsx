@@ -16,8 +16,9 @@ import { INFOS_COMPETITION, nation } from '../../moteur/international';
 import { enVacances } from '../../moteur/vieperso';
 import { filActualites } from '../../moteur/actualites';
 import { demandesEntretien } from '../../moteur/vestiaire';
+import { deleguerConference } from '../../moteur/presse';
 import { PrevisionsVue } from './PrevisionsVue';
-import { Carte, LigneMatch, NomEquipe, NomJoueur, f1, nomComplet, useJeu } from '../commun';
+import { Carte, LigneMatch, Logo, NomEquipe, NomJoueur, f1, nomComplet, useJeu } from '../commun';
 
 export function TableauDeBord() {
   const { ligue, version, aller, actualiser } = useJeu();
@@ -57,7 +58,70 @@ export function TableauDeBord() {
   const aLaUne = filActualites(ligue, { importanceMin: 2 }).slice(0, 4);
   const aVoir = ligue.phase === 'intersaison' || ligue.phase === 'terminee' ? [] : demandesEntretien(ligue);
 
+  const prochain = aVenir[0];
+  const adversaire = prochain ? (prochain.domicile === moi ? prochain.exterieur : prochain.domicile) : null;
+  const [c1, c2] = equipe.couleurs;
+  const alertes: { texte: string; page: Parameters<typeof aller>[0] }[] = [
+    ...(conferences.length ? [{ texte: `🎤 ${conferences.length} conférence${conferences.length > 1 ? 's' : ''} de presse`, page: { page: 'actualites' as const } }] : []),
+    ...(aVoir.length ? [{ texte: `✋ ${aVoir.length} joueur${aVoir.length > 1 ? 's veulent' : ' veut'} te voir`, page: { page: 'vestiaire' as const } }] : []),
+    ...(blesses.length ? [{ texte: `🩹 ${blesses.length} blessé${blesses.length > 1 ? 's' : ''}`, page: { page: 'equipe' as const } }] : []),
+  ];
+
   return (
+    <div style={{ display: 'grid', gap: 16 }}>
+      <section className="hero-tdb" style={{ background: `linear-gradient(120deg, ${c1} 0%, ${c1}e6 40%, ${c2}99 100%)` }}>
+        <div className="hero-equipe">
+          <Logo equipe={equipe} taille={84} />
+          <div>
+            <div className="hero-saison">
+              {nomSaison(ligue.saison)} · {ligue.phase === 'saison' ? 'Saison régulière' : ligue.phase === 'playin' ? 'Play-in' : ligue.phase === 'playoffs' ? 'Playoffs' : ligue.phase === 'terminee' ? 'Saison terminée' : 'Intersaison'}
+            </div>
+            <h1 className="hero-nom">{nomComplet(equipe)}</h1>
+            <div className="hero-stats">
+              <span>
+                <strong>
+                  {maLigne.v}-{maLigne.d}
+                </strong>{' '}
+                bilan
+              </span>
+              <span>
+                <strong>{maLigne.rang}e</strong> à l’{equipe.conference}
+              </span>
+              {maLigne.serie && (
+                <span>
+                  série <strong>{maLigne.serie}</strong>
+                </span>
+              )}
+              <span>
+                10 derniers <strong>{maLigne.derniers10}</strong>
+              </span>
+            </div>
+          </div>
+        </div>
+        {prochain && adversaire && (
+          <button className="hero-prochain" onClick={() => aller({ page: 'agenda' })}>
+            <div className="hero-saison">Prochain match · {formaterDate(ligue, prochain.jour)}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'center', marginTop: 6 }}>
+              <Logo equipe={equipeParId(ligue, adversaire)} taille={46} />
+              <div style={{ textAlign: 'left' }}>
+                <div style={{ fontWeight: 800 }}>
+                  {prochain.domicile === moi ? 'vs' : '@'} {equipeParId(ligue, adversaire).nom}
+                </div>
+                <div style={{ fontSize: 12, opacity: 0.85 }}>{prochain.jour === ligue.jour ? 'Aujourd’hui' : prochain.jour === ligue.jour + 1 ? 'Demain' : `Dans ${prochain.jour - ligue.jour} jours`}</div>
+              </div>
+            </div>
+          </button>
+        )}
+        {alertes.length > 0 && (
+          <div className="hero-alertes">
+            {alertes.map((a) => (
+              <button key={a.texte} onClick={() => aller(a.page)}>
+                {a.texte}
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
     <div className="grille">
       {conferences.length > 0 && (
         <Carte titre="🎤 Conférence de presse">
@@ -65,9 +129,21 @@ export function TableauDeBord() {
             {conferences.length === 1 ? 'Les journalistes t’attendent' : `${conferences.length} conférences t’attendent`} : <strong>{conferences[0].titre}</strong>. Tes réponses
             jouent sur le moral du groupe, ta popularité et parfois la confiance du proprio.
           </p>
-          <button className="btn btn-principal" onClick={() => aller({ page: 'actualites' })}>
-            Répondre aux journalistes
-          </button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button className="btn btn-principal" onClick={() => aller({ page: 'actualites' })}>
+              Répondre aux journalistes
+            </button>
+            <button
+              className="btn"
+              title="Ton assistant y va à ta place, sans conséquence"
+              onClick={async () => {
+                for (const c of conferences) deleguerConference(ligue, c.id);
+                await actualiser();
+              }}
+            >
+              Envoyer mon assistant
+            </button>
+          </div>
         </Carte>
       )}
       {ligue.expansion && !ligue.expansion.terminee && (ligue.expansion.active || ligue.phase === 'terminee') && (
@@ -447,6 +523,7 @@ export function TableauDeBord() {
           );
         })}
       </Carte>
+    </div>
     </div>
   );
 }

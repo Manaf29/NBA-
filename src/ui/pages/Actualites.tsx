@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ICONE_ACTU, LIBELLE_ACTU, filActualites, type Actu, type TypeActu } from '../../moteur/actualites';
-import { LIBELLE_TON, etatPresse, repondre, type ConferencePresse, type EffetPresse } from '../../moteur/presse';
+import { LIBELLE_TON, deleguerConference, etatPresse, repondre, type ConferencePresse, type EffetPresse } from '../../moteur/presse';
 import { formaterDate, nomSaison } from '../../moteur/saison';
 import { Carte, NomEquipe, NomJoueur, useJeu } from '../commun';
 
@@ -21,8 +21,28 @@ export function Conference({ c }: { c: ConferencePresse }) {
   const { ligue, actualiser } = useJeu();
   const [erreur, setErreur] = useState<string | null>(null);
   return (
-    <Carte titre={`🎤 ${c.titre}`} actions={<span className="sous-titre">{c.expire > ligue.jour ? `Réponds avant le ${formaterDate(ligue, c.expire, true)}` : 'Réponds avant le match'}</span>}>
-      <p className="sous-titre">Si tu ne réponds pas à temps, ton assistant ira à ta place et les journalistes n’apprécieront pas.</p>
+    <Carte
+      titre={`🎤 ${c.titre}`}
+      actions={
+        <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <span className="sous-titre">{c.expire > ligue.jour ? `Réponds avant le ${formaterDate(ligue, c.expire, true)}` : 'Réponds avant le match'}</span>
+          <button
+            className="btn"
+            title="Ton assistant y va à ta place, sans conséquence"
+            onClick={async () => {
+              deleguerConference(ligue, c.id);
+              await actualiser();
+            }}
+          >
+            Envoyer mon assistant
+          </button>
+        </span>
+      }
+    >
+      <p className="sous-titre">
+        Tu peux passer ton tour (« Envoyer mon assistant ») sans conséquence. Si tu laisses passer la date sans rien dire, les journalistes
+        n’apprécieront pas (popularité −1).
+      </p>
       {erreur && <div className="erreur">{erreur}</div>}
       <div style={{ display: 'grid', gap: 14 }}>
         {c.questions.map((q, i) => (

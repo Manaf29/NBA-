@@ -397,7 +397,7 @@ export function repondre(ligue: Ligue, conferenceId: string, index: number, ton:
   return null;
 }
 
-function terminer(ligue: Ligue, c: ConferencePresse, ignoree: boolean) {
+function terminer(ligue: Ligue, c: ConferencePresse, ignoree: boolean, deleguee = false) {
   const p = etatPresse(ligue);
   p.enAttente = p.enAttente.filter((x) => x.id !== c.id);
   let effet: EffetPresse = {};
@@ -409,7 +409,7 @@ function terminer(ligue: Ligue, c: ConferencePresse, ignoree: boolean) {
     reponses.push({ question: question.texte, ton: r.ton, texte: r.texte });
   }
   // Ignorer la presse coûte de la popularité, sauf si tu es en vacances (ton assistant y va, c'est normal).
-  if (ignoree && !enVacances(ligue)) {
+  if (ignoree && !deleguee && !enVacances(ligue)) {
     effet = cumuler(effet, { popularite: -1 });
     appliquerEffet(ligue, { popularite: -1 });
   }
@@ -420,12 +420,18 @@ function terminer(ligue: Ligue, c: ConferencePresse, ignoree: boolean) {
   const coach = ligue.coach.nom;
   publier(ligue, {
     type: 'presse',
-    titre: ignoree ? `${coach} boude la presse : son assistant répond à sa place` : marquante ? `${coach} : « ${marquante.texte} »` : c.titre,
-    texte: ignoree ? `${c.titre}. Les journalistes n’ont pas apprécié.` : `${c.titre}. ${reponses.length} question${reponses.length > 1 ? 's' : ''}, ton général : ${LIBELLE_TON[marquante?.ton ?? 'prudent'].toLowerCase()}.`,
+    titre: deleguee ? `Conférence de presse : l’assistant de ${coach} répond aux questions` : ignoree ? `${coach} boude la presse : son assistant répond à sa place` : marquante ? `${coach} : « ${marquante.texte} »` : c.titre,
+    texte: deleguee ? `${c.titre}. Le coach avait prévenu : pas de vague.` : ignoree ? `${c.titre}. Les journalistes n’ont pas apprécié.` : `${c.titre}. ${reponses.length} question${reponses.length > 1 ? 's' : ''}, ton général : ${LIBELLE_TON[marquante?.ton ?? 'prudent'].toLowerCase()}.`,
     equipes: [ligue.equipeJoueur, ...(c.adversaire ? [c.adversaire] : [])],
     joueurs: c.questions.map((x) => x.joueurId).filter((x): x is string => !!x),
-    importance: c.contexte === 'debutSaison' || marquante?.ton === 'combatif' ? 2 : 1,
+    importance: !deleguee && (c.contexte === 'debutSaison' || marquante?.ton === 'combatif') ? 2 : 1,
   });
+}
+
+/** Tu passes ton tour : ton assistant y va à ta place, en prévenant les journalistes (sans conséquence). */
+export function deleguerConference(ligue: Ligue, id: string): void {
+  const c = ligue.presse?.enAttente.find((x) => x.id === id);
+  if (c) terminer(ligue, c, true, true);
 }
 
 const poidsTon = (t: Ton) => ({ combatif: 3, confiant: 2, esquive: 1, prudent: 0 })[t];
