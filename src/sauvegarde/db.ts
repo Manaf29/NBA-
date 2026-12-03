@@ -1,5 +1,6 @@
 // Sauvegarde locale dans IndexedDB (aucun serveur : tout reste sur l'appareil).
 
+import type { Equipe } from '../moteur/types';
 import { openDB, type IDBPDatabase } from 'idb';
 import type { Ajustements } from '../moteur/editeur';
 import { echelle } from '../moteur/notes';
@@ -16,6 +17,8 @@ export interface ResumePartie {
   phase: Ligue['phase'];
   jour: number;
   majLe: string;
+  /** ton équipe telle qu'elle est dans la partie (utile pour une franchise d'expansion) */
+  equipe?: Equipe;
 }
 
 let base: Promise<IDBPDatabase> | null = null;
@@ -51,7 +54,7 @@ export async function listerParties(): Promise<ResumePartie[]> {
   const db = await ouvrir();
   const toutes = (await db.getAll(MAGASIN)) as Ligue[];
   return toutes
-    .map((l) => ({ id: l.id, equipeJoueur: l.equipeJoueur, saison: l.saison, phase: l.phase, jour: l.jour, majLe: l.majLe }))
+    .map((l) => ({ id: l.id, equipeJoueur: l.equipeJoueur, saison: l.saison, phase: l.phase, jour: l.jour, majLe: l.majLe, equipe: l.equipes.find((e) => e.id === l.equipeJoueur) }))
     .sort((a, b) => b.majLe.localeCompare(a.majLe));
 }
 

@@ -23,6 +23,7 @@ import { Draft } from './pages/Draft';
 import { TactiqueVue } from './pages/TactiqueVue';
 import { MonCoach } from './pages/MonCoach';
 import { StaffVue } from './pages/StaffVue';
+import { ExpansionVue } from './pages/ExpansionVue';
 import { EntrainementVue } from './pages/EntrainementVue';
 import { ProprioVue } from './pages/ProprioVue';
 import { Echanges } from './pages/Echanges';
@@ -48,6 +49,7 @@ const ONGLETS: { page: Vue['page']; nom: string }[] = [
   { page: 'entrainement', nom: 'Entraînement' },
   { page: 'staff', nom: 'Staff' },
   { page: 'proprio', nom: 'Proprio' },
+  { page: 'expansion', nom: 'Expansion' },
   { page: 'playoffs', nom: 'Play-in & playoffs' },
   { page: 'recompenses', nom: 'Récompenses & médias' },
   { page: 'evolutions', nom: 'Progressions' },
@@ -291,7 +293,7 @@ export function App() {
               ←
             </button>
           )}
-          {ONGLETS.map((o) => (
+          {ONGLETS.filter((o) => o.page !== 'expansion' || ligue.expansion).map((o) => (
             <button key={o.page} className={vue.page === o.page ? 'actif' : ''} onClick={() => aller({ page: o.page } as Vue)}>
               {o.nom}
             </button>
@@ -315,6 +317,7 @@ export function App() {
         {vue.page === 'tactique' && <TactiqueVue />}
         {vue.page === 'coach' && <MonCoach />}
         {vue.page === 'staff' && <StaffVue />}
+        {vue.page === 'expansion' && <ExpansionVue />}
         {vue.page === 'entrainement' && <EntrainementVue />}
         {vue.page === 'proprio' && <ProprioVue />}
         {vue.page === 'echanges' && <Echanges />}

@@ -12,6 +12,7 @@ const LIBELLES: Record<TypeTransaction, string> = {
   draft: 'Draft',
   trade: 'Échange',
   coupe: 'Coupé',
+  expansion: 'Expansion',
 };
 const COULEURS: Partial<Record<TypeTransaction, string>> = { signature: 'vert', prolongation: 'vert', depart: 'rouge', retraite: 'orange' };
 

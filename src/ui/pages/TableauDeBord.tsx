@@ -4,6 +4,7 @@ import { effectif, equipeParId, formaterDate, matchsJouesMax, nomSaison } from '
 import { libelleRecompense, mediaParId } from '../../moteur/recompenses';
 import { leaders } from '../../moteur/stats';
 import { LIBELLE_OBJECTIF } from '../../moteur/proprio';
+import { LIBELLE_FORMAT, matchsParEquipe, type FormatSaison } from '../../moteur/calendrier';
 import { entrainement, modeDuMatch, type ModeMatch } from '../../moteur/entrainement';
 import { Evolution } from './Recompenses';
 import { PrevisionsVue } from './PrevisionsVue';
@@ -45,6 +46,20 @@ export function TableauDeBord() {
 
   return (
     <div className="grille">
+      {ligue.expansion && !ligue.expansion.terminee && (ligue.expansion.active || ligue.phase === 'terminee') && (
+        <Carte titre="🆕 Draft d’expansion">
+          <p>
+            {ligue.expansion.active
+              ? moi === 'LVG' || moi === 'SEA'
+                ? 'Construis ton effectif : choisis tes 14 joueurs parmi ceux que les 30 équipes n’ont pas protégés. Si tu lances la saison sans le faire, ton staff choisira pour toi.'
+                : 'Las Vegas et Seattle vont piocher dans les effectifs. Vérifie tes 8 joueurs protégés avant de lancer la draft d’expansion.'
+              : 'Las Vegas et Seattle arrivent cet été. Choisis dès maintenant les 8 joueurs que tu protèges.'}
+          </p>
+          <button className="btn btn-principal" onClick={() => aller({ page: 'expansion' })}>
+            Aller à la draft d’expansion
+          </button>
+        </Carte>
+      )}
       {ligue.emploi && ligue.emploi.offres.length > 0 && (
         <Carte titre={ligue.emploi.licencie ? '🚪 Tu as été renvoyé' : '📞 Des clubs t’appellent'}>
           <p>
@@ -81,6 +96,23 @@ export function TableauDeBord() {
           <button className="btn btn-principal" onClick={() => aller({ page: 'freeagency' })}>
             Aller à la free agency
           </button>
+          <label className="champ-tactique" style={{ marginTop: 12 }}>
+            <span>Format de la saison prochaine</span>
+            <select
+              className="btn"
+              value={ligue.reglages?.format ?? 'nba'}
+              onChange={async (e) => {
+                ligue.reglages = { ...(ligue.reglages ?? {}), format: e.target.value as FormatSaison };
+                await actualiser();
+              }}
+            >
+              {(Object.keys(LIBELLE_FORMAT) as FormatSaison[]).map((f) => (
+                <option key={f} value={f}>
+                  {LIBELLE_FORMAT[f]} · {matchsParEquipe(ligue.equipes, f)} matchs
+                </option>
+              ))}
+            </select>
+          </label>
         </Carte>
       )}
       {champion && ligue.phase === 'terminee' && (

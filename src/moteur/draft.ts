@@ -143,7 +143,7 @@ export function ordreDraft(ligue: Ligue, systeme: SystemeLoterie, rng: Aleatoire
     const equipeId = proprio(origine, tour);
     return equipeId === origine ? { numero, tour, equipeId } : { numero, tour, equipeId, origine };
   };
-  const ordre: ChoixDraft[] = [...premierTour.map((id, i) => ligne(id, i + 1, 1)), ...tous.map((id, i) => ligne(id, 31 + i, 2))];
+  const ordre: ChoixDraft[] = [...premierTour.map((id, i) => ligne(id, i + 1, 1)), ...tous.map((id, i) => ligne(id, premierTour.length + 1 + i, 2))];
   return { loterie, ordre };
 }
 
@@ -340,7 +340,7 @@ export function preparerDraft(ligue: Ligue): EtatDraft {
     systeme: ligue.reglages?.loterie ?? 'nba2019',
     loterie: null,
     ordre: [],
-    prospects: genererClasse(ligue, rng),
+    prospects: genererClasse(ligue, rng, ligue.equipes.length * 2 + 20),
     termine: false,
   };
   return ligue.draft;

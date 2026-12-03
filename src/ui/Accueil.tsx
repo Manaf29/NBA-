@@ -9,6 +9,12 @@ import { Logo, Note, nomComplet } from './commun';
 import { Editeur } from './pages/Editeur';
 import { CreationCoach } from './CreationCoach';
 import type { Coach } from '../moteur/coach';
+import { minimumMatchs } from '../moteur/stats';
+import { LIBELLE_FORMAT, matchsParEquipe, type FormatSaison } from '../moteur/calendrier';
+import { VEGAS_PAR_DEFAUT, equipesExpansion, realigner, type IdentiteVegas } from '../moteur/expansion';
+
+const SYMBOLES = ['🎰', '🃏', '🎲', '♠️', '⭐', '🌵', '🦂', '🐺', '🦅', '🔥', '⚡', '👑', 'LV'];
+type ModeExpansion = 'aucune' | '2027' | '2028';
 
 const PHASES: Record<string, string> = { saison: 'saison régulière', playin: 'play-in', playoffs: 'playoffs', terminee: 'saison terminée' };
 
@@ -20,6 +26,21 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
   const [editeur, setEditeur] = useState(false);
   const [creation, setCreation] = useState(false);
   const [ajustements, setAjustements] = useState<Ajustements>({});
+  const [format, setFormat] = useState<FormatSaison>('nba');
+  const [modeExpansion, setModeExpansion] = useState<ModeExpansion>('aucune');
+  const [versEst, setVersEst] = useState<'MEM' | 'MIN'>('MEM');
+  const [vegas, setVegas] = useState<IdentiteVegas>(VEGAS_PAR_DEFAUT);
+
+  // Équipes de la ligue de départ (avec Las Vegas et Seattle si l'expansion a lieu dès 2027).
+  const equipesDepart = useMemo(() => {
+    const eq: Equipe[] = EQUIPES_SOURCE.map((e) => ({ ...e }));
+    if (modeExpansion === '2027') {
+      eq.push(...equipesExpansion(vegas));
+      realigner(eq, versEst);
+    }
+    return eq;
+  }, [modeExpansion, versEst, vegas]);
+  const nbMatchs = useMemo(() => matchsParEquipe(equipesDepart, format), [equipesDepart, format]);
 
   const rafraichir = () => listerParties().then(setParties).catch((e) => setMessage(String(e.message ?? e)));
   useEffect(() => {
@@ -40,13 +61,14 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
     return res;
   }, [ajustements]);
 
-  const parId = (id: string) => EQUIPES_SOURCE.find((e) => e.id === id)!;
+  const parId = (id: string) => equipesDepart.find((e) => e.id === id) ?? EQUIPES_SOURCE.find((e) => e.id === id) ?? equipesExpansion(VEGAS_PAR_DEFAUT).find((e) => e.id === id)!;
 
   const commencer = async (coach: Coach) => {
     if (!choix) return;
     setOccupe(true);
     try {
-      const l = nouvellePartie(choix, undefined, await chargerAjustements(), coach);
+      const expansion = modeExpansion === 'aucune' ? undefined : { annee: modeExpansion === '2027' ? (2027 as const) : (2028 as const), versEst, vegas };
+      const l = nouvellePartie(choix, undefined, await chargerAjustements(), coach, { format, expansion });
       await sauvegarder(l);
       onOuvrir(l);
     } catch (e) {
@@ -74,7 +96,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
     <div>
       <h3>Conférence {conf}</h3>
       <div className="choix-equipes">
-        {EQUIPES_SOURCE.filter((e) => e.conference === conf)
+        {equipesDepart.filter((e) => e.conference === conf)
           .sort((a, b) => a.ville.localeCompare(b.ville))
           .map((e: Equipe) => (
             <button key={e.id} className={`choix-equipe ${choix === e.id ? 'selection' : ''}`} onClick={() => setChoix(e.id)}>
@@ -83,7 +105,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
                 <div style={{ fontSize: 13, color: 'var(--texte-2)' }}>{e.ville}</div>
                 <div style={{ fontWeight: 700 }}>{e.nom}</div>
               </span>
-              <Note valeur={forces[e.id]} />
+              {e.expansion ? <span className="badge vert">{e.id === 'LVG' ? 'Conseillé' : 'Nouveau'}</span> : <Note valeur={forces[e.id]} />}
             </button>
           ))}
       </div>
@@ -125,9 +147,9 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
           <h2>Reprendre une partie</h2>
           {parties.map((p) => (
             <div key={p.id} className="score-match">
-              <Logo equipe={parId(p.equipeJoueur)} taille={30} />
+              <Logo equipe={p.equipe ?? parId(p.equipeJoueur)} taille={30} />
               <div style={{ flex: 1 }}>
-                <strong>{nomComplet(parId(p.equipeJoueur))}</strong>
+                <strong>{nomComplet(p.equipe ?? parId(p.equipeJoueur))}</strong>
                 <div className="sous-titre">
                   Saison {nomSaison(p.saison)} · {PHASES[p.phase]} · sauvegardée le {new Date(p.majLe).toLocaleString('fr-FR')}
                 </div>
@@ -146,9 +168,81 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
       <section className="carte">
         <h2>Nouvelle partie : choisis ta franchise</h2>
         <p className="sous-titre" style={{ marginTop: 0 }}>
-          La note affichée est celle de tout l'effectif (les titulaires comptent plus que le banc). Les franchises d'expansion (Las Vegas,
-          Seattle) arriveront à l'étape 4.
+          La note affichée est celle de tout l'effectif (les titulaires comptent plus que le banc).
         </p>
+        <div className="grille-tactique" style={{ marginBottom: 12 }}>
+          <label className="champ-tactique">
+            <span>Format de saison</span>
+            <select className="btn" value={format} onChange={(e) => setFormat(e.target.value as FormatSaison)}>
+              {(Object.keys(LIBELLE_FORMAT) as FormatSaison[]).map((f) => (
+                <option key={f} value={f}>
+                  {LIBELLE_FORMAT[f]}
+                </option>
+              ))}
+            </select>
+            <small className="sous-titre">
+              {nbMatchs} matchs par équipe · minimum pour les awards : {minimumMatchs(nbMatchs)} matchs.
+            </small>
+          </label>
+          <label className="champ-tactique">
+            <span>Expansion (Las Vegas et Seattle)</span>
+            <select
+              className="btn"
+              value={modeExpansion}
+              onChange={(e) => {
+                setModeExpansion(e.target.value as ModeExpansion);
+                if (e.target.value !== '2027' && (choix === 'LVG' || choix === 'SEA')) setChoix(null);
+              }}
+            >
+              <option value="aucune">Non : la ligue actuelle à 30 équipes</option>
+              <option value="2027">Oui, dès 2026-27 (32 équipes tout de suite)</option>
+              <option value="2028">Oui, en 2027-28 (après une saison à 30)</option>
+            </select>
+            <small className="sous-titre">
+              Draft d’expansion : chaque équipe protège 8 joueurs, Las Vegas et Seattle choisissent 14 joueurs chacune (un au plus par équipe).
+              {modeExpansion === '2028' && ' Pour diriger une franchise d’expansion, choisis « dès 2026-27 ».'}
+            </small>
+          </label>
+          {modeExpansion !== 'aucune' && (
+            <label className="champ-tactique">
+              <span>Qui passe à l’Est ?</span>
+              <select className="btn" value={versEst} onChange={(e) => setVersEst(e.target.value as 'MEM' | 'MIN')}>
+                <option value="MEM">Memphis Grizzlies</option>
+                <option value="MIN">Minnesota Timberwolves</option>
+              </select>
+              <small className="sous-titre">Las Vegas et Seattle vont à l’Ouest : 16 équipes par conférence, 4 divisions de 4.</small>
+            </label>
+          )}
+        </div>
+        {modeExpansion !== 'aucune' && (
+          <div className="carte" style={{ marginBottom: 12 }}>
+            <h3 style={{ marginTop: 0 }}>Crée ta franchise de Las Vegas</h3>
+            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
+              <Logo equipe={equipesExpansion(vegas)[1]} taille={56} />
+              <label className="champ-tactique">
+                <span>Nom</span>
+                <input className="saisie" value={vegas.nom} maxLength={24} onChange={(e) => setVegas({ ...vegas, nom: e.target.value })} />
+              </label>
+              <label className="champ-tactique">
+                <span>Couleurs</span>
+                <span style={{ display: 'flex', gap: 6 }}>
+                  <input type="color" value={vegas.couleurs[0]} onChange={(e) => setVegas({ ...vegas, couleurs: [e.target.value, vegas.couleurs[1]] })} />
+                  <input type="color" value={vegas.couleurs[1]} onChange={(e) => setVegas({ ...vegas, couleurs: [vegas.couleurs[0], e.target.value] })} />
+                </span>
+              </label>
+              <div className="champ-tactique">
+                <span>Logo</span>
+                <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                  {SYMBOLES.map((x) => (
+                    <button key={x} className={`btn ${vegas.symbole === x ? 'btn-principal' : ''}`} style={{ padding: '2px 8px' }} onClick={() => setVegas({ ...vegas, symbole: x })}>
+                      {x}
+                    </button>
+                  ))}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
         <div className="grille">
           {colonne('Est')}
           {colonne('Ouest')}

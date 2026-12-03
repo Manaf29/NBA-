@@ -6,7 +6,7 @@ import { masseSalariale, seuilsCap, valeurMarche } from './contrats';
 import { noteEquipe } from './notes';
 import { attributCoach } from './coach';
 import { Aleatoire, hacher } from './rng';
-import type { Ligue } from './saison';
+import { dernierJourSaison, type Ligue } from './saison';
 import type { Joueur } from './types';
 
 export type StatutEquipe = 'contender' | 'playoffs' | 'milieu' | 'reconstruction';
@@ -38,10 +38,13 @@ export interface OffreTrade {
 }
 
 /** Dernier jour des échanges en saison (environ le 5 février). */
-export const JOUR_DEADLINE = 108;
+/** Trade deadline : vers 63 % de la saison régulière (jour 108 sur 170 en format NBA). */
+export function jourDeadline(ligue: Ligue): number {
+  return Math.round(dernierJourSaison(ligue) * 0.635);
+}
 
 export function tradesOuverts(ligue: Ligue): boolean {
-  if (ligue.phase === 'saison') return ligue.jour <= JOUR_DEADLINE;
+  if (ligue.phase === 'saison') return ligue.jour <= jourDeadline(ligue);
   return ligue.phase === 'terminee' || ligue.phase === 'intersaison';
 }
 

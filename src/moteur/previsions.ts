@@ -5,7 +5,7 @@
 import { noteEquipe } from './notes';
 import { MEDIAS } from './recompenses';
 import { Aleatoire } from './rng';
-import type { Ligue } from './saison';
+import { matchsSaison, type Ligue } from './saison';
 import type { Conference, Joueur } from './types';
 
 export interface PrevisionEquipe {
@@ -54,10 +54,11 @@ export function publierPrevisions(ligue: Ligue): Previsions {
   // Projection des bilans : force de l'effectif + l'intuition du journaliste.
   const forces = ligue.equipes.map((e) => ({ e, r: noteEquipe(parEquipe(e.id).map((j) => j.general)) + rng.normale(0, 0.9) }));
   const moyenne = forces.reduce((s, x) => s + x.r, 0) / forces.length;
+  const mpe = matchsSaison(ligue);
   const projection = forces.map(({ e, r }) => ({
     equipeId: e.id,
     conference: e.conference,
-    victoires: Math.max(18, Math.min(65, Math.round(41 + (r - moyenne) * 3.6))),
+    victoires: Math.round((Math.max(18, Math.min(65, 41 + (r - moyenne) * 3.6)) * mpe) / 82),
   }));
   const classements = {} as Record<Conference, PrevisionEquipe[]>;
   for (const c of ['Est', 'Ouest'] as Conference[]) {
@@ -66,7 +67,7 @@ export function publierPrevisions(ligue: Ligue): Previsions {
       .sort((a, b) => b.victoires - a.victoires)
       .map(({ equipeId, victoires }) => ({ equipeId, victoires }));
   }
-  const pctProjete = (id: string) => (projection.find((p) => p.equipeId === id)?.victoires ?? 41) / 82;
+  const pctProjete = (id: string) => (projection.find((p) => p.equipeId === id)?.victoires ?? mpe / 2) / mpe;
 
   // Finale : le meilleur de chaque conférence (parfois le 2e, le journaliste aime surprendre).
   const choisir = (c: Conference) => classements[c][rng.chance(0.25) ? 1 : 0].equipeId;

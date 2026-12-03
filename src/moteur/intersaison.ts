@@ -8,7 +8,7 @@ import type { Joueur } from './types';
 
 export const AGENT_LIBRE = 'FA';
 
-export type TypeTransaction = 'retraite' | 'prolongation' | 'signature' | 'depart' | 'draft' | 'trade' | 'coupe';
+export type TypeTransaction = 'retraite' | 'prolongation' | 'signature' | 'depart' | 'draft' | 'trade' | 'coupe' | 'expansion';
 
 export interface Transaction {
   saison: number;
@@ -36,7 +36,7 @@ const EFFECTIF_MAX = 15;
 /** Joueurs sous contrat standard (hors two-way). */
 const sousContrat = (l: Joueur[]) => l.filter((j) => j.contrat?.type !== 'twoWay');
 
-function noter(ligue: Ligue, t: Omit<Transaction, 'saison'>) {
+export function noter(ligue: Ligue, t: Omit<Transaction, 'saison'>) {
   ligue.transactions.push({ saison: ligue.saison, ...t });
 }
 
@@ -173,7 +173,7 @@ export function marcheAgentsLibres(ligue: Ligue, rng: Aleatoire, inclureJoueur =
   }
 }
 
-function posteFaible(effectif: Joueur[]): Joueur['poste'] {
+export function posteFaible(effectif: Joueur[]): Joueur['poste'] {
   const postes: Joueur['poste'][] = ['PG', 'SG', 'SF', 'PF', 'C'];
   const score = (p: Joueur['poste']) =>
     effectif

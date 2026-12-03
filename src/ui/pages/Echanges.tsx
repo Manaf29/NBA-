@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { formaterMillions, masseSalariale } from '../../moteur/contrats';
 import { dateDuJour } from '../../moteur/saison';
 import {
-  JOUR_DEADLINE,
   LIBELLE_STATUT,
   choixDe,
   completerOffre,
   evaluerTrade,
+  jourDeadline,
   executerTrade,
   franchisePlayer,
   libelleChoix,
@@ -34,7 +34,7 @@ export function Echanges() {
   const [message, setMessage] = useState<{ texte: string; ok: boolean } | null>(null);
 
   const ouverts = tradesOuverts(ligue);
-  const deadline = dateDuJour(ligue, JOUR_DEADLINE).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+  const deadline = dateDuJour(ligue, jourDeadline(ligue)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
   const choixMoi = choixDe(ligue, moi);
   const choixEux = choixDe(ligue, partenaire);
   const offre: OffreTrade = {

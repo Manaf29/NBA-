@@ -138,6 +138,10 @@ export interface Equipe {
   conference: Conference;
   division: string;
   couleurs: [string, string];
+  /** franchise d'expansion (pas de logo officiel) */
+  expansion?: boolean;
+  /** symbole du logo créé par le joueur */
+  symbole?: string;
 }
 
 /** Ligne de box score d'un joueur pour un match. */

@@ -8,8 +8,8 @@ Dernière mise à jour : 3 décembre 2026.
 | --- | --- | --- |
 | 1 | Base jouable : 30 équipes, notes, moteur de match, saison, classements, play-in, playoffs | ✅ Faite (+ éditeur de notes, profils, récompenses et MVP ladder) |
 | 2 | Construction d'effectif : salary cap, contrats, draft, loterie, free agency, trades | ✅ Faite (contrats, cap, draft, free agency, trades) — reste : demandes de transfert, visions 2/5/10 ans (avec le proprio, étape 3) |
-| 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | 🚧 En cours (tactiques et coach faits) |
-| 4 | Expansion : Las Vegas, Seattle, expansion draft, conférences 16-16, formats de saison | À faire |
+| 3 | Ton coach et ton club : création du coach, tactiques, délégation, staff, G-League, proprio | ✅ Faite (coach, tactiques, staff, proprio, entraînement, G-League, délégation) |
+| 4 | Expansion : Las Vegas, Seattle, expansion draft, conférences 16-16, formats de saison | ✅ Faite |
 | 5 | Événements : cérémonie des awards, All-Star Weekend, Hall of Fame, historique | À faire |
 | 6 | Côté FM : presse, actualités, causeries, entretiens, training camp, réunion annuelle, vie perso | À faire |
 | 7 | International : Coupe du monde, JO, EuroBasket, sélections | À faire |
@@ -328,7 +328,27 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
        plus en NBA mais progressent davantage (vrai temps de jeu + staff G-League). Tout le monde rentre à
        l'intersaison.
    - L'étape 3 est terminée. Reste pour plus tard : demandes de transfert des stars, conférences de presse.
-7. Étapes 4 à 7 dans l'ordre du cahier des charges.
+7. ✅ **Étape 4 — Expansion** (`src/moteur/expansion.ts`, `src/moteur/calendrier.ts`, onglet « Expansion ») :
+   - **Nouvelle partie** : format de saison, expansion (non, dès 2026-27, ou en 2027-28 après une saison à 30),
+     équipe qui passe à l'Est (Memphis ou Minnesota), création de la franchise de **Las Vegas** (nom,
+     2 couleurs, logo parmi des symboles). **Seattle SuperSonics** en vert et or. Las Vegas est le départ
+     conseillé ; on peut aussi prendre Seattle. Les franchises d'expansion n'ont pas de logo officiel : pastille.
+   - **Conférences 16-16**, 4 divisions de 4 par conférence (Atlantique, Centre-Est, Central, Sud-Est ;
+     Pacifique, Désert, Nord-Ouest, Sud-Ouest).
+   - **Draft d'expansion** : chaque équipe protège 8 joueurs (l'IA protège ceux qui ont le plus de valeur selon
+     la logique des trades ; toi, tu coches les tiens) ; rookies de la dernière draft et two-way exemptés ;
+     Las Vegas et Seattle choisissent à tour de rôle (pile ou face pour le 1er choix), 14 joueurs chacune, au
+     plus un joueur pris par équipe. Si tu diriges une franchise d'expansion, tu choisis toi-même (ou ton staff
+     termine). En 2026-27 elle a lieu avant le premier match ; en 2027-28, au début de l'intersaison, juste
+     avant la free agency. Les nouvelles franchises reçoivent leurs choix de draft futurs.
+   - **Formats de saison** : NBA (82), saison courte (65 à 32 équipes, 64 à 30), « foot » aller-retour contre
+     tout le monde (62 / 58), aller-retour dans la conférence (30 / 28). Le vrai calendrier NBA est gardé à
+     30 équipes en 82 matchs ; sinon grille générique (2 matchs contre chacun + matchs en plus dans la
+     conférence, d'abord contre la division), domicile/extérieur équilibrés. Le format se règle à la nouvelle
+     partie et à chaque intersaison. Durée du calendrier, trade deadline, minimum de matchs pour les leaders
+     et prévisions des médias suivent le format.
+   - Draft classique à 32 équipes : 64 choix, classe de prospects agrandie.
+8. Étapes 5 à 7 dans l'ordre du cahier des charges.
 
 ## Ce qui reste à faire (d'après le cahier des charges)
 
@@ -352,4 +372,5 @@ les saisons ; longueur de saison réglable.
 - **Étape 6 — Côté FM** : conférences de presse, fil d'actualités, articles/reportages/portraits, entretiens,
   causeries, réunion de début de saison, training camp à l'étranger, réunion annuelle, vie perso.
 - **Étape 7 — International** : Coupe du monde, JO, EuroBasket, sélections nationales.
-- **Questions ouvertes** : nom et logo de Las Vegas ; Memphis ou Minnesota à l'Est.
+- **Questions ouvertes (réglées dans le jeu)** : le nom, les couleurs et le logo de Las Vegas se créent à la
+  nouvelle partie ; le choix Memphis ou Minnesota à l'Est aussi (Memphis par défaut).

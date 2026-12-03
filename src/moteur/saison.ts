@@ -16,8 +16,9 @@ import {
   seanceDuJour,
   type Entrainement,
 } from './entrainement';
+import { activerExpansion, avancerExpansion, equipesExpansion, expansionEnAttente, realigner, type EtatExpansion, type OptionsExpansion } from './expansion';
 import { accepterOffre, budgetStaffPour, creerProprio, debutSaisonProprio, evaluerSaison, nouveauBudget, type Emploi, type Proprio } from './proprio';
-import { genererCalendrier, type MatchPrevu } from './calendrier';
+import { genererCalendrier, type FormatSaison, type MatchPrevu } from './calendrier';
 import { classementConference, classementLigue } from './classement';
 import { chargerJoueurs, EQUIPES_SOURCE } from './donnees';
 import { appliquerAjustement, type Ajustements } from './editeur';
@@ -109,7 +110,7 @@ export interface Ligue {
   retraites: Retraite[];
   /** Draft de l'année (gardée jusqu'à la suivante pour consulter les résultats). */
   draft?: EtatDraft;
-  reglages?: { loterie?: SystemeLoterie };
+  reglages?: { loterie?: SystemeLoterie; format?: FormatSaison };
   /** Free agency de l'été (phase « intersaison »). */
   freeAgency?: EtatFreeAgency;
   /** Choix de draft des 4 prochaines années et leur propriétaire (échangeables). */
@@ -130,6 +131,8 @@ export interface Ligue {
   emploi?: Emploi;
   /** Entraînement, délégation des matchs. */
   entrainement?: Entrainement;
+  /** Expansion à 32 équipes (Las Vegas et Seattle). */
+  expansion?: EtatExpansion;
 }
 
 const DEBUT_SAISON: Record<number, string> = { 2027: '2026-10-20' };
@@ -204,16 +207,32 @@ export function migrerLigue(l: Ligue): Ligue {
 }
 
 /** Crée une nouvelle partie à partir des données réelles (et des ajustements de notes du joueur). */
-export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 2147483647, ajustements: Ajustements = {}, coach: Coach = coachParDefaut()): Ligue {
+export interface OptionsPartie {
+  format?: FormatSaison;
+  expansion?: OptionsExpansion;
+}
+
+export function nouvellePartie(
+  equipeJoueur: string,
+  graine = Date.now() % 2147483647,
+  ajustements: Ajustements = {},
+  coach: Coach = coachParDefaut(),
+  options: OptionsPartie = {},
+): Ligue {
   const rng = new Aleatoire(graine);
   const joueurs: Record<string, Joueur> = {};
   for (const j of chargerJoueurs()) {
     if (ajustements[j.id]) appliquerAjustement(j, ajustements[j.id]);
     joueurs[j.id] = j;
   }
-  const equipes = EQUIPES_SOURCE.map((e) => ({ ...e, couleurs: [...e.couleurs] as [string, string] }));
+  const equipes: Equipe[] = EQUIPES_SOURCE.map((e) => ({ ...e, couleurs: [...e.couleurs] as [string, string] }));
+  // Expansion dès 2027 : les deux franchises sont là dès le premier calendrier.
+  if (options.expansion?.annee === 2027) {
+    equipes.push(...equipesExpansion(options.expansion.vegas));
+    realigner(equipes, options.expansion.versEst);
+  }
   const saison = 2027;
-  const calendrier = genererCalendrier(equipes, rng).map((m) => ({ ...m, phase: 'saison' as const }));
+  const calendrier = genererCalendrier(equipes, rng, 0, options.format ?? 'nba').map((m) => ({ ...m, phase: 'saison' as const }));
   const maintenant = new Date().toISOString();
   const ligue: Ligue = {
     version: VERSION_SAUVEGARDE,
@@ -242,7 +261,7 @@ export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 21474
     previsions: [],
     transactions: [],
     retraites: [],
-    reglages: { loterie: 'nba2019' },
+    reglages: { loterie: 'nba2019', format: options.format ?? 'nba' },
     choix: [],
     niveauReference: 0,
     coach,
@@ -252,6 +271,10 @@ export function nouvellePartie(equipeJoueur: string, graine = Date.now() % 21474
   ligue.staff = staffInitial(ligue);
   ligue.niveauReference = niveauLigue(Object.values(ligue.joueurs));
   initialiserChoix(ligue);
+  if (options.expansion) {
+    ligue.expansion = { options: options.expansion, active: false, terminee: false, protections: {}, ordre: [], choix: [] };
+    if (options.expansion.annee === 2027) activerExpansion(ligue);
+  }
   ligue.proprio = creerProprio(ligue, equipeJoueur);
   ligue.budgetStaff = budgetStaffPour(ligue, ligue.proprio);
   publierPrevisions(ligue);
@@ -395,6 +418,7 @@ export function matchsDuJour(ligue: Ligue, jour = ligue.jour): MatchCalendrier[]
  */
 export function simulerJour(ligue: Ligue, direct?: string): ResultatMatch[] {
   if (ligue.phase === 'terminee' || ligue.phase === 'intersaison') return [];
+  if (expansionEnAttente(ligue)) terminerExpansion(ligue);
   const rng = new Aleatoire(ligue.graine);
   const resultats: ResultatMatch[] = [];
   for (const m of matchsDuJour(ligue)) {
@@ -612,6 +636,24 @@ export function simulerJours(ligue: Ligue, n: number): number {
 }
 
 /** Nombre de matchs de saison régulière joués par l'équipe qui en a joué le plus. */
+/** Fin de la draft d'expansion (l'IA choisit pour qui n'a pas fini) : effectifs complétés en two-way. */
+export function terminerExpansion(ligue: Ligue): void {
+  avancerExpansion(ligue, true);
+  completerTwoWay(ligue);
+  if (ligue.phase === 'saison') publierPrevisions(ligue);
+}
+
+/** Nombre de matchs de saison régulière par équipe (selon le format de la saison). */
+export function matchsSaison(ligue: Pick<Ligue, 'calendrier' | 'equipes'>): number {
+  const n = ligue.calendrier.filter((m) => m.phase === 'saison').length;
+  return n ? Math.round((n * 2) / ligue.equipes.length) : 82;
+}
+
+/** Dernier jour de la saison régulière. */
+export function dernierJourSaison(ligue: Pick<Ligue, 'calendrier'>): number {
+  return Math.max(0, ...ligue.calendrier.filter((m) => m.phase === 'saison').map((m) => m.jour));
+}
+
 export function matchsJouesMax(ligue: Ligue): number {
   const n: Record<string, number> = {};
   for (const r of Object.values(ligue.resultats)) {
@@ -688,6 +730,11 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   }
   finsDeContrat(ligue, rng);
   ajusterEffectifs(ligue, ligue.equipeJoueur);
+  // Expansion en 2028 : les deux franchises arrivent maintenant, draft d'expansion avant la free agency.
+  if (ligue.expansion && !ligue.expansion.active && ligue.saison >= ligue.expansion.options.annee) {
+    activerExpansion(ligue);
+    terminerExpansion(ligue);
+  }
   for (let k = 0; k < 3; k++) tradesIA(ligue, rng, 0.5);
   ligue.graine = rng.graine;
   ouvrirFreeAgency(ligue);
@@ -708,7 +755,7 @@ export function lancerSaison(ligue: Ligue): void {
   if (ligue.emploi && !ligue.emploi.licencie) ligue.emploi = undefined;
   for (const j of Object.values(ligue.joueurs)) if (j.equipeId !== AGENT_LIBRE) delete j.droitsBird;
   if (ligue.transactions.length > 3000) ligue.transactions.splice(0, ligue.transactions.length - 3000);
-  ligue.calendrier = genererCalendrier(ligue.equipes, rng).map((m) => ({ ...m, phase: 'saison' as const }));
+  ligue.calendrier = genererCalendrier(ligue.equipes, rng, 0, ligue.reglages?.format ?? 'nba').map((m) => ({ ...m, phase: 'saison' as const }));
   ligue.resultats = {};
   ligue.stats = { saison: {}, playoffs: {} };
   ligue.playin = [];
@@ -760,7 +807,7 @@ function bilanCoach(ligue: Ligue): void {
                 : 'Pas de playoffs';
   const prev = ligue.previsions.find((p) => p.saison === ligue.saison);
   const conf = ligue.equipes.find((e) => e.id === moi)!.conference;
-  const attendu = prev?.classements[conf].find((c) => c.equipeId === moi)?.victoires ?? 41;
+  const attendu = prev?.classements[conf].find((c) => c.equipeId === moi)?.victoires ?? matchsSaison(ligue) / 2;
   bilanSaisonCoach(ligue, resultat, v, d, attendu);
   evaluerSaison(ligue, resultat, v);
 }

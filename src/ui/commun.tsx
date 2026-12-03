@@ -25,7 +25,8 @@ export type Vue =
   | { page: 'coach' }
   | { page: 'staff' }
   | { page: 'proprio' }
-  | { page: 'entrainement' };
+  | { page: 'entrainement' }
+  | { page: 'expansion' };
 
 export interface ContexteJeu {
   ligue: Ligue;
@@ -64,7 +65,7 @@ const logosEnErreur = new Set<string>();
 export function Logo({ equipe, taille = 28 }: { equipe: Equipe; taille?: number }) {
   const [c1, c2] = equipe.couleurs;
   const [erreur, setErreur] = useState(logosEnErreur.has(equipe.id));
-  if (!erreur)
+  if (!erreur && !equipe.expansion)
     return (
       <img
         className="logo-img"
@@ -86,7 +87,7 @@ export function Logo({ equipe, taille = 28 }: { equipe: Equipe; taille?: number 
       style={{ width: taille, height: taille, background: c1, borderColor: c2, color: contraste(c1), fontSize: taille * 0.34 }}
       title={nomComplet(equipe)}
     >
-      {equipe.id}
+      {equipe.symbole ?? equipe.id}
     </span>
   );
 }
