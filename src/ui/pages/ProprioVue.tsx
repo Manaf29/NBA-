@@ -2,6 +2,11 @@ import { useState } from 'react';
 import { formaterMillions } from '../../moteur/contrats';
 import {
   LIBELLE_OBJECTIF,
+  libelleObjectif,
+  negociationObjectifPossible,
+  objectifsProposables,
+  proposerObjectif,
+  repondreContreOffre,
   LIBELLE_PERSONNALITE,
   VISIONS,
   accepterOffre,
@@ -93,12 +98,13 @@ export function ProprioVue() {
       <div className="deux-colonnes">
         <Carte titre={`Objectif de la saison ${nomSaison(ligue.saison)}`}>
           <p style={{ fontSize: 18, margin: '4px 0' }}>
-            <strong>{LIBELLE_OBJECTIF[p.objectif]}</strong>
+            <strong>{libelleObjectif(p)}</strong>
           </p>
           <p className="sous-titre">
-            Fixé d’après le statut de ton équipe et la vision. Tu es jugé à la fin des playoffs : objectif, vision et finances.
+            Fixé d’après ton effectif et la vision. Tu es jugé à la fin des playoffs : objectif, vision et finances.
             En dessous de 25 de confiance, tu es renvoyé.
           </p>
+          <NegociationObjectif />
         </Carte>
         <Carte titre="Vision du club">
           <p style={{ fontSize: 18, margin: '4px 0' }}>
@@ -189,7 +195,7 @@ export function ProprioVue() {
                 {[...p.evaluations].reverse().map((e) => (
                   <tr key={e.saison}>
                     <td className="gauche">{nomSaison(e.saison)}</td>
-                    <td className="gauche">{LIBELLE_OBJECTIF[e.objectif]}</td>
+                    <td className="gauche">{e.libelle ?? LIBELLE_OBJECTIF[e.objectif]}</td>
                     <td className="gauche">{e.resultat}</td>
                     <td style={{ color: e.delta >= 0 ? 'var(--vert)' : 'var(--rouge)', whiteSpace: 'nowrap' }}>
                       {e.delta >= 0 ? '+' : ''}
@@ -204,6 +210,80 @@ export function ProprioVue() {
         )}
       </Carte>
       <RachatFranchise />
+    </div>
+  );
+}
+
+/** Discuter l'objectif : tu proposes, il accepte, coupe la poire en deux ou refuse. */
+function NegociationObjectif() {
+  const { ligue, actualiser } = useJeu();
+  const p = ligue.proprio!;
+  const options = objectifsProposables(ligue);
+  const [choix, setChoix] = useState(0);
+  const [reponse, setReponse] = useState<{ ok: boolean; texte: string } | null>(null);
+  if (p.contreOffre)
+    return (
+      <div className="negociation">
+        {reponse && <div className="sous-titre">{reponse.texte}</div>}
+        <p style={{ margin: '6px 0' }}>
+          Sa contre-proposition : <strong>{libelleObjectif(p.contreOffre)}</strong>
+        </p>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <button
+            className="btn btn-principal"
+            onClick={async () => {
+              setReponse({ ok: true, texte: repondreContreOffre(ligue, true) });
+              await actualiser();
+            }}
+          >
+            J’accepte
+          </button>
+          <button
+            className="btn"
+            onClick={async () => {
+              setReponse({ ok: false, texte: repondreContreOffre(ligue, false) });
+              await actualiser();
+            }}
+          >
+            Non, on garde son objectif de départ
+          </button>
+        </div>
+      </div>
+    );
+  if (!negociationObjectifPossible(ligue))
+    return (
+      <>
+        {reponse && <div className={reponse.ok ? 'succes' : 'erreur'}>{reponse.texte}</div>}
+        <p className="sous-titre">
+          {p.objectifNegocie === ligue.saison ? 'Vous en avez déjà discuté cette saison.' : 'On ne discute de l’objectif qu’avant ton premier match de la saison.'}
+        </p>
+      </>
+    );
+  return (
+    <div className="negociation">
+      <div className="sous-titre" style={{ marginBottom: 4 }}>
+        Pas d’accord ? Propose-lui autre chose (une seule discussion par saison, avant ton premier match). Il accepte, propose un juste milieu, ou refuse.
+      </div>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        <select className="btn" value={choix} onChange={(e) => setChoix(Number(e.target.value))}>
+          {options.map((o, i) => (
+            <option key={o.libelle} value={i}>
+              {o.libelle}
+            </option>
+          ))}
+        </select>
+        <button
+          className="btn btn-principal"
+          onClick={async () => {
+            const r = proposerObjectif(ligue, options[choix]);
+            setReponse({ ok: r.issue === 'accepte', texte: r.message });
+            await actualiser();
+          }}
+        >
+          Proposer
+        </button>
+      </div>
+      {reponse && <div className={reponse.ok ? 'succes' : 'erreur'}>{reponse.texte}</div>}
     </div>
   );
 }

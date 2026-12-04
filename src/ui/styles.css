@@ -931,3 +931,21 @@ select.btn { padding: 6px 8px; }
 .armoire-sous { font-size: 10px; color: #c8b796; max-width: 90px; text-align: center; }
 .armoire .sous-titre { color: #c8b796; }
 @media (max-width: 600px) { .ligne-cal { grid-template-columns: 56px 1fr; } .ligne-cal > strong, .ligne-cal > span:last-child { grid-column: 2; } }
+.note-equipe { vertical-align: middle; font-family: system-ui, sans-serif; }
+.note-equipe.grand { font-size: 0.55em; padding: 3px 9px; border-radius: 8px; }
+.apercu-bulle { position: fixed; z-index: 1000; pointer-events: none; }
+.apercu-joueur { width: 380px; max-width: calc(100vw - 20px); background: var(--carte); border: 1px solid var(--bord); border-top: 4px solid; border-radius: 12px; padding: 12px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55); display: grid; gap: 8px; font-size: 13px; color: var(--texte); }
+.apercu-tete { display: flex; gap: 10px; align-items: center; }
+.apercu-nom { font-weight: 800; font-size: 16px; font-family: var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.apercu-num { opacity: 0.7; }
+.apercu-libre { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--carte-2); font-weight: 800; font-size: 11px; }
+.apercu-notes { display: flex; gap: 8px; }
+.apercu-notes > div { display: grid; justify-items: center; gap: 2px; }
+.apercu-notes span:last-child { font-size: 9px; text-transform: uppercase; color: var(--texte-2); letter-spacing: 0.05em; }
+.apercu-stats { display: flex; gap: 4px; flex-wrap: wrap; align-items: baseline; }
+.apercu-stats .sous-titre { width: 100%; }
+.apercu-recomp { font-size: 12px; color: var(--texte-2); }
+.apercu-attributs { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 14px; border-top: 1px solid var(--bord); padding-top: 6px; }
+.apercu-attr { display: flex; justify-content: space-between; font-size: 12px; }
+.apercu-attr span { color: var(--texte-2); }
+.apercu-pied { font-size: 11px; text-align: right; }

@@ -731,3 +731,9 @@ les saisons ; longueur de saison réglable.
 - Presse : réglage « mon assistant y va » pour l'avant-match, l'après-match et les recrues ; bouton 🎤 sur un match précis pour y aller soi-même. La conférence de rentrée reste pour toi.
 - Fiche équipe en onglets : Aperçu (derniers et prochains matchs, projet du club, palmarès), Effectif, Calendrier (par mois, scores cliquables, bilan dom/ext), Historique (bilan, rang, titre de division, playoffs, coach), Trophées (armoire : titres NBA réels jusqu'en 2025 + ceux de la partie, conférence, division, meilleur bilan, récompenses individuelles), Club (vision du proprio, GM, salle, maillots, masse salariale).
 - Les bilans archivés gardent maintenant rang, division, résultat des playoffs et coach (`BilanArchive`).
+
+### Négociation de l'objectif, aperçu des joueurs, note de l'équipe
+- Objectif de la saison négociable avec le proprio (page Propriétaire), une fois par saison avant ton premier match : développer les jeunes, « gagner au moins N matchs » (20 % à 60 % des matchs), play-in, playoffs… jusqu'au titre. Il accepte (et apprécie l'ambition), propose un juste milieu (tu acceptes ou tu gardes son objectif), ou refuse. Tolérance selon son caractère, sa confiance, ton sens de la négociation, et « développer » passe mieux avec un effectif jeune.
+- Nouvel objectif « victoires » jugé sur le nombre de matchs gagnés (`Proprio.cibleVictoires`).
+- Aperçu façon FM au survol du nom d'un joueur (ordinateur) : numéro, club, poste, âge, taille, note, potentiel, profil, contrat, stats, récompenses, les 20 attributs. Au toucher, un appui ouvre la fiche.
+- Note de l'équipe affichée juste après le nom (bandeau, tableau de bord, fiche équipe).

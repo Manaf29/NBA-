@@ -25,7 +25,7 @@ import { CarteMaillots } from '../Maillots';
 import { numeroDe } from '../../moteur/maillots';
 import { salleDe } from '../../moteur/salles';
 import { PhotoSalle } from '../PhotoSalle';
-import { Carte, Logo, Note, NomJoueur, Potentiel, f1, nomComplet, pct, useJeu } from '../commun';
+import { Carte, Logo, Note, NoteEquipe, NomJoueur, Potentiel, f1, nomComplet, pct, useJeu } from '../commun';
 
 export function FicheEquipe({ id }: { id: string }) {
   const { ligue, version, aller } = useJeu();
@@ -63,7 +63,9 @@ export function FicheEquipe({ id }: { id: string }) {
         <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
           <Logo equipe={equipe} taille={56} />
           <div style={{ flex: 1 }}>
-            <h1 style={{ margin: 0 }}>{nomComplet(equipe)}</h1>
+            <h1 style={{ margin: 0 }}>
+              {nomComplet(equipe)} <NoteEquipe id={id} taille="grand" />
+            </h1>
             <div className="sous-titre">
               Conférence {equipe.conference} · Division {equipe.division} · {LIBELLE_STATUT[statutEquipe(ligue, id)]}
               {id !== ligue.equipeJoueur && (franchisePlayer(ligue, id) ? <> · Franchise player : {franchisePlayer(ligue, id)!.nom}</> : <> · Pas de franchise player</>)}

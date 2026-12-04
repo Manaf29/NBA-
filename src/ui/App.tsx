@@ -13,7 +13,7 @@ import {
 } from '../moteur/saison';
 import { charger, sauvegarder } from '../sauvegarde/db';
 import { Accueil } from './Accueil';
-import { Jeu, Logo, type Vue } from './commun';
+import { Jeu, Logo, type Vue, NoteEquipe } from './commun';
 import { BoxScore } from './pages/BoxScore';
 import { Calendrier } from './pages/Calendrier';
 import { Classements } from './pages/Classements';
@@ -370,7 +370,7 @@ export function App() {
             <div className="entete-haut">
               <div className="titre-jeu">
                 <div>
-                  {monEquipe.ville} {monEquipe.nom} <small>{nomSaison(ligue.saison)} · {LIBELLE_PHASE[phase]}</small>
+                  {monEquipe.ville} {monEquipe.nom} <NoteEquipe id={monEquipe.id} /> <small>{nomSaison(ligue.saison)} · {LIBELLE_PHASE[phase]}</small>
                   <div className="date-jeu">
                     {phase === 'terminee' ? 'Fin de saison : draft' : phase === 'intersaison' ? 'Été : free agency' : preparation ? `Présaison · coup d’envoi le ${formaterDate(ligue, 0)}` : formaterDate(ligue, ligue.jour)}
                     {matchAujourdhui && <span className="badge-match">Jour de match</span>}

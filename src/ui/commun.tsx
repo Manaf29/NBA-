@@ -4,6 +4,8 @@ import { detectionEffective } from '../moteur/staff';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { formaterDate, type Ligue } from '../moteur/saison';
 import { LogoScorpions } from './LogoScorpions';
+import { SurvolJoueur } from './ApercuJoueur';
+import { noteEquipe } from '../moteur/notes';
 import type { Equipe, ResultatMatch } from '../moteur/types';
 
 export type Vue =
@@ -134,11 +136,12 @@ export function NomEquipe({ id, court = false, lien = true }: { id: string; cour
 export function NomJoueur({ id }: { id: string }) {
   const { ligue, aller } = useJeu();
   const j = ligue.joueurs[id];
-  return (
+  const bouton = (
     <button className="btn-lien" onClick={(ev) => { ev.stopPropagation(); aller({ page: 'joueur', id }); }}>
       {j?.nom ?? id}
     </button>
   );
+  return j ? <SurvolJoueur id={id}>{bouton}</SurvolJoueur> : bouton;
 }
 
 export function couleurNote(n: number): string {
@@ -147,6 +150,23 @@ export function couleurNote(n: number): string {
   if (n >= 70) return '#e2c44d';
   if (n >= 60) return '#f29b4b';
   return '#ff6b6b';
+}
+
+/** Note de l'équipe (effectif actuel), à afficher à côté de son nom. */
+export function NoteEquipe({ id, taille = 'normal' }: { id: string; taille?: 'normal' | 'grand' }) {
+  const { ligue } = useJeu();
+  const v = noteEquipe(
+    Object.values(ligue.joueurs)
+      .filter((j) => j.equipeId === id)
+      .map((j) => j.general),
+  );
+  if (!v) return null;
+  const c = couleurNote(v);
+  return (
+    <span className={`note note-equipe ${taille}`} style={{ color: c, background: `${c}22` }} title="Note de l'équipe">
+      {Math.round(v)}
+    </span>
+  );
 }
 
 export function Note({ valeur }: { valeur: number }) {

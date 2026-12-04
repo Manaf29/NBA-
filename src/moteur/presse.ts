@@ -8,7 +8,7 @@ import { MEDIAS } from './recompenses';
 import { publier } from './actualites';
 import { hacher } from './rng';
 import { enVacances } from './vieperso';
-import { LIBELLE_OBJECTIF } from './proprio';
+import { libelleObjectif } from './proprio';
 import type { Ligue, Serie } from './saison';
 import type { Joueur, ResultatMatch } from './types';
 
@@ -213,7 +213,7 @@ export function conferenceDebutSaison(ligue: Ligue): void {
     );
   if (ligue.proprio)
     questions.push(
-      q(ligue, g + 4, `Votre proprio attend « ${LIBELLE_OBJECTIF[ligue.proprio.objectif].replace(/\s*\(.*\)/, '').toLowerCase()} ». Ressentez-vous la pression ?`, [
+      q(ligue, g + 4, `Votre proprio attend « ${libelleObjectif(ligue.proprio).replace(/\s*\(.*\)/, '').toLowerCase()} ». Ressentez-vous la pression ?`, [
         { ton: 'confiant', texte: 'Cet objectif est à notre portée. Je m’engage à l’atteindre.', effet: { confiance: 3, popularite: 1, moralEquipe: 1 } },
         { ton: 'prudent', texte: 'Nous en avons parlé ensemble, nous sommes alignés.', effet: { confiance: 1 } },
         { ton: 'combatif', texte: 'La pression, c’est un privilège. On la veut.', effet: { moralEquipe: 2, popularite: 1 } },

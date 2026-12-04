@@ -3,7 +3,7 @@ import { classementConference } from '../../moteur/classement';
 import { enPreparation, effectif, equipeParId, formaterDate, matchsJouesMax, nomSaison } from '../../moteur/saison';
 import { libelleRecompense, mediaParId } from '../../moteur/recompenses';
 import { leaders } from '../../moteur/stats';
-import { LIBELLE_OBJECTIF } from '../../moteur/proprio';
+import { libelleObjectif } from '../../moteur/proprio';
 import { LIBELLE_FORMAT, matchsParEquipe, type FormatSaison } from '../../moteur/calendrier';
 import { entrainement, modeDuMatch, type ModeMatch } from '../../moteur/entrainement';
 import { Evolution } from './Recompenses';
@@ -19,7 +19,7 @@ import { demandesEntretien } from '../../moteur/vestiaire';
 import { basculerJeVais, deleguerConference, jeVaisAuMatch } from '../../moteur/presse';
 import { PrevisionsVue } from './PrevisionsVue';
 import { CartePreparation } from '../Preparation';
-import { Carte, LigneMatch, Logo, NomEquipe, NomJoueur, f1, nomComplet, useJeu } from '../commun';
+import { Carte, LigneMatch, Logo, NoteEquipe, NomEquipe, NomJoueur, f1, nomComplet, useJeu } from '../commun';
 
 export function TableauDeBord() {
   const { ligue, version, aller, actualiser } = useJeu();
@@ -81,7 +81,9 @@ export function TableauDeBord() {
             <div className="hero-saison">
               {nomSaison(ligue.saison)} · {ligue.phase === 'saison' ? 'Saison régulière' : ligue.phase === 'playin' ? 'Play-in' : ligue.phase === 'playoffs' ? 'Playoffs' : ligue.phase === 'terminee' ? 'Saison terminée' : 'Intersaison'}
             </div>
-            <h1 className="hero-nom">{nomComplet(equipe)}</h1>
+            <h1 className="hero-nom">
+              {nomComplet(equipe)} <NoteEquipe id={moi} taille="grand" />
+            </h1>
             <div className="hero-stats">
               <span>
                 <strong>
@@ -227,7 +229,7 @@ export function TableauDeBord() {
       {ligue.proprio && (
         <Carte titre="🎩 Le proprio">
           <p style={{ margin: '4px 0' }}>
-            <strong>Objectif :</strong> {LIBELLE_OBJECTIF[ligue.proprio.objectif]}
+            <strong>Objectif :</strong> {libelleObjectif(ligue.proprio)}
           </p>
           <p className="sous-titre" style={{ margin: '4px 0' }}>
             Confiance de {ligue.proprio.nom} : {ligue.proprio.confiance}/100

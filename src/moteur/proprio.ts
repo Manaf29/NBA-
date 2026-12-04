@@ -5,13 +5,13 @@
 import { masseSalariale, seuilsCap, taxeDeLuxe } from './contrats';
 import { ORIGINES_US } from './noms';
 import { Aleatoire, hacher } from './rng';
-import { effectif, type Ligue } from './saison';
+import { effectif, matchsSaison, type Ligue } from './saison';
 import { billetterieSaison, boutique, droitsTV, fraisSalle, sponsorsSaison } from './salles';
 import { directiveStaff, noteStaff, staffInitial } from './staff';
 import { forcesEquipes, statutEquipe, type StatutEquipe } from './trades';
 
 export type PersonnaliteProprio = 'gagnant' | 'patient' | 'econome' | 'flambeur';
-export type Objectif = 'developper' | 'playin' | 'playoffs' | 'deuxiemeTour' | 'finaleConf' | 'finale' | 'titre';
+export type Objectif = 'developper' | 'victoires' | 'playin' | 'playoffs' | 'deuxiemeTour' | 'finaleConf' | 'finale' | 'titre';
 
 export interface Vision {
   /** horizon en saisons (2, 5 ou 10) */
@@ -26,6 +26,8 @@ export interface Vision {
 export interface EvaluationProprio {
   saison: number;
   objectif: Objectif;
+  /** libellé complet (avec le nombre de victoires visé) */
+  libelle?: string;
   resultat: string;
   delta: number;
   confianceApres: number;
@@ -41,6 +43,12 @@ export interface Proprio {
   vision: Vision;
   /** saison de la dernière négociation de la vision (une par saison) */
   visionNegociee?: number;
+  /** objectif « victoires » : nombre de matchs à gagner */
+  cibleVictoires?: number;
+  /** saison où l'objectif a été négocié (une discussion par saison) */
+  objectifNegocie?: number;
+  /** contre-proposition du proprio en attente de ta réponse */
+  contreOffre?: { objectif: Objectif; cibleVictoires?: number };
   evaluations: EvaluationProprio[];
 }
 
@@ -65,6 +73,7 @@ export const LIBELLE_PERSONNALITE: Record<PersonnaliteProprio, { nom: string; de
 
 export const LIBELLE_OBJECTIF: Record<Objectif, string> = {
   developper: 'Développer les jeunes (au moins 35 % des minutes aux 24 ans et moins)',
+  victoires: 'Gagner un nombre de matchs fixé',
   playin: 'Atteindre au moins le play-in',
   playoffs: 'Se qualifier pour les playoffs',
   deuxiemeTour: 'Atteindre le 2e tour des playoffs',
@@ -73,8 +82,13 @@ export const LIBELLE_OBJECTIF: Record<Objectif, string> = {
   titre: 'Gagner le titre',
 };
 
-const NIVEAU: Record<Objectif, number> = { developper: 0, playin: 1, playoffs: 2, deuxiemeTour: 3, finaleConf: 4, finale: 5, titre: 6 };
-const PAR_NIVEAU = Object.keys(NIVEAU) as Objectif[];
+const NIVEAU: Record<Objectif, number> = { developper: 0, victoires: 1, playin: 1, playoffs: 2, deuxiemeTour: 3, finaleConf: 4, finale: 5, titre: 6 };
+const PAR_NIVEAU: Objectif[] = ['developper', 'playin', 'playoffs', 'deuxiemeTour', 'finaleConf', 'finale', 'titre'];
+
+/** Libellé de l'objectif de ton proprio (avec le nombre de victoires s'il y en a un). */
+export function libelleObjectif(o: { objectif: Objectif; cibleVictoires?: number }): string {
+  return o.objectif === 'victoires' ? `Gagner au moins ${o.cibleVictoires ?? 0} matchs` : LIBELLE_OBJECTIF[o.objectif];
+}
 
 /** Niveau atteint selon le résultat de la saison (même échelle que les objectifs). */
 export function niveauResultat(resultat: string): number {
@@ -176,8 +190,107 @@ export function proposerVision(ligue: Ligue, choix: number): { acceptee: boolean
   const memeVision = p.vision.ans === v.ans && p.vision.cible === v.cible;
   if (!memeVision) p.vision = { ans: v.ans, cible: v.cible, depuis: saisonVisee };
   if (v.ambition > attendu) p.confiance = Math.min(100, p.confiance + 4); // l'ambition lui plaît… mais l'objectif monte
-  if (ligue.phase === 'saison') p.objectif = objectifSaison(ligue, ligue.equipeJoueur, p.personnalite, p.vision);
+  if (ligue.phase === 'saison' && p.objectifNegocie !== ligue.saison) p.objectif = objectifSaison(ligue, ligue.equipeJoueur, p.personnalite, p.vision);
   return { acceptee: true, message: `${p.nom} accepte : « ${v.libelle}. Je te jugerai là-dessus. »` };
+}
+
+// ---------- Négocier l'objectif de la saison ----------
+
+export interface OptionObjectif {
+  objectif: Objectif;
+  cibleVictoires?: number;
+  libelle: string;
+  /** difficulté sur l'échelle des objectifs (0 : développer, 6 : titre) */
+  niveau: number;
+}
+
+/** Niveau équivalent d'un objectif de victoires (part des matchs gagnés). */
+function niveauVictoires(cible: number, matchs: number): number {
+  return Math.max(0, Math.min(6, (cible / Math.max(1, matchs) - 0.3) / 0.11));
+}
+
+function niveauOption(o: { objectif: Objectif; cibleVictoires?: number }, matchs: number): number {
+  return o.objectif === 'victoires' ? niveauVictoires(o.cibleVictoires ?? 0, matchs) : NIVEAU[o.objectif];
+}
+
+/** Tout ce que tu peux proposer : développer les jeunes, un nombre de victoires, ou un résultat en playoffs. */
+export function objectifsProposables(ligue: Ligue): OptionObjectif[] {
+  const matchs = matchsSaison(ligue);
+  const options: OptionObjectif[] = [{ objectif: 'developper', libelle: LIBELLE_OBJECTIF.developper, niveau: 0 }];
+  for (const part of [0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6]) {
+    const n = Math.round(matchs * part);
+    options.push({ objectif: 'victoires', cibleVictoires: n, libelle: `Gagner au moins ${n} matchs`, niveau: niveauVictoires(n, matchs) });
+  }
+  for (const o of ['playin', 'playoffs', 'deuxiemeTour', 'finaleConf', 'finale', 'titre'] as const) options.push({ objectif: o, libelle: LIBELLE_OBJECTIF[o], niveau: NIVEAU[o] });
+  return options;
+}
+
+/** On ne discute l'objectif qu'avant ton premier match de la saison, une fois. */
+export function negociationObjectifPossible(ligue: Ligue): boolean {
+  const p = ligue.proprio;
+  if (!p || ligue.phase !== 'saison' || p.objectifNegocie === ligue.saison) return false;
+  const moi = ligue.equipeJoueur;
+  return !Object.values(ligue.resultats).some((r) => r.domicile === moi || r.exterieur === moi);
+}
+
+export type ReponseObjectif = { issue: 'accepte' | 'contre' | 'refuse'; message: string };
+
+/**
+ * Tu proposes un autre objectif. Assez proche de ce qu'il attend : il accepte. Trop bas : il propose un juste
+ * milieu (que tu acceptes ou non). Beaucoup trop bas : il refuse. Plus ambitieux : il accepte avec plaisir.
+ */
+export function proposerObjectif(ligue: Ligue, choix: { objectif: Objectif; cibleVictoires?: number }): ReponseObjectif {
+  const p = ligue.proprio;
+  if (!p || !negociationObjectifPossible(ligue)) return { issue: 'refuse', message: 'L’objectif de la saison est déjà fixé.' };
+  if (p.contreOffre) return { issue: 'contre', message: `${p.nom} attend ta réponse à sa proposition : ${libelleObjectif(p.contreOffre).toLowerCase()}.` };
+  const matchs = matchsSaison(ligue);
+  const attendu = niveauOption(p, matchs);
+  const propose = niveauOption(choix, matchs);
+  const negociation = ligue.coach?.attributs.negociation ?? 60;
+  const tolerance = 0.4 + (negociation >= 75 ? 0.5 : negociation >= 60 ? 0.25 : 0) + (p.personnalite === 'patient' ? 0.4 : p.personnalite === 'gagnant' ? -0.2 : 0) + (p.confiance >= 70 ? 0.3 : 0);
+  // Développer les jeunes : il l'accepte volontiers si l'effectif est jeune.
+  const jeunes = Object.values(ligue.joueurs).filter((j) => j.equipeId === ligue.equipeJoueur && j.age <= 24).length;
+  const bonusJeunes = choix.objectif === 'developper' && jeunes >= 5 ? 0.6 : 0;
+  const libelle = libelleObjectif(choix);
+  const fixer = (o: { objectif: Objectif; cibleVictoires?: number }) => {
+    p.objectif = o.objectif;
+    p.cibleVictoires = o.objectif === 'victoires' ? o.cibleVictoires : undefined;
+    p.objectifNegocie = ligue.saison;
+    p.contreOffre = undefined;
+  };
+  if (propose >= attendu - tolerance - bonusJeunes) {
+    const plusAmbitieux = propose > attendu + 0.3;
+    if (plusAmbitieux) p.confiance = Math.min(100, p.confiance + 3);
+    fixer(choix);
+    return {
+      issue: 'accepte',
+      message: plusAmbitieux ? `${p.nom} : « J’aime cette ambition. Va pour : ${libelle.toLowerCase()}. »` : `${p.nom} : « D’accord, ça me paraît juste : ${libelle.toLowerCase()}. »`,
+    };
+  }
+  if (propose >= attendu - 2.2) {
+    // Juste milieu : l'option la plus proche de la moyenne des deux.
+    const cible = (attendu + propose) / 2;
+    const options = objectifsProposables(ligue).filter((o) => o.objectif !== 'developper');
+    const milieu = options.sort((a, b) => Math.abs(a.niveau - cible) - Math.abs(b.niveau - cible))[0];
+    p.contreOffre = { objectif: milieu.objectif, ...(milieu.cibleVictoires ? { cibleVictoires: milieu.cibleVictoires } : {}) };
+    return { issue: 'contre', message: `${p.nom} : « C’est trop peu pour moi. Coupons la poire en deux : ${milieu.libelle.toLowerCase()} ? »` };
+  }
+  p.objectifNegocie = ligue.saison;
+  p.confiance = Math.max(0, p.confiance - 3);
+  return { issue: 'refuse', message: `${p.nom} : « Hors de question. On garde mon objectif : ${libelleObjectif(p).toLowerCase()}. »` };
+}
+
+/** Ta réponse à sa contre-proposition : tu acceptes, ou tu gardes son objectif de départ. */
+export function repondreContreOffre(ligue: Ligue, accepter: boolean): string {
+  const p = ligue.proprio;
+  if (!p?.contreOffre) return '';
+  if (accepter) {
+    p.objectif = p.contreOffre.objectif;
+    p.cibleVictoires = p.contreOffre.cibleVictoires;
+  }
+  p.contreOffre = undefined;
+  p.objectifNegocie = ligue.saison;
+  return accepter ? `Marché conclu : ${libelleObjectif(p).toLowerCase()}.` : `On garde l’objectif de départ : ${libelleObjectif(p).toLowerCase()}.`;
 }
 
 /** Part des minutes de ton équipe jouées par les 24 ans et moins. */
@@ -265,9 +378,20 @@ export function evaluerSaison(ligue: Ligue, resultat: string, v: number): Evalua
   const commentaires: string[] = [];
   const niveau = niveauResultat(resultat);
   let delta: number;
-  if (p.objectif === 'developper') {
+  let reussi = niveau >= NIVEAU[p.objectif];
+  if (p.objectif === 'victoires') {
+    const cible = p.cibleVictoires ?? 0;
+    reussi = v >= cible;
+    delta = reussi ? 6 + Math.min(10, Math.floor((v - cible) / 3) * 2) : Math.max(-22, -Math.round((cible - v) * 1.2) - 2);
+    commentaires.push(reussi ? `${v} victoires pour ${cible} demandées : contrat rempli.` : `${v} victoires seulement, j’en attendais ${cible}.`);
+    if (niveau >= 2) {
+      delta += 4;
+      commentaires.push('Et en plus, les playoffs : belle surprise.');
+    }
+  } else if (p.objectif === 'developper') {
     const part = partMinutesJeunes(ligue);
     const ok = part >= 0.35;
+    reussi = ok;
     delta = ok ? 8 : -10;
     commentaires.push(
       ok
@@ -315,7 +439,7 @@ export function evaluerSaison(ligue: Ligue, resultat: string, v: number): Evalua
   }
   delta = Math.round(Math.max(-30, Math.min(25, delta)));
   p.confiance = Math.max(0, Math.min(100, p.confiance + delta));
-  const ev: EvaluationProprio = { saison: ligue.saison, objectif: p.objectif, resultat, delta, confianceApres: p.confiance, commentaires };
+  const ev: EvaluationProprio = { saison: ligue.saison, objectif: p.objectif, libelle: libelleObjectif(p), resultat, delta, confianceApres: p.confiance, commentaires };
   p.evaluations.push(ev);
   // Vision terminée (réalisée ou échue) : le proprio en fixe une nouvelle.
   if (vis.atteinte || ligue.saison >= echeanceVision(vis)) {
@@ -323,7 +447,7 @@ export function evaluerSaison(ligue: Ligue, resultat: string, v: number): Evalua
     const nv = VISIONS.find((x) => x.ambition === a)!;
     p.vision = { ans: nv.ans, cible: nv.cible, depuis: ligue.saison + 1 };
   }
-  preparerEmploi(ligue, p.confiance < 25, niveau >= NIVEAU[p.objectif]);
+  preparerEmploi(ligue, p.confiance < 25, reussi);
   return ev;
 }
 
@@ -376,7 +500,8 @@ export function refuserOffres(ligue: Ligue): void {
 /** Début de saison : objectif fixé d'après l'effectif construit pendant l'été, budget staff renouvelé. */
 export function debutSaisonProprio(ligue: Ligue): void {
   const p = ligue.proprio;
-  if (!p) return;
+  if (!p || p.objectifNegocie === ligue.saison) return; // objectif déjà discuté avec toi cette saison
+  p.contreOffre = undefined;
   p.objectif = objectifSaison(ligue, ligue.equipeJoueur, p.personnalite, p.vision);
 }
 

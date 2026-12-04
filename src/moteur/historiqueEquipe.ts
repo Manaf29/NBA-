@@ -3,7 +3,7 @@
 
 import titresJson from '../data/titres_reels.json';
 import { INFOS_AWARD, type TypeAward } from './awards';
-import { creerProprio, libelleVision, nomProprietaire, LIBELLE_OBJECTIF, LIBELLE_PERSONNALITE } from './proprio';
+import { creerProprio, libelleVision, nomProprietaire, libelleObjectif, LIBELLE_PERSONNALITE } from './proprio';
 import type { BilanArchive, Ligue } from './saison';
 
 const TITRES_REELS = titresJson as unknown as Record<string, [number, string][]>;
@@ -83,6 +83,6 @@ export function visionClub(ligue: Ligue, id: string) {
     proprio: nomProprietaire(ligue, id),
     caractere: LIBELLE_PERSONNALITE[p.personnalite],
     vision: libelleVision(p.vision),
-    objectif: LIBELLE_OBJECTIF[p.objectif],
+    objectif: libelleObjectif(p),
   };
 }
