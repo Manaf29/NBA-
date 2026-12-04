@@ -1,5 +1,15 @@
 import { useState } from 'react';
-import { CLUBS, INFOS_LIEU, campPossible, invitables, organiserCamp, salaireInvite, signerInvite, type Lieu, type TrainingCamp } from '../../moteur/trainingcamp';
+import {
+  CLUBS,
+  INFOS_LIEU,
+  campPossible,
+  invitables,
+  organiserCamp,
+  salaireInvite,
+  signerInvite,
+  type Lieu,
+  type TrainingCamp,
+} from '../../moteur/trainingcamp';
 import { nomSaison } from '../../moteur/saison';
 import { Carte, NomJoueur, Note, Potentiel, useJeu } from '../commun';
 
@@ -111,9 +121,10 @@ export function TrainingCampVue() {
   const [erreur, setErreur] = useState<string | null>(null);
   const refus = campPossible(ligue);
   const camps = [...(ligue.camps ?? [])].reverse();
-  const actuel = camps.find((c) => c.saison === ligue.saison && ligue.phase === 'intersaison');
+  const actuel = camps.find((c) => c.saison === ligue.saison);
 
-  const basculer = (liste: string[], id: string, max: number) => (liste.includes(id) ? liste.filter((x) => x !== id) : liste.length < max ? [...liste, id] : liste);
+  const basculer = (liste: string[], id: string, max: number) =>
+    liste.includes(id) ? liste.filter((x) => x !== id) : liste.length < max ? [...liste, id] : liste;
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
@@ -121,8 +132,8 @@ export function TrainingCampVue() {
         <>
           <Carte titre="🏕️ Training camp">
             <p className="sous-titre">
-              À la fin de l’été, prépare la saison chez toi (sereinement, sans voyage) ou pars en tournée : le groupe se soude, la franchise gagne
-              des fans, les joueurs du continent jouent devant leur public, mais le voyage fatigue. Choisis une destination sur la carte.
+              À la fin de l’été, prépare la saison chez toi (sereinement, sans voyage) ou pars en tournée : le groupe se soude, la franchise gagne des fans, les
+              joueurs du continent jouent devant leur public, mais le voyage fatigue. Choisis une destination sur la carte.
             </p>
             <Carte_monde
               lieu={lieu}
@@ -137,51 +148,17 @@ export function TrainingCampVue() {
               <div className="choix-clubs">
                 {CLUBS[lieu].map((c) => (
                   <button key={c.id} className={`btn ${clubs.includes(c.id) ? 'btn-principal' : ''}`} onClick={() => setClubs(basculer(clubs, c.id, 4))}>
-                    {c.nom} <span className="sous-titre">· {c.pays} · niveau {c.niveau}</span>
+                    {c.nom}{' '}
+                    <span className="sous-titre">
+                      · {c.pays} · niveau {c.niveau}
+                    </span>
                   </button>
                 ))}
               </div>
             </Carte>
           )}
-          <Carte titre={`🧪 Agents libres à tester (${invites.length}/3)`}>
-            <p className="sous-titre">Invite jusqu’à trois agents libres : au camp, ton staff découvre leur vrai potentiel, et tu pourras les signer pour un an à 90 % de leur demande.</p>
-            <div className="table-defile" style={{ maxHeight: 320 }}>
-              <table>
-                <thead>
-                  <tr>
-                    <th></th>
-                    <th className="gauche">Joueur</th>
-                    <th>Poste</th>
-                    <th>Âge</th>
-                    <th>Note</th>
-                    <th>Potentiel estimé</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {invitables(ligue).map((j) => (
-                    <tr key={j.id}>
-                      <td>
-                        <input type="checkbox" checked={invites.includes(j.id)} onChange={() => setInvites(basculer(invites, j.id, 3))} />
-                      </td>
-                      <td className="gauche">
-                        <NomJoueur id={j.id} />
-                      </td>
-                      <td>{j.poste}</td>
-                      <td>{j.age}</td>
-                      <td>
-                        <Note valeur={j.general} />
-                      </td>
-                      <td>
-                        <Potentiel j={j} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Carte>
           {erreur && <div className="erreur">{erreur}</div>}
-          <div>
+          <div className="ligne-actions">
             <button
               className="btn btn-principal"
               disabled={lieu !== 'domicile' && clubs.length < 3}
@@ -192,8 +169,54 @@ export function TrainingCampVue() {
               }}
             >
               {lieu === 'domicile' ? 'Lancer le camp à domicile' : `Partir en tournée en ${INFOS_LIEU[lieu].nom}`}
+              {invites.length ? ` avec ${invites.length} invité${invites.length > 1 ? 's' : ''}` : ' (sans invité)'}
             </button>
+            {lieu !== 'domicile' && clubs.length < 3 && <span className="sous-titre">Choisis d’abord 3 ou 4 clubs à affronter.</span>}
           </div>
+          <Carte titre={`🧪 Agents libres à tester — facultatif (${invites.length}/3)`}>
+            <details>
+              <summary className="btn">Voir les agents libres à inviter</summary>
+
+              <p className="sous-titre">
+                Rien d’obligatoire : tu peux partir sans inviter personne. Si un agent libre t’intéresse, invite-en jusqu’à trois ; au camp, ton staff découvre
+                leur vrai potentiel, et tu pourras les signer pour un an à 90 % de leur demande.
+              </p>
+              <div className="table-defile" style={{ maxHeight: 320 }}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th></th>
+                      <th className="gauche">Joueur</th>
+                      <th>Poste</th>
+                      <th>Âge</th>
+                      <th>Note</th>
+                      <th>Potentiel estimé</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {invitables(ligue).map((j) => (
+                      <tr key={j.id}>
+                        <td>
+                          <input type="checkbox" checked={invites.includes(j.id)} onChange={() => setInvites(basculer(invites, j.id, 3))} />
+                        </td>
+                        <td className="gauche">
+                          <NomJoueur id={j.id} />
+                        </td>
+                        <td>{j.poste}</td>
+                        <td>{j.age}</td>
+                        <td>
+                          <Note valeur={j.general} />
+                        </td>
+                        <td>
+                          <Potentiel j={j} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </Carte>
         </>
       )}
       {actuel && <Resultat c={actuel} />}

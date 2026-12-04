@@ -744,3 +744,7 @@ les saisons ; longueur de saison réglable.
 - Cote médiatique 0-100 (`buzzProspect`, `src/moteur/prospectsMedias.ts`) : rang, dynamique sur un mois, stats, nombre d'articles. Affichée en 🔥 dans le big board.
 - Chaque semaine : mock draft (toutes les 4 semaines, ordre projeté selon les bilans), grosses montées au big board, portraits et interviews des plus chauds (tirés selon leur cote), une de magazine pour le n°1 (une ou deux par saison).
 - Portrait complet d'un prospect en cliquant sur son nom (big board et draft) : identité, saison, estimations des experts et de tes recruteurs, points forts / à travailler, comparaison, évolution au big board, articles.
+
+### Training camp sans invité
+- Les invitations d'agents libres sont facultatives et repliées par défaut ; le bouton « Partir en tournée / Lancer le camp (sans invité) » est juste sous la carte, avant la liste.
+- Le résultat du camp s'affiche aussi pendant la préparation (avant le coup d'envoi), au lieu du seul message « déjà eu lieu ».
