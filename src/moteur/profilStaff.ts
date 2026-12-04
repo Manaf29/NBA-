@@ -5,7 +5,7 @@ import clubsInter from '../data/clubs_internationaux.json';
 import { COLLEGES } from './noms';
 import { finances } from './proprio';
 import { Aleatoire, hacher } from './rng';
-import { billetterieSaison, salleDe, sponsorsSaison, LIBELLE_PRIX } from './salles';
+import { offresNaming, billetterieSaison, salleDe, sponsorsSaison, LIBELLE_PRIX } from './salles';
 import { effectif, nomSaison, type Ligue } from './saison';
 import { DIRECTIVES, INFOS_ROLE, masseStaff, salaireStaff, type MembreStaff } from './staff';
 
@@ -151,7 +151,9 @@ export function rapportStaff(ligue: Ligue, m: MembreStaff): string {
           : b.remplissage < 0.85 && s.prix !== 'bas'
             ? 'Il y a des trous en tribune : baissons les prix pour faire revenir les gens.'
             : 'Les prix sont bien calés, je continue.';
-      return `On remplit ${s.nom} à ${P(b.remplissage)}. Billetterie prévue : ${M(b.prevue)}, sponsors : ${M(sponsorsSaison(ligue, moi))}. ${conseil} (Prix actuel : ${LIBELLE_PRIX[s.prix].nom.toLowerCase()}.)`;
+      const offres = offresNaming(ligue);
+      const naming = offres.length ? ` J’ai ${offres.length} propositions de sponsors pour le nom de la salle (jusqu’à ${Math.max(...offres.map((o) => o.montant))} M$ par an).` : '';
+      return `On remplit ${s.nom} à ${P(b.remplissage)}. Billetterie prévue : ${M(b.prevue)}, sponsors : ${M(sponsorsSaison(ligue, moi))}. ${conseil} (Prix actuel : ${LIBELLE_PRIX[s.prix].nom.toLowerCase()}.)${naming}`;
     }
     case 'financier': {
       const f = finances(ligue, 0, 0);

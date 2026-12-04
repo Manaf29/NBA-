@@ -76,6 +76,15 @@ Chaque membre du staff a une fiche qu'on ouvre en cliquant sur lui : son parcour
 - On peut rénover la salle, ou construire une nouvelle salle avec l'accord du proprio. Si la ville participe, les habitants votent.
 - On peut demander à déménager la franchise dans une autre ville. Le proprio doit être d'accord, puis la NBA vote à la fin de la saison : il faut les 3/4 des propriétaires.
 
+### Droits de nom de la salle
+
+Le directeur marketing apporte des offres de sponsors pour le nom de la salle, dès la première saison. On signe ou on refuse. Un contrat a une durée, et le sponsor actuel peut proposer de prolonger pendant sa dernière saison. Le contrat fini, de nouvelles offres arrivent. Las Vegas est un marché riche : juste sous New York, Los Angeles et Golden State, devant Detroit, Denver ou Phoenix.
+
+### Maillots retirés et franchise player
+
+- Chaque club a ses maillots retirés au plafond de sa salle : les vrais d'avant 2026-27, puis ceux de la partie. Quand un joueur raccroche, les clubs où il a marqué l'histoire retirent son numéro, avec une cérémonie pour les grands. Pour ton club, c'est toi qui décides (avec ou sans cérémonie).
+- Le franchise player n'est pas imposé : chaque club de l'IA revoit le sien à chaque saison et n'en a que s'il a une vraie star ou un jeune au gros potentiel. Toi, tu désignes le tien quand tu le sens, ou personne.
+
 ### Après la carrière des joueurs
 
 Des joueurs retraités restent dans le basket : assistants, head coachs, GM, dirigeants (marketing), consultants télé. Les plus malins et les meneurs d'hommes y vont plus souvent, et les légendes (LeBron…) ne disparaissent pas. On les retrouve dans les staffs, sur les bancs et dans les bureaux des clubs, et on peut les embaucher.

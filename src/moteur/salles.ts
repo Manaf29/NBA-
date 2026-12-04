@@ -37,12 +37,39 @@ export interface EtatSalle {
   prix: PolitiquePrix;
   /** droits de nom de la salle (M$ par an, versés par le sponsor) */
   naming: number;
+  /** marché riche (Las Vegas) : billets et sponsors plus chers à taille égale */
+  prestige?: number;
+  /** nom de la salle sans sponsor (repris quand le contrat de nom s'arrête) */
+  nomPropre?: string;
+  /** contrat de droits de nom en cours (ton club) */
+  contratNaming?: ContratNaming;
+  /** saison où tu as refusé toutes les propositions (nouvelles offres la saison suivante) */
+  refusNaming?: number;
   /** saison en cours (affluence) et bilan de l'équipe pour l'attrait */
   courante: SaisonSalle & { v: number; d: number };
   historique: SaisonSalle[];
   anciennes: { nom: string; de: number; a: number; ville: string }[];
   /** saison du déménagement (lune de miel avec les nouveaux fans) */
   arriveeVille?: number;
+}
+
+export interface ContratNaming {
+  sponsor: string;
+  nom: string;
+  /** M$ par an (en dollars 2027, suivent l'inflation) */
+  montant: number;
+  debut: number;
+  /** dernière saison du contrat */
+  jusqua: number;
+}
+
+export interface OffreNaming {
+  sponsor: string;
+  nom: string;
+  montant: number;
+  annees: number;
+  /** le sponsor actuel qui propose de prolonger */
+  renouvellement?: boolean;
 }
 
 export type TypeProjet = 'renovation' | 'renovationLourde' | 'nouvelle' | 'demenagement';
@@ -86,12 +113,15 @@ interface DonneeSalle {
   ouverture: number;
   renovee?: number;
   marche?: number;
+  prestige?: number;
+  sansSponsor?: boolean;
 }
 
 export interface VilleCandidate {
   ville: string;
   etat: string;
   marche: number;
+  prestige?: number;
   salle: DonneeSalle;
 }
 
@@ -133,7 +163,8 @@ export function salleDe(ligue: Ligue, equipeId: string): EtatSalle {
       etat: Math.round(clamp(100 - (saisonRef - derniere) * 2.2, 45, 100)),
       marche: d.marche ?? 1,
       prix: 'normal',
-      naming: d.wiki ? [0, 5, 8, 12, 20][d.marche ?? 1] : 0,
+      naming: d.wiki && !d.sansSponsor ? NAMING_MARCHE[d.marche ?? 1] : 0,
+      prestige: d.prestige,
       courante: { saison: ligue.saison, matchs: 0, spectateurs: 0, recette: 0, complets: 0, v: 0, d: 0 },
       historique: [],
       anciennes: [],
@@ -156,8 +187,27 @@ export function salleDe(ligue: Ligue, equipeId: string): EtatSalle {
         journal: [p.texte],
       });
     }
+    // Ton club : le contrat de nom réel court encore quelques saisons (sauf salle sans sponsor).
+    if (equipeId === ligue.equipeJoueur && s.naming > 0) creerContratReel(ligue, s, equipeId);
+  }
+  // Las Vegas, marché riche : les anciennes parties passent au statut de grand marché de luxe.
+  if (s.prestige === undefined && s.ville === 'Las Vegas') {
+    s.marche = 3;
+    s.prestige = 1.25;
   }
   return s;
+}
+
+const NAMING_MARCHE = [0, 5, 8, 14, 22];
+
+function sponsorDuNom(nom: string): string {
+  return nom.replace(/ (Arena|Center|Centre|Forum|FieldHouse|Fieldhouse|Garden)$/, '').trim() || nom;
+}
+
+function creerContratReel(ligue: Ligue, s: EtatSalle, equipeId: string): void {
+  if (s.contratNaming || s.naming <= 0) return;
+  s.nomPropre ??= `${s.ville} Arena`;
+  s.contratNaming = { sponsor: sponsorDuNom(s.nom), nom: s.nom, montant: s.naming, debut: ligue.saison - 3, jusqua: ligue.saison + (hacher('naming' + equipeId) % 5) + 1 };
 }
 
 /** Facteur d'inflation (les prix suivent le cap). */
@@ -195,7 +245,7 @@ export function attrait(ligue: Ligue, equipeId: string, phase: PhaseMatch = 'sai
 
 /** Prix moyen payé par spectateur (billet, loges, buvette) en dollars. */
 export function prixMoyen(ligue: Ligue, s: EtatSalle, phase: PhaseMatch = 'saison'): number {
-  const base = [0, 78, 95, 125, 175][s.marche] ?? 90;
+  const base = ([0, 78, 95, 125, 175][s.marche] ?? 90) * (s.prestige ?? 1);
   const politique = s.prix === 'bas' ? 0.85 : s.prix === 'eleve' ? 1.2 : 1;
   const tour = phase === 'playoffs' ? 1.7 : phase === 'playin' ? 1.3 : 1;
   return base * (0.85 + s.standing * 0.05) * politique * tour * 1.45 * echelle(ligue);
@@ -208,7 +258,9 @@ export function enregistrerAffluence(ligue: Ligue, matchId: string, domicile: st
   const rng = new Aleatoire((hacher('affluence' + matchId) ^ ligue.graine) >>> 0);
   // Les grosses affiches (stars adverses) remplissent un peu plus.
   const affiche = Math.min(0.04, effectif(ligue, exterieur).filter((j) => j.general >= 87).length * 0.02);
-  const a = attrait(ligue, domicile, phase) + affiche + rng.normale(0, 0.035);
+  // Soir de cérémonie (maillot retiré) : tout le monde veut y être.
+  const ceremonie = ligue.maillots?.retires.some((m) => m.equipeId === domicile && m.saison === ligue.saison && m.ceremonie?.jour === ligue.jour) ? 0.2 : 0;
+  const a = attrait(ligue, domicile, phase) + affiche + ceremonie + rng.normale(0, 0.035);
   const taux = clamp(a, 0.5, 1);
   const spectateurs = Math.round(s.capacite * taux);
   const c = s.courante;
@@ -254,7 +306,7 @@ export function sponsorsSaison(ligue: Ligue, equipeId: string): number {
   const marketing = noteStaff(ligue, equipeId, 'marketing');
   const dir = directiveStaff(ligue, equipeId, 'marketing');
   const popularite = equipeId === ligue.equipeJoueur ? (ligue.coach?.popularite ?? 50) : 50;
-  let x = (18 + s.marche * 7) * 1e6 * (1 + (marketing - 60) / 200) * (0.8 + pct * 0.4) * (1 + (popularite - 50) / 400);
+  let x = (18 + s.marche * 7) * (s.prestige ?? 1) * 1e6 * (1 + (marketing - 60) / 200) * (0.8 + pct * 0.4) * (1 + (popularite - 50) / 400);
   x *= dir === 'sponsors' ? 1.1 : dir === 'image' ? 1.03 : dir === 'billetterie' ? 0.97 : 1;
   return (x + s.naming * 1e6) * echelle(ligue);
 }
@@ -524,7 +576,10 @@ function resoudreDemenagement(ligue: Ligue, p: ProjetSalle): void {
     standing: standingDepuisAge(v.salle.ouverture, ligue.saison, v.salle.ouverture),
     etat: Math.round(clamp(100 - (ligue.saison - v.salle.ouverture) * 1.5, 55, 100)),
     marche: v.marche,
-    naming: [0, 5, 8, 12, 20][v.marche],
+    prestige: v.prestige,
+    naming: 0,
+    nomPropre: v.salle.nom,
+    contratNaming: undefined,
     arriveeVille: ligue.saison,
   });
   p.statut = 'livre';
@@ -551,7 +606,14 @@ function livrer(ligue: Ligue, p: ProjetSalle): void {
     p.journal.push('Grands travaux terminés : salle modernisée.');
   } else if (p.type === 'nouvelle') {
     s.anciennes.push({ nom: s.nom, de: s.ouverture, a: ligue.saison - 1, ville: s.ville });
-    Object.assign(s, { nom: p.nom, wiki: undefined, capacite: p.capacite, ouverture: ligue.saison, standing: 5, etat: 100, naming: p.naming ?? s.naming });
+    Object.assign(s, { nom: p.nom, wiki: undefined, capacite: p.capacite, ouverture: ligue.saison, standing: 5, etat: 100, naming: p.naming ?? 0 });
+    if (p.naming) {
+      s.nomPropre = `${s.ville} Arena`;
+      s.contratNaming = { sponsor: sponsorDuNom(p.nom), nom: p.nom, montant: p.naming, debut: ligue.saison, jusqua: ligue.saison + 9 };
+    } else {
+      s.nomPropre = p.nom;
+      s.contratNaming = undefined;
+    }
     p.journal.push('Inauguration de la nouvelle salle !');
     publier(ligue, {
       type: 'article',
@@ -586,6 +648,19 @@ export function debutSaisonSalles(ligue: Ligue): void {
       s.historique = [...s.historique, sauve].slice(-20);
     }
     if (c.saison !== ligue.saison) s.courante = { saison: ligue.saison, matchs: 0, spectateurs: 0, recette: 0, complets: 0, v: 0, d: 0 };
+  }
+  creerContratReel(ligue, salleDe(ligue, ligue.equipeJoueur), ligue.equipeJoueur);
+  finContratNaming(ligue);
+  const offres = offresNaming(ligue);
+  if (offres.length) {
+    publier(ligue, {
+      type: 'transaction',
+      titre: `Droits de nom de la salle : ${offres.length} propositions sur ton bureau`,
+      texte: `Ton directeur marketing a reçu des offres de sponsors (jusqu’à ${Math.max(...offres.map((o) => o.montant))} M$ par an). Va voir dans Salle et finances.`,
+      equipes: [ligue.equipeJoueur],
+      joueurs: [],
+      importance: 2,
+    });
   }
   // Un vote prévu à l'intersaison se tient en début de saison.
   for (const p of ligue.salles?.projets ?? []) if (p.statut === 'vote' && p.vote && p.vote.saison < ligue.saison) p.vote = { saison: ligue.saison, jour: 20 };
@@ -637,4 +712,74 @@ export function intersaisonSalles(ligue: Ligue): void {
 /** Titre Wikipédia et photo : la photo est cherchée par le navigateur (rien n'est stocké dans la sauvegarde). */
 export function titreWiki(s: Pick<EtatSalle, 'wiki'>): string | undefined {
   return s.wiki;
+}
+
+// ————————————————————————————————————————— Droits de nom —————————————————————————————————————————
+
+const SPONSORS_NAMING = [
+  'Nova Bank', 'Apex Mobile', 'Summit Energy', 'Pulse Airlines', 'Orbit Tech', 'Atlas Assurances', 'Horizon Motors', 'Crest Health',
+  'Neon Pay', 'Desert Star Resorts', 'Silverline Casinos', 'Vertex Cloud', 'Granite Financial', 'Bluewave Telecom', 'Royal Palm Hotels', 'Zenith Auto',
+];
+
+/** Le contrat de nom de ton club arrive à terme : la salle reprend son nom. */
+function finContratNaming(ligue: Ligue): void {
+  const s = salleDe(ligue, ligue.equipeJoueur);
+  const c = s.contratNaming;
+  if (!c || ligue.saison <= c.jusqua) return;
+  s.anciennes.push({ nom: c.nom, de: c.debut, a: c.jusqua, ville: s.ville });
+  s.nom = s.nomPropre ?? `${s.ville} Arena`;
+  s.naming = 0;
+  s.contratNaming = undefined;
+}
+
+/**
+ * Propositions de sponsors pour le nom de ta salle : quand il n'y a pas de contrat, ou pendant sa dernière saison
+ * (le sponsor actuel propose alors de prolonger). Le montant dépend du marché, des résultats, de ton directeur marketing.
+ */
+export function offresNaming(ligue: Ligue): OffreNaming[] {
+  const id = ligue.equipeJoueur;
+  const s = salleDe(ligue, id);
+  const c = s.contratNaming;
+  if (s.refusNaming === ligue.saison) return [];
+  if (c && ligue.saison < c.jusqua) return [];
+  if (!c && s.naming > 0) return []; // contrat réel pas encore enregistré (salle d'un club que tu viens de prendre)
+  const rng = new Aleatoire((hacher(`offres-naming${id}${ligue.saison}`) ^ ligue.graine) >>> 0);
+  const marketing = noteStaff(ligue, id, 'marketing');
+  const pct = pctAttrait(ligue, id, s);
+  const base = NAMING_MARCHE[s.marche] * (s.prestige ?? 1) * (1 + (marketing - 60) / 150) * (0.85 + pct * 0.3) * (0.9 + s.standing * 0.04);
+  const propre = s.nomPropre ?? s.nom;
+  const noms = [...SPONSORS_NAMING];
+  rng.melanger(noms);
+  const offres: OffreNaming[] = [];
+  const arrondi = (x: number) => Math.max(1, Math.round(x * 2) / 2);
+  offres.push({ sponsor: noms[0], nom: `${noms[0]} Arena`, montant: arrondi(base * rng.entre(1.05, 1.25)), annees: rng.entier(8, 12) });
+  offres.push({ sponsor: noms[1], nom: `${noms[1]} Center`, montant: arrondi(base * rng.entre(1.2, 1.4)), annees: rng.entier(3, 5) });
+  offres.push({ sponsor: noms[2], nom: `${propre} by ${noms[2]}`, montant: arrondi(base * rng.entre(0.5, 0.65)), annees: rng.entier(4, 7) });
+  if (c) offres.unshift({ sponsor: c.sponsor, nom: c.nom, montant: arrondi(Math.max(c.montant, base) * rng.entre(1, 1.12)), annees: rng.entier(5, 10), renouvellement: true });
+  return offres;
+}
+
+/** Tu signes une offre : la salle change de nom tout de suite (ou garde celui du sponsor qui prolonge). */
+export function signerNaming(ligue: Ligue, offre: OffreNaming): void {
+  const s = salleDe(ligue, ligue.equipeJoueur);
+  const ancien = s.contratNaming;
+  if (ancien && !offre.renouvellement) s.anciennes.push({ nom: ancien.nom, de: ancien.debut, a: ligue.saison - 1, ville: s.ville });
+  if (!ancien && s.nom !== offre.nom) s.nomPropre ??= s.nom;
+  s.nom = offre.nom;
+  s.naming = offre.montant;
+  s.contratNaming = { sponsor: offre.sponsor, nom: offre.nom, montant: offre.montant, debut: offre.renouvellement && ancien ? ancien.debut : ligue.saison, jusqua: ligue.saison + offre.annees - 1 };
+  const e = ligue.equipes.find((x) => x.id === ligue.equipeJoueur)!;
+  publier(ligue, {
+    type: 'transaction',
+    titre: offre.renouvellement ? `${offre.sponsor} prolonge avec les ${e.nom}` : `La salle des ${e.nom} s’appelle désormais ${offre.nom}`,
+    texte: `Contrat de ${offre.annees} saisons à ${offre.montant} M$ par an pour les droits de nom.`,
+    equipes: [e.id],
+    joueurs: [],
+    importance: 2,
+  });
+}
+
+/** Tu refuses toutes les offres : la salle garde son nom, nouvelles propositions la saison prochaine. */
+export function refuserNaming(ligue: Ligue): void {
+  salleDe(ligue, ligue.equipeJoueur).refusNaming = ligue.saison;
 }

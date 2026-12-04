@@ -16,7 +16,10 @@ import {
   demanderDemenagement,
   lancerNouvelleSalle,
   lancerRenovation,
+  offresNaming,
   projetEnCours,
+  refuserNaming,
+  signerNaming,
   salleDe,
   soutienPopulaire,
   type PolitiquePrix,
@@ -151,6 +154,8 @@ export function SalleVue({ id: idInitial }: { id?: string }) {
           <p className="sous-titre">Le public vient quand l’équipe gagne, quand il y a des stars, et si les billets ne sont pas trop chers. Les playoffs remplissent tout.</p>
         </Carte>
       </div>
+
+      {chezMoi && <DroitsDeNom />}
 
       {chezMoi && (
         <Carte titre="Prix des billets">
@@ -523,6 +528,73 @@ function SallesLigue({ onChoisir }: { onChoisir: (id: string) => void }) {
           </tbody>
         </table>
       </div>
+    </Carte>
+  );
+}
+
+/** Droits de nom : le marketing apporte des offres de sponsors au début de la saison et à la fin de chaque contrat. */
+function DroitsDeNom() {
+  const { ligue, actualiser } = useJeu();
+  const s = salleDe(ligue, ligue.equipeJoueur);
+  const c = s.contratNaming;
+  const offres = offresNaming(ligue);
+  const marketing = ligue.staff.find((m) => m.role === 'marketing');
+  return (
+    <Carte titre="Nom de la salle et sponsor">
+      {c ? (
+        <p>
+          Contrat avec <strong>{c.sponsor}</strong> : « {c.nom} », <strong>{c.montant} M$ par an</strong> jusqu’en {nomSaison(c.jusqua)}
+          {ligue.saison >= c.jusqua ? ' (dernière saison)' : ` (encore ${c.jusqua - ligue.saison + 1} saisons)`}.
+        </p>
+      ) : (
+        <p>
+          Pas de sponsor pour l’instant : la salle s’appelle « {s.nom} » et ne rapporte rien en droits de nom.
+        </p>
+      )}
+      {offres.length > 0 ? (
+        <>
+          <div className="sous-titre" style={{ marginBottom: 6 }}>
+            {marketing ? `${marketing.nom}, ton directeur marketing,` : 'Le club (pas de directeur marketing)'} a reçu ces propositions :
+          </div>
+          <div className="projet-formulaire">
+            {offres.map((o) => (
+              <div key={o.sponsor + o.nom} className="projet-option">
+                <strong>{o.nom}</strong>
+                <div className="sous-titre">
+                  {o.renouvellement ? 'Prolongation du sponsor actuel' : o.nom.includes(' by ') ? 'Le nom reste, le sponsor s’ajoute' : `Nouveau nom (${o.sponsor})`}
+                </div>
+                <div>
+                  <strong>{o.montant} M$</strong> par an · {o.annees} saisons · total {Math.round(o.montant * o.annees)} M$
+                </div>
+                <button
+                  className="btn btn-principal"
+                  onClick={async () => {
+                    signerNaming(ligue, o);
+                    await actualiser();
+                  }}
+                >
+                  Signer
+                </button>
+              </div>
+            ))}
+          </div>
+          <button
+            className="btn"
+            style={{ marginTop: 8 }}
+            onClick={async () => {
+              refuserNaming(ligue);
+              await actualiser();
+            }}
+          >
+            {c ? 'Refuser (le contrat actuel va jusqu’à son terme)' : 'Tout refuser et garder notre nom'}
+          </button>
+          <p className="sous-titre">Si tu refuses, de nouvelles offres arriveront au début de la saison prochaine.</p>
+        </>
+      ) : (
+        <p className="sous-titre">
+          {c ? 'De nouvelles propositions arriveront pendant la dernière saison du contrat.' : 'Nouvelles propositions au début de la saison prochaine.'}
+        </p>
+      )}
     </Carte>
   );
 }

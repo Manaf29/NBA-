@@ -651,6 +651,35 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
     remplacent ;
   - les anciens joueurs apparaissent parmi les candidats du staff.
 
+## Retours de Manaf (4 décembre 2026, 4e partie) ✅
+
+- **Droits de nom de la salle** (`offresNaming`, `signerNaming`, `refuserNaming` dans `salles.ts`, carte « Nom de la salle et sponsor ») :
+  - sans contrat, ou pendant la dernière saison du contrat : 3 offres du marketing. Elles se présentent ainsi :
+    - nouveau nom, contrat long ;
+    - nouveau nom, contrat court et mieux payé ;
+    - « Nom actuel by Sponsor », moins cher ;
+    - plus la prolongation du sponsor actuel s'il y en a un ;
+  - on signe (le nom change tout de suite) ou on refuse (nouvelles offres la saison suivante) ;
+  - les salles réelles ont leur contrat qui court encore 2 à 6 saisons ;
+  - une actu au début de chaque saison quand des offres attendent ;
+  - le directeur marketing en parle quand on fait le point avec lui.
+- **Las Vegas, marché riche** : grand marché avec un coefficient de prestige ×1,25 sur les billets, les sponsors et les droits de nom. Prix de
+  base ≈ 156 $, juste sous New York, les Lakers et Golden State (175 $), devant les marchés moyens. Les anciennes parties sont mises à jour.
+- **Maillots retirés** (`src/data/maillots_retires.json`, `src/moteur/maillots.ts`, carte sur la fiche d'équipe) :
+  - les vrais maillots retirés de chaque club, en bannières au plafond de la salle ;
+  - à la retraite d'un joueur, chaque club de l'IA où il a marqué l'histoire programme une cérémonie pendant la saison qui suit. Le
+    score tient compte des saisons, des points, des titres, des MVP et des All-Star avec le club. Les légendes actuelles ont leurs
+    clubs (LeBron : Cleveland, Lakers, Miami) ;
+  - ton club : les candidats apparaissent, et tu choisis avec cérémonie (au prochain match à domicile), sans cérémonie, ou non ;
+  - la cérémonie : article avec le récit et le discours, salle pleine ce soir-là, popularité en hausse. On peut la revivre en cliquant sur la
+    bannière ;
+  - numéro de maillot : le vrai pour les stars connues, sinon un numéro stable par joueur.
+- **Franchise player** (`trades.ts`) :
+  - plus imposé pour ton club : tu le désignes (ou personne) sur la fiche d'équipe. L'élu gagne du moral, celui à qui on retire le
+    titre en perd ;
+  - les clubs de l'IA n'en ont que s'ils ont une vraie star (84+, 32 ans au plus) ou un jeune au très gros potentiel (23 ans au plus,
+    potentiel 88+). Ils le revoient à chaque début de saison et l'annoncent dans les actus.
+
 ## Ce qui reste à faire (d'après le cahier des charges)
 
 **Manques de l'étape 1** : vrais logos (pastilles de couleur pour l'instant) ; écran de match en direct

@@ -71,9 +71,58 @@ export function statutEquipe(ligue: Ligue, id: string, forces = forcesEquipes(li
 
 /** Le joueur autour duquel l'équipe se construit (rarement transféré). */
 export function franchisePlayer(ligue: Ligue, id: string): Joueur | null {
-  const eff = effectif(ligue, id).filter((j) => j.age <= 31);
-  const meilleur = eff.sort((a, b) => b.general + (b.potentiel - b.general) * 0.3 - (a.general + (a.potentiel - a.general) * 0.3))[0];
-  return meilleur && meilleur.general >= 80 ? meilleur : null;
+  const reg = ligue.franchise?.[id];
+  if (reg !== undefined) {
+    const j = reg.joueurId ? ligue.joueurs[reg.joueurId] : undefined;
+    return j && j.equipeId === id ? j : null;
+  }
+  // Ton club : pas de franchise player tant que tu n'en as pas désigné un.
+  if (id === ligue.equipeJoueur) return null;
+  return choixFranchiseIA(ligue, id);
+}
+
+/**
+ * Le joueur sur qui un club de l'IA construit : une vraie star (84+, 32 ans au plus) ou un jeune au très gros potentiel.
+ * Beaucoup d'équipes moyennes n'en ont pas.
+ */
+export function choixFranchiseIA(ligue: Ligue, id: string): Joueur | null {
+  const eligibles = effectif(ligue, id).filter((j) => (j.general >= 84 && j.age <= 32) || (j.age <= 23 && j.potentiel >= 88 && j.general >= 72));
+  const score = (j: Joueur) => j.general + (j.age <= 24 ? (j.potentiel - j.general) * 0.45 : 0) - Math.max(0, j.age - 29) * 1.2;
+  return eligibles.sort((a, b) => score(b) - score(a))[0] ?? null;
+}
+
+/** Début de saison : chaque club de l'IA revoit sur qui il construit (il garde son joueur s'il le mérite encore). */
+export function revoirFranchisePlayers(ligue: Ligue): { equipeId: string; joueur: Joueur }[] {
+  const reg = (ligue.franchise ??= {});
+  const nouveaux: { equipeId: string; joueur: Joueur }[] = [];
+  for (const e of ligue.equipes) {
+    if (e.id === ligue.equipeJoueur) {
+      const r = reg[e.id];
+      if (r?.joueurId && ligue.joueurs[r.joueurId]?.equipeId !== e.id) reg[e.id] = { joueurId: null, depuis: ligue.saison };
+      continue;
+    }
+    const actuel = reg[e.id]?.joueurId ? ligue.joueurs[reg[e.id].joueurId!] : undefined;
+    const garde = actuel && actuel.equipeId === e.id && actuel.general >= 80 && actuel.age <= 33;
+    const choix = choixFranchiseIA(ligue, e.id);
+    let retenu: Joueur | null = garde ? actuel! : choix;
+    if (garde && choix && choix.id !== actuel!.id && choix.general >= actuel!.general + 4) retenu = choix;
+    if ((retenu?.id ?? null) !== (reg[e.id]?.joueurId ?? null)) {
+      reg[e.id] = { joueurId: retenu?.id ?? null, depuis: ligue.saison };
+      if (retenu) nouveaux.push({ equipeId: e.id, joueur: retenu });
+    } else reg[e.id] ??= { joueurId: null, depuis: ligue.saison };
+  }
+  return nouveaux;
+}
+
+/** Tu désignes ton franchise player (ou aucun). Le nouveau élu est ravi ; l'ancien, moins. */
+export function designerFranchise(ligue: Ligue, joueurId: string | null): void {
+  const reg = (ligue.franchise ??= {});
+  const moi = ligue.equipeJoueur;
+  const ancien = reg[moi]?.joueurId ? ligue.joueurs[reg[moi].joueurId!] : undefined;
+  if (ancien && ancien.id !== joueurId && ancien.equipeId === moi) ancien.moral = Math.max(0, ancien.moral - 8);
+  const j = joueurId ? ligue.joueurs[joueurId] : undefined;
+  if (j && j.id !== ancien?.id) j.moral = Math.min(100, j.moral + 8);
+  reg[moi] = { joueurId: j?.id ?? null, depuis: ligue.saison };
 }
 
 // ---------------------------------------------------------------------------------------------

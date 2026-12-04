@@ -871,3 +871,15 @@ select.btn { padding: 6px 8px; }
 @media (max-width: 640px) { .fs-tete { padding: 16px; } .fs-corps { padding: 14px 16px; } .fs-avatar { width: 56px; height: 56px; font-size: 22px; } }
 .carte-salle { display: grid; grid-template-columns: minmax(0, 260px) 1fr; gap: 14px; align-items: center; border-radius: 12px; padding: 4px; }
 @media (max-width: 640px) { .carte-salle { grid-template-columns: 1fr; } }
+
+/* ---------- Maillots retirés ---------- */
+.plafond { display: flex; gap: 12px; flex-wrap: wrap; padding: 14px 10px 6px; border-radius: 12px; background: linear-gradient(180deg, #05070d, var(--fond-2)); border-top: 2px solid #2a3245; }
+.plafond-banniere { display: grid; justify-items: center; width: 92px; text-align: center; }
+.plafond-banniere svg { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
+.plafond-nom { font-size: 12px; font-weight: 700; line-height: 1.2; }
+.maillot-candidats { display: grid; gap: 10px; margin-top: 12px; }
+.ceremonie-maillot { position: relative; padding: 18px 20px 22px; overflow: hidden; display: grid; gap: 8px; }
+.ceremonie-faisceau { position: absolute; left: 50%; top: -40px; width: 260px; height: 420px; transform: translateX(-50%); background: radial-gradient(ellipse at top, rgba(255, 255, 255, 0.35), transparent 70%); pointer-events: none; }
+.ceremonie-banniere { display: flex; justify-content: center; animation: monter 2.4s ease-out both; }
+@keyframes monter { from { transform: translateY(160px); opacity: 0.2; } to { transform: translateY(0); opacity: 1; } }
+.fp-choix { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

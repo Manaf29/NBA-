@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { finances } from './proprio';
-import { coutNouvelleSalle, demanderDemenagement, lancerNouvelleSalle, lancerRenovation, salleDe } from './salles';
+import { offresNaming, refuserNaming, signerNaming, coutNouvelleSalle, demanderDemenagement, lancerNouvelleSalle, lancerRenovation, salleDe } from './salles';
 import { nouvellePartie, nouvelleSaison, simulerJours, type Ligue } from './saison';
 import { carriereStaff, discuterStaff, rapportStaff } from './profilStaff';
 
@@ -75,6 +75,26 @@ describe('salles et billetterie', () => {
       if (p.statut === 'livre') expect(l.equipes.find((e) => e.id === 'MEM')!.ville).toBe('Kansas City');
     }
   }, 120000);
+});
+
+describe('droits de nom', () => {
+  it('le sponsor réel court, puis le marketing apporte des offres ; on signe ou on refuse', () => {
+    const l: Ligue = structuredClone(ligue);
+    const s = salleDe(l, 'MEM');
+    expect(s.contratNaming?.sponsor).toBe('FedExForum');
+    s.contratNaming!.jusqua = l.saison; // dernière saison du contrat
+    const offres = offresNaming(l);
+    expect(offres.length).toBe(4);
+    expect(offres[0].renouvellement).toBe(true);
+    refuserNaming(l);
+    expect(offresNaming(l)).toHaveLength(0);
+    delete s.refusNaming;
+    const o = offresNaming(l).find((x) => !x.renouvellement)!;
+    signerNaming(l, o);
+    expect(s.nom).toBe(o.nom);
+    expect(s.naming).toBe(o.montant);
+    expect(offresNaming(l)).toHaveLength(0);
+  });
 });
 
 describe('staff et reconversions', () => {

@@ -9,7 +9,8 @@ import { profilJoueur } from '../../moteur/profils';
 import { moyennes } from '../../moteur/stats';
 import { LIBELLE_STATUT_CAP, formaterMillions, masseSalariale, seuilsCap, statutCap, taxeDeLuxe } from '../../moteur/contrats';
 import { libelleContrat } from '../contrat';
-import { LIBELLE_STATUT, franchisePlayer, statutEquipe } from '../../moteur/trades';
+import { LIBELLE_STATUT, choixFranchiseIA, designerFranchise, franchisePlayer, statutEquipe } from '../../moteur/trades';
+import { CarteMaillots } from '../Maillots';
 import { salleDe } from '../../moteur/salles';
 import { PhotoSalle } from '../PhotoSalle';
 import { Carte, Logo, Note, NomJoueur, Potentiel, f1, nomComplet, pct, useJeu } from '../commun';
@@ -52,7 +53,7 @@ export function FicheEquipe({ id }: { id: string }) {
             <h1 style={{ margin: 0 }}>{nomComplet(equipe)}</h1>
             <div className="sous-titre">
               Conférence {equipe.conference} · Division {equipe.division} · {LIBELLE_STATUT[statutEquipe(ligue, id)]}
-              {franchisePlayer(ligue, id) && <> · Joueur franchise : {franchisePlayer(ligue, id)!.nom}</>}
+              {id !== ligue.equipeJoueur && (franchisePlayer(ligue, id) ? <> · Franchise player : {franchisePlayer(ligue, id)!.nom}</> : <> · Pas de franchise player</>)}
             </div>
             <div className="sous-titre">Propriétaire : {nomProprietaire(ligue, id)}</div>
             <div className="sous-titre">
@@ -88,7 +89,9 @@ export function FicheEquipe({ id }: { id: string }) {
           </div>
         </div>
       </Carte>
+      {id === ligue.equipeJoueur && <ChoixFranchise />}
       <CarteSalle id={id} />
+      <CarteMaillots id={id} />
       <Carte titre="Masse salariale">
         <div className="stat-cle">
           <div>
@@ -260,6 +263,44 @@ function CarteSalle({ id }: { id: string }) {
           <span className="lire-plus">Voir la salle →</span>
         </div>
       </div>
+    </Carte>
+  );
+}
+
+/** Ton franchise player : celui sur qui tu construis. Pas obligatoire : une équipe moyenne n'en a souvent pas. */
+function ChoixFranchise() {
+  const { ligue, actualiser } = useJeu();
+  const moi = ligue.equipeJoueur;
+  const fp = franchisePlayer(ligue, moi);
+  const conseil = choixFranchiseIA(ligue, moi);
+  const joueurs = Object.values(ligue.joueurs)
+    .filter((j) => j.equipeId === moi)
+    .sort((a, b) => b.general - a.general);
+  return (
+    <Carte titre="Franchise player">
+      <div className="fp-choix">
+        <select
+          value={fp?.id ?? ''}
+          onChange={async (e) => {
+            designerFranchise(ligue, e.target.value || null);
+            await actualiser();
+          }}
+        >
+          <option value="">Pas de franchise player pour l’instant</option>
+          {joueurs.map((j) => (
+            <option key={j.id} value={j.id}>
+              {j.nom} · {j.general} (pot. {j.potentiel}) · {j.age} ans
+            </option>
+          ))}
+        </select>
+        {fp && <span className="badge">⭐ On construit autour de {fp.nom}</span>}
+      </div>
+      <p className="sous-titre">
+        Le franchise player est intransférable aux yeux des autres clubs et il est ravi d’être désigné (moral en hausse). Si tu retires le titre à quelqu’un, il le prend
+        mal. Pas besoin d’en avoir un : attends le joueur qui le mérite vraiment, une star ou un jeune au gros potentiel.
+        {conseil && !fp && ` Ton staff verrait bien ${conseil.nom} dans ce rôle.`}
+        {!conseil && ' Ton staff ne voit pas encore de vrai franchise player dans l’effectif.'}
+      </p>
     </Carte>
   );
 }

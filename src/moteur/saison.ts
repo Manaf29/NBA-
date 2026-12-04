@@ -3,7 +3,7 @@
 
 import { genererOffresSelection, type EtatSelection } from './selection';
 import { conclureVentes, ouvrirVentes, prendreEquipeExpansion, type EtatRachats } from './rachat';
-import { actusDebutSaison, actusFinDeSaison, genererActualites, type Actu } from './actualites';
+import { actusDebutSaison, actusFinDeSaison, genererActualites, publier, type Actu } from './actualites';
 import { appliquerCauserie, bonusCapitaine, type EtatGroupe } from './groupe';
 import type { TrainingCamp } from './trainingcamp';
 import { eteViePerso, journeeViePerso, paieFinDeSaison, type ViePerso } from './vieperso';
@@ -42,10 +42,11 @@ import type { Difficulte } from './trades';
 import { contratInitial } from './contrats';
 import { avancerStaff, directiveStaff, noteStaff, staffInitial, type MembreStaff } from './staff';
 import { debutSaisonSalles, enregistrerAffluence, intersaisonSalles, journeeSalles } from './salles';
+import { journeeMaillots, maillotsApresRetraites } from './maillots';
 import { finDeSaisonGMs, intersaisonReconversions, reconversions } from './reconversion';
 import { attributCoach, bilanSaisonCoach, bonusTactique, coachParDefaut, type Coach } from './coach';
 import { ouvrirFreeAgency, signaturesIAEnSaison, terminerFreeAgency, type EtatFreeAgency } from './freeagency';
-import { initialiserChoix, renouvelerChoix, rngTrades, tradesIA, type ChoixFutur } from './trades';
+import { initialiserChoix, renouvelerChoix, revoirFranchisePlayers, rngTrades, tradesIA, type ChoixFutur } from './trades';
 import { agentsLibresDepart, draftAutomatique, draftEnCours, majBigBoard, type ClasseDraft, type DraftArchivee, type EtatDraft, type SystemeLoterie } from './draft';
 import { AGENT_LIBRE, ajusterEffectifs, excedentEffectif, respecterPlancher, avancerContrats, completerTwoWay, departsEtranger, finsDeContrat, retoursEtranger, marcheAgentsLibres, retraites, type Retraite, type Transaction } from './intersaison';
 import { publierPrevisions, type Previsions } from './previsions';
@@ -117,6 +118,10 @@ export interface Ligue {
   salles?: import('./salles').EtatSalles;
   /** Joueurs retraités qui font carrière dans le basket (coach, GM, assistant, dirigeant). */
   reconversions?: Record<string, import('./reconversion').Reconversion>;
+  /** Maillots retirés pendant la partie et cérémonies prévues. */
+  maillots?: import('./maillots').EtatMaillots;
+  /** Franchise player de chaque club (null : aucun) ; revu à chaque début de saison. */
+  franchise?: Record<string, { joueurId: string | null; depuis: number }>;
   /** GM des équipes de l'IA. */
   gmsIA?: Record<string, import('./reconversion').DirigeantIA>;
   /** Toutes les drafts jouées dans la partie (choix, joueurs, note à la draft). */
@@ -616,6 +621,7 @@ export function simulerJour(ligue: Ligue, direct?: string, impose?: ResultatMatc
     jouerAllStar(ligue);
     allStarJoue = true;
   }
+  journeeMaillots(ligue);
   const rng = new Aleatoire(ligue.graine);
   const resultats: ResultatMatch[] = [];
   for (const m of matchsDuJour(ligue)) {
@@ -945,6 +951,7 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   const joueursAvant = { ...ligue.joueurs };
   retraites(ligue, rng, nouveau);
   reconversions(ligue, ligue.retraites.slice(retraitesAvant), joueursAvant);
+  maillotsApresRetraites(ligue, ligue.retraites.slice(retraitesAvant), joueursAvant);
   departsEtranger(ligue, rng, nouveau);
   ligue.saison++;
   renouvelerChoix(ligue);
@@ -1019,6 +1026,17 @@ export function lancerSaison(ligue: Ligue, options: { couperAuto?: boolean } = {
   ligue.dateDebut = `${ligue.saison - 1}-10-20`;
   ligue.graine = rng.graine;
   debutSaisonSalles(ligue);
+  for (const { equipeId, joueur } of revoirFranchisePlayers(ligue)) {
+    const e = ligue.equipes.find((x) => x.id === equipeId)!;
+    publier(ligue, {
+      type: 'transaction',
+      titre: `${e.ville} ${e.nom} : ${joueur.nom} devient le franchise player`,
+      texte: joueur.age <= 23 ? `À ${joueur.age} ans, le club construit son avenir autour de lui.` : `Le club bâtit son projet autour de sa star.`,
+      equipes: [equipeId],
+      joueurs: [joueur.id],
+      importance: 1,
+    });
+  }
   jouerPresaison(ligue);
   publierPrevisions(ligue);
   expirerConferences(ligue);
