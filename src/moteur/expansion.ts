@@ -20,7 +20,7 @@ export interface IdentiteVegas {
   symbole: string;
 }
 
-export const VEGAS_PAR_DEFAUT: IdentiteVegas = { nom: 'Jackpots', couleurs: ['#111111', '#C9A227'], symbole: '🎰' };
+export const VEGAS_PAR_DEFAUT: IdentiteVegas = { nom: 'Scorpions', couleurs: ['#111111', '#C9A227'], symbole: '🦂' };
 
 export interface OptionsExpansion {
   /** première saison avec 32 équipes : 2027 (dès le départ) ou 2028 (après une saison à 30) */

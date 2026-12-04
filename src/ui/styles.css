@@ -473,7 +473,7 @@ select.btn { padding: 6px 8px; }
 .recompense:first-child { border-top: 0; }
 .champ-date { display: inline-flex; gap: 6px; align-items: center; }
 .champ-date input { padding: 7px 8px; }
-.logo-img { object-fit: contain; flex-shrink: 0; display: inline-block; vertical-align: middle; }
+.logo-img, .logo-svg { object-fit: contain; flex-shrink: 0; display: inline-block; vertical-align: middle; }
 
 /* Salary cap */
 .jauge-cap { position: relative; height: 14px; background: var(--carte-2); border-radius: 7px; margin: 22px 0 8px; }
@@ -720,7 +720,7 @@ select.btn { padding: 6px 8px; }
 .fj-hero::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 90% 0%, rgba(255, 255, 255, 0.18), transparent 50%), linear-gradient(180deg, transparent 50%, rgba(0, 0, 0, 0.35)); pointer-events: none; }
 .fj-hero > * { position: relative; z-index: 1; }
 .fj-identite { display: flex; gap: 16px; align-items: center; min-width: 0; }
-.fj-identite .logo-img, .fj-identite .logo { filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.5)); flex-shrink: 0; }
+.fj-identite .logo-img, .fj-identite .logo-svg, .fj-identite .logo { filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.5)); flex-shrink: 0; }
 .fj-surtitre { font-size: 12px; text-transform: uppercase; letter-spacing: 1.4px; font-weight: 800; opacity: 0.9; }
 .fj-nom { font-family: var(--serif); font-size: clamp(28px, 4.5vw, 46px); line-height: 1.02; margin: 2px 0 6px; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4); }
 .fj-bio { font-size: 13px; opacity: 0.92; }

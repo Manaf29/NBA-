@@ -3,6 +3,7 @@
 import { detectionEffective } from '../moteur/staff';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { formaterDate, type Ligue } from '../moteur/saison';
+import { LogoScorpions } from './LogoScorpions';
 import type { Equipe, ResultatMatch } from '../moteur/types';
 
 export type Vue =
@@ -83,6 +84,7 @@ const logosEnErreur = new Set<string>();
 export function Logo({ equipe, taille = 28 }: { equipe: Equipe; taille?: number }) {
   const [c1, c2] = equipe.couleurs;
   const [erreur, setErreur] = useState(logosEnErreur.has(equipe.id));
+  if (equipe.id === 'LVG' && equipe.nom === 'Scorpions') return <LogoScorpions taille={taille} fond={c1} accent={c2} titre={nomComplet(equipe)} />;
   if (!erreur && !equipe.expansion)
     return (
       <img

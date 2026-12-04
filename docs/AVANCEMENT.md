@@ -333,6 +333,9 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      équipe qui passe à l'Est (Memphis ou Minnesota), création de la franchise de **Las Vegas** (nom,
      2 couleurs, logo parmi des symboles). **Seattle SuperSonics** en vert et or. Las Vegas est le départ
      conseillé ; on peut aussi prendre Seattle. Les franchises d'expansion n'ont pas de logo officiel : pastille.
+     Par défaut, Las Vegas s'appelle les **Scorpions** (noir et or) avec un vrai logo dessiné en SVG
+     (`src/ui/LogoScorpions.tsx` : écusson rond, scorpion, ballon, « LAS VEGAS / SCORPIONS »). Les anciennes
+     parties avec les « Jackpots » sont renommées automatiquement.
    - **Conférences 16-16**, 4 divisions de 4 par conférence (Atlantique, Centre-Est, Central, Sud-Est ;
      Pacifique, Désert, Nord-Ouest, Sud-Ouest).
    - **Draft d'expansion** : chaque équipe protège 8 joueurs (l'IA protège ceux qui ont le plus de valeur selon

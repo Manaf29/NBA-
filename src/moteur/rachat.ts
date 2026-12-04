@@ -109,7 +109,7 @@ export function projetsExpansion(ligue: Ligue): Vente[] {
 export function nomEquipeVente(ligue: Ligue, v: Vente): string {
   const eq = ligue.equipes.find((x) => x.id === v.equipeId);
   if (eq) return `${eq.ville} ${eq.nom}`;
-  return v.equipeId === 'SEA' ? 'Seattle SuperSonics' : `Las Vegas ${ligue.expansion?.options.vegas.nom ?? 'Jackpots'}`;
+  return v.equipeId === 'SEA' ? 'Seattle SuperSonics' : `Las Vegas ${ligue.expansion?.options.vegas.nom ?? 'Scorpions'}`;
 }
 
 /** Une fois les franchises d'expansion entrées, tu prends la direction de la tienne. */

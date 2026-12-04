@@ -283,6 +283,13 @@ export function migrerLigue(l: Ligue): Ligue {
     l.proprio ??= creerProprio(l, l.equipeJoueur);
     l.version = 11;
   }
+  // Las Vegas : l'ancien nom par défaut (Jackpots) devient Scorpions, s'il n'avait pas été personnalisé.
+  const lvg = l.equipes.find((e) => e.id === 'LVG');
+  if (lvg && lvg.nom === 'Jackpots') {
+    lvg.nom = 'Scorpions';
+    lvg.symbole = '🦂';
+    if (l.expansion?.options.vegas.nom === 'Jackpots') l.expansion.options.vegas = { ...l.expansion.options.vegas, nom: 'Scorpions', symbole: '🦂' };
+  }
   return l;
 }
 
