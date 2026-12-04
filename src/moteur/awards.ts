@@ -3,11 +3,11 @@
 // dossier gagne le plus souvent, mais il y a de vrais débats. Le détail des votes est gardé.
 
 import { gmDe } from './reconversion';
-import { classementLigue } from './classement';
+import { classementConference, classementLigue } from './classement';
 import { coachDe } from './coachsia';
 import { ORIGINES_US } from './noms';
 import { Aleatoire, hacher } from './rng';
-import { matchsSaison, type Ligue } from './saison';
+import { matchsSaison, resultatEquipe, type BilanArchive, type Ligue } from './saison';
 import { minimumMatchs, moyennes, type Moyennes } from './stats';
 import type { Joueur } from './types';
 
@@ -346,7 +346,39 @@ export function archiverSaison(ligue: Ligue): void {
     const liste = (ligue.carrieres[s.joueurId] ??= []);
     if (!liste.some((x) => x.saison === l.saison)) liste.push(l);
   }
-  const bilans = Object.fromEntries(classementLigue(ligue.equipes, Object.values(ligue.resultats)).map((l) => [l.equipeId, { v: l.v, d: l.d }]));
+  const resultats = Object.values(ligue.resultats);
+  const rangs: Record<string, number> = {};
+  const champDiv = new Set<string>();
+  for (const conf of ['Est', 'Ouest'] as const) {
+    const cl = classementConference(ligue.equipes, resultats, conf);
+    cl.forEach((l) => (rangs[l.equipeId] = l.rang));
+    const vus = new Set<string>();
+    for (const l of cl) {
+      const div = ligue.equipes.find((e) => e.id === l.equipeId)!.division;
+      if (!vus.has(div)) {
+        vus.add(div);
+        champDiv.add(l.equipeId);
+      }
+    }
+  }
+  const bilans: Record<string, BilanArchive> = Object.fromEntries(
+    classementLigue(ligue.equipes, resultats).map((l) => {
+      const e = ligue.equipes.find((x) => x.id === l.equipeId)!;
+      return [
+        l.equipeId,
+        {
+          v: l.v,
+          d: l.d,
+          conference: e.conference,
+          division: e.division,
+          rang: rangs[l.equipeId],
+          champDivision: champDiv.has(l.equipeId),
+          resultat: resultatEquipe(ligue, l.equipeId),
+          coach: nomDirigeant(ligue, l.equipeId, 'coach'),
+        },
+      ];
+    }),
+  );
   ligue.bilansSaisons ??= [];
   if (!ligue.bilansSaisons.some((b) => b.saison === ligue.saison)) ligue.bilansSaisons.push({ saison: ligue.saison, bilans });
 }

@@ -104,6 +104,21 @@ export function victoiresSerie(ligue: Ligue, tour: number): number {
 }
 export const aGagner = (s: Serie) => s.aGagner ?? 4;
 
+/** Bilan d'une équipe archivé en fin de saison (les champs facultatifs manquent dans les vieilles sauvegardes). */
+export interface BilanArchive {
+  v: number;
+  d: number;
+  conference?: string;
+  division?: string;
+  /** rang dans la conférence */
+  rang?: number;
+  /** 1re de sa division */
+  champDivision?: boolean;
+  /** résultat des playoffs (« Champion », « Finale »…) */
+  resultat?: string;
+  coach?: string;
+}
+
 export interface Palmares {
   saison: number;
   champion: string;
@@ -188,7 +203,7 @@ export interface Ligue {
   /** Historique de carrière de chaque joueur (une ligne par saison), gardé après la retraite. */
   carrieres?: Record<string, LigneCarriere[]>;
   /** Bilans de chaque équipe, saison par saison. */
-  bilansSaisons?: { saison: number; bilans: Record<string, { v: number; d: number }> }[];
+  bilansSaisons?: { saison: number; bilans: Record<string, BilanArchive> }[];
   /** Cérémonie des awards déjà vue (saison). */
   ceremonieVue?: number;
   /** All-Star Weekends (un par saison). */

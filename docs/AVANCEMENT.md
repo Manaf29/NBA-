@@ -720,3 +720,14 @@ les saisons ; longueur de saison réglable.
 - Si on simule directement, tout ce qui reste se fait automatiquement (`coupEnvoi`).
 - Calendrier : la saison dure ~170 jours quel que soit le nombre de matchs. Saison de 65 matchs : 9 back-to-back par équipe au lieu de 18, ~2,6 jours entre deux matchs. 82 matchs : back-to-back limités (~19-21).
 - 32 équipes : on garde 82 (ou 65) matchs par équipe, comme la NBA le ferait ; 65 = aller-retour contre les 31 adversaires + 3 matchs de conférence.
+
+### Retours après la première partie à 32 équipes
+- Préparation : rendez-vous avec le proprio après la draft d'expansion (objectif fixé d'après l'effectif, vision négociable), dates indicatives des étapes, ton équipe ne joue jamais le soir du coup d'envoi.
+- Sélections nationales : boutons « Refuser » et « Tout refuser ».
+- Statut d'équipe : un effectif incomplet (franchise en pleine draft d'expansion) compte ses places vides comme des joueurs de remplacement → plus de « prétendant au titre » à tort.
+- Draft classique pour Las Vegas et Seattle : tous leurs choix dès le départ, loterie normale (les 16 équipes hors playoffs à 32).
+- Draft d'expansion : derniers choix en haut de page, choix des deux franchises dans un panneau à côté de la liste.
+- Fiche joueur : carte « Contrat » (salaire par saison avec +5 %/an, % du plafond, option joueur/équipe, RFA/UFA, Bird rights).
+- Presse : réglage « mon assistant y va » pour l'avant-match, l'après-match et les recrues ; bouton 🎤 sur un match précis pour y aller soi-même. La conférence de rentrée reste pour toi.
+- Fiche équipe en onglets : Aperçu (derniers et prochains matchs, projet du club, palmarès), Effectif, Calendrier (par mois, scores cliquables, bilan dom/ext), Historique (bilan, rang, titre de division, playoffs, coach), Trophées (armoire : titres NBA réels jusqu'en 2025 + ceux de la partie, conférence, division, meilleur bilan, récompenses individuelles), Club (vision du proprio, GM, salle, maillots, masse salariale).
+- Les bilans archivés gardent maintenant rang, division, résultat des playoffs et coach (`BilanArchive`).

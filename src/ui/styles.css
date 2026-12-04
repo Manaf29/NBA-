@@ -913,3 +913,21 @@ select.btn { padding: 6px 8px; }
 .table-contrat th, .table-contrat td { padding: 5px 6px; border-bottom: 1px solid var(--bord); text-align: right; }
 .table-contrat .gauche { text-align: left; }
 .table-contrat tr.actuelle td { background: rgba(243, 146, 55, 0.08); }
+.texte-vert { color: var(--vert); }
+.texte-rouge { color: var(--rouge); }
+.ligne-cal { display: grid; grid-template-columns: 70px 1fr auto; gap: 10px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--bord); }
+.ligne-cal.cliquable:hover { background: var(--carte-2); }
+.ligne-cal-adv { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.vision-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.armoire { border: 2px solid; border-radius: 14px; padding: 10px 14px; background: linear-gradient(180deg, #2a1c12, #1a120b); display: grid; gap: 4px; }
+.armoire-etagere { padding: 8px 0 12px; border-bottom: 6px solid #5a3d24; box-shadow: 0 6px 0 -2px #3a2716; }
+.armoire-etagere:last-child { border-bottom: 6px solid #5a3d24; }
+.armoire-titre { font-weight: 800; color: #f1e3c8; margin-bottom: 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; }
+.armoire-rangee { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; min-height: 40px; }
+.armoire-trophee { display: grid; justify-items: center; min-width: 46px; }
+.armoire-icone { font-size: 26px; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6)); }
+.armoire-trophee.or .armoire-icone { font-size: 34px; }
+.armoire-annee { font-size: 12px; font-weight: 800; color: #f1e3c8; }
+.armoire-sous { font-size: 10px; color: #c8b796; max-width: 90px; text-align: center; }
+.armoire .sous-titre { color: #c8b796; }
+@media (max-width: 600px) { .ligne-cal { grid-template-columns: 56px 1fr; } .ligne-cal > strong, .ligne-cal > span:last-child { grid-column: 2; } }

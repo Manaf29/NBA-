@@ -1,9 +1,20 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { ApercuEquipe, ArmoireTrophees, CalendrierEquipe, CarteVision, HistoriqueEquipe } from '../OngletsEquipe';
+
+type OngletEquipe = 'apercu' | 'effectif' | 'calendrier' | 'historique' | 'trophees' | 'club';
+const ONGLETS: [OngletEquipe, string][] = [
+  ['apercu', 'Aperçu'],
+  ['effectif', 'Effectif'],
+  ['calendrier', 'Calendrier'],
+  ['historique', 'Historique'],
+  ['trophees', 'Trophées'],
+  ['club', 'Club'],
+];
 import { classementConference } from '../../moteur/classement';
 import { nomProprietaire } from '../../moteur/proprio';
 import { coachDe, resumeCoach } from '../../moteur/coachsia';
 import { choisirCinq } from '../../moteur/match';
-import { effectif, equipeParId, nomSaison } from '../../moteur/saison';
+import { effectif, equipeParId } from '../../moteur/saison';
 import { noteEquipe } from '../../moteur/notes';
 import { profilJoueur } from '../../moteur/profils';
 import { moyennes } from '../../moteur/stats';
@@ -18,6 +29,7 @@ import { Carte, Logo, Note, NomJoueur, Potentiel, f1, nomComplet, pct, useJeu } 
 
 export function FicheEquipe({ id }: { id: string }) {
   const { ligue, version, aller } = useJeu();
+  const [onglet, setOnglet] = useState<OngletEquipe>('apercu');
   const equipe = equipeParId(ligue, id);
   const joueurs = effectif(ligue, id);
   const cinqTactique = ligue.tactiques?.[id]?.cinq?.filter((x) => joueurs.some((j) => j.id === x && !j.blessure));
@@ -90,7 +102,25 @@ export function FicheEquipe({ id }: { id: string }) {
           </div>
         </div>
       </Carte>
-      {id === ligue.equipeJoueur && <ChoixFranchise />}
+      <nav className="onglets-fiche">
+        {ONGLETS.map(([o, nom]) => (
+          <button key={o} className={onglet === o ? 'actif' : ''} onClick={() => setOnglet(o)}>
+            {nom}
+          </button>
+        ))}
+      </nav>
+      {onglet === 'apercu' && (
+        <>
+          <ApercuEquipe id={id} />
+          {id === ligue.equipeJoueur && <ChoixFranchise />}
+        </>
+      )}
+      {onglet === 'calendrier' && <CalendrierEquipe id={id} />}
+      {onglet === 'historique' && <HistoriqueEquipe id={id} />}
+      {onglet === 'trophees' && <ArmoireTrophees id={id} />}
+      {onglet === 'club' && (
+        <>
+      <CarteVision id={id} />
       <CarteSalle id={id} />
       <CarteMaillots id={id} />
       <Carte titre="Masse salariale">
@@ -126,6 +156,9 @@ export function FicheEquipe({ id }: { id: string }) {
           {formaterMillions(seuils.apron1)}, 2e apron {formaterMillions(seuils.apron2)} (saison {ligue.saison - 1}-{String(ligue.saison).slice(2)}).
         </p>
       </Carte>
+        </>
+      )}
+      {onglet === 'effectif' && (
       <Carte titre="Effectif">
         <div className="table-defile">
           <table>
@@ -208,37 +241,6 @@ export function FicheEquipe({ id }: { id: string }) {
         </div>
         <p className="sous-titre">« R » : rookie. « 5 » : cinq de départ actuel (réglable dans l'onglet Tactique).</p>
       </Carte>
-      {(ligue.bilansSaisons ?? []).some((b) => b.bilans[id]) && (
-        <Carte titre="Historique de la franchise">
-          <div className="table-defile">
-            <table>
-              <thead>
-                <tr>
-                  <th className="gauche">Saison</th>
-                  <th>Bilan</th>
-                  <th className="gauche">Playoffs</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...(ligue.bilansSaisons ?? [])]
-                  .reverse()
-                  .filter((b) => b.bilans[id])
-                  .map((b) => {
-                    const p = ligue.palmares.find((x) => x.saison === b.saison);
-                    return (
-                      <tr key={b.saison}>
-                        <td className="gauche">{nomSaison(b.saison)}</td>
-                        <td>
-                          {b.bilans[id].v}-{b.bilans[id].d}
-                        </td>
-                        <td className="gauche">{p?.champion === id ? '🏆 Champion' : p?.finaliste === id ? 'Finaliste' : p?.meilleurBilan === id ? 'Meilleur bilan' : ''}</td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
-            </table>
-          </div>
-        </Carte>
       )}
     </div>
   );
