@@ -710,3 +710,6 @@ les saisons ; longueur de saison réglable.
 - Numéros uniques dans chaque club, jamais un numéro retiré (ni le 6 de Bill Russell) : `attribuerNumeros` tourne au lancement, chaque jour, après un échange, une signature et à l'intersaison. En cas de conflit, celui qui avait choisi son numéro le garde.
 - Affiché sur la fiche joueur (#23) et dans l'effectif (colonne N°).
 - Pour mes joueurs : bouton « Numéro » → grille 0, 00, 1–99 avec libres / portés par un coéquipier / retirés par le club.
+
+### Correctif publication
+- Les 3 dernières publications GitHub Pages avaient échoué : le long test des salles bloquait Vitest sur la machine lente de GitHub (« Timeout calling onTaskUpdate »), donc le site restait sur une ancienne version. Les simulations longues des tests rendent maintenant la main par tranches.

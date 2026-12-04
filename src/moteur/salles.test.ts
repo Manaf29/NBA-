@@ -6,10 +6,13 @@ import { carriereStaff, discuterStaff, rapportStaff } from './profilStaff';
 
 const ligue: Ligue = nouvellePartie('MEM', 777);
 simulerJours(ligue, 400);
-/** Été puis saison complète. */
-const saisonSuivante = (l: Ligue) => {
+/** Été puis saison complète, par tranches : on rend la main entre deux tranches pour que Vitest ne croie pas le test bloqué (machines lentes de GitHub). */
+const saisonSuivante = async (l: Ligue) => {
   nouvelleSaison(l);
-  simulerJours(l, 400);
+  for (let k = 0; k < 20; k++) {
+    simulerJours(l, 20);
+    await new Promise((r) => setTimeout(r, 0));
+  }
 };
 
 describe('salles et billetterie', () => {
@@ -46,7 +49,7 @@ describe('salles et billetterie', () => {
     }
   });
 
-  it('projets : rénovation, nouvelle salle avec vote, déménagement voté par la NBA', () => {
+  it('projets : rénovation, nouvelle salle avec vote, déménagement voté par la NBA', async () => {
     const l: Ligue = structuredClone(ligue);
     l.proprio!.confiance = 90;
     l.proprio!.personnalite = 'flambeur';
@@ -54,7 +57,7 @@ describe('salles et billetterie', () => {
     const r = lancerRenovation(l, true);
     expect(r.ok).toBe(true);
     expect(lancerRenovation(l, false).ok).toBe(false); // un projet à la fois
-    saisonSuivante(l);
+    await saisonSuivante(l);
     expect(salleDe(l, 'MEM').etat).toBeGreaterThan(90);
     expect(coutNouvelleSalle(l, 18000, 'centre')).toBeGreaterThan(1e9);
     // Juste après des travaux, le proprio ne paie pas une salle neuve ; avec une salle usée, si.
@@ -63,18 +66,18 @@ describe('salles et billetterie', () => {
     l.proprio!.confiance = 90;
     const n = lancerNouvelleSalle(l, { nom: 'Grizzlies Arena', capacite: 18500, emplacement: 'centre', partPublique: 0, naming: 0 });
     expect(n.ok).toBe(true);
-    for (let k = 0; k < 3; k++) saisonSuivante(l);
+    for (let k = 0; k < 3; k++) await saisonSuivante(l);
     expect(salleDe(l, 'MEM').nom).toBe('Grizzlies Arena');
     expect(salleDe(l, 'MEM').anciennes[0].nom).toBe('FedExForum');
     // Déménagement : la demande part, la NBA tranche à l'intersaison.
     const d = demanderDemenagement(l, 'Kansas City', true);
     if (d.ok) {
-      saisonSuivante(l);
+      await saisonSuivante(l);
       const p = l.salles!.projets.find((x) => x.type === 'demenagement')!;
       expect(['livre', 'refuse']).toContain(p.statut);
       if (p.statut === 'livre') expect(l.equipes.find((e) => e.id === 'MEM')!.ville).toBe('Kansas City');
     }
-  }, 120000);
+  }, 300000);
 });
 
 describe('droits de nom', () => {
@@ -108,11 +111,11 @@ describe('staff et reconversions', () => {
     expect(m.satisfaction).toBeGreaterThan(avant);
   });
 
-  it('des retraités restent dans le basket (assistants, coachs, GM)', () => {
+  it('des retraités restent dans le basket (assistants, coachs, GM)', async () => {
     const l: Ligue = structuredClone(ligue);
-    for (let k = 0; k < 3; k++) saisonSuivante(l);
+    for (let k = 0; k < 3; k++) await saisonSuivante(l);
     const rc = Object.values(l.reconversions ?? {});
     expect(rc.length).toBeGreaterThan(3);
     expect(rc.every((r) => r.historique.length >= 1)).toBe(true);
-  }, 120000);
+  }, 300000);
 });
