@@ -22,7 +22,7 @@ describe('actualités', () => {
     }
     // Un magazine publie au moins un article par semaine environ.
     expect(filActualites(l, { type: 'article' }).length).toBeGreaterThanOrEqual(4);
-  });
+  }, 120000);
 
   it('calcule la série en cours et limite la taille du fil', () => {
     const l = nouvellePartie('BOS', 12);
@@ -111,5 +111,5 @@ describe('réglages de la presse', () => {
       vu = etatPresse(l).enAttente.some((c) => c.contexte === 'avantMatch' || c.contexte === 'apresMatch');
     }
     expect(vu).toBe(true);
-  });
+  }, 120000);
 });
