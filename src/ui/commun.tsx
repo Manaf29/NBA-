@@ -43,7 +43,8 @@ export type Vue =
   | { page: 'agenda'; mois?: string }
   | { page: 'magazine' }
   | { page: 'sauvegardes' }
-  | { page: 'salle'; id?: string };
+  | { page: 'salle'; id?: string }
+  | { page: 'favoris' };
 
 export interface ContexteJeu {
   ligue: Ligue;
@@ -268,5 +269,24 @@ export function Potentiel({ j }: { j: { id: string; age: number; general: number
     <span className="note" style={{ color: c, background: `${c}22`, whiteSpace: 'nowrap' }} title="Potentiel estimé par ton staff">
       {bas}-{haut}
     </span>
+  );
+}
+
+/** Étoile : ajoute ou retire un joueur de tes favoris. */
+export function EtoileFavori({ id }: { id: string }) {
+  const { ligue, actualiser } = useJeu();
+  const favori = (ligue.favoris ?? []).includes(id);
+  return (
+    <button
+      className="btn-etoile"
+      title={favori ? 'Retirer de mes favoris' : 'Ajouter à mes favoris'}
+      onClick={async (e) => {
+        e.stopPropagation();
+        ligue.favoris = favori ? (ligue.favoris ?? []).filter((x) => x !== id) : [...(ligue.favoris ?? []), id];
+        await actualiser();
+      }}
+    >
+      {favori ? '★' : '☆'}
+    </button>
   );
 }

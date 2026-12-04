@@ -955,3 +955,5 @@ select.btn { padding: 6px 8px; }
 .liste-articles-prospect { font-family: system-ui, sans-serif; font-size: 14px; padding-left: 18px; margin: 0 0 14px; }
 .liste-articles-prospect li { margin-bottom: 4px; }
 .une-prospects { display: grid; gap: 8px; }
+.btn-etoile { background: none; border: none; cursor: pointer; font-size: 0.9em; color: #f5b301; padding: 0 4px; line-height: 1; vertical-align: middle; }
+.btn-etoile:hover { transform: scale(1.15); }

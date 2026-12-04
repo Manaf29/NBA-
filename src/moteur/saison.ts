@@ -227,6 +227,8 @@ export interface Ligue {
   rachats?: EtatRachats;
   /** classe de la prochaine draft, suivie par les médias pendant la saison */
   classeDraft?: ClasseDraft;
+  /** joueurs mis en favoris (⭐) par toi, pour les retrouver vite */
+  favoris?: string[];
   scrutinsHof?: Scrutin[];
   /** Fil d'actualités de la ligue (les plus anciennes au début). */
   actualites?: Actu[];

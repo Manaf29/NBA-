@@ -1,4 +1,5 @@
 import { changerNumero, numeroDe, numerosPourJoueur } from '../../moteur/maillots';
+import { EtoileFavori } from '../commun';
 import { useState } from 'react';
 import { filActualites } from '../../moteur/actualites';
 import { LigneActu } from './Actualites';
@@ -79,7 +80,7 @@ export function FicheJoueur({ id }: { id: string }) {
               {equipe ? `${equipe.ville} ${equipe.nom}` : 'Agent libre'} · {j.poste}
             </div>
             <h1 className="fj-nom">
-              <span className="fj-numero">#{numeroDe(j)}</span> {j.nom}
+              <span className="fj-numero">#{numeroDe(j)}</span> {j.nom} <EtoileFavori id={j.id} />
               {j.equipeId === ligue.equipeJoueur && (
                 <button className="btn fj-btn-numero" onClick={() => setChoixNumero((x) => !x)} title="Changer son numéro">
                   ✏️ Numéro

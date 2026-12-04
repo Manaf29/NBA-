@@ -22,6 +22,7 @@ import { FicheJoueur } from './pages/FicheJoueur';
 import { Leaders } from './pages/Leaders';
 import { Transactions } from './pages/Transactions';
 import { Draft } from './pages/Draft';
+import { Favoris } from './pages/Favoris';
 import { TactiqueVue } from './pages/TactiqueVue';
 import { MonCoach } from './pages/MonCoach';
 import { StaffVue } from './pages/StaffVue';
@@ -88,6 +89,7 @@ const RUBRIQUES: { id: IdRubrique; nom: string; icone: string; pages: { page: Vu
       { page: 'echanges', nom: 'Échanges' },
       { page: 'freeagency', nom: 'Free agency' },
       { page: 'draft', nom: 'Draft' },
+      { page: 'favoris', nom: '⭐ Mes favoris' },
       { page: 'transactions', nom: 'Transactions' },
       { page: 'expansion', nom: 'Expansion' },
     ],
@@ -537,6 +539,7 @@ export function App() {
         {vue.page === 'evolutions' && <Evolutions />}
         {vue.page === 'transactions' && <Transactions />}
         {vue.page === 'draft' && <Draft />}
+        {vue.page === 'favoris' && <Favoris />}
         {vue.page === 'tactique' && <TactiqueVue />}
         {vue.page === 'coach' && <MonCoach />}
         {vue.page === 'staff' && <StaffVue />}

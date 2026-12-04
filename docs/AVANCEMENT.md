@@ -751,3 +751,6 @@ les saisons ; longueur de saison réglable.
 
 ### Staff : changer de poste
 - Menu « Changer de poste… » sur chaque membre (page Staff) : sa note au nouveau poste dépend des affinités entre métiers (assistant G-League → coach G-League 96 %, attaque ↔ défense 92 %, recruteur ↔ analyste 90 %…, 70 % sinon). Si le poste est occupé, les deux échangent. Promotion (poste mieux payé) : +15 de satisfaction et salaire revalorisé ; rétrogradation : −15.
+
+### Joueurs favoris
+- Étoile ☆/★ à côté du nom sur la fiche joueur ; page Club → « ⭐ Mes favoris » avec la liste (équipe, note, potentiel, contrat, stats), retrait d'un clic. Sauvegardé dans la partie (`ligue.favoris`).
