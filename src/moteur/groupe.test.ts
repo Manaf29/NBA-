@@ -11,7 +11,7 @@ import {
   tenirReunion,
   type ContexteCauserie,
 } from './groupe';
-import { nouvellePartie, simulerJour } from './saison';
+import { nouvellePartie, simulerJour, jouerMatchsPresaison } from './saison';
 
 const ctx = (p: Partial<ContexteCauserie>): ContexteCauserie => ({
   matchId: 'x',
@@ -53,7 +53,7 @@ describe('causeries', () => {
 
 describe('réunion de rentrée', () => {
   it('objectif, règles et capitaine, une fois par saison', () => {
-    const l = nouvellePartie('OKC', 32);
+    const l = nouvellePartie('OKC', 32); jouerMatchsPresaison(l);
     expect(reunionPossible(l)).toBe(true);
     const realiste = objectifRealiste(l);
     expect(['titre', 'playoffs']).toContain(realiste);

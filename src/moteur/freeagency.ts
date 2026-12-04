@@ -178,9 +178,10 @@ export function faireOffre(ligue: Ligue, o: Omit<OffreFA, 'jour' | 'equipeId'>):
 export function signerMinimum(ligue: Ligue, joueurId: string, salaire: number): string | null {
   const j = ligue.joueurs[joueurId];
   if (!j || j.equipeId !== AGENT_LIBRE) return 'Ce joueur n’est plus libre.';
-  if (!ligue.freeAgency) return 'Les signatures se font pendant l’été.';
+  const avantCoupEnvoi = ligue.phase === 'saison' && ligue.preparation?.saison === ligue.saison;
+  if (!ligue.freeAgency && !avantCoupEnvoi) return 'Les signatures se font pendant l’été.';
   if (effectifStandard(ligue, ligue.equipeJoueur).length >= EFFECTIF_MAX_FA) return 'Ton effectif est complet (15 contrats).';
-  signer(ligue, j, { joueurId, equipeId: ligue.equipeJoueur, salaire, annees: 1, role: 'banc', jour: ligue.freeAgency.jour });
+  signer(ligue, j, { joueurId, equipeId: ligue.equipeJoueur, salaire, annees: 1, role: 'banc', jour: ligue.freeAgency?.jour ?? 0 });
   return null;
 }
 
@@ -190,10 +191,10 @@ export function retirerOffre(ligue: Ligue, joueurId: string): void {
 }
 
 function signer(ligue: Ligue, j: Joueur, o: OffreFA): void {
-  const fa = ligue.freeAgency!;
+  const fa = ligue.freeAgency;
   const s = seuilsCap(ligue.saison);
   const masse = masseSalariale(effectifStandard(ligue, o.equipeId));
-  if (j.droitsBird !== o.equipeId && o.salaire > s.cap - masse && o.salaire > s.minimum * 1.01) fa.mleUtilisee.push(o.equipeId);
+  if (j.droitsBird !== o.equipeId && o.salaire > s.cap - masse && o.salaire > s.minimum * 1.01) fa?.mleUtilisee.push(o.equipeId);
   const ancien = j.droitsBird;
   j.equipeId = o.equipeId;
   const c: Contrat = nouveauContrat(j, o.salaire, o.annees, ligue.saison);
@@ -204,8 +205,10 @@ function signer(ligue: Ligue, j: Joueur, o: OffreFA): void {
   delete j.griefs;
   delete j.demandeTransfert;
   delete j.droitsBird;
-  fa.offres = fa.offres.filter((x) => x.joueurId !== j.id);
-  delete fa.demandes[j.id];
+  if (fa) {
+    fa.offres = fa.offres.filter((x) => x.joueurId !== j.id);
+    delete fa.demandes[j.id];
+  }
   const e = ligue.equipes.find((x) => x.id === o.equipeId)!;
   ligue.transactions.push({
     saison: ligue.saison,

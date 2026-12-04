@@ -4,6 +4,7 @@ import {
   formaterDate,
   nomSaison,
   lancerSaison,
+  enPreparation,
   ouvrirIntersaison,
   simulerJour,
   simulerMatchDirect,
@@ -53,6 +54,7 @@ import { Magazine } from './pages/Magazine';
 import { Sauvegardes } from './pages/Sauvegardes';
 import { SalleVue } from './pages/SalleVue';
 import { attribuerNumeros } from '../moteur/maillots';
+import { BoutonsPreparation } from './Preparation';
 import { preparerContinuer, type Arret } from '../moteur/continuer';
 
 const CLE_DERNIERE = 'nba-gm:derniere-partie';
@@ -305,7 +307,8 @@ export function App() {
   const rubrique = RUBRIQUES.find((r) => r.id === idRubrique)!;
   const pagesVisibles = rubrique.pages.filter((o) => o.page !== 'expansion' || ligue.expansion);
   const pageActive = (p: Vue['page']) => vue.page === p && (p !== 'equipe' || !('id' in vue) || !vue.id || vue.id === ligue.equipeJoueur);
-  const matchAujourdhui = monProchain && monProchain.jour === ligue.jour && (phase === 'saison' || phase === 'playin' || phase === 'playoffs');
+  const preparation = enPreparation(ligue);
+  const matchAujourdhui = !preparation && monProchain && monProchain.jour === ligue.jour && (phase === 'saison' || phase === 'playin' || phase === 'playoffs');
 
   const continuer = async () => {
     // Après un match (façon FM) : résultat, puis conférence et news, puis tableau de bord, le même jour.
@@ -369,13 +372,15 @@ export function App() {
                 <div>
                   {monEquipe.ville} {monEquipe.nom} <small>{nomSaison(ligue.saison)} · {LIBELLE_PHASE[phase]}</small>
                   <div className="date-jeu">
-                    {phase === 'terminee' ? 'Fin de saison : draft' : phase === 'intersaison' ? 'Été : free agency' : formaterDate(ligue, ligue.jour)}
+                    {phase === 'terminee' ? 'Fin de saison : draft' : phase === 'intersaison' ? 'Été : free agency' : preparation ? `Présaison · coup d’envoi le ${formaterDate(ligue, 0)}` : formaterDate(ligue, ligue.jour)}
                     {matchAujourdhui && <span className="badge-match">Jour de match</span>}
                   </div>
                 </div>
               </div>
               <div className="barre-sim">
-                {phase !== 'terminee' && phase !== 'intersaison' ? (
+                {preparation ? (
+                  <BoutonsPreparation />
+                ) : phase !== 'terminee' && phase !== 'intersaison' ? (
                   <>
                     {matchAujourdhui && (
                       <button className="btn btn-direct" onClick={jouerEnDirect} title="Suivre mon match action par action">

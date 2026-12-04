@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { classementConference } from '../../moteur/classement';
-import { effectif, equipeParId, formaterDate, matchsJouesMax, nomSaison } from '../../moteur/saison';
+import { enPreparation, effectif, equipeParId, formaterDate, matchsJouesMax, nomSaison } from '../../moteur/saison';
 import { libelleRecompense, mediaParId } from '../../moteur/recompenses';
 import { leaders } from '../../moteur/stats';
 import { LIBELLE_OBJECTIF } from '../../moteur/proprio';
@@ -18,12 +18,14 @@ import { filActualites } from '../../moteur/actualites';
 import { demandesEntretien } from '../../moteur/vestiaire';
 import { deleguerConference } from '../../moteur/presse';
 import { PrevisionsVue } from './PrevisionsVue';
+import { CartePreparation } from '../Preparation';
 import { Carte, LigneMatch, Logo, NomEquipe, NomJoueur, f1, nomComplet, useJeu } from '../commun';
 
 export function TableauDeBord() {
   const { ligue, version, aller, actualiser } = useJeu();
   const moi = ligue.equipeJoueur;
   const equipe = equipeParId(ligue, moi);
+  const preparation = enPreparation(ligue);
 
   const donnees = useMemo(() => {
     const resultats = Object.values(ligue.resultats);
@@ -126,6 +128,11 @@ export function TableauDeBord() {
         )}
       </section>
     <div className="grille">
+      {preparation && (
+        <div style={{ gridColumn: '1 / -1' }}>
+          <CartePreparation />
+        </div>
+      )}
       {ligue.presaison?.saison === ligue.saison && ligue.presaison.matchs.length > 0 && ligue.phase === 'saison' && ligue.jour < 14 && (
         <Carte titre="🏟️ Présaison">
           <p className="sous-titre">Quatre matchs amicaux pour roder les automatismes (ils ne comptent pas au classement).</p>
@@ -166,7 +173,7 @@ export function TableauDeBord() {
           </div>
         </Carte>
       )}
-      {ligue.expansion && !ligue.expansion.terminee && (ligue.expansion.active || ligue.phase === 'terminee') && (
+      {!preparation && ligue.expansion && !ligue.expansion.terminee && (ligue.expansion.active || ligue.phase === 'terminee') && (
         <Carte titre="🆕 Draft d’expansion">
           <p>
             {ligue.expansion.active
@@ -408,7 +415,7 @@ export function TableauDeBord() {
           </button>
         </Carte>
       )}
-      {!campPossible(ligue) && (
+      {!preparation && !campPossible(ligue) && (
         <Carte titre="🏕️ Training camp">
           <p>Avant de lancer la saison, organise ton camp d’entraînement : à domicile ou en tournée à l’étranger, avec des agents libres à l’essai.</p>
           <button className="btn btn-principal" onClick={() => aller({ page: 'trainingcamp' })}>
@@ -416,7 +423,7 @@ export function TableauDeBord() {
           </button>
         </Carte>
       )}
-      {reunionPossible(ligue) && (
+      {!preparation && reunionPossible(ligue) && (
         <Carte titre="📋 Réunion de début de saison">
           <p>Fixe l’objectif devant le groupe, les règles de vie et choisis ton capitaine.</p>
           <button className="btn btn-principal" onClick={() => aller({ page: 'vestiaire' })}>

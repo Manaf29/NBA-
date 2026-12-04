@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { filActualites, MAX_ACTUS, publier, serieEnCours } from './actualites';
 import { appliquerEffet, etatPresse, expirerConferences, repondre } from './presse';
-import { nouvellePartie, simulerJour } from './saison';
+import { coupEnvoi, nouvellePartie, simulerJour } from './saison';
 
 describe('actualités', () => {
   it('remplit le fil pendant la saison avec des faits réels de la partie', () => {
@@ -37,6 +37,7 @@ describe('actualités', () => {
 describe('conférences de presse', () => {
   it('ouvre la conférence de rentrée et applique les effets des réponses', () => {
     const l = nouvellePartie('BOS', 13);
+    coupEnvoi(l);
     const p = etatPresse(l);
     expect(p.enAttente).toHaveLength(1);
     const c = p.enAttente[0];
@@ -57,6 +58,7 @@ describe('conférences de presse', () => {
 
   it('ignorer la presse fait baisser la popularité', () => {
     const l = nouvellePartie('BOS', 14);
+    coupEnvoi(l);
     const avant = l.coach.popularite;
     l.jour = 7;
     expirerConferences(l);

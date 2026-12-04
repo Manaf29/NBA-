@@ -713,3 +713,10 @@ les saisons ; longueur de saison réglable.
 
 ### Correctif publication
 - Les 3 dernières publications GitHub Pages avaient échoué : le long test des salles bloquait Vitest sur la machine lente de GitHub (« Timeout calling onTaskUpdate »), donc le site restait sur une ancienne version. Les simulations longues des tests rendent maintenant la main par tranches.
+
+### Préparation de la saison (avant le coup d'envoi)
+- Une partie (et chaque nouvelle saison) ne démarre plus d'un coup : feuille de route « Avant le coup d'envoi » sur le tableau de bord, et le bouton orange du bandeau mène toujours à l'étape suivante.
+- Étapes : draft d'expansion (si elle a lieu) → training camp (facultatif) → 4 matchs de présaison, puis les pronostics des médias → réunion d'équipe (facultatif) → coup d'envoi (conférence de presse de rentrée, actus, saison régulière).
+- Si on simule directement, tout ce qui reste se fait automatiquement (`coupEnvoi`).
+- Calendrier : la saison dure ~170 jours quel que soit le nombre de matchs. Saison de 65 matchs : 9 back-to-back par équipe au lieu de 18, ~2,6 jours entre deux matchs. 82 matchs : back-to-back limités (~19-21).
+- 32 équipes : on garde 82 (ou 65) matchs par équipe, comme la NBA le ferait ; 65 = aller-retour contre les 31 adversaires + 3 matchs de conférence.

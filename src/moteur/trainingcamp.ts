@@ -62,7 +62,8 @@ export function invitables(ligue: Ligue): Joueur[] {
 }
 
 export function campPossible(ligue: Ligue): string | null {
-  if (ligue.phase !== 'intersaison') return 'Le training camp a lieu à la fin de l’été, juste avant la saison.';
+  const avantCoupEnvoi = ligue.phase === 'saison' && ligue.preparation?.saison === ligue.saison;
+  if (ligue.phase !== 'intersaison' && !avantCoupEnvoi) return 'Le training camp a lieu à la fin de l’été, juste avant la saison.';
   if ((ligue.camps ?? []).some((c) => c.saison === ligue.saison)) return 'Le training camp de cette saison a déjà eu lieu.';
   return null;
 }

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { nouvellePartie, ouvrirIntersaison, simulerJour, lancerSaison } from './saison';
+import { nouvellePartie, ouvrirIntersaison, simulerJour, lancerSaison, coupEnvoi } from './saison';
 import { campPossible, CLUBS, invitables, organiserCamp, potentielRevele, signerInvite } from './trainingcamp';
 
 describe('training camp', () => {
   it('tournée à l’étranger : matchs, effets, invités testés et signés', () => {
-    const l = nouvellePartie('DAL', 41);
+    const l = nouvellePartie('DAL', 41); coupEnvoi(l);
     expect(campPossible(l)).not.toBeNull(); // pas pendant la saison
     while (l.phase !== 'terminee') simulerJour(l);
     ouvrirIntersaison(l);

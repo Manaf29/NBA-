@@ -52,7 +52,7 @@ export function genererAffiches(equipes: Equipe[]): { domicile: string; exterieu
 }
 
 /**
- * Place les matchs sur ~170 jours : une équipe joue au plus une fois par jour,
+ * Place les matchs sur ~170 jours (moins pour un format très court) : une équipe joue au plus une fois par jour,
  * rarement plus de deux jours de suite, et les équipes en retard sont prioritaires.
  */
 export function genererCalendrier(equipes: Equipe[], rng: Aleatoire, jourDebut = 0, format: FormatSaison = 'nba'): MatchPrevu[] {
@@ -67,7 +67,9 @@ export function genererCalendrier(equipes: Equipe[], rng: Aleatoire, jourDebut =
     dernierJour[e.id] = -10;
     avantDernier[e.id] = -10;
   }
-  const nbJours = Math.max(45, Math.round((170 * parEquipe) / 82));
+  // La saison régulière dure ~6 mois (fin octobre → mi-avril) quel que soit le nombre de matchs :
+  // une saison courte (65 matchs) est donc plus aérée, avec plus de jours de repos et moins de back-to-back.
+  const nbJours = Math.max(60, Math.round(170 * Math.min(1, parEquipe / 62)));
   const parMatchParJour = total / nbJours;
   const calendrier: MatchPrevu[] = [];
   let jour = 0;
@@ -87,6 +89,9 @@ export function genererCalendrier(equipes: Equipe[], rng: Aleatoire, jourDebut =
       if (occupes.has(m.domicile) || occupes.has(m.exterieur)) continue;
       const fatigue = (id: string) => dernierJour[id] === jour - 1 && avantDernier[id] === jour - 2;
       if (fatigue(m.domicile) || fatigue(m.exterieur)) continue;
+      // Back-to-back limités (≈ 14 par équipe en NBA) : une équipe qui a joué la veille attend un jour, sauf si elle est en retard.
+      const veille = (id: string) => dernierJour[id] === jour - 1 && joues[id] >= attendu - 1.5;
+      if ((veille(m.domicile) || veille(m.exterieur)) && rng.suivant() < 0.55) continue;
       occupes.add(m.domicile);
       occupes.add(m.exterieur);
       pris.push(i);
