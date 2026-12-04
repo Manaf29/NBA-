@@ -4,7 +4,6 @@ import {
   avancerDraft,
   classeDraft,
   classeRevelee,
-  LISTE_ELARGIE,
   MEDIA_DRAFT,
   statsProspect,
   choixCourant,
@@ -23,21 +22,17 @@ import {
 import { nomSaison } from '../../moteur/saison';
 import { detectionEffective } from '../../moteur/staff';
 import { formaterMillions } from '../../moteur/contrats';
-import { Carte, NomEquipe, NomJoueur, Note, couleurNote, useJeu } from '../commun';
+import { Carte, NomEquipe, NomJoueur, Note, useJeu } from '../commun';
 import { nomPays } from './FicheJoueur';
+import { Buzz, Fourchette, NomProspect } from '../FicheProspect';
+import { buzzProspect } from '../../moteur/prospectsMedias';
+import { LigneActu } from './Actualites';
 
-const ORIGINE: Record<Prospect['origine'], string> = { college: 'College', international: 'International', prepa: 'Lycée / prépa' };
-
-function Fourchette({ centre, largeur }: { centre: number; largeur: number }) {
-  const bas = Math.max(40, Math.round(centre - largeur / 2));
-  const haut = Math.min(99, bas + largeur);
-  const c = couleurNote(centre);
-  return (
-    <span className="note" style={{ color: c, background: `${c}22`, whiteSpace: 'nowrap' }}>
-      {bas}-{haut}
-    </span>
-  );
-}
+const ORIGINE: Record<Prospect['origine'], string> = {
+  college: 'College',
+  international: 'International',
+  prepa: 'Lycée / prépa',
+};
 
 function nomChoix(n: number) {
   return n === 1 ? '1er' : `${n}e`;
@@ -89,7 +84,10 @@ export function Draft() {
               className="btn btn-principal"
               onClick={() =>
                 action(() => {
-                  ligue.reglages = { ...(ligue.reglages ?? {}), loterie: systeme };
+                  ligue.reglages = {
+                    ...(ligue.reglages ?? {}),
+                    loterie: systeme,
+                  };
                   preparerDraft(ligue);
                   tirerLoterie(ligue, systeme);
                 })
@@ -124,9 +122,7 @@ export function Draft() {
                 </>
               )}
             </p>
-            <p className="sous-titre">
-              Tes choix : {mesChoix.length ? mesChoix.map((c) => nomChoix(c.numero)).join(', ') : 'aucun cette année'}.
-            </p>
+            <p className="sous-titre">Tes choix : {mesChoix.length ? mesChoix.map((c) => nomChoix(c.numero)).join(', ') : 'aucun cette année'}.</p>
             <div className="ligne-actions">
               {!monTour && (
                 <button className="btn btn-principal" onClick={() => action(() => avancerDraft(ligue, true))}>
@@ -149,8 +145,8 @@ export function Draft() {
             {d.nonDraftes
               ? `${d.prospects.length} prospects étaient inscrits, ${d.ordre.length} ont été draftés. Parmi les autres, ${d.nonDraftes.restes} restent agents libres (tu peux leur faire une offre ou les inviter au training camp) et ${d.nonDraftes.partis} partent jouer à l'étranger ; certains reviendront.`
               : 'Les meilleurs joueurs non draftés deviennent agents libres.'}{' '}
-            Prochaine étape : « Passer à la free agency » (en haut) pour les
-            progressions, les retraites, les fins de contrat et la négociation avec les agents libres avant la saison {nomSaison(ligue.saison + 1)}.
+            Prochaine étape : « Passer à la free agency » (en haut) pour les progressions, les retraites, les fins de contrat et la négociation avec les agents
+            libres avant la saison {nomSaison(ligue.saison + 1)}.
           </p>
         )}
       </Carte>
@@ -203,7 +199,7 @@ function TableProspects({ liste, onDrafter }: { liste: Prospect[]; onDrafter?: (
               <tr key={j.id}>
                 <td>{p.rangExperts}</td>
                 <td className="gauche">
-                  <strong>{j.nom}</strong>
+                  <NomProspect p={p} />
                   <div className="sous-titre">
                     {j.pays ? nomPays(j.pays) : ''} · rappelle {comparaisonProspect(ligue, p)}
                   </div>
@@ -277,7 +273,11 @@ function Loterie({ d }: { d: EtatDraft }) {
                       {l.v}-{l.d}
                     </td>
                     <td>{l.chances.toFixed(1).replace('.', ',')} %</td>
-                    <td style={{ color: ecart > 0 ? 'var(--vert)' : ecart < 0 ? 'var(--rouge)' : undefined }}>
+                    <td
+                      style={{
+                        color: ecart > 0 ? 'var(--vert)' : ecart < 0 ? 'var(--rouge)' : undefined,
+                      }}
+                    >
                       {ecart > 0 ? `▲ ${ecart}` : ecart < 0 ? `▼ ${-ecart}` : '='}
                     </td>
                   </tr>
@@ -348,71 +348,97 @@ function BigBoard() {
   const c = classeDraft(ligue);
   const detection = detectionEffective(ligue, 'recruteur');
   const revelee = classeRevelee(ligue);
-  const liste = [...c.prospects].sort((a, b) => a.rangExperts - b.rangExperts).slice(0, revelee ? undefined : LISTE_ELARGIE);
+  const liste = [...c.prospects].sort((a, b) => a.rangExperts - b.rangExperts);
+  const ids = new Set(c.prospects.map((p) => p.joueur.id));
+  const unes = (ligue.actualites ?? [])
+    .filter((a) => a.saison === ligue.saison && a.joueurs.some((id) => ids.has(id)))
+    .slice(-4)
+    .reverse();
   return (
-    <Carte titre={`📋 Big Board ${MEDIA_DRAFT} : draft ${ligue.saison}`}>
-      <p className="sous-titre">
-        {revelee
-          ? `La classe est officielle : ${c.prospects.length} candidats sérieux inscrits, pour ${ligue.equipes.length * 2} choix. Les autres finiront agents libres, en training camp ou à l'étranger.`
-          : `Liste élargie des ${LISTE_ELARGIE} meilleurs prospects selon ${MEDIA_DRAFT}, mise à jour chaque semaine. La classe complète sera révélée à la fin de la saison régulière.`}{' '}
-        Les notes et potentiels sont des estimations : celles des experts, et celles de tes recruteurs (plus précises si ton staff est bon).
-      </p>
-      <div className="table-defile">
-        <table>
-          <thead>
-            <tr>
-              <th>Rang</th>
-              <th></th>
-              <th className="gauche">Prospect</th>
-              <th>Poste</th>
-              <th>Âge</th>
-              <th className="gauche masque-mobile">Formation</th>
-              <th>MJ</th>
-              <th>PTS</th>
-              <th>RBD</th>
-              <th>PD</th>
-              <th>Experts</th>
-              <th>Tes recruteurs</th>
-            </tr>
-          </thead>
-          <tbody>
-            {liste.map((p) => {
-              const avant = c.rangPrecedent[p.joueur.id];
-              const tendance = avant === undefined ? '' : avant > p.rangExperts ? `▲${avant - p.rangExperts}` : avant < p.rangExperts ? `▼${p.rangExperts - avant}` : '=';
-              const st = statsProspect(ligue, p);
-              const v = vueRecruteurs(p, detection);
-              return (
-                <tr key={p.joueur.id}>
-                  <td>{p.rangExperts}</td>
-                  <td className="sous-titre" style={{ color: tendance.startsWith('▲') ? 'var(--vert)' : tendance.startsWith('▼') ? 'var(--rouge)' : undefined }}>
-                    {tendance}
-                  </td>
-                  <td className="gauche">
-                    <strong>{p.joueur.nom}</strong> <span className="sous-titre">{nomPays(p.joueur.pays ?? "US")}</span>
-                    <div className="sous-titre">Rappelle {comparaisonProspect(ligue, p)}</div>
-                  </td>
-                  <td>{p.joueur.poste}</td>
-                  <td>{p.joueur.age}</td>
-                  <td className="gauche masque-mobile sous-titre">
-                    {ORIGINE[p.origine]} · {p.joueur.formation}
-                  </td>
-                  <td>{st.mj}</td>
-                  <td>{st.pts.toFixed(1).replace('.', ',')}</td>
-                  <td>{st.reb.toFixed(1).replace('.', ',')}</td>
-                  <td>{st.ast.toFixed(1).replace('.', ',')}</td>
-                  <td>
-                    <Fourchette centre={p.noteVue} largeur={4} /> / <Fourchette centre={p.potVue} largeur={8} />
-                  </td>
-                  <td>
-                    <Fourchette centre={v.note} largeur={v.largeurNote} /> / <Fourchette centre={v.pot} largeur={v.largeurPot} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </Carte>
+    <>
+      {unes.length > 0 && (
+        <Carte titre="🎓 Les prospects dans les médias">
+          <div className="une-prospects">
+            {unes.map((a) => (
+              <LigneActu key={a.id} a={a} />
+            ))}
+          </div>
+        </Carte>
+      )}
+      <Carte titre={`📋 Big Board ${MEDIA_DRAFT} : draft ${ligue.saison}`}>
+        <p className="sous-titre">
+          {revelee
+            ? `La classe est officielle : ${c.prospects.length} candidats sérieux inscrits, pour ${ligue.equipes.length * 2} choix. Les autres finiront agents libres, en training camp ou à l'étranger.`
+            : `Toute la classe : ${c.prospects.length} candidats sérieux suivis par ${MEDIA_DRAFT}, pour ${ligue.equipes.length * 2} choix. Ce classement est celui du média, pas une vérité : il bouge chaque semaine selon les matchs des prospects (▲▼), et la classe ne devient officielle qu'à la fin de la saison régulière.`}{' '}
+          Les notes et potentiels sont des estimations : celles des experts, et celles de tes recruteurs (plus précises si ton staff est bon).
+        </p>
+        <div className="table-defile">
+          <table>
+            <thead>
+              <tr>
+                <th>Rang</th>
+                <th></th>
+                <th title="Cote médiatique">Buzz</th>
+                <th className="gauche">Prospect</th>
+                <th>Poste</th>
+                <th>Âge</th>
+                <th className="gauche masque-mobile">Formation</th>
+                <th>MJ</th>
+                <th>PTS</th>
+                <th>RBD</th>
+                <th>PD</th>
+                <th>Experts</th>
+                <th>Tes recruteurs</th>
+              </tr>
+            </thead>
+            <tbody>
+              {liste.map((p) => {
+                const avant = c.rangPrecedent[p.joueur.id];
+                const tendance =
+                  avant === undefined ? '' : avant > p.rangExperts ? `▲${avant - p.rangExperts}` : avant < p.rangExperts ? `▼${p.rangExperts - avant}` : '=';
+                const st = statsProspect(ligue, p);
+                const v = vueRecruteurs(p, detection);
+                return (
+                  <tr key={p.joueur.id}>
+                    <td>{p.rangExperts}</td>
+                    <td
+                      className="sous-titre"
+                      style={{
+                        color: tendance.startsWith('▲') ? 'var(--vert)' : tendance.startsWith('▼') ? 'var(--rouge)' : undefined,
+                      }}
+                    >
+                      {tendance}
+                    </td>
+                    <td>
+                      <Buzz valeur={buzzProspect(ligue, c, p)} />
+                    </td>
+                    <td className="gauche">
+                      <NomProspect p={p} c={c} /> <span className="sous-titre">{nomPays(p.joueur.pays ?? 'US')}</span>
+                      <div className="sous-titre">Rappelle {comparaisonProspect(ligue, p)}</div>
+                    </td>
+                    <td>{p.joueur.poste}</td>
+                    <td>{p.joueur.age}</td>
+                    <td className="gauche masque-mobile sous-titre">
+                      {ORIGINE[p.origine]} · {p.joueur.formation}
+                    </td>
+                    <td>{st.mj}</td>
+                    <td>{st.pts.toFixed(1).replace('.', ',')}</td>
+                    <td>{st.reb.toFixed(1).replace('.', ',')}</td>
+                    <td>{st.ast.toFixed(1).replace('.', ',')}</td>
+                    <td>
+                      <Fourchette centre={p.noteVue} largeur={4} /> / <Fourchette centre={p.potVue} largeur={8} />
+                    </td>
+                    <td>
+                      <Fourchette centre={v.note} largeur={v.largeurNote} /> / <Fourchette centre={v.pot} largeur={v.largeurPot} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Carte>
+    </>
   );
 }
 
@@ -481,7 +507,14 @@ function DraftsPassees() {
                     <Note valeur={c.note} />
                   </td>
                   <td>{j ? <Note valeur={j.general} /> : '–'}</td>
-                  <td style={{ color: r < c.numero - 8 ? 'var(--vert)' : r > c.numero + 15 ? 'var(--rouge)' : undefined, fontWeight: 700 }}>{j ? r : '–'}</td>
+                  <td
+                    style={{
+                      color: r < c.numero - 8 ? 'var(--vert)' : r > c.numero + 15 ? 'var(--rouge)' : undefined,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {j ? r : '–'}
+                  </td>
                   <td className="gauche masque-mobile">
                     {j ? (
                       j.equipeId === 'FA' ? (

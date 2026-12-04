@@ -949,3 +949,9 @@ select.btn { padding: 6px 8px; }
 .apercu-attr { display: flex; justify-content: space-between; font-size: 12px; }
 .apercu-attr span { color: var(--texte-2); }
 .apercu-pied { font-size: 11px; text-align: right; }
+
+/* ---------- Portrait d'un prospect ---------- */
+.grille-prospect { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; font-family: system-ui, sans-serif; font-size: 14px; margin-bottom: 14px; padding: 12px; background: var(--carte-2); border-radius: 10px; }
+.liste-articles-prospect { font-family: system-ui, sans-serif; font-size: 14px; padding-left: 18px; margin: 0 0 14px; }
+.liste-articles-prospect li { margin-bottom: 4px; }
+.une-prospects { display: grid; gap: 8px; }

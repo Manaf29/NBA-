@@ -424,8 +424,6 @@ export function preparerDraft(ligue: Ligue): EtatDraft {
 export const MEDIA_DRAFT = 'Draft Insider';
 const lim = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const un = (x: number, a: number, b: number) => Math.round(lim(x, a, b) * 10) / 10;
-/** Taille de la « liste élargie » publiée pendant la saison ; la classe complète est révélée à la fin de la saison régulière. */
-export const LISTE_ELARGIE = 60;
 
 export interface ClasseDraft {
   saison: number;
@@ -433,6 +431,8 @@ export interface ClasseDraft {
   /** rang au big board de la semaine précédente (flèches de tendance) */
   rangPrecedent: Record<string, number>;
   majJour: number;
+  /** rangs successifs au big board, une entrée par semaine (le plus ancien d'abord) */
+  historique?: Record<string, number[]>;
 }
 
 /** La classe de la prochaine draft, visible dès le début de la saison (potentiels cachés : ce sont des estimations). */
@@ -440,7 +440,8 @@ export function classeDraft(ligue: Ligue): ClasseDraft {
   if (ligue.classeDraft?.saison !== ligue.saison) {
     const rng = new Aleatoire((hacher(`draft${ligue.saison}`) ^ ligue.graine) >>> 0);
     const prospects = genererClasse(ligue, rng);
-    ligue.classeDraft = { saison: ligue.saison, prospects, rangPrecedent: {}, majJour: ligue.jour };
+    const historique = Object.fromEntries(prospects.map((p) => [p.joueur.id, [p.rangExperts]]));
+    ligue.classeDraft = { saison: ligue.saison, prospects, rangPrecedent: {}, majJour: ligue.jour, historique };
   }
   return ligue.classeDraft;
 }
@@ -454,10 +455,10 @@ export function classeRevelee(ligue: Ligue): boolean {
  * Chaque semaine, le média revoit son classement : ses estimations se rapprochent peu à peu de la vérité
  * (les matchs des prospects parlent), avec du bruit (coups de cœur, mauvaises soirées).
  */
-export function majBigBoard(ligue: Ligue): void {
-  if (ligue.phase !== 'saison' || ligue.jour % 7 !== 0) return;
+export function majBigBoard(ligue: Ligue): boolean {
+  if (ligue.phase !== 'saison' || ligue.jour % 7 !== 0) return false;
   const c = classeDraft(ligue);
-  if (c.majJour === ligue.jour) return;
+  if (c.majJour === ligue.jour) return false;
   const rng = new Aleatoire((hacher(`board-${ligue.saison}-${ligue.jour}`) ^ ligue.graine) >>> 0);
   c.rangPrecedent = Object.fromEntries(c.prospects.map((p) => [p.joueur.id, p.rangExperts]));
   for (const p of c.prospects) {
@@ -467,6 +468,9 @@ export function majBigBoard(ligue: Ligue): void {
   const valeur = (p: Prospect) => p.noteVue * 0.55 + p.potVue * 0.45;
   [...c.prospects].sort((a, b) => valeur(b) - valeur(a)).forEach((p, i) => (p.rangExperts = i + 1));
   c.majJour = ligue.jour;
+  const h = (c.historique ??= {});
+  for (const p of c.prospects) (h[p.joueur.id] ??= []).push(p.rangExperts);
+  return true;
 }
 
 /** Stats de la saison d'un prospect (college, Europe, lycée), selon son niveau réel et la date. */

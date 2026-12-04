@@ -737,3 +737,10 @@ les saisons ; longueur de saison réglable.
 - Nouvel objectif « victoires » jugé sur le nombre de matchs gagnés (`Proprio.cibleVictoires`).
 - Aperçu façon FM au survol du nom d'un joueur (ordinateur) : numéro, club, poste, âge, taille, note, potentiel, profil, contrat, stats, récompenses, les 20 attributs. Au toucher, un appui ouvre la fiche.
 - Note de l'équipe affichée juste après le nom (bandeau, tableau de bord, fiche équipe).
+
+### Les prospects de la draft dans les médias
+- Big board : toute la classe est affichée dès le début de saison (80 à 96 prospects à 32 équipes), au lieu des 60 premiers seulement (moins que les 64 choix). C'est le classement du média Draft Insider : il bouge chaque semaine (estimations qui se rapprochent peu à peu de la vérité, avec du bruit) ; la classe devient officielle à la fin de la saison régulière.
+- Historique des rangs semaine par semaine (`ClasseDraft.historique`).
+- Cote médiatique 0-100 (`buzzProspect`, `src/moteur/prospectsMedias.ts`) : rang, dynamique sur un mois, stats, nombre d'articles. Affichée en 🔥 dans le big board.
+- Chaque semaine : mock draft (toutes les 4 semaines, ordre projeté selon les bilans), grosses montées au big board, portraits et interviews des plus chauds (tirés selon leur cote), une de magazine pour le n°1 (une ou deux par saison).
+- Portrait complet d'un prospect en cliquant sur son nom (big board et draft) : identité, saison, estimations des experts et de tes recruteurs, points forts / à travailler, comparaison, évolution au big board, articles.

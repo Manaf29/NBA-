@@ -47,6 +47,7 @@ import { finDeSaisonGMs, intersaisonReconversions, reconversions } from './recon
 import { attributCoach, bilanSaisonCoach, bonusTactique, coachParDefaut, type Coach } from './coach';
 import { ouvrirFreeAgency, signaturesIAEnSaison, terminerFreeAgency, type EtatFreeAgency } from './freeagency';
 import { initialiserChoix, renouvelerChoix, revoirFranchisePlayers, rngTrades, tradesIA, type ChoixFutur } from './trades';
+import { actusProspects } from './prospectsMedias';
 import { agentsLibresDepart, draftAutomatique, draftEnCours, majBigBoard, type ClasseDraft, type DraftArchivee, type EtatDraft, type SystemeLoterie } from './draft';
 import { AGENT_LIBRE, ajusterEffectifs, excedentEffectif, respecterPlancher, avancerContrats, completerTwoWay, departsEtranger, finsDeContrat, retoursEtranger, marcheAgentsLibres, retraites, type Retraite, type Transaction } from './intersaison';
 import { publierPrevisions, type Previsions } from './previsions';
@@ -662,7 +663,7 @@ export function simulerJour(ligue: Ligue, direct?: string, impose?: ResultatMatc
   if (ligue.phase === 'saison' || ligue.phase === 'playoffs') journeeVestiaire(ligue);
   journeeGLeague(ligue);
   journeeSalles(ligue);
-  majBigBoard(ligue);
+  if (majBigBoard(ligue) && ligue.classeDraft) actusProspects(ligue, ligue.classeDraft);
   // Récupération des blessés.
   for (const j of Object.values(ligue.joueurs)) {
     if (j.blessure && --j.blessure.joursRestants <= 0) j.blessure = null;
