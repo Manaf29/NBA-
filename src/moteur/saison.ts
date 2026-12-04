@@ -42,7 +42,7 @@ import type { Difficulte } from './trades';
 import { contratInitial } from './contrats';
 import { avancerStaff, directiveStaff, noteStaff, staffInitial, type MembreStaff } from './staff';
 import { debutSaisonSalles, enregistrerAffluence, intersaisonSalles, journeeSalles } from './salles';
-import { journeeMaillots, maillotsApresRetraites } from './maillots';
+import { attribuerNumeros, journeeMaillots, maillotsApresRetraites } from './maillots';
 import { finDeSaisonGMs, intersaisonReconversions, reconversions } from './reconversion';
 import { attributCoach, bilanSaisonCoach, bonusTactique, coachParDefaut, type Coach } from './coach';
 import { ouvrirFreeAgency, signaturesIAEnSaison, terminerFreeAgency, type EtatFreeAgency } from './freeagency';
@@ -303,6 +303,7 @@ export function migrerLigue(l: Ligue): Ligue {
     lvg.symbole = '🦂';
     if (l.expansion?.options.vegas.nom === 'Jackpots') l.expansion.options.vegas = { ...l.expansion.options.vegas, nom: 'Scorpions', symbole: '🦂' };
   }
+  if (Object.values(l.joueurs).some((j) => !j.numero)) attribuerNumeros(l);
   return l;
 }
 
@@ -402,6 +403,7 @@ export function nouvellePartie(
   publierPrevisions(ligue);
   actusDebutSaison(ligue);
   conferenceDebutSaison(ligue);
+  attribuerNumeros(ligue);
   return ligue;
 }
 
@@ -622,6 +624,7 @@ export function simulerJour(ligue: Ligue, direct?: string, impose?: ResultatMatc
     allStarJoue = true;
   }
   journeeMaillots(ligue);
+  attribuerNumeros(ligue);
   const rng = new Aleatoire(ligue.graine);
   const resultats: ResultatMatch[] = [];
   for (const m of matchsDuJour(ligue)) {
@@ -991,6 +994,7 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   eteViePerso(ligue);
   appliquerEffetsInternationaux(ligue);
   ouvrirVentes(ligue);
+  attribuerNumeros(ligue);
 }
 
 /** Termine la free agency et lance la saison régulière. */
@@ -1026,6 +1030,7 @@ export function lancerSaison(ligue: Ligue, options: { couperAuto?: boolean } = {
   ligue.dateDebut = `${ligue.saison - 1}-10-20`;
   ligue.graine = rng.graine;
   debutSaisonSalles(ligue);
+  attribuerNumeros(ligue);
   for (const { equipeId, joueur } of revoirFranchisePlayers(ligue)) {
     const e = ligue.equipes.find((x) => x.id === equipeId)!;
     publier(ligue, {

@@ -122,6 +122,10 @@ export interface Joueur {
   pays?: string;
   formation?: string;
   salaire?: number;
+  /** numéro de maillot */
+  numero?: string;
+  /** numéro choisi à la main (gardé en priorité) */
+  numeroChoisi?: boolean;
   contrat?: import('./contrats').Contrat;
   /** Joueur inventé par le jeu (prospect de draft) : sa note ne dépend pas de son rang de draft. */
   genere?: boolean;

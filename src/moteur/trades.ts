@@ -2,6 +2,7 @@
 // La valeur d'un joueur ou d'un choix de draft dépend de son niveau, de son âge, de son potentiel, de son
 // contrat… et du projet de l'équipe qui le reçoit (une équipe qui reconstruit préfère la jeunesse et les choix).
 
+import { attribuerNumeros } from './maillots';
 import { masseSalariale, seuilsCap, valeurMarche } from './contrats';
 import { noteEquipe } from './notes';
 import { attributCoach } from './coach';
@@ -326,6 +327,7 @@ export function executerTrade(ligue: Ligue, o: OffreTrade): void {
   }
   if (!o.joueursA.length && !o.joueursB.length)
     ligue.transactions.push({ saison: ligue.saison, type: 'trade', joueurId: '', nom: 'Choix de draft', equipeId: o.equipeB, texte, echange });
+  attribuerNumeros(ligue);
 }
 
 function nomEquipe(ligue: Ligue, id: string): string {

@@ -54,3 +54,26 @@ describe('franchise player', () => {
     expect(franchisePlayer(l, 'CLE')).toBeNull();
   });
 });
+
+describe('numéros des joueurs', () => {
+  it('uniques dans chaque club, jamais un numéro retiré, et modifiables pour ton équipe', async () => {
+    const { numeroDe, numerosRetiresClub, numerosPourJoueur, changerNumero } = await import('./maillots');
+    const l: Ligue = structuredClone(ligue);
+    expect(numeroDe(l.joueurs['lebron-james'])).toBe('23');
+    for (const e of l.equipes) {
+      const nums = Object.values(l.joueurs).filter((j) => j.equipeId === e.id).map((j) => numeroDe(j));
+      expect(new Set(nums).size).toBe(nums.length);
+      const retires = numerosRetiresClub(l, e.id);
+      for (const n of nums) expect(retires.has(n)).toBe(false);
+    }
+    const moi = Object.values(l.joueurs).find((j) => j.equipeId === 'CLE')!;
+    const grille = numerosPourJoueur(l, moi.id);
+    const libre = grille.find((n) => n.etat === 'libre')!;
+    expect(changerNumero(l, moi.id, libre.numero)).toBeNull();
+    expect(numeroDe(moi)).toBe(libre.numero);
+    const pris = grille.find((n) => n.etat === 'pris');
+    if (pris) expect(changerNumero(l, moi.id, pris.numero)).not.toBeNull();
+    const autre = Object.values(l.joueurs).find((j) => j.equipeId === 'LAL')!;
+    expect(changerNumero(l, autre.id, '99')).not.toBeNull();
+  });
+});

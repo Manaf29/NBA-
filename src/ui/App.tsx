@@ -52,6 +52,7 @@ import { MonCalendrier } from './pages/MonCalendrier';
 import { Magazine } from './pages/Magazine';
 import { Sauvegardes } from './pages/Sauvegardes';
 import { SalleVue } from './pages/SalleVue';
+import { attribuerNumeros } from '../moteur/maillots';
 import { preparerContinuer, type Arret } from '../moteur/continuer';
 
 const CLE_DERNIERE = 'nba-gm:derniere-partie';
@@ -278,6 +279,7 @@ export function App() {
 
   const actualiser = useCallback(async () => {
     if (!ligue) return;
+    attribuerNumeros(ligue); // une signature ou un échange : numéros uniques dans chaque club
     await sauvegarder(ligue);
     setVersion((v) => v + 1);
   }, [ligue]);

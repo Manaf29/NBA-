@@ -883,3 +883,12 @@ select.btn { padding: 6px 8px; }
 .ceremonie-banniere { display: flex; justify-content: center; animation: monter 2.4s ease-out both; }
 @keyframes monter { from { transform: translateY(160px); opacity: 0.2; } to { transform: translateY(0); opacity: 1; } }
 .fp-choix { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fj-numero { font-family: var(--serif); opacity: 0.75; margin-right: 4px; }
+.fj-btn-numero { font-family: inherit; font-family: system-ui, sans-serif; font-size: 12px; padding: 3px 8px; vertical-align: middle; margin-left: 8px; }
+.grille-numeros { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.grille-numeros .num { padding: 8px 0; border-radius: 8px; font-weight: 800; border: 1px solid var(--bord); cursor: pointer; font-family: var(--serif); font-size: 15px; }
+.grille-numeros .num.libre { background: rgba(46, 204, 113, 0.16); color: var(--texte); }
+.grille-numeros .num.libre:hover { background: rgba(46, 204, 113, 0.4); }
+.grille-numeros .num.pris { background: var(--carte-2); color: var(--texte-2); cursor: not-allowed; }
+.grille-numeros .num.retire { background: rgba(231, 76, 60, 0.25); color: var(--texte-2); cursor: not-allowed; text-decoration: line-through; }
+.grille-numeros .num.actuel { background: var(--accent); color: #111; cursor: default; }

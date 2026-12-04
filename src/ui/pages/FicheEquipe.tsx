@@ -11,6 +11,7 @@ import { LIBELLE_STATUT_CAP, formaterMillions, masseSalariale, seuilsCap, statut
 import { libelleContrat } from '../contrat';
 import { LIBELLE_STATUT, choixFranchiseIA, designerFranchise, franchisePlayer, statutEquipe } from '../../moteur/trades';
 import { CarteMaillots } from '../Maillots';
+import { numeroDe } from '../../moteur/maillots';
 import { salleDe } from '../../moteur/salles';
 import { PhotoSalle } from '../PhotoSalle';
 import { Carte, Logo, Note, NomJoueur, Potentiel, f1, nomComplet, pct, useJeu } from '../commun';
@@ -130,6 +131,7 @@ export function FicheEquipe({ id }: { id: string }) {
           <table>
             <thead>
               <tr>
+                <th>N°</th>
                 <th className="gauche">Joueur</th>
                 <th>Poste</th>
                 <th>Âge</th>
@@ -157,6 +159,7 @@ export function FicheEquipe({ id }: { id: string }) {
                 const m = s ? moyennes(s) : null;
                 return (
                   <tr key={j.id} className="cliquable" onClick={() => aller({ page: 'joueur', id: j.id })}>
+                    <td className="sous-titre">{numeroDe(j)}</td>
                     <td className="gauche">
                       <NomJoueur id={j.id} /> {cinq.has(j.id) && <span className="badge orange">5</span>}
                     </td>

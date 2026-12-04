@@ -1,3 +1,4 @@
+import { changerNumero, numeroDe, numerosPourJoueur } from '../../moteur/maillots';
 import { useState } from 'react';
 import { filActualites } from '../../moteur/actualites';
 import { LigneActu } from './Actualites';
@@ -34,6 +35,7 @@ export function FicheJoueur({ id }: { id: string }) {
   const { ligue, aller } = useJeu();
   const [onglet, setOnglet] = useState<Onglet>('apercu');
   const [voirSemaines, setVoirSemaines] = useState(false);
+  const [choixNumero, setChoixNumero] = useState(false);
   const j = ligue.joueurs[id];
   if (!j) return <div className="vide">Joueur introuvable.</div>;
   const equipe = ligue.equipes.find((e) => e.id === j.equipeId);
@@ -67,6 +69,7 @@ export function FicheJoueur({ id }: { id: string }) {
 
   return (
     <div className="fiche-joueur">
+      {choixNumero && <ChoixNumero joueurId={j.id} onFermer={() => setChoixNumero(false)} />}
       <section className="fj-hero" style={{ background: `linear-gradient(120deg, ${c1} 0%, ${c1}cc 45%, ${c2} 100%)` }}>
         <div className="fj-identite">
           {equipe && <Logo equipe={equipe} taille={72} />}
@@ -74,7 +77,14 @@ export function FicheJoueur({ id }: { id: string }) {
             <div className="fj-surtitre">
               {equipe ? `${equipe.ville} ${equipe.nom}` : 'Agent libre'} · {j.poste}
             </div>
-            <h1 className="fj-nom">{j.nom}</h1>
+            <h1 className="fj-nom">
+              <span className="fj-numero">#{numeroDe(j)}</span> {j.nom}
+              {j.equipeId === ligue.equipeJoueur && (
+                <button className="btn fj-btn-numero" onClick={() => setChoixNumero((x) => !x)} title="Changer son numéro">
+                  ✏️ Numéro
+                </button>
+              )}
+            </h1>
             <div className="fj-bio">
               {drapeau(j.pays ?? 'US')} {j.pays ? nomPays(j.pays) : ''} · {j.age} ans · {(j.taille / 100).toFixed(2).replace('.', ',')} m
               {bio.length > 0 && <> · {bio.join(' · ')}</>}
@@ -448,5 +458,50 @@ function RechercheEchange({ joueurId }: { joueurId: string }) {
         </div>
       )}
     </>
+  );
+}
+
+/** Grille des numéros : libres, pris par un coéquipier, retirés par le club. */
+function ChoixNumero({ joueurId, onFermer }: { joueurId: string; onFermer: () => void }) {
+  const { ligue, actualiser } = useJeu();
+  const [erreur, setErreur] = useState<string | null>(null);
+  const j = ligue.joueurs[joueurId];
+  const numeros = numerosPourJoueur(ligue, joueurId);
+  return (
+    <div className="lecteur-fond" onClick={onFermer}>
+      <article className="lecteur" onClick={(e) => e.stopPropagation()} style={{ padding: 20 }}>
+        <h2 style={{ marginTop: 0 }}>Numéro de {j.nom}</h2>
+        <p className="sous-titre">
+          Vert : libre · gris : porté par un coéquipier · rouge : retiré par le club. Clique sur un numéro libre.
+        </p>
+        <div className="grille-numeros">
+          {numeros.map((n) => (
+            <button
+              key={n.numero}
+              className={`num ${n.etat}`}
+              title={n.etat === 'pris' ? `Porté par ${n.par}` : n.etat === 'retire' ? `Retiré : ${n.par}` : n.etat === 'actuel' ? 'Son numéro actuel' : 'Libre'}
+              disabled={n.etat !== 'libre'}
+              onClick={async () => {
+                const e = changerNumero(ligue, joueurId, n.numero);
+                setErreur(e);
+                if (!e) {
+                  await actualiser();
+                  onFermer();
+                }
+              }}
+            >
+              {n.numero}
+            </button>
+          ))}
+        </div>
+        {erreur && <div className="erreur">{erreur}</div>}
+        <div className="sous-titre" style={{ marginTop: 10 }}>
+          Retirés au club : {numeros.filter((n) => n.etat === 'retire').map((n) => `${n.numero} (${n.par})`).join(', ') || 'aucun'}
+        </div>
+        <button className="btn" style={{ marginTop: 10 }} onClick={onFermer}>
+          Fermer
+        </button>
+      </article>
+    </div>
   );
 }

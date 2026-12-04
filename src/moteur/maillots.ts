@@ -276,3 +276,89 @@ export function journeeMaillots(ligue: Ligue): void {
   }
   e.prevues = restantes;
 }
+
+// ————————————————————————————————————————— Numéros des joueurs —————————————————————————————————————————
+
+/** Tous les numéros possibles en NBA : 0 à 99, plus 00. */
+export const TOUS_NUMEROS = ['0', '00', ...Array.from({ length: 99 }, (_, i) => String(i + 1))];
+
+/** Numéros qu'un club ne peut plus donner : ses maillots retirés, et le 6 de Bill Russell (toute la ligue). */
+export function numerosRetiresClub(ligue: Ligue, equipeId: string): Map<string, string> {
+  const m = new Map<string, string>([['6', 'Bill Russell (toute la ligue)']]);
+  for (const x of maillotsRetires(ligue, equipeId)) m.set(x.numero, x.nom);
+  return m;
+}
+
+/** Numéro porté par un joueur. */
+export function numeroDe(j: Pick<Joueur, 'id' | 'numero'>): string {
+  return j.numero ?? numeroMaillot(j);
+}
+
+/**
+ * Chaque joueur a un numéro unique dans son club, jamais un numéro retiré. Celui qui arrive garde le sien s'il est libre ;
+ * sinon (déjà pris par un coéquipier mieux installé, ou retiré) il en prend un autre.
+ */
+export function attribuerNumeros(ligue: Ligue): void {
+  const parEquipe = new Map<string, Joueur[]>();
+  for (const j of Object.values(ligue.joueurs)) {
+    if (!j.equipeId || j.equipeId === 'FA') {
+      j.numero ??= numeroMaillot(j);
+      continue;
+    }
+    const l = parEquipe.get(j.equipeId) ?? [];
+    l.push(j);
+    parEquipe.set(j.equipeId, l);
+  }
+  for (const [equipeId, joueurs] of parEquipe) {
+    const retires = numerosRetiresClub(ligue, equipeId);
+    const pris = new Set<string>();
+    // Ceux qui ont déjà un numéro le gardent en priorité (choisi à la main, puis les mieux notés).
+    const ordre = [...joueurs].sort((a, b) => Number(!!b.numeroChoisi) - Number(!!a.numeroChoisi) || Number(!!b.numero) - Number(!!a.numero) || b.general - a.general);
+    for (const j of ordre) {
+      const voulu = j.numero ?? numeroMaillot(j);
+      if (!pris.has(voulu) && !retires.has(voulu)) {
+        j.numero = voulu;
+        pris.add(voulu);
+        continue;
+      }
+      const depart = hacher('numero2' + j.id + equipeId) % COURANTS.length;
+      const rotation = [...COURANTS.slice(depart), ...COURANTS.slice(0, depart), ...TOUS_NUMEROS.filter((n) => !COURANTS.includes(n))];
+      const choisi = rotation.find((n) => !pris.has(n) && !retires.has(n))!;
+      j.numero = choisi;
+      delete j.numeroChoisi;
+      pris.add(choisi);
+    }
+  }
+}
+
+export type EtatNumero = { numero: string; etat: 'libre' | 'pris' | 'retire' | 'actuel'; par?: string };
+
+/** Les numéros pour un joueur de ton club : libres, pris (par qui), retirés (pour qui). */
+export function numerosPourJoueur(ligue: Ligue, joueurId: string): EtatNumero[] {
+  const j = ligue.joueurs[joueurId];
+  if (!j) return [];
+  const retires = numerosRetiresClub(ligue, j.equipeId);
+  const coequipiers = new Map(Object.values(ligue.joueurs).filter((x) => x.equipeId === j.equipeId && x.id !== j.id).map((x) => [numeroDe(x), x.nom]));
+  return TOUS_NUMEROS.map((numero) =>
+    numero === numeroDe(j)
+      ? { numero, etat: 'actuel' as const }
+      : retires.has(numero)
+        ? { numero, etat: 'retire' as const, par: retires.get(numero) }
+        : coequipiers.has(numero)
+          ? { numero, etat: 'pris' as const, par: coequipiers.get(numero) }
+          : { numero, etat: 'libre' as const },
+  );
+}
+
+/** Tu changes le numéro d'un de tes joueurs (seulement pour un numéro libre). */
+export function changerNumero(ligue: Ligue, joueurId: string, numero: string): string | null {
+  const j = ligue.joueurs[joueurId];
+  if (!j || j.equipeId !== ligue.equipeJoueur) return 'Tu ne peux changer que les numéros de tes joueurs.';
+  const e = numerosPourJoueur(ligue, joueurId).find((x) => x.numero === numero);
+  if (!e) return 'Numéro invalide.';
+  if (e.etat === 'retire') return `Le n°${numero} est retiré (${e.par}).`;
+  if (e.etat === 'pris') return `Le n°${numero} est déjà porté par ${e.par}.`;
+  j.numero = numero;
+  j.numeroChoisi = true;
+  return null;
+}

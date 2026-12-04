@@ -704,3 +704,9 @@ les saisons ; longueur de saison réglable.
 - **Étape 7 — International** : Coupe du monde, JO, EuroBasket, sélections nationales.
 - **Questions ouvertes (réglées dans le jeu)** : le nom, les couleurs et le logo de Las Vegas se créent à la
   nouvelle partie ; le choix Memphis ou Minnesota à l'Est aussi (Memphis par défaut).
+
+### Numéros des joueurs
+- Chaque joueur a un numéro (`Joueur.numero`) : le vrai numéro pour les stars connues, sinon un numéro stable tiré des numéros courants.
+- Numéros uniques dans chaque club, jamais un numéro retiré (ni le 6 de Bill Russell) : `attribuerNumeros` tourne au lancement, chaque jour, après un échange, une signature et à l'intersaison. En cas de conflit, celui qui avait choisi son numéro le garde.
+- Affiché sur la fiche joueur (#23) et dans l'effectif (colonne N°).
+- Pour mes joueurs : bouton « Numéro » → grille 0, 00, 1–99 avec libres / portés par un coéquipier / retirés par le club.
