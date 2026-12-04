@@ -136,6 +136,12 @@ export function accepterSelection(ligue: Ligue, pays: string, role: RoleSelectio
   return null;
 }
 
+/** Refuser une offre (ou toutes) : la fédération se tourne vers quelqu'un d'autre. */
+export function refuserSelection(ligue: Ligue, pays?: string, role?: RoleSelection): void {
+  const e = etatSelection(ligue);
+  e.offres = pays ? e.offres.filter((x) => !(x.pays === pays && x.role === role)) : [];
+}
+
 export function quitterSelection(ligue: Ligue): void {
   const e = etatSelection(ligue);
   if (!e.poste) return;

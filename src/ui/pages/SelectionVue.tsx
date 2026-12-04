@@ -3,6 +3,7 @@ import { INFOS_COMPETITION, MEDAILLE, drapeau, nation, type Tournoi } from '../.
 import {
   LIBELLE_ROLE,
   accepterSelection,
+  refuserSelection,
   bonusCoachSelection,
   convoquerMesJoueurs,
   etatSelection,
@@ -83,7 +84,15 @@ export function SelectionVue({ tournois }: { tournois: Tournoi[] }) {
       )}
       {e.offres.length > 0 && (
         <>
-          <h3>Offres reçues</h3>
+          <h3>
+            Offres reçues{' '}
+            {e.offres.length > 1 && (
+              <button className="btn" style={{ fontSize: 12, marginLeft: 8 }} onClick={() => agir(() => refuserSelection(ligue))}>
+                Tout refuser
+              </button>
+            )}
+          </h3>
+          <p className="sous-titre">Rien n’est obligatoire : tu peux diriger seulement ton club.</p>
           {e.offres.map((o) => (
             <div key={o.pays + o.role} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '4px 0' }}>
               <strong>{nomPays(o.pays)}</strong>
@@ -92,6 +101,9 @@ export function SelectionVue({ tournois }: { tournois: Tournoi[] }) {
               </span>
               <button className="btn btn-principal" onClick={() => agir(() => accepterSelection(ligue, o.pays, o.role))}>
                 Accepter
+              </button>
+              <button className="btn" onClick={() => agir(() => refuserSelection(ligue, o.pays, o.role))}>
+                Refuser
               </button>
             </div>
           ))}

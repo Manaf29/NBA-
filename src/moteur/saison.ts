@@ -1047,21 +1047,39 @@ export function lancerSaison(ligue: Ligue, options: { couperAuto?: boolean } = {
   ligue.preparation = { saison: ligue.saison };
 }
 
+/** Le soir du coup d'envoi, ton équipe ne joue pas : ton premier match est décalé à un jour libre. */
+function eviterMatchJourJ(ligue: Ligue): void {
+  const moi = ligue.equipeJoueur;
+  const m = ligue.calendrier.find((x) => x.jour === ligue.jour && x.phase === 'saison' && (x.domicile === moi || x.exterieur === moi));
+  if (!m) return;
+  const occupe = (id: string, j: number) => ligue.calendrier.some((x) => x !== m && x.jour === j && (x.domicile === id || x.exterieur === id));
+  for (let j = ligue.jour + 1; j < ligue.jour + 10; j++)
+    if (![m.domicile, m.exterieur].some((id) => occupe(id, j) || (occupe(id, j - 1) && occupe(id, j + 1)))) {
+      m.jour = j;
+      ligue.calendrier.sort((a, b) => a.jour - b.jour);
+      return;
+    }
+}
+
 // ---------- Préparation de la saison (avant le coup d'envoi) ----------
 
 export interface Preparation {
   saison: number;
   campPasse?: boolean;
   reunionPassee?: boolean;
+  /** rendez-vous avec le proprio fait (objectif fixé d'après l'effectif) */
+  proprioVu?: boolean;
 }
 
-export type IdEtape = 'expansion' | 'camp' | 'presaison' | 'reunion' | 'coupEnvoi';
+export type IdEtape = 'expansion' | 'proprio' | 'camp' | 'presaison' | 'reunion' | 'coupEnvoi';
 
 export interface EtapePreparation {
   id: IdEtape;
   titre: string;
   texte: string;
   faite: boolean;
+  /** date indicative (jours avant le coup d'envoi, négatif) */
+  jour: number;
   /** on peut la sauter */
   facultative: boolean;
 }
@@ -1082,14 +1100,24 @@ export function etapesPreparation(ligue: Ligue): EtapePreparation[] {
       titre: 'Draft d’expansion',
       texte: 'Las Vegas et Seattle piochent 14 joueurs chacune dans les effectifs (8 protégés par club).',
       faite: ex.terminee,
+      jour: -30,
       facultative: false,
     });
   etapes.push(
+    {
+      id: 'proprio',
+      titre: 'Rendez-vous avec le proprio',
+      texte: 'Il fixe l’objectif de la saison d’après ton effectif ; tu peux discuter de la vision du club.',
+      faite: !!p.proprioVu,
+      jour: -24,
+      facultative: false,
+    },
     {
       id: 'camp',
       titre: 'Training camp',
       texte: 'À domicile ou en tournée à l’étranger, avec jusqu’à 3 agents libres à l’essai.',
       faite: !!p.campPasse || (ligue.camps ?? []).some((c) => c.saison === ligue.saison),
+      jour: -21,
       facultative: true,
     },
     {
@@ -1097,6 +1125,7 @@ export function etapesPreparation(ligue: Ligue): EtapePreparation[] {
       titre: 'Matchs de présaison',
       texte: '4 matchs amicaux pour roder l’équipe (ils ne comptent pas au classement). Ensuite, les médias publient leurs pronostics.',
       faite: ligue.presaison?.saison === ligue.saison,
+      jour: -15,
       facultative: false,
     },
     {
@@ -1104,6 +1133,7 @@ export function etapesPreparation(ligue: Ligue): EtapePreparation[] {
       titre: 'Réunion d’équipe',
       texte: 'Fixe l’objectif devant le groupe, les règles de vie, et choisis ton capitaine.',
       faite: !!p.reunionPassee || etatGroupe(ligue).reunion === ligue.saison,
+      jour: -2,
       facultative: true,
     },
     {
@@ -1111,6 +1141,7 @@ export function etapesPreparation(ligue: Ligue): EtapePreparation[] {
       titre: 'Coup d’envoi',
       texte: 'La conférence de presse de rentrée, puis la saison régulière commence.',
       faite: false,
+      jour: 0,
       facultative: false,
     },
   );
@@ -1128,6 +1159,13 @@ export function passerEtape(ligue: Ligue, id: 'camp' | 'reunion'): void {
   else ligue.preparation.reunionPassee = true;
 }
 
+/** Rendez-vous avec le proprio : l'objectif est fixé d'après l'effectif tel qu'il est maintenant. */
+export function rencontrerProprio(ligue: Ligue): void {
+  if (expansionEnAttente(ligue)) terminerExpansion(ligue);
+  debutSaisonProprio(ligue);
+  if (ligue.preparation) ligue.preparation.proprioVu = true;
+}
+
 /** Matchs de présaison : après la draft d'expansion (les effectifs doivent être complets). */
 export function jouerMatchsPresaison(ligue: Ligue): Presaison {
   if (expansionEnAttente(ligue)) terminerExpansion(ligue);
@@ -1142,7 +1180,9 @@ export function jouerMatchsPresaison(ligue: Ligue): Presaison {
 /** Coup d'envoi : ce qui reste se fait automatiquement, puis pronostics, news et conférence de presse. */
 export function coupEnvoi(ligue: Ligue): void {
   if (!enPreparation(ligue)) return;
+  if (!ligue.preparation?.proprioVu) rencontrerProprio(ligue);
   jouerMatchsPresaison(ligue);
+  eviterMatchJourJ(ligue);
   ligue.preparation = undefined;
   attribuerNumeros(ligue);
   if (!ligue.previsions.some((p) => p.saison === ligue.saison)) publierPrevisions(ligue);

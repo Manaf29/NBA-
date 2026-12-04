@@ -4,7 +4,7 @@ import { EQUIPES_SOURCE } from './donnees';
 import { equipesExpansion, realigner, VEGAS_PAR_DEFAUT } from './expansion';
 import { Aleatoire } from './rng';
 import { campPossible, invitables, organiserCamp, signerInvite } from './trainingcamp';
-import { coupEnvoi, enPreparation, etapesPreparation, jouerMatchsPresaison, nouvellePartie, passerEtape, prochaineEtape, simulerJours } from './saison';
+import { coupEnvoi, enPreparation, etapesPreparation, jouerMatchsPresaison, nouvellePartie, passerEtape, prochaineEtape, rencontrerProprio, simulerJours } from './saison';
 
 const ligue32 = () => nouvellePartie('LVG', 99, {}, undefined, { format: 'courte', expansion: { annee: 2027, versEst: 'MEM', vegas: VEGAS_PAR_DEFAUT } });
 
@@ -13,7 +13,7 @@ describe('préparation de la saison', () => {
     const l = ligue32();
     expect(l.equipes).toHaveLength(32);
     expect(enPreparation(l)).toBe(true);
-    expect(etapesPreparation(l).map((e) => e.id)).toEqual(['expansion', 'camp', 'presaison', 'reunion', 'coupEnvoi']);
+    expect(etapesPreparation(l).map((e) => e.id)).toEqual(['expansion', 'proprio', 'camp', 'presaison', 'reunion', 'coupEnvoi']);
     expect(prochaineEtape(l)?.id).toBe('expansion');
     // Pas de pronostics ni de présaison tant que les effectifs ne sont pas faits.
     expect(l.previsions.some((p) => p.saison === l.saison)).toBe(false);
@@ -22,11 +22,16 @@ describe('préparation de la saison', () => {
     expect(l.expansion!.terminee).toBe(true);
     expect(Object.values(l.joueurs).filter((j) => j.equipeId === 'LVG').length).toBeGreaterThanOrEqual(14);
     expect(l.presaison?.matchs).toHaveLength(4);
+    expect(prochaineEtape(l)?.id).toBe('proprio');
+    rencontrerProprio(l);
+    expect(['developper', 'playin']).toContain(l.proprio!.objectif); // une franchise neuve ne vise pas le titre
     passerEtape(l, 'camp');
     passerEtape(l, 'reunion');
     expect(prochaineEtape(l)?.id).toBe('coupEnvoi');
     coupEnvoi(l);
     expect(enPreparation(l)).toBe(false);
+    // Pas de match pour toi le soir du coup d'envoi.
+    expect(l.calendrier.some((m) => m.jour === 0 && (m.domicile === 'LVG' || m.exterieur === 'LVG'))).toBe(false);
     expect(l.previsions.some((p) => p.saison === l.saison)).toBe(true);
   });
 

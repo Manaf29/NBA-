@@ -1,14 +1,19 @@
-import { coupEnvoi, etapesPreparation, jouerMatchsPresaison, nomSaison, passerEtape, prochaineEtape, type EtapePreparation } from '../moteur/saison';
+import { coupEnvoi, etapesPreparation, formaterDate, rencontrerProprio, jouerMatchsPresaison, nomSaison, passerEtape, prochaineEtape, type EtapePreparation } from '../moteur/saison';
 import { LIBELLE_FORMAT, type FormatSaison } from '../moteur/calendrier';
 import { Carte, useJeu, type Vue } from './commun';
 
-const ICONE: Record<EtapePreparation['id'], string> = { expansion: '🆕', camp: '🏕️', presaison: '🏟️', reunion: '📋', coupEnvoi: '🏀' };
+const ICONE: Record<EtapePreparation['id'], string> = { expansion: '🆕', proprio: '🎩', camp: '🏕️', presaison: '🏟️', reunion: '📋', coupEnvoi: '🏀' };
 
 /** Ce que fait le bouton d'une étape : ouvrir la bonne page, ou jouer l'étape. */
 export function useEtapes() {
   const { ligue, aller, actualiser } = useJeu();
   const agir = async (e: EtapePreparation) => {
     const pages: Partial<Record<EtapePreparation['id'], Vue>> = { expansion: { page: 'expansion' }, camp: { page: 'trainingcamp' }, reunion: { page: 'vestiaire' } };
+    if (e.id === 'proprio') {
+      rencontrerProprio(ligue);
+      await actualiser();
+      return aller({ page: 'proprio' });
+    }
     if (pages[e.id]) return aller(pages[e.id]!);
     if (e.id === 'presaison') {
       jouerMatchsPresaison(ligue);
@@ -30,6 +35,7 @@ export function libelleEtape(e: EtapePreparation): string {
   if (e.id === 'presaison') return 'Jouer la présaison';
   if (e.id === 'coupEnvoi') return 'Coup d’envoi de la saison';
   if (e.id === 'expansion') return 'Draft d’expansion';
+  if (e.id === 'proprio') return 'Voir le proprio';
   return e.titre;
 }
 
@@ -78,6 +84,7 @@ export function CartePreparation() {
                 <strong>
                   {ICONE[e.id]} {e.titre}
                 </strong>
+                <span className="sous-titre" style={{ marginLeft: 8 }}>{formaterDate(ligue, e.jour, true)}</span>
                 {e.facultative && <span className="badge" style={{ marginLeft: 6 }}>facultatif</span>}
                 <div className="sous-titre">{e.texte}</div>
               </div>

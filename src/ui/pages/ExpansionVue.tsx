@@ -126,6 +126,24 @@ export function ExpansionVue() {
         </Carte>
       )}
 
+      {ex.choix.length > 0 && (
+        <div className="exp-fil">
+          <span className="exp-fil-titre">Derniers choix</span>
+          {[...ex.choix]
+            .map((c, i) => ({ c, i }))
+            .reverse()
+            .slice(0, 6)
+            .map(({ c, i }, k) => (
+              <div key={c.joueurId} className={`exp-fil-choix ${k === 0 ? 'recent' : ''}`}>
+                <span className="sous-titre">n°{i + 1}</span> <NomEquipe id={c.equipeId} court lien={false} /> → <NomJoueur id={c.joueurId} />{' '}
+                <Note valeur={ligue.joueurs[c.joueurId]?.general ?? 0} />
+                <span className="sous-titre"> (de <NomEquipe id={c.depuis} court lien={false} />)</span>
+              </div>
+            ))}
+        </div>
+      )}
+      <div className={`exp-grille ${ex.active && !ex.terminee ? "" : "fini"}`}>
+        <div>
       {ex.active && !ex.terminee && (
         <Carte
           titre="Joueurs disponibles"
@@ -187,26 +205,29 @@ export function ExpansionVue() {
         </Carte>
       )}
 
+        </div>
       {ex.choix.length > 0 && (
-        <div className="deux-colonnes">
-          {(['LVG', 'SEA'] as const).map((id) => (
-            <Carte key={id} titre={<NomEquipe id={id} />}>
-              <ol className="liste-simple">
-                {ex.choix
-                  .filter((c) => c.equipeId === id)
-                  .map((c) => (
+        <aside className="exp-panneau">
+          {(['LVG', 'SEA'] as const).map((id) => {
+            const siens = ex.choix.filter((c) => c.equipeId === id);
+            return (
+              <Carte key={id} titre={<span><NomEquipe id={id} /> · {siens.length}/{CHOIX_PAR_EQUIPE}</span>}>
+                <ol className="liste-simple exp-liste">
+                  {siens.map((c) => (
                     <li key={c.joueurId}>
-                      <NomJoueur id={c.joueurId} /> <Note valeur={ligue.joueurs[c.joueurId]?.general ?? 0} />{' '}
+                      <Note valeur={ligue.joueurs[c.joueurId]?.general ?? 0} /> <NomJoueur id={c.joueurId} />{' '}
                       <span className="sous-titre">
-                        (de <NomEquipe id={c.depuis} court lien={false} />)
+                        {ligue.joueurs[c.joueurId]?.poste} · de <NomEquipe id={c.depuis} court lien={false} />
                       </span>
                     </li>
                   ))}
-              </ol>
-            </Carte>
-          ))}
-        </div>
+                </ol>
+              </Carte>
+            );
+          })}
+        </aside>
       )}
+      </div>
     </div>
   );
 }

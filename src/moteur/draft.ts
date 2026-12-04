@@ -121,7 +121,8 @@ export function ordreDraft(ligue: Ligue, systeme: SystemeLoterie, rng: Aleatoire
     poids = lot.map((_, i) => BOULES_321[i] ?? 1);
     tires = 4;
   } else {
-    lot = horsPlayoffs.slice(0, 14);
+    // Toutes les équipes hors playoffs : 14 à 30 équipes, 16 à 32 (les deux dernières places à 0,5 %).
+    lot = horsPlayoffs.slice(0, Math.max(14, Math.min(16, horsPlayoffs.length)));
     poids = lot.map((_, i) => (systeme === 'ancien' ? CHANCES_ANCIEN : CHANCES_2019)[i] ?? 5);
     tires = systeme === 'ancien' ? 3 : 4;
   }

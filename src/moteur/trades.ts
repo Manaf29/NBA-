@@ -56,7 +56,9 @@ const standard = (l: Joueur[]) => l.filter((j) => j.contrat?.type !== 'twoWay');
 // Statut d'équipe et franchise player
 
 export function forcesEquipes(ligue: Ligue): { id: string; r: number }[] {
-  return ligue.equipes.map((e) => ({ id: e.id, r: noteEquipe(effectif(ligue, e.id).map((j) => j.general)) })).sort((a, b) => b.r - a.r);
+  // Un effectif incomplet (franchise d'expansion en pleine draft) : les places vides valent un joueur de remplacement.
+  const complet = (g: number[]) => (g.length >= 13 ? g : [...g, ...Array<number>(13 - g.length).fill(45)]);
+  return ligue.equipes.map((e) => ({ id: e.id, r: noteEquipe(complet(effectif(ligue, e.id).map((j) => j.general))) })).sort((a, b) => b.r - a.r);
 }
 
 export function statutEquipe(ligue: Ligue, id: string, forces = forcesEquipes(ligue)): StatutEquipe {

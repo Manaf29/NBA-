@@ -899,3 +899,13 @@ select.btn { padding: 6px 8px; }
 .prep-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--carte-2); flex: none; }
 .prep-etape.faite .prep-num { background: var(--vert); color: #111; }
 .prep-etape.courante .prep-num { background: var(--accent); color: #111; }
+.exp-grille { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 16px; align-items: start; }
+.exp-panneau { position: sticky; top: 8px; display: grid; gap: 12px; max-height: calc(100vh - 140px); overflow-y: auto; }
+.exp-liste li { padding: 3px 0; }
+.exp-fil { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 12px; border: 1px solid var(--bord); border-radius: 12px; background: var(--carte); }
+.exp-fil-titre { font-weight: 800; text-transform: uppercase; font-size: 11px; letter-spacing: 0.06em; color: var(--texte-2); }
+.exp-fil-choix { padding: 4px 10px; border-radius: 999px; background: var(--carte-2); font-size: 13px; }
+.exp-fil-choix.recent { background: rgba(243, 146, 55, 0.18); border: 1px solid var(--accent); }
+@media (max-width: 860px) { .exp-grille { grid-template-columns: 1fr; } .exp-panneau { position: static; max-height: none; order: -1; } }
+.exp-grille.fini { grid-template-columns: 1fr; }
+.exp-grille.fini .exp-panneau { position: static; max-height: none; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
