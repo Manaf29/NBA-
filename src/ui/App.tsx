@@ -23,6 +23,7 @@ import { Leaders } from './pages/Leaders';
 import { Transactions } from './pages/Transactions';
 import { Draft } from './pages/Draft';
 import { Favoris } from './pages/Favoris';
+import { MesMatchs } from './pages/MesMatchs';
 import { TactiqueVue } from './pages/TactiqueVue';
 import { MonCoach } from './pages/MonCoach';
 import { StaffVue } from './pages/StaffVue';
@@ -63,7 +64,7 @@ const CLE_DERNIERE = 'nba-gm:derniere-partie';
 type IdRubrique = 'accueil' | 'moi' | 'equipe' | 'club' | 'nba' | 'medias' | 'international';
 
 const RUBRIQUES: { id: IdRubrique; nom: string; icone: string; pages: { page: Vue['page']; nom: string }[] }[] = [
-  { id: 'accueil', nom: 'Accueil', icone: '🏠', pages: [{ page: 'tableau', nom: 'Tableau de bord' }, { page: 'agenda', nom: 'Mon calendrier' }] },
+  { id: 'accueil', nom: 'Accueil', icone: '🏠', pages: [{ page: 'tableau', nom: 'Tableau de bord' }, { page: 'mesmatchs', nom: 'Mes matchs' }, { page: 'agenda', nom: 'Mon calendrier' }] },
   { id: 'moi', nom: 'Moi', icone: '👤', pages: [{ page: 'coach', nom: 'Profil et carrière' }, { page: 'vieperso', nom: 'Vie perso' }] },
   {
     id: 'equipe',
@@ -540,6 +541,7 @@ export function App() {
         {vue.page === 'transactions' && <Transactions />}
         {vue.page === 'draft' && <Draft />}
         {vue.page === 'favoris' && <Favoris />}
+        {vue.page === 'mesmatchs' && <MesMatchs saison={vue.saison} />}
         {vue.page === 'tactique' && <TactiqueVue />}
         {vue.page === 'coach' && <MonCoach />}
         {vue.page === 'staff' && <StaffVue />}

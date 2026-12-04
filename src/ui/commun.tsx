@@ -44,7 +44,8 @@ export type Vue =
   | { page: 'magazine' }
   | { page: 'sauvegardes' }
   | { page: 'salle'; id?: string }
-  | { page: 'favoris' };
+  | { page: 'favoris' }
+  | { page: 'mesmatchs'; saison?: number };
 
 export interface ContexteJeu {
   ligue: Ligue;

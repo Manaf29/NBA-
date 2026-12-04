@@ -138,9 +138,9 @@ export function TableauDeBord() {
       {ligue.presaison?.saison === ligue.saison && ligue.presaison.matchs.length > 0 && ligue.phase === 'saison' && ligue.jour < 14 && (
         <Carte titre="🏟️ Présaison">
           <p className="sous-titre">Quatre matchs amicaux pour roder les automatismes (ils ne comptent pas au classement).</p>
-          {ligue.presaison.matchs.map((m, i) => (
+          {ligue.presaison.matchs.filter((m) => m.pour !== undefined && m.contre !== undefined).map((m, i) => (
             <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '3px 0' }}>
-              <strong style={{ color: m.pour > m.contre ? 'var(--vert)' : 'var(--rouge)', width: 18 }}>{m.pour > m.contre ? 'V' : 'D'}</strong>
+              <strong style={{ color: m.pour! > m.contre! ? 'var(--vert)' : 'var(--rouge)', width: 18 }}>{m.pour! > m.contre! ? 'V' : 'D'}</strong>
               <span>
                 {m.domicile ? 'vs' : '@'} <NomEquipe id={m.adversaire} court />
               </span>

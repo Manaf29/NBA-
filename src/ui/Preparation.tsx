@@ -1,4 +1,4 @@
-import { coupEnvoi, etapesPreparation, formaterDate, rencontrerProprio, jouerMatchsPresaison, nomSaison, passerEtape, prochaineEtape, type EtapePreparation } from '../moteur/saison';
+import { coupEnvoi, etapesPreparation, formaterDate, rencontrerProprio, planifierPresaison, nomSaison, passerEtape, prochaineEtape, type EtapePreparation } from '../moteur/saison';
 import { LIBELLE_FORMAT, type FormatSaison } from '../moteur/calendrier';
 import { Carte, useJeu, type Vue } from './commun';
 
@@ -16,9 +16,9 @@ export function useEtapes() {
     }
     if (pages[e.id]) return aller(pages[e.id]!);
     if (e.id === 'presaison') {
-      jouerMatchsPresaison(ligue);
+      planifierPresaison(ligue);
       await actualiser();
-      return aller({ page: 'tableau' });
+      return aller({ page: 'mesmatchs' });
     }
     coupEnvoi(ligue);
     await actualiser();
@@ -32,7 +32,7 @@ export function useEtapes() {
 }
 
 export function libelleEtape(e: EtapePreparation): string {
-  if (e.id === 'presaison') return 'Jouer la présaison';
+  if (e.id === 'presaison') return 'Matchs de présaison';
   if (e.id === 'coupEnvoi') return 'Coup d’envoi de la saison';
   if (e.id === 'expansion') return 'Draft d’expansion';
   if (e.id === 'proprio') return 'Voir le proprio';

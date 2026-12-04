@@ -221,6 +221,8 @@ export interface Ligue {
   selectionCoach?: EtatSelection;
   /** matchs de présaison de ton équipe */
   presaison?: Presaison;
+  /** tes matchs des saisons passées (feuilles de match comprises) */
+  archiveMatchs?: { cle: string; saison: number; date: string; r: ResultatMatch }[];
   /** Avant le coup d'envoi : draft d'expansion, training camp, présaison, réunion. Absent une fois la saison lancée. */
   preparation?: Preparation;
   /** franchises à vendre, ta part si tu es propriétaire */
@@ -542,36 +544,89 @@ function contextesMatch(ligue: Ligue, m: MatchCalendrier) {
   return [contexte(m.domicile), contexte(m.exterieur)] as const;
 }
 
-export interface Presaison {
-  saison: number;
-  matchs: { adversaire: string; domicile: boolean; pour: number; contre: number; meilleur: string }[];
+export interface MatchPresaison {
+  /** identifiant (pour la feuille de match) ; absent dans les vieilles sauvegardes */
+  id?: string;
+  /** jour (avant le coup d'envoi : négatif) */
+  jour?: number;
+  adversaire: string;
+  domicile: boolean;
+  /** score, une fois le match joué */
+  pour?: number;
+  contre?: number;
+  meilleur?: string;
+  /** feuille de match complète */
+  resultat?: ResultatMatch;
 }
 
-/** Présaison : 4 matchs amicaux de ton équipe avant la reprise (rodage, ne comptent pas). */
-export function jouerPresaison(ligue: Ligue): Presaison {
+export interface Presaison {
+  saison: number;
+  matchs: MatchPresaison[];
+}
+
+export const presaisonJouee = (p: Presaison | undefined) => !!p && p.matchs.every((m) => m.pour !== undefined);
+
+/** Présaison : 4 matchs amicaux de ton équipe programmés au calendrier avant la reprise (ne comptent pas). */
+export function planifierPresaison(ligue: Ligue): Presaison {
+  if (ligue.presaison?.saison === ligue.saison) return ligue.presaison;
+  // Les effectifs doivent être faits : la draft d'expansion est d'abord bouclée.
+  if (expansionEnAttente(ligue)) terminerExpansion(ligue);
+  completerTwoWay(ligue);
   const moi = ligue.equipeJoueur;
   const rng = new Aleatoire((hacher('presaison' + ligue.saison) ^ ligue.graine) >>> 0);
   const complet = (id: string) => joueursDisponibles(ligue, id).length >= 8;
   const autres = ligue.equipes.filter((e) => e.id !== moi && complet(e.id)).map((e) => e.id);
-  const matchs: Presaison['matchs'] = [];
-  for (let k = 0; k < 4 && complet(moi) && autres.length; k++) {
+  const matchs: MatchPresaison[] = [];
+  for (let k = 0; k < 4 && autres.length; k++) {
     const adv = autres.splice(rng.entier(0, autres.length - 1), 1)[0];
-    const domicile = k % 2 === 0;
-    const m: MatchCalendrier = { id: `pre${ligue.saison}-${k}`, jour: -8 + k * 2, domicile: domicile ? moi : adv, exterieur: domicile ? adv : moi, phase: 'saison' };
-    const [d, e] = contextesMatch(ligue, m);
-    const r = simulerMatch(d, e, rng, { id: m.id, jour: m.jour, phase: 'saison' });
-    const mesLignes = r.box.filter((l) => l.equipeId === moi).sort((a, b) => b.pts - a.pts);
-    matchs.push({
-      adversaire: adv,
-      domicile,
-      pour: domicile ? r.scoreDom : r.scoreExt,
-      contre: domicile ? r.scoreExt : r.scoreDom,
-      meilleur: mesLignes[0] ? `${ligue.joueurs[mesLignes[0].joueurId]?.nom ?? ''} (${mesLignes[0].pts} pts)` : '',
-    });
+    matchs.push({ id: `pre${ligue.saison}-${k}`, jour: -15 + k * 2, adversaire: adv, domicile: k % 2 === 0 });
   }
-  // Rodage : les automatismes se mettent en place.
-  for (const j of effectif(ligue, moi)) j.forme = Math.max(j.forme ?? 0, Math.min(3, (j.forme ?? 0) + 0.5));
   return (ligue.presaison = { saison: ligue.saison, matchs });
+}
+
+/** Joue le prochain match de présaison (avec tes minutes et ta tactique du moment). Renvoie le match joué. */
+export function jouerMatchPresaison(ligue: Ligue): MatchPresaison | null {
+  const p = planifierPresaison(ligue);
+  const x = p.matchs.find((m) => m.pour === undefined);
+  if (!x) return null;
+  const moi = ligue.equipeJoueur;
+  const id = x.id ?? `pre${ligue.saison}-${p.matchs.indexOf(x)}`;
+  const jour = x.jour ?? -8;
+  const m: MatchCalendrier = { id, jour, domicile: x.domicile ? moi : x.adversaire, exterieur: x.domicile ? x.adversaire : moi, phase: 'saison' };
+  const [d, e] = contextesMatch(ligue, m);
+  const r = simulerMatch(d, e, new Aleatoire((hacher(id) ^ ligue.graine) >>> 0), { id, jour, phase: 'saison' });
+  const mesLignes = r.box.filter((l) => l.equipeId === moi).sort((a, b) => b.pts - a.pts);
+  x.pour = x.domicile ? r.scoreDom : r.scoreExt;
+  x.contre = x.domicile ? r.scoreExt : r.scoreDom;
+  x.meilleur = mesLignes[0] ? `${ligue.joueurs[mesLignes[0].joueurId]?.nom ?? ''} (${mesLignes[0].pts} pts)` : '';
+  x.resultat = { ...r, actions: undefined };
+  // Rodage : les automatismes se mettent en place.
+  for (const j of effectif(ligue, moi)) j.forme = Math.max(j.forme ?? 0, Math.min(3, (j.forme ?? 0) + 0.15));
+  // La présaison terminée, les effectifs sont faits : les médias publient leurs pronostics.
+  if (presaisonJouee(p) && !ligue.previsions.some((v) => v.saison === ligue.saison)) publierPrevisions(ligue);
+  return x;
+}
+
+/** Un match retrouvé : saison en cours, présaison, ou archives de tes matchs des saisons passées. */
+export function trouverResultat(ligue: Ligue, id: string): { r: ResultatMatch; libelle?: string; date?: string } | null {
+  if (ligue.resultats[id]) return { r: ligue.resultats[id] };
+  const pre = ligue.presaison?.matchs.find((m) => m.resultat?.id === id);
+  if (pre?.resultat) return { r: pre.resultat, libelle: 'Présaison' };
+  const a = ligue.archiveMatchs?.find((x) => x.cle === id);
+  if (a) return { r: a.r, libelle: `${a.r.id.startsWith('pre') ? 'Présaison' : a.r.phase === 'playoffs' ? 'Playoffs' : a.r.phase === 'playin' ? 'Play-in' : 'Saison régulière'} ${nomSaison(a.saison)}`, date: a.date };
+  return null;
+}
+
+/** Garde tes matchs (présaison comprise) avant de vider les résultats de la saison. */
+function archiverMesMatchs(ligue: Ligue): void {
+  const moi = ligue.equipeJoueur;
+  const archive = (ligue.archiveMatchs ??= []);
+  const liste = [
+    ...(ligue.presaison?.saison === ligue.saison ? ligue.presaison.matchs.map((m) => m.resultat).filter((r): r is ResultatMatch => !!r) : []),
+    ...Object.values(ligue.resultats).filter((r) => r.domicile === moi || r.exterieur === moi),
+  ];
+  for (const r of liste) archive.push({ cle: `arch-${ligue.saison}-${r.id}`, saison: ligue.saison, date: formaterDate(ligue, r.jour), r: { ...r, actions: undefined } });
+  if (archive.length > 1200) archive.splice(0, archive.length - 1200);
 }
 
 /** Mon match du jour, s'il y en a un (pour le direct). */
@@ -1037,6 +1092,7 @@ export function lancerSaison(ligue: Ligue, options: { couperAuto?: boolean } = {
   for (const j of Object.values(ligue.joueurs)) if (j.equipeId !== AGENT_LIBRE) delete j.droitsBird;
   if (ligue.transactions.length > 3000) ligue.transactions.splice(0, ligue.transactions.length - 3000);
   ligue.calendrier = genererCalendrier(ligue.equipes, rng, 0, ligue.reglages?.format ?? 'nba').map((m) => ({ ...m, phase: 'saison' as const }));
+  archiverMesMatchs(ligue);
   ligue.resultats = {};
   ligue.stats = { saison: {}, playoffs: {} };
   ligue.playin = [];
@@ -1142,7 +1198,7 @@ export function etapesPreparation(ligue: Ligue): EtapePreparation[] {
       id: 'presaison',
       titre: 'Matchs de présaison',
       texte: '4 matchs amicaux pour roder l’équipe (ils ne comptent pas au classement). Ensuite, les médias publient leurs pronostics.',
-      faite: ligue.presaison?.saison === ligue.saison,
+      faite: ligue.presaison?.saison === ligue.saison && presaisonJouee(ligue.presaison),
       jour: -15,
       facultative: false,
     },
@@ -1188,10 +1244,9 @@ export function rencontrerProprio(ligue: Ligue): void {
 export function jouerMatchsPresaison(ligue: Ligue): Presaison {
   if (expansionEnAttente(ligue)) terminerExpansion(ligue);
   completerTwoWay(ligue);
-  if (ligue.presaison?.saison === ligue.saison) return ligue.presaison;
-  const p = jouerPresaison(ligue);
-  // Les effectifs sont faits : les médias publient leurs pronostics.
-  publierPrevisions(ligue);
+  const p = planifierPresaison(ligue);
+  while (jouerMatchPresaison(ligue));
+  if (!ligue.previsions.some((v) => v.saison === ligue.saison)) publierPrevisions(ligue);
   return p;
 }
 

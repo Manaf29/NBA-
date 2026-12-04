@@ -1,5 +1,5 @@
 import { salleDe } from '../../moteur/salles';
-import { equipeParId, formaterDate } from '../../moteur/saison';
+import { equipeParId, formaterDate, trouverResultat } from '../../moteur/saison';
 import type { LigneStats } from '../../moteur/types';
 import { Carte, Logo, NomEquipe, NomJoueur, minutes, nomComplet, useJeu } from '../commun';
 
@@ -108,8 +108,9 @@ function TableEquipe({ lignes }: { lignes: LigneStats[] }) {
 
 export function BoxScore({ id }: { id: string }) {
   const { ligue } = useJeu();
-  const r = ligue.resultats[id];
-  if (!r) return <div className="vide">Match introuvable.</div>;
+  const trouve = trouverResultat(ligue, id);
+  if (!trouve) return <div className="vide">Match introuvable.</div>;
+  const r = trouve.r;
   const dom = equipeParId(ligue, r.domicile);
   const ext = equipeParId(ligue, r.exterieur);
   const periodes = r.quartsDom.map((_, i) => (i < 4 ? `Q${i + 1}` : r.quartsDom.length > 5 ? `P${i - 3}` : 'Prol.'));
@@ -119,7 +120,7 @@ export function BoxScore({ id }: { id: string }) {
     <div style={{ display: 'grid', gap: 16 }}>
       <Carte>
         <div className="sous-titre" style={{ textAlign: 'center' }}>
-          {libellePhase} · {formaterDate(ligue, r.jour)}
+          {trouve.libelle ?? libellePhase} · {trouve.date ?? formaterDate(ligue, r.jour)}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, margin: '10px 0', flexWrap: 'wrap' }}>
           <div style={{ textAlign: 'center' }}>

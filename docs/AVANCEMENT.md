@@ -758,3 +758,8 @@ les saisons ; longueur de saison réglable.
 ### Stats du training camp
 - Chaque match du camp (ou 3 scrimmages à domicile) produit une feuille de stats (`TrainingCamp.stats`) : minutes larges de présaison (stars ~25 min), points, rebonds, passes, interceptions et contres selon les attributs, avec de l'aléa. Les invités jouent aussi.
 - Page du camp : meilleur joueur du camp, top 5 points / rebonds / passes, tableau de tous les joueurs (moyennes par match, tri par colonne).
+
+### Présaison match par match et historique de mes matchs
+- Présaison : 4 matchs programmés (dates avant le coup d'envoi), joués un par un avec ta tactique et tes minutes du moment (pour faire tourner l'effectif), feuille de match gardée (`MatchPresaison.resultat`). Bouton « Simuler les matchs restants ». Les pronostics des médias sortent après le dernier match. Rien ne compte au classement.
+- Page Accueil → « Mes matchs » : tous tes matchs de la saison (présaison comprise, matchs à venir en option), filtres victoires / défaites / domicile / extérieur / présaison / playoffs, tris (récents, écarts, points), bilan, plus large victoire, plus lourde défaite, record de points, meilleur marqueur de chaque match ; un clic ouvre la feuille de match.
+- Saisons passées : tes matchs sont archivés à chaque changement de saison (`ligue.archiveMatchs`, feuilles comprises) et consultables dans la même page (sélecteur de saison). `trouverResultat` retrouve un match en cours, de présaison ou archivé.
