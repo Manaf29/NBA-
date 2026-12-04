@@ -112,8 +112,8 @@ function rangDans(ligue: Ligue, equipeId: string, j: Joueur): number {
 /**
  * Note qu'un joueur donne à une offre (1 = exactement ce qu'il attend). Même calcul pour toi et pour l'IA.
  */
-export function evaluerOffre(ligue: Ligue, j: Joueur, o: Omit<OffreFA, 'jour' | 'joueurId'>, forces = forceEquipes(ligue)): number {
-  const d = ligue.freeAgency?.demandes[j.id] ?? demandeInitiale(j, ligue.saison);
+export function evaluerOffre(ligue: Ligue, j: Joueur, o: Omit<OffreFA, 'jour' | 'joueurId'>, forces = forceEquipes(ligue), demande?: Demande): number {
+  const d = demande ?? (freeAgencyEnCours(ligue) ? ligue.freeAgency?.demandes[j.id] : undefined) ?? demandeInitiale(j, ligue.saison);
   const p = personnalite(j);
   const argent = o.salaire / d.salaire;
   let score = 1 + (argent - 1) * (0.8 + 0.6 * p.argent);
@@ -310,4 +310,104 @@ export function terminerFreeAgency(ligue: Ligue): void {
   while (fa.jour <= fa.jourMax) jourFreeAgency(ligue);
   fa.termine = true;
   fa.offres = [];
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pendant la saison : les agents libres restent sur le marché et on peut les signer à tout moment
+// (jusqu'à la fin de la saison régulière), s'il reste une place dans l'effectif.
+
+/** Peut-on signer un agent libre en ce moment ? (null si oui, sinon la raison) */
+export function signatureEnSaisonPossible(ligue: Ligue): string | null {
+  if (freeAgencyEnCours(ligue)) return null;
+  if (ligue.phase === 'saison') return null;
+  if (ligue.phase === 'intersaison') return null;
+  return 'Les signatures reprennent après la draft, avec la free agency de l’été.';
+}
+
+/**
+ * Ce que demande un agent libre en cours de saison. Personne ne l'a signé l'été : ses exigences baissent
+ * au fil des semaines, jusqu'au minimum pour la plupart.
+ */
+export function demandeEnSaison(ligue: Ligue, j: Joueur): Demande {
+  const d = demandeInitiale(j, ligue.saison);
+  const s = seuilsCap(ligue.saison);
+  const avancee = Math.min(1, ligue.jour / 150);
+  const facteur = 0.8 - 0.3 * avancee;
+  return { salaire: Math.max(s.minimum, Math.round((d.salaire * facteur) / 10_000) * 10_000), annees: j.age >= 30 ? 1 : 2 };
+}
+
+/** Rôle que le joueur aurait chez toi (selon son rang dans l'effectif). */
+export function roleProbable(ligue: Ligue, equipeId: string, j: Joueur): Role {
+  const r = rangDans(ligue, equipeId, j);
+  return r <= 5 ? 'titulaire' : r <= 9 ? 'rotation' : 'banc';
+}
+
+/** Avis du joueur sur une offre en cours de saison (même règle que l'été, avec sa demande du moment). */
+export function evaluerOffreEnSaison(ligue: Ligue, j: Joueur, salaire: number, annees: number, equipeId = ligue.equipeJoueur): number {
+  return evaluerOffre(ligue, j, { equipeId, salaire, annees, role: roleProbable(ligue, equipeId, j) }, forceEquipes(ligue), demandeEnSaison(ligue, j));
+}
+
+/** Tu signes un agent libre en cours de saison. Renvoie un message d'erreur, ou null si c'est signé. */
+export function signerEnSaison(ligue: Ligue, joueurId: string, salaire: number, annees: number): string | null {
+  const raison = signatureEnSaisonPossible(ligue);
+  if (raison) return raison;
+  if (freeAgencyEnCours(ligue)) return 'C’est la free agency : fais-lui une offre, il répondra dans les prochains jours.';
+  const j = ligue.joueurs[joueurId];
+  if (!j || j.equipeId !== AGENT_LIBRE) return 'Ce joueur n’est plus libre.';
+  const moi = ligue.equipeJoueur;
+  const s = seuilsCap(ligue.saison);
+  if (effectifStandard(ligue, moi).length >= EFFECTIF_MAX_FA) return 'Ton effectif est complet (15 contrats) : coupe ou échange un joueur d’abord.';
+  if (salaire < s.minimum) return `Le salaire minimum est de ${(s.minimum / 1e6).toFixed(2).replace('.', ',')} M$.`;
+  const b = budgetPour(ligue, moi, j);
+  if (salaire > b.max + 1) return `Trop cher pour ta masse salariale : maximum ${(b.max / 1e6).toFixed(1).replace('.', ',')} M$ (${b.moyen}).`;
+  if (annees < 1 || annees > 3) return 'En cours de saison : 1 à 3 ans.';
+  if (evaluerOffreEnSaison(ligue, j, salaire, annees) < 0.97) return `${j.nom} refuse : l’offre ne lui convient pas.`;
+  conclureSignatureEnSaison(ligue, j, moi, salaire, annees);
+  return null;
+}
+
+function conclureSignatureEnSaison(ligue: Ligue, j: Joueur, equipeId: string, salaire: number, annees: number): void {
+  j.equipeId = equipeId;
+  j.contrat = nouveauContrat(j, salaire, annees, ligue.saison);
+  j.moral = 70;
+  j.frustration = 0;
+  delete j.droitsBird;
+  delete j.demandeTransfert;
+  const e = ligue.equipes.find((x) => x.id === equipeId)!;
+  ligue.transactions.push({
+    saison: ligue.saison,
+    type: 'signature',
+    joueurId: j.id,
+    nom: j.nom,
+    equipeId,
+    salaire: j.contrat.salaire,
+    annees,
+    texte: `${j.nom} signe ${annees} an${annees > 1 ? 's' : ''} chez les ${e.nom} en cours de saison.`,
+  });
+}
+
+/**
+ * Chaque semaine de la saison régulière, quelques équipes de l'IA complètent leur effectif (blessures,
+ * places libres) avec le meilleur agent libre disponible, presque toujours au minimum.
+ */
+export function signaturesIAEnSaison(ligue: Ligue): void {
+  if (ligue.phase !== 'saison' || ligue.jour % 7 !== 3) return;
+  const rng = new Aleatoire((hacher(`fa-saison${ligue.saison}-${ligue.jour}`) ^ ligue.graine) >>> 0);
+  const s = seuilsCap(ligue.saison);
+  for (const e of ligue.equipes) {
+    if (e.id === ligue.equipeJoueur) continue;
+    const effectif = effectifStandard(ligue, e.id);
+    if (effectif.length >= EFFECTIF_MAX_FA) continue;
+    const blesses = effectif.filter((j) => j.blessure && j.blessure.joursRestants > 14).length;
+    const p = effectif.length < 13 ? 0.9 : blesses >= 2 ? 0.35 : 0.06;
+    if (!rng.chance(p)) continue;
+    const besoin = posteFaible(effectif.filter((j) => !j.blessure));
+    const cible = Object.values(ligue.joueurs)
+      .filter((j) => j.equipeId === AGENT_LIBRE && demandeEnSaison(ligue, j).salaire <= Math.max(s.minimum, budgetPour(ligue, e.id, j).max))
+      .map((j) => ({ j, v: j.general + (j.poste === besoin ? 2 : 0) + rng.normale(0, 1.5) }))
+      .sort((a, b) => b.v - a.v)[0]?.j;
+    if (!cible || cible.general < 55) continue;
+    const d = demandeEnSaison(ligue, cible);
+    conclureSignatureEnSaison(ligue, cible, e.id, d.salaire, 1);
+  }
 }

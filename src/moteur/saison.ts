@@ -42,10 +42,10 @@ import type { Difficulte } from './trades';
 import { contratInitial } from './contrats';
 import { avancerStaff, noteStaff, staffInitial, type MembreStaff } from './staff';
 import { attributCoach, bilanSaisonCoach, bonusTactique, coachParDefaut, type Coach } from './coach';
-import { ouvrirFreeAgency, terminerFreeAgency, type EtatFreeAgency } from './freeagency';
+import { ouvrirFreeAgency, signaturesIAEnSaison, terminerFreeAgency, type EtatFreeAgency } from './freeagency';
 import { initialiserChoix, renouvelerChoix, rngTrades, tradesIA, type ChoixFutur } from './trades';
-import { draftAutomatique, draftEnCours, majBigBoard, type ClasseDraft, type EtatDraft, type SystemeLoterie } from './draft';
-import { AGENT_LIBRE, ajusterEffectifs, excedentEffectif, respecterPlancher, avancerContrats, completerTwoWay, departsEtranger, finsDeContrat, marcheAgentsLibres, retraites, type Retraite, type Transaction } from './intersaison';
+import { agentsLibresDepart, draftAutomatique, draftEnCours, majBigBoard, type ClasseDraft, type EtatDraft, type SystemeLoterie } from './draft';
+import { AGENT_LIBRE, ajusterEffectifs, excedentEffectif, respecterPlancher, avancerContrats, completerTwoWay, departsEtranger, finsDeContrat, retoursEtranger, marcheAgentsLibres, retraites, type Retraite, type Transaction } from './intersaison';
 import { publierPrevisions, type Previsions } from './previsions';
 import { biaisPerformance, equilibrerNotes, faireEvoluer, niveauLigue, type BilanEvolutions } from './progression';
 import { publierRecompenses, type Ladder, type Recompense } from './recompenses';
@@ -111,6 +111,8 @@ export interface Palmares {
 }
 
 export interface Ligue {
+  /** Joueurs partis jouer hors de la NBA (non draftés, agents libres) : suivis, ils peuvent revenir. */
+  etranger?: Record<string, { joueur: Joueur; depuis: number; ou: string }>;
   version: number;
   id: string;
   creeLe: string;
@@ -364,6 +366,8 @@ export function nouvellePartie(
   ligue.staff = staffInitial(ligue);
   ligue.niveauReference = niveauLigue(Object.values(ligue.joueurs));
   initialiserChoix(ligue);
+  // Le marché des agents libres d'octobre : vétérans sans contrat et non draftés de 2026.
+  agentsLibresDepart(ligue, new Aleatoire((hacher('agents-libres-depart') ^ ligue.graine) >>> 0));
   if (options.expansion) {
     ligue.expansion = { options: options.expansion, active: false, terminee: false, protections: {}, ordre: [], choix: [] };
     if (options.expansion.annee === 2027) activerExpansion(ligue);
@@ -618,6 +622,7 @@ export function simulerJour(ligue: Ligue, direct?: string, impose?: ResultatMatc
   avancerPhase(ligue);
   ligue.jour++;
   if (phaseAvant === 'saison') tradesIA(ligue, rngTrades(ligue));
+  signaturesIAEnSaison(ligue);
   if (phaseAvant === 'saison') publierRecompenses(ligue, ligue.phase !== 'saison');
   genererActualites(ligue, { jour: jourJoue, resultats, blessesAvant, transactionsAvant, allStarJoue });
   if (phaseAvant === 'playoffs' && (ligue.phase as Phase) === 'terminee') actusFinDeSaison(ligue);
@@ -927,6 +932,10 @@ export function ouvrirIntersaison(ligue: Ligue): void {
     j.moral = 60;
   }
   finsDeContrat(ligue, rng);
+  // Ceux qui jouaient à l'étranger : progression d'une saison là-bas, et retour en NBA pour certains.
+  retoursEtranger(ligue, rng, (j) => {
+    faireEvoluer(j, undefined, rng, 0, 1);
+  });
   ajusterEffectifs(ligue, ligue.equipeJoueur);
   // Expansion en 2028 : les deux franchises arrivent maintenant, draft d'expansion avant la free agency.
   if (ligue.expansion && !ligue.expansion.active && ligue.saison >= ligue.expansion.options.annee) {

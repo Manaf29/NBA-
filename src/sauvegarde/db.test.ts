@@ -29,3 +29,30 @@ describe('sauvegarde IndexedDB', () => {
     expect((await chargerAjustements())['giannis-antetokounmpo'].general).toBe(95);
   });
 });
+
+describe('sauvegardes manuelles', () => {
+  it('garde une copie, y revient, exporte et réimporte la partie', async () => {
+    const { nouvellePartie, simulerJours } = await import('../moteur/saison');
+    const db = await import('./db');
+    const l = nouvellePartie('MIA', 99);
+    await db.sauvegarder(l);
+    expect(await db.creerCopie(l, 'Avant la deadline')).toBeNull();
+    const jour = l.jour;
+    simulerJours(l, 5);
+    await db.sauvegarder(l);
+    const copies = await db.listerCopies(l.id);
+    expect(copies).toHaveLength(1);
+    expect(copies[0].nom).toBe('Avant la deadline');
+    const revenu = await db.restaurerCopie(copies[0].id);
+    expect(revenu!.jour).toBe(jour);
+    expect((await db.charger(l.id))!.jour).toBe(jour);
+    // Export / import : une nouvelle partie si elle existe déjà.
+    const f = db.exporterFichier(revenu!);
+    const importee = await db.importerFichier(f.contenu);
+    expect(importee.id).not.toBe(l.id);
+    expect(importee.jour).toBe(jour);
+    await expect(db.importerFichier('{"a":1}')).rejects.toThrow();
+    await db.supprimerAvecCopies(l.id);
+    expect(await db.listerCopies(l.id)).toHaveLength(0);
+  });
+});

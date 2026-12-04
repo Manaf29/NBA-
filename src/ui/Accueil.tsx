@@ -4,7 +4,7 @@ import { appliquerAjustement, type Ajustements } from '../moteur/editeur';
 import { noteEquipe } from '../moteur/notes';
 import { LIBELLE_FORMAT_PLAYOFFS, nomSaison, nouvellePartie, type FormatPlayoffs, type Ligue } from '../moteur/saison';
 import type { Equipe } from '../moteur/types';
-import { charger, chargerAjustements, listerParties, sauvegarder, supprimer, type ResumePartie } from '../sauvegarde/db';
+import { charger, chargerAjustements, importerFichier, listerParties, sauvegarder, supprimerAvecCopies, type ResumePartie } from '../sauvegarde/db';
 import { Logo, Note, nomComplet } from './commun';
 import { Editeur } from './pages/Editeur';
 import { CreationCoach } from './CreationCoach';
@@ -94,9 +94,18 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
   };
 
   const effacer = async (id: string) => {
-    if (!confirm('Supprimer définitivement cette partie ?')) return;
-    await supprimer(id);
+    if (!confirm('Supprimer définitivement cette partie (et ses sauvegardes manuelles) ?')) return;
+    await supprimerAvecCopies(id);
     rafraichir();
+  };
+
+  const importer = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      onOuvrir(await importerFichier(await f.text()));
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
   };
 
   const colonne = (conf: 'Est' | 'Ouest') => (
@@ -147,6 +156,15 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
         <button className="btn btn-principal" onClick={() => setEditeur(true)}>
           Ouvrir l'éditeur de notes
         </button>
+      </section>
+
+      <section className="carte" style={{ marginBottom: 20 }}>
+        <h2>Importer une partie</h2>
+        <p className="sous-titre" style={{ marginTop: 0 }}>Recharge une partie exportée en fichier (menu « Sauvegardes » dans le jeu).</p>
+        <label className="btn">
+          ⬆ Choisir un fichier
+          <input type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={(e) => importer(e.target.files?.[0])} />
+        </label>
       </section>
 
       {parties.length > 0 && (
@@ -313,7 +331,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
           <button className="btn btn-principal" disabled={!choix || occupe} onClick={() => setCreation(true)}>
             {choix ? `Diriger les ${parId(choix).nom}` : 'Choisis une équipe'}
           </button>
-          <span className="sous-titre">La partie est sauvegardée automatiquement dans ce navigateur.</span>
+          <span className="sous-titre">La partie est sauvegardée automatiquement dans ce navigateur. Tu peux aussi garder des sauvegardes à des moments précis (menu « Sauvegardes »).</span>
         </div>
       </section>
     </div>

@@ -138,6 +138,7 @@ export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Alea
     raison = 'Explosion inattendue : il dépasse toutes les attentes';
   }
   if (j.age >= 30 && d < -5) raison = 'Gros coup de vieux';
+  d = Math.min(d, 12); // même une explosion reste humaine : +12 au plus en un été
 
   const cible = Math.max(40, Math.min(99, Math.round(avant + d)));
   const plafond = exploser ? 99 : Math.max(j.potentiel, avant);

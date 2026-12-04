@@ -4,7 +4,7 @@
 
 import { seuilsCap } from './contrats';
 import { SUIVENT_GENERAL, ajusterVersNote, generalCalcule } from './editeur';
-import { AGENT_LIBRE } from './intersaison';
+import { AGENT_LIBRE, envoyerEtranger } from './intersaison';
 import { COLLEGES, ORIGINES_INTER, ORIGINES_US, ORIGINE_CANADA, PREPAS, type Origine } from './noms';
 import { noteEquipe } from './notes';
 import { Aleatoire, bruitStable, hacher } from './rng';
@@ -61,6 +61,8 @@ export interface EtatDraft {
   ordre: ChoixDraft[];
   prospects: Prospect[];
   termine: boolean;
+  /** après la draft : non draftés restés agents libres / partis à l'étranger */
+  nonDraftes?: { restes: number; partis: number };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -277,8 +279,19 @@ function creerProspect(ligue: Ligue, rng: Aleatoire, id: string, poste: Poste, g
   return j;
 }
 
-/** Génère la classe de draft de la saison : ~80 prospects (60 draftés, les autres deviennent agents libres). */
-export function genererClasse(ligue: Ligue, rng: Aleatoire, taille = 80): Prospect[] {
+/**
+ * Nombre de candidats sérieux à la draft cette année : entre 75 et 90 pour 30 équipes (selon les années),
+ * plus avec l'expansion. Seuls 2 par équipe sont draftés ; les autres finissent agents libres,
+ * invités en training camp, en G League ou en Europe.
+ */
+export function tailleClasse(ligue: Ligue, saison = ligue.saison): number {
+  const n = ligue.equipes.length;
+  const base = new Aleatoire((hacher(`taille-classe${saison}`) ^ ligue.graine) >>> 0).entier(75, 90);
+  return Math.max(n * 2 + 12, Math.round((base * n) / 30));
+}
+
+/** Génère la classe de draft de la saison (voir `tailleClasse`). */
+export function genererClasse(ligue: Ligue, rng: Aleatoire, taille = tailleClasse(ligue)): Prospect[] {
   const niveauClasse = rng.normale(0, 1.2); // certaines classes sont plus fortes que d'autres
   const generationnel = rng.chance(0.1);
   const pepites = new Set<number>();
@@ -303,7 +316,7 @@ export function genererClasse(ligue: Ligue, rng: Aleatoire, taille = 80): Prospe
       erreur = -rng.entier(5, 8);
       gain += 2;
     }
-    if (r > taille - 4 && rng.chance(0.5)) general = rng.entier(52, 57); // quelques paris très lointains
+    if (r > taille - 6 && rng.chance(0.5)) general = rng.entier(52, 57); // quelques paris très lointains
     general = borne(general, 50, 85);
     const potentiel = borne(general + Math.max(1, gain), general, 99);
     const poste = choisirDans(rng, postes);
@@ -325,6 +338,54 @@ export function genererClasse(ligue: Ligue, rng: Aleatoire, taille = 80): Prospe
 }
 
 // ---------------------------------------------------------------------------------------------
+// Agents libres au début d'une partie
+
+/**
+ * Le marché tel qu'il est en octobre : des vétérans sans contrat (en attente d'un coup de fil, d'un essai)
+ * et les non draftés de la dernière draft qui n'ont pas encore signé. Ils sont inventés (le marché réel
+ * change chaque semaine) et sont signables, invitables au training camp, ou partent à l'étranger.
+ */
+export function agentsLibresDepart(ligue: Ligue, rng: Aleatoire): Joueur[] {
+  const crees: Joueur[] = [];
+  const nomsPris = new Set(Object.values(ligue.joueurs).map((j) => j.nom));
+  const postes: Poste[] = ['PG', 'SG', 'SF', 'PF', 'C'];
+  // 1. Les vétérans : de l'ancien titulaire en fin de carrière au joueur de fin de banc.
+  const nbVeterans = Math.round(rng.entier(22, 28) * (ligue.equipes.length / 30));
+  for (let k = 0; k < nbVeterans; k++) {
+    const ident = identite(rng, nomsPris);
+    const age = rng.entier(26, 36);
+    const general = borne(k < 3 ? rng.entier(69, 72) : k < 10 ? rng.entier(64, 68) : rng.entier(57, 64), 50, 80);
+    const poste = choisirDans(rng, postes);
+    const j = creerProspect(ligue, rng, `fa${ligue.saison}-${String(k + 1).padStart(2, '0')}-${slug(ident.nom)}`, poste, general, general, ident);
+    // Un vétéran : plus costaud et plus malin qu'un rookie, moins explosif ; il ne progressera plus.
+    j.attributs.vitesse = borne(j.attributs.vitesse - 3 - Math.max(0, age - 30));
+    j.attributs.detente = borne(j.attributs.detente - 3 - Math.max(0, age - 30));
+    j.attributs.force = borne(j.attributs.force + 5);
+    j.attributs.qi = borne(j.attributs.qi + 6);
+    j.attributs.sangFroid = borne(j.attributs.sangFroid + 4);
+    ajusterVersNote(j, general, Object.fromEntries(SUIVENT_GENERAL.map((c) => [c, 1])) as Partial<Record<CleAttribut, number>>);
+    j.general = generalCalcule(j);
+    j.age = age;
+    j.experience = Math.max(1, age - rng.entier(20, 23));
+    j.classe = ligue.saison - 1 - j.experience;
+    j.potentiel = j.general + (age <= 27 ? rng.entier(0, 2) : 0);
+    ligue.joueurs[j.id] = j;
+    crees.push(j);
+  }
+  // 2. Les non draftés de la dernière draft encore sans contrat.
+  const precedente = genererClasse({ ...ligue, saison: ligue.saison - 1 }, rng, tailleClasse(ligue, ligue.saison - 1));
+  const nonDraftes = precedente.filter((p) => p.rangExperts > ligue.equipes.length * 2);
+  for (const p of nonDraftes) {
+    if (!rng.chance(0.6)) continue; // les autres ont déjà signé à l'étranger
+    const j = p.joueur;
+    j.rookie = true;
+    ligue.joueurs[j.id] = j;
+    crees.push(j);
+  }
+  return crees;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Déroulé de la draft
 
 export function draftEnCours(ligue: Ligue): EtatDraft | null {
@@ -342,7 +403,7 @@ export function preparerDraft(ligue: Ligue): EtatDraft {
     loterie: null,
     ordre: [],
     // La classe suivie toute la saison par les médias (big board), sinon générée maintenant.
-    prospects: ligue.classeDraft?.saison === ligue.saison ? ligue.classeDraft.prospects : genererClasse(ligue, rng, ligue.equipes.length * 2 + 20),
+    prospects: ligue.classeDraft?.saison === ligue.saison ? ligue.classeDraft.prospects : genererClasse(ligue, rng),
     termine: false,
   };
   return ligue.draft;
@@ -369,7 +430,7 @@ export interface ClasseDraft {
 export function classeDraft(ligue: Ligue): ClasseDraft {
   if (ligue.classeDraft?.saison !== ligue.saison) {
     const rng = new Aleatoire((hacher(`draft${ligue.saison}`) ^ ligue.graine) >>> 0);
-    const prospects = genererClasse(ligue, rng, ligue.equipes.length * 2 + 20);
+    const prospects = genererClasse(ligue, rng);
     ligue.classeDraft = { saison: ligue.saison, prospects, rangPrecedent: {}, majJour: ligue.jour };
   }
   return ligue.classeDraft;
@@ -548,18 +609,30 @@ export function avancerDraft(ligue: Ligue, arretMonChoix = true): void {
   }
 }
 
-/** Fin de draft : les meilleurs non draftés deviennent agents libres, les autres partent (Europe, G League…). */
+/**
+ * Fin de draft : les non draftés. Environ deux sur trois restent agents libres (on peut leur faire une offre
+ * ou les inviter au training camp) ; les autres partent en Europe ou ailleurs, et certains reviendront plus tard.
+ */
 export function terminerDraft(ligue: Ligue): void {
   const d = draftEnCours(ligue);
   if (!d || d.termine) return;
+  const rng = new Aleatoire((hacher(`non-draftes${ligue.saison}`) ^ ligue.graine) >>> 0);
   const restants = prospectsDisponibles(d).sort((a, b) => b.joueur.general + b.joueur.potentiel - a.joueur.general - a.joueur.potentiel);
-  for (const p of restants.slice(0, 15)) {
+  let partis = 0;
+  restants.forEach((p, i) => {
     const j = structuredClone(p.joueur);
     j.equipeId = AGENT_LIBRE;
     j.rookie = true;
     delete j.contrat;
-    ligue.joueurs[j.id] = j;
-  }
+    // Les mieux classés tentent leur chance en NBA ; plus on descend, plus ils partent jouer à l'étranger.
+    const resteNBA = i < 10 || rng.chance(i < 20 ? 0.75 : 0.45);
+    if (resteNBA) ligue.joueurs[j.id] = j;
+    else {
+      envoyerEtranger(ligue, j, rng, p.origine === 'international' ? j.formation : undefined);
+      partis++;
+    }
+  });
+  d.nonDraftes = { restes: restants.length - partis, partis };
   d.termine = true;
 }
 

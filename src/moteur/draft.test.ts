@@ -9,7 +9,8 @@ describe('draft', () => {
   it('génère une classe crédible : n°1 vers 77-85, 2e tour dans les 60', () => {
     const l = structuredClone(base);
     const d = preparerDraft(l);
-    expect(d.prospects.length).toBe(80);
+    expect(d.prospects.length).toBeGreaterThanOrEqual(75);
+    expect(d.prospects.length).toBeLessThanOrEqual(90);
     const notes = d.prospects.map((p) => p.joueur.general).sort((a, b) => b - a);
     expect(notes[0]).toBeGreaterThanOrEqual(76);
     expect(notes[0]).toBeLessThanOrEqual(85);
@@ -60,5 +61,43 @@ describe('draft', () => {
       expect(std.length).toBeLessThanOrEqual(15);
       expect(std.length).toBeGreaterThanOrEqual(13);
     }
+  });
+});
+
+describe('agents libres et étranger', () => {
+  it('une nouvelle partie commence avec des agents libres (vétérans et non draftés)', async () => {
+    const { nouvellePartie } = await import('./saison');
+    const l = nouvellePartie('BOS', 2024);
+    const fa = Object.values(l.joueurs).filter((j) => j.equipeId === 'FA');
+    expect(fa.length).toBeGreaterThanOrEqual(25);
+    expect(fa.some((j) => j.rookie)).toBe(true);
+    expect(fa.some((j) => j.age >= 30)).toBe(true);
+    for (const j of fa) expect(j.contrat).toBeUndefined();
+  });
+
+  it('on peut signer un agent libre en cours de saison, s’il accepte', async () => {
+    const { nouvellePartie } = await import('./saison');
+    const { signerEnSaison, demandeEnSaison } = await import('./freeagency');
+    const l = nouvellePartie('BOS', 2024);
+    // Fais de la place dans l'effectif.
+    const mes = Object.values(l.joueurs).filter((j) => j.equipeId === 'BOS' && j.contrat?.type !== 'twoWay');
+    for (const j of mes.slice(13)) j.equipeId = 'FA';
+    const cible = Object.values(l.joueurs).filter((j) => j.equipeId === 'FA' && j.age >= 30).sort((a, b) => a.general - b.general)[0];
+    const d = demandeEnSaison(l, cible);
+    expect(signerEnSaison(l, cible.id, Math.round(d.salaire * 0.5), 1)).toMatch(/refuse|minimum/);
+    expect(signerEnSaison(l, cible.id, d.salaire, d.annees)).toBeNull();
+    expect(l.joueurs[cible.id].equipeId).toBe('BOS');
+  });
+});
+
+describe('non draftés', () => {
+  it('une partie reste agent libre, les autres partent à l’étranger et sont suivis', async () => {
+    const { draftAutomatique } = await import('./draft');
+    const l = structuredClone(base);
+    draftAutomatique(l);
+    const d = l.draft!;
+    expect(d.nonDraftes).toBeTruthy();
+    expect(d.nonDraftes!.restes + d.nonDraftes!.partis).toBe(d.prospects.length - d.ordre.length);
+    expect(Object.keys(l.etranger ?? {}).length).toBeGreaterThanOrEqual(d.nonDraftes!.partis);
   });
 });

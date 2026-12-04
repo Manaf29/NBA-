@@ -145,7 +145,10 @@ export function Draft() {
         )}
         {d.termine && (
           <p>
-            Les meilleurs joueurs non draftés deviennent agents libres. Prochaine étape : « Passer à la free agency » (en haut) pour les
+            {d.nonDraftes
+              ? `${d.prospects.length} prospects étaient inscrits, ${d.ordre.length} ont été draftés. Parmi les autres, ${d.nonDraftes.restes} restent agents libres (tu peux leur faire une offre ou les inviter au training camp) et ${d.nonDraftes.partis} partent jouer à l'étranger ; certains reviendront.`
+              : 'Les meilleurs joueurs non draftés deviennent agents libres.'}{' '}
+            Prochaine étape : « Passer à la free agency » (en haut) pour les
             progressions, les retraites, les fins de contrat et la négociation avec les agents libres avant la saison {nomSaison(ligue.saison + 1)}.
           </p>
         )}
@@ -162,7 +165,7 @@ export function Draft() {
               ))}
             </select>
           </div>
-          <TableProspects liste={dispo.slice(0, 60)} onDrafter={monTour ? (id) => action(() => drafter(ligue, id)) : undefined} />
+          <TableProspects liste={dispo} onDrafter={monTour ? (id) => action(() => drafter(ligue, id)) : undefined} />
           <p className="sous-titre">
             Notes et potentiels : estimations des recruteurs, pas la vérité. Certains prospects déçoivent, d'autres (même au 2e tour) cachent une pépite.
           </p>
@@ -349,7 +352,7 @@ function BigBoard() {
     <Carte titre={`📋 Big Board ${MEDIA_DRAFT} : draft ${ligue.saison}`}>
       <p className="sous-titre">
         {revelee
-          ? 'La classe est officielle : tous les prospects inscrits sont connus.'
+          ? `La classe est officielle : ${c.prospects.length} candidats sérieux inscrits, pour ${ligue.equipes.length * 2} choix. Les autres finiront agents libres, en training camp ou à l'étranger.`
           : `Liste élargie des ${LISTE_ELARGIE} meilleurs prospects selon ${MEDIA_DRAFT}, mise à jour chaque semaine. La classe complète sera révélée à la fin de la saison régulière.`}{' '}
         Les notes et potentiels sont des estimations : celles des experts, et celles de tes recruteurs (plus précises si ton staff est bon).
       </p>

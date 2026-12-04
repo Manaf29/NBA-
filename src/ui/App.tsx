@@ -50,6 +50,7 @@ import { InternationalVue } from './pages/InternationalVue';
 import { GLeagueVue } from './pages/GLeagueVue';
 import { MonCalendrier } from './pages/MonCalendrier';
 import { Magazine } from './pages/Magazine';
+import { Sauvegardes } from './pages/Sauvegardes';
 import { preparerContinuer, type Arret } from '../moteur/continuer';
 
 const CLE_DERNIERE = 'nba-gm:derniere-partie';
@@ -265,7 +266,7 @@ export function App() {
     await sauvegarder(ligue);
     setVersion((v) => v + 1);
   }, [ligue]);
-  const contexte = useMemo(() => (ligue ? { ligue, version, aller, actualiser } : null), [ligue, version, aller, actualiser]);
+  const contexte = useMemo(() => (ligue ? { ligue, version, aller, actualiser, remplacer: ouvrir } : null), [ligue, version, aller, actualiser, ouvrir]);
 
   if (chargement) return <div className="contenu">Chargement…</div>;
   if (!ligue || !contexte) return <Accueil onOuvrir={ouvrir} erreur={erreur} />;
@@ -310,7 +311,11 @@ export function App() {
               <span className="menu-libelle">{r.nom}</span>
             </button>
           ))}
-          <button className="menu-item menu-bas" onClick={quitter} title="Revenir à l'écran d'accueil (la partie est sauvegardée)">
+          <button className={`menu-item menu-bas ${vue.page === 'sauvegardes' ? 'actif' : ''}`} onClick={() => aller({ page: 'sauvegardes' })} title="Sauvegarder la partie à ce moment, revenir à une sauvegarde, exporter">
+            <span className="menu-icone">💾</span>
+            <span className="menu-libelle">Sauvegardes</span>
+          </button>
+          <button className="menu-item menu-quitter" onClick={quitter} title="Revenir à l'écran d'accueil (la partie est sauvegardée)">
             <span className="menu-icone">⏏️</span>
             <span className="menu-libelle">Quitter</span>
           </button>
@@ -518,6 +523,7 @@ export function App() {
           ))}
         {vue.page === 'agenda' && <MonCalendrier />}
         {vue.page === 'magazine' && <Magazine />}
+        {vue.page === 'sauvegardes' && <Sauvegardes />}
       </main>
         </div>
       </div>

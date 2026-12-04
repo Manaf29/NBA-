@@ -216,16 +216,66 @@ export function avancerContrats(ligue: Ligue, exclure: (j: Joueur) => boolean = 
   }
 }
 
+/** Où partent les joueurs qui quittent la NBA (pour les news). */
+const DESTINATIONS_ETRANGER = ['en Espagne', 'en Turquie', 'en Grèce', 'en Italie', 'en France', 'en Allemagne', 'en Serbie', 'en Israël', 'en Chine', 'en Australie', 'au Japon', 'en Lituanie'];
+
+/** Un joueur qui part jouer hors de la NBA : il n'est plus dans la ligue, mais il est suivi et peut revenir. */
+export function envoyerEtranger(ligue: Ligue, j: Joueur, rng: Aleatoire, club?: string): void {
+  const ou = club ?? DESTINATIONS_ETRANGER[rng.entier(0, DESTINATIONS_ETRANGER.length - 1)];
+  delete ligue.joueurs[j.id];
+  if (j.age > 31) return; // en fin de carrière, il ne reviendra pas
+  j.equipeId = AGENT_LIBRE;
+  delete j.contrat;
+  delete j.droitsBird;
+  delete j.gLeague;
+  ligue.etranger ??= {};
+  ligue.etranger[j.id] = { joueur: j, depuis: ligue.saison, ou };
+}
+
 /** Agents libres trop justes pour la NBA : la plupart partent jouer ailleurs (Europe, G League, Chine…). */
 export function departsEtranger(ligue: Ligue, rng: Aleatoire, exclure: (j: Joueur) => boolean = () => false): void {
   for (const j of Object.values(ligue.joueurs)) {
     if (j.equipeId !== AGENT_LIBRE || exclure(j)) continue;
     const p = j.general < 60 ? 0.85 : j.general < 64 ? 0.6 : j.general < 68 ? 0.25 : 0.05;
     if (rng.chance(p)) {
-      noter(ligue, { type: 'depart', joueurId: j.id, nom: j.nom, equipeId: AGENT_LIBRE, texte: `${j.nom} quitte la NBA pour jouer à l'étranger.` });
-      delete ligue.joueurs[j.id];
+      const ou = DESTINATIONS_ETRANGER[rng.entier(0, DESTINATIONS_ETRANGER.length - 1)];
+      noter(ligue, { type: 'depart', joueurId: j.id, nom: j.nom, equipeId: AGENT_LIBRE, texte: `${j.nom} quitte la NBA pour jouer ${ou}.` });
+      envoyerEtranger(ligue, j, rng, ou);
     }
   }
+}
+
+/**
+ * Chaque été, les joueurs partis à l'étranger progressent (ils y jouent beaucoup) et vieillissent.
+ * Ceux qui ont percé reviennent en NBA comme agents libres ; les autres y font leur carrière.
+ */
+export function retoursEtranger(ligue: Ligue, rng: Aleatoire, evoluer: (j: Joueur) => void): Joueur[] {
+  const revenus: Joueur[] = [];
+  for (const [id, e] of Object.entries(ligue.etranger ?? {})) {
+    const j = e.joueur;
+    if (e.depuis >= ligue.saison - 1) continue; // parti cet été : sa saison commence à peine
+    j.age++;
+    j.experience = (j.experience ?? 0) + 1;
+    delete j.rookie;
+    evoluer(j);
+    const annees = ligue.saison - e.depuis;
+    if (j.age > 31 || annees > 6) {
+      delete ligue.etranger![id];
+      continue;
+    }
+    const chance = j.general >= 70 ? 0.8 : j.general >= 66 ? 0.45 : j.general >= 63 ? 0.15 : 0;
+    if (annees >= 1 && rng.chance(chance) && !ligue.joueurs[id]) {
+      delete ligue.etranger![id];
+      j.equipeId = AGENT_LIBRE;
+      j.blessure = null;
+      j.forme = 0;
+      j.moral = 65;
+      ligue.joueurs[id] = j;
+      revenus.push(j);
+      noter(ligue, { type: 'depart', joueurId: id, nom: j.nom, equipeId: AGENT_LIBRE, texte: `${j.nom} revient d'un passage ${e.ou} et cherche un contrat NBA.` });
+    }
+  }
+  return revenus;
 }
 
 /**

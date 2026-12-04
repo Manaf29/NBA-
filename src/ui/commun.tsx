@@ -38,7 +38,8 @@ export type Vue =
   | { page: 'international' }
   | { page: 'gleague' }
   | { page: 'agenda'; mois?: string }
-  | { page: 'magazine' };
+  | { page: 'magazine' }
+  | { page: 'sauvegardes' };
 
 export interface ContexteJeu {
   ligue: Ligue;
@@ -47,6 +48,8 @@ export interface ContexteJeu {
   aller: (vue: Vue) => void;
   /** Sauvegarde la partie et rafraîchit l'affichage après une action du joueur. */
   actualiser: () => Promise<void>;
+  /** Remplace la partie affichée (retour à une sauvegarde manuelle). */
+  remplacer: (l: Ligue) => void;
 }
 
 export const Jeu = createContext<ContexteJeu | null>(null);

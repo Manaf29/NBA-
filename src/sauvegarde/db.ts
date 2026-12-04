@@ -9,6 +9,7 @@ import { migrerLigue, VERSION_SAUVEGARDE, type Ligue } from '../moteur/saison';
 const NOM_BASE = 'nba-gm';
 const MAGASIN = 'parties';
 const REGLAGES = 'reglages';
+const COPIES = 'copies';
 
 export interface ResumePartie {
   id: string;
@@ -24,10 +25,11 @@ export interface ResumePartie {
 let base: Promise<IDBPDatabase> | null = null;
 
 function ouvrir(): Promise<IDBPDatabase> {
-  base ??= openDB(NOM_BASE, 2, {
+  base ??= openDB(NOM_BASE, 3, {
     upgrade(db) {
       if (!db.objectStoreNames.contains(MAGASIN)) db.createObjectStore(MAGASIN, { keyPath: 'id' });
       if (!db.objectStoreNames.contains(REGLAGES)) db.createObjectStore(REGLAGES);
+      if (!db.objectStoreNames.contains(COPIES)) db.createObjectStore(COPIES, { keyPath: 'id' });
     },
   });
   return base;
@@ -82,4 +84,104 @@ export async function chargerAjustements(): Promise<Ajustements> {
 export async function sauvegarderAjustements(aj: Ajustements): Promise<void> {
   const db = await ouvrir();
   await db.put(REGLAGES, aj, 'ajustements');
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sauvegardes manuelles : des copies de la partie à un moment donné, pour y revenir plus tard.
+
+export interface CopiePartie {
+  id: string;
+  /** la partie dont c'est une copie */
+  ligueId: string;
+  nom: string;
+  creeLe: string;
+  saison: number;
+  phase: Ligue['phase'];
+  jour: number;
+  ligue: Ligue;
+}
+
+export type ResumeCopie = Omit<CopiePartie, 'ligue'>;
+
+/** Nombre maximum de sauvegardes manuelles par partie (elles prennent de la place dans le navigateur). */
+export const COPIES_MAX = 10;
+
+/** Enregistre une copie de la partie telle qu'elle est maintenant. */
+export async function creerCopie(ligue: Ligue, nom: string): Promise<string | null> {
+  const db = await ouvrir();
+  const existantes = await listerCopies(ligue.id);
+  if (existantes.length >= COPIES_MAX) return `${COPIES_MAX} sauvegardes au maximum par partie : supprimes-en une d'abord.`;
+  const copie: CopiePartie = {
+    id: `${ligue.id}~${Date.now().toString(36)}`,
+    ligueId: ligue.id,
+    nom: nom.trim() || 'Sauvegarde',
+    creeLe: new Date().toISOString(),
+    saison: ligue.saison,
+    phase: ligue.phase,
+    jour: ligue.jour,
+    ligue: structuredClone(ligue),
+  };
+  await db.put(COPIES, copie);
+  return null;
+}
+
+/** Les sauvegardes manuelles d'une partie, de la plus récente à la plus ancienne. */
+export async function listerCopies(ligueId: string): Promise<ResumeCopie[]> {
+  const db = await ouvrir();
+  const toutes = (await db.getAll(COPIES)) as CopiePartie[];
+  return toutes
+    .filter((c) => c.ligueId === ligueId)
+    .map(({ ligue: _l, ...r }) => r)
+    .sort((a, b) => b.creeLe.localeCompare(a.creeLe));
+}
+
+/** Revient à une sauvegarde manuelle : la partie en cours est remplacée par la copie. */
+export async function restaurerCopie(id: string): Promise<Ligue | null> {
+  const db = await ouvrir();
+  const c = (await db.get(COPIES, id)) as CopiePartie | undefined;
+  if (!c) return null;
+  const ligue = structuredClone(c.ligue);
+  migrerLigue(ligue);
+  if (ligue.version !== VERSION_SAUVEGARDE) throw new Error('Cette sauvegarde vient d’une version du jeu incompatible.');
+  await sauvegarder(ligue);
+  return ligue;
+}
+
+export async function supprimerCopie(id: string): Promise<void> {
+  const db = await ouvrir();
+  await db.delete(COPIES, id);
+}
+
+/** Supprime une partie et toutes ses sauvegardes manuelles. */
+export async function supprimerAvecCopies(id: string): Promise<void> {
+  const db = await ouvrir();
+  for (const c of await listerCopies(id)) await db.delete(COPIES, c.id);
+  await db.delete(MAGASIN, id);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Fichier : exporter la partie pour la garder de côté (ou la passer sur un autre appareil).
+
+export function exporterFichier(ligue: Ligue): { nom: string; contenu: string } {
+  const e = ligue.equipes.find((x) => x.id === ligue.equipeJoueur);
+  const date = new Date().toISOString().slice(0, 10);
+  return { nom: `nba-gm-${e?.id ?? 'partie'}-${ligue.saison}-${date}.json`, contenu: JSON.stringify({ format: 'nba-gm', ligue }) };
+}
+
+/** Lit un fichier exporté et l'ajoute aux parties (comme une nouvelle partie si elle existe déjà). */
+export async function importerFichier(texte: string): Promise<Ligue> {
+  let donnees: unknown;
+  try {
+    donnees = JSON.parse(texte);
+  } catch {
+    throw new Error('Ce fichier n’est pas une sauvegarde lisible.');
+  }
+  const ligue = (donnees as { format?: string; ligue?: Ligue })?.ligue;
+  if ((donnees as { format?: string })?.format !== 'nba-gm' || !ligue?.id || !ligue.joueurs) throw new Error('Ce fichier n’est pas une sauvegarde de NBA GM.');
+  migrerLigue(ligue);
+  if (ligue.version !== VERSION_SAUVEGARDE) throw new Error('Cette sauvegarde vient d’une version du jeu incompatible.');
+  const db = await ouvrir();
+  if (await db.get(MAGASIN, ligue.id)) ligue.id = `${ligue.id}-import-${Date.now().toString(36)}`;
+  await sauvegarder(ligue);
+  return ligue;
 }

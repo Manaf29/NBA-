@@ -582,7 +582,8 @@ select.btn { padding: 6px 8px; }
     position: fixed; top: auto; bottom: 0; left: 0; right: 0; height: 60px;
     flex-direction: row; padding: 4px; border-right: none; border-top: 1px solid var(--bord);
   }
-  .menu-logo, .menu-bas { display: none; }
+  .menu-logo, .menu-quitter { display: none; }
+  .menu-bas { margin-top: 0; }
   .menu-item { flex: 1; padding: 6px 0; }
   .menu-item.actif { box-shadow: inset 0 3px 0 var(--accent); }
   .btn-continuer { padding: 8px 16px; }

@@ -223,7 +223,7 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
      leurs contrats automatiquement). Pour l'instant ton équipe signe aussi automatiquement : la négociation
      arrive avec la free agency.
    - ✅ **2b. Loterie et draft** (`src/moteur/draft.ts`, onglet « Draft ») : à la fin des playoffs, une classe de
-     80 prospects inventés (college, international, lycée/prépa ; noms, pays et clubs variés). Notes visées :
+     75 à 90 prospects inventés (college, international, lycée/prépa ; noms, pays et clubs variés). Notes visées :
      n°1 vers 80, générationnel rare (10 % des classes) à 83-85, loterie dans les 70, fin de 1er tour vers 65,
      2e tour dans les 60 avec 1 à 3 pépites oubliées à 67-69 et quelques paris lointains dans les 50. Chaque
      prospect part du profil d'un vrai joueur du même poste et de niveau proche, ajusté à la note voulue.
@@ -506,7 +506,7 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
     (`rechercherPreneurs`, `rechercherPrix` dans `trades.ts`), puis « Négocier » ouvre l'écran d'échange.
   - G-League (`gleague.ts`, onglet G-League) : vraies équipes affiliées, classement, stats des joueurs
     envoyés et des two-way, playoffs à 8, champion, palmarès.
-  - Draft : classe de 60 prospects visible dès le début de saison, big board du média « Draft Insider » mis à
+  - Draft : classe de 75 à 90 prospects visible dès le début de saison (liste élargie des 60 premiers), big board du média « Draft Insider » mis à
     jour chaque semaine (flèches de tendance), stats des prospects, estimation des experts et de tes scouts ;
     la classe est révélée après la saison. Potentiels exacts pour les joueurs déjà en NBA.
   - Devenir propriétaire (`rachat.ts`) : environ une franchise à vendre tous les 8 étés (annoncée dans les
@@ -525,6 +525,33 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
   `match.ts`, `simulerMatchDirect` et `simulerJour(…, resultatImpose)` dans `saison.ts`), magazine
   (`Magazine.tsx`), cérémonie animée, tableau de bord refait, « Envoyer mon assistant » en conférence de presse.
 - **Lot D — cahier des charges** ✅ : difficulté des échanges, comparaisons des prospects, présaison, étape 7b.
+
+## Retours de Manaf (4 décembre 2026) ✅
+
+- **Classes de draft de 75 à 90 candidats sérieux** (`tailleClasse` dans `draft.ts`), selon les années, et
+  proportionnellement plus avec l'expansion. Seuls 2 par équipe sont draftés.
+- **Non draftés** (`terminerDraft`) : les 10 meilleurs restent agents libres, puis environ 3 sur 4 jusqu'au 20e,
+  et un peu moins d'un sur deux au-delà. Les autres partent à l'étranger.
+- **Joueurs à l'étranger** (`ligue.etranger`, `envoyerEtranger`, `retoursEtranger` dans `intersaison.ts`) :
+  - les agents libres qui quittent la NBA sont suivis au lieu d'être effacés ;
+  - chaque été, ils progressent et vieillissent ;
+  - ceux qui percent reviennent sur le marché (actu « revient d'un passage en Espagne… ») ;
+  - ils disparaissent après 31 ans ou 6 saisons.
+- **Agents libres dès le début de la partie** (`agentsLibresDepart`) :
+  - 22 à 28 vétérans sans contrat (inventés : le vrai marché change chaque semaine) ;
+  - les non draftés 2026 encore libres.
+- **Signatures en cours de saison**, en saison régulière (`signerEnSaison`, `demandeEnSaison` dans `freeagency.ts`) :
+  - les exigences baissent au fil des semaines ;
+  - le joueur juge l'offre avec la même règle que l'été ;
+  - l'IA complète aussi ses effectifs chaque semaine (`signaturesIAEnSaison`) : places libres, blessés.
+- **Training camp** : les invitations aux agents libres existaient déjà ; la liste contient maintenant ces
+  nouveaux joueurs.
+- **Sauvegardes manuelles** (menu « 💾 Sauvegardes », `Sauvegardes.tsx`, magasin `copies` dans `db.ts`) :
+  - jusqu'à 10 copies par partie, à revenir quand on veut ;
+  - export de la partie en fichier, et import depuis l'écran d'accueil.
+- **Progression** : +12 au plus en un été, même en cas d'explosion.
+- **À surveiller** : une équipe très faible peut finir à 5 victoires selon la graine. Sur 5 graines, les Clippers
+  sans star font de 5 à 21 victoires. Le seuil du test est passé de 6 à 5.
 
 ## Ce qui reste à faire (d'après le cahier des charges)
 
