@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ICONE_ACTU, LIBELLE_ACTU, filActualites, type Actu, type TypeActu } from '../../moteur/actualites';
-import { LIBELLE_TON, deleguerConference, etatPresse, repondre, type ConferencePresse, type EffetPresse } from '../../moteur/presse';
+import { LIBELLE_CONTEXTE, LIBELLE_TON, changerReglagePresse, deleguerConference, type ContexteReglable, etatPresse, repondre, type ConferencePresse, type EffetPresse } from '../../moteur/presse';
 import { formaterDate, nomSaison } from '../../moteur/saison';
 import { Carte, Logo, NomEquipe, NomJoueur, useJeu } from '../commun';
 import { Lecteur } from '../Lecteur';
@@ -157,6 +157,7 @@ export function Actualites() {
       {presse.enAttente.map((c) => (
         <Conference key={c.id} c={c} />
       ))}
+      {filtre === 'presse' && <ReglagesPresse />}
       {une && filtre === 'une' && <UneActus a={une} />}
       <Carte titre="Le fil de la ligue">
         <div className="onglets" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
@@ -232,5 +233,37 @@ export function UneActus({ a }: { a: Actu }) {
         </div>
       </article>
     </>
+  );
+}
+
+/** Qui va aux conférences de presse par défaut. */
+function ReglagesPresse() {
+  const { ligue, actualiser } = useJeu();
+  const p = etatPresse(ligue);
+  return (
+    <Carte titre="🎤 Qui va en conférence de presse ?">
+      <p className="sous-titre">
+        Par défaut, c’est toi. Mets ton assistant pour qu’il y aille à ta place, sans conséquence. Pour un gros match précis, tu peux quand même y
+        aller : bouton 🎤 dans « Prochains matchs » du tableau de bord. La conférence de rentrée, c’est toujours toi.
+      </p>
+      <div style={{ display: 'grid', gap: 8 }}>
+        {(Object.keys(LIBELLE_CONTEXTE) as ContexteReglable[]).map((k) => (
+          <label key={k} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={{ minWidth: 220 }}>{LIBELLE_CONTEXTE[k]}</span>
+            <select
+              className="btn"
+              value={p.reglages?.[k] ?? 'moi'}
+              onChange={async (e) => {
+                changerReglagePresse(ligue, k, e.target.value as 'moi' | 'assistant');
+                await actualiser();
+              }}
+            >
+              <option value="moi">J’y vais moi-même</option>
+              <option value="assistant">Mon assistant y va</option>
+            </select>
+          </label>
+        ))}
+      </div>
+    </Carte>
   );
 }

@@ -9,6 +9,7 @@ import { palmaresJoueur } from '../../moteur/palmaresJoueur';
 import { nomSaison } from '../../moteur/saison';
 import { moyennes } from '../../moteur/stats';
 import { libelleContrat } from '../contrat';
+import { CarteContrat } from '../CarteContrat';
 import { INFOS_COMPETITION, MEDAILLE, carriereInternationale, drapeau } from '../../moteur/international';
 import { LIBELLE_RAISON } from '../../moteur/vestiaire';
 import { libelleChoix, rechercherPreneurs, rechercherPrix, tradesOuverts, type OffreTrade } from '../../moteur/trades';
@@ -221,6 +222,7 @@ export function FicheJoueur({ id }: { id: string }) {
             )}
           </div>
           <div style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
+            <CarteContrat j={j} />
             <Carte titre="Profil de jeu">
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 <strong className="fj-archetype">{profil.archetype}</strong>

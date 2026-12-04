@@ -16,7 +16,7 @@ import { INFOS_COMPETITION, nation } from '../../moteur/international';
 import { enVacances } from '../../moteur/vieperso';
 import { filActualites } from '../../moteur/actualites';
 import { demandesEntretien } from '../../moteur/vestiaire';
-import { deleguerConference } from '../../moteur/presse';
+import { basculerJeVais, deleguerConference, jeVaisAuMatch } from '../../moteur/presse';
 import { PrevisionsVue } from './PrevisionsVue';
 import { CartePreparation } from '../Preparation';
 import { Carte, LigneMatch, Logo, NomEquipe, NomJoueur, f1, nomComplet, useJeu } from '../commun';
@@ -379,9 +379,30 @@ export function TableauDeBord() {
         }
       >
         {aVenir.length === 0 && <div className="vide">Aucun match programmé.</div>}
-        {aVenir.map((m) => (
-          <LigneMatch key={m.id} dom={m.domicile} ext={m.exterieur} etiquette={formaterDate(ligue, m.jour, true)} />
-        ))}
+        {aVenir.map((m) => {
+          const auto = ligue.presse?.reglages?.avantMatch === 'assistant' || ligue.presse?.reglages?.apresMatch === 'assistant';
+          const j = jeVaisAuMatch(ligue, m.id);
+          return (
+            <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div style={{ flex: 1 }}>
+                <LigneMatch dom={m.domicile} ext={m.exterieur} etiquette={formaterDate(ligue, m.jour, true)} />
+              </div>
+              {auto && (
+                <button
+                  className={`btn ${j ? 'btn-principal' : ''}`}
+                  style={{ padding: '2px 8px' }}
+                  title={j ? 'Tu iras toi-même en conférence de presse si c’est un gros match' : 'Ton assistant ira en conférence ; clique pour y aller toi-même'}
+                  onClick={async () => {
+                    basculerJeVais(ligue, m.id);
+                    await actualiser();
+                  }}
+                >
+                  🎤{j ? ' J’y vais' : ''}
+                </button>
+              )}
+            </div>
+          );
+        })}
       </Carte>
 
       {enVacances(ligue) && (

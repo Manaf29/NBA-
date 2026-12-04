@@ -909,3 +909,7 @@ select.btn { padding: 6px 8px; }
 @media (max-width: 860px) { .exp-grille { grid-template-columns: 1fr; } .exp-panneau { position: static; max-height: none; order: -1; } }
 .exp-grille.fini { grid-template-columns: 1fr; }
 .exp-grille.fini .exp-panneau { position: static; max-height: none; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.table-contrat { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table-contrat th, .table-contrat td { padding: 5px 6px; border-bottom: 1px solid var(--bord); text-align: right; }
+.table-contrat .gauche { text-align: left; }
+.table-contrat tr.actuelle td { background: rgba(243, 146, 55, 0.08); }

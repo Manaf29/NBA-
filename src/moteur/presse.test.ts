@@ -90,3 +90,26 @@ describe('conférences de presse', () => {
     expect(l.proprio!.confiance).toBe(100);
   });
 });
+
+describe('réglages de la presse', () => {
+  it('mon assistant va aux conférences d’après-match, sauf pour les matchs que je choisis', async () => {
+    const { changerReglagePresse, basculerJeVais } = await import('./presse');
+    const l = nouvellePartie('BOS', 15);
+    coupEnvoi(l);
+    for (const c of [...etatPresse(l).enAttente]) repondre(l, c.id, 0, 'prudent');
+    changerReglagePresse(l, 'avantMatch', 'assistant');
+    changerReglagePresse(l, 'apresMatch', 'assistant');
+    const pop = l.coach.popularite;
+    for (let i = 0; i < 60; i++) simulerJour(l);
+    expect(etatPresse(l).enAttente.filter((c) => c.contexte !== 'recrue')).toHaveLength(0);
+    expect(l.coach.popularite).toBeGreaterThanOrEqual(pop); // pas de pénalité : c'était prévu
+    // Pour tous les prochains matchs, j'y vais : les gros matchs m'attendent de nouveau.
+    for (const m of l.calendrier.filter((x) => x.jour >= l.jour && (x.domicile === 'BOS' || x.exterieur === 'BOS'))) basculerJeVais(l, m.id);
+    let vu = false;
+    for (let i = 0; i < 60 && !vu; i++) {
+      simulerJour(l);
+      vu = etatPresse(l).enAttente.some((c) => c.contexte === 'avantMatch' || c.contexte === 'apresMatch');
+    }
+    expect(vu).toBe(true);
+  });
+});

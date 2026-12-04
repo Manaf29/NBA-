@@ -86,6 +86,29 @@ export interface EtatPresse {
   grosMatchs: string[];
   /** jour de la dernière conférence d'avant-match en saison régulière */
   dernierAvantMatch?: number;
+  /** qui y va par défaut (absent : toi) */
+  reglages?: Partial<Record<ContexteReglable, 'moi' | 'assistant'>>;
+  /** matchs où tu as décidé d'aller toi-même malgré le réglage */
+  jeVais?: string[];
+}
+
+export type ContexteReglable = 'avantMatch' | 'apresMatch' | 'recrue';
+export const LIBELLE_CONTEXTE: Record<ContexteReglable, string> = { avantMatch: 'Avant les gros matchs', apresMatch: 'Après les gros matchs', recrue: 'Présentation des recrues' };
+
+export function changerReglagePresse(ligue: Ligue, contexte: ContexteReglable, qui: 'moi' | 'assistant'): void {
+  const p = etatPresse(ligue);
+  p.reglages = { ...p.reglages, [contexte]: qui };
+}
+
+/** Pour un match précis, tu y vas toi-même (ou tu laisses ton assistant). */
+export function basculerJeVais(ligue: Ligue, matchId: string): void {
+  const p = etatPresse(ligue);
+  const l = p.jeVais ?? [];
+  p.jeVais = l.includes(matchId) ? l.filter((x) => x !== matchId) : [...l, matchId].slice(-40);
+}
+
+export function jeVaisAuMatch(ligue: Ligue, matchId: string): boolean {
+  return !!ligue.presse?.jeVais?.includes(matchId);
 }
 
 export function etatPresse(ligue: Ligue): EtatPresse {
@@ -142,6 +165,12 @@ function recruesDepuis(ligue: Ligue, depuis: number): Joueur[] {
 function ajouter(ligue: Ligue, c: ConferencePresse) {
   const p = etatPresse(ligue);
   p.enAttente = p.enAttente.filter((x) => x.contexte !== c.contexte);
+  // Réglage « mon assistant » : il y va directement, sans conséquence, sauf pour les matchs que tu as choisis.
+  const qui = c.contexte === 'debutSaison' ? 'moi' : p.reglages?.[c.contexte];
+  if (qui === 'assistant' && !(c.matchId && p.jeVais?.includes(c.matchId))) {
+    terminer(ligue, c, true, true, true);
+    return;
+  }
   p.enAttente.push(c);
 }
 
@@ -397,7 +426,7 @@ export function repondre(ligue: Ligue, conferenceId: string, index: number, ton:
   return null;
 }
 
-function terminer(ligue: Ligue, c: ConferencePresse, ignoree: boolean, deleguee = false) {
+function terminer(ligue: Ligue, c: ConferencePresse, ignoree: boolean, deleguee = false, auto = false) {
   const p = etatPresse(ligue);
   p.enAttente = p.enAttente.filter((x) => x.id !== c.id);
   let effet: EffetPresse = {};
@@ -418,6 +447,7 @@ function terminer(ligue: Ligue, c: ConferencePresse, ignoree: boolean, deleguee 
   // La réponse la plus marquante fait le titre.
   const marquante = [...reponses].sort((a, b) => poidsTon(b.ton) - poidsTon(a.ton))[0];
   const coach = ligue.coach.nom;
+  if (auto) return; // l'assistant y va comme prévu : pas d'article
   publier(ligue, {
     type: 'presse',
     titre: deleguee ? `Conférence de presse : l’assistant de ${coach} répond aux questions` : ignoree ? `${coach} boude la presse : son assistant répond à sa place` : marquante ? `${coach} : « ${marquante.texte} »` : c.titre,
