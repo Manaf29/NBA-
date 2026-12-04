@@ -964,3 +964,20 @@ select.btn { padding: 6px 8px; }
 th.cliquable { cursor: pointer; }
 .mm-resumes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
 .mm-resume { padding: 10px 12px; background: var(--carte-2); border-radius: 10px; }
+/* ---------- Terrain (cinq de départ) ---------- */
+.ter-zone { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr); gap: 14px; }
+@media (max-width: 760px) { .ter-zone { grid-template-columns: 1fr; } }
+.ter-terrain { position: relative; aspect-ratio: 1.15; border-radius: 12px; overflow: hidden; background: repeating-linear-gradient(90deg, #b98a55 0 22px, #c49563 22px 44px); border: 3px solid #f3e6d0; }
+.ter-raquette { position: absolute; left: 34%; width: 32%; top: 0; height: 38%; background: rgba(200, 16, 46, 0.35); border: 3px solid #f3e6d0; border-top: none; }
+.ter-cercle { position: absolute; left: 50%; top: 38%; width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 3px solid #f3e6d0; border-radius: 50%; }
+.ter-trois { position: absolute; left: 6%; width: 88%; top: -40%; height: 110%; border: 3px solid #f3e6d0; border-radius: 0 0 50% 50%; border-top: none; }
+.ter-joueur { position: absolute; transform: translate(-50%, -50%); background: rgba(15, 22, 40, 0.92); color: #fff; border: 2px solid var(--accent); border-radius: 10px; padding: 6px 8px; min-width: 118px; text-align: center; cursor: pointer; font-size: 13px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
+.ter-joueur.actif, .ter-remplacant.actif { outline: 3px solid #f5b301; }
+.ter-poste { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.7; }
+.ter-nom { font-weight: 700; }
+.ter-min { display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; }
+.ter-min button { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--bord); background: var(--carte-2); color: var(--texte); cursor: pointer; }
+.ter-min span { min-width: 34px; display: inline-block; text-align: center; font-weight: 700; }
+.ter-banc { display: flex; flex-direction: column; gap: 6px; max-height: 520px; overflow: auto; }
+.ter-remplacant { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px; background: var(--carte-2); cursor: pointer; font-size: 13px; }
+.ter-remplacant .ter-min { margin-left: auto; margin-top: 0; }

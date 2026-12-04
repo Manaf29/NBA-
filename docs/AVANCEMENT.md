@@ -763,3 +763,6 @@ les saisons ; longueur de saison réglable.
 - Présaison : 4 matchs programmés (dates avant le coup d'envoi), joués un par un avec ta tactique et tes minutes du moment (pour faire tourner l'effectif), feuille de match gardée (`MatchPresaison.resultat`). Bouton « Simuler les matchs restants ». Les pronostics des médias sortent après le dernier match. Rien ne compte au classement.
 - Page Accueil → « Mes matchs » : tous tes matchs de la saison (présaison comprise, matchs à venir en option), filtres victoires / défaites / domicile / extérieur / présaison / playoffs, tris (récents, écarts, points), bilan, plus large victoire, plus lourde défaite, record de points, meilleur marqueur de chaque match ; un clic ouvre la feuille de match.
 - Saisons passées : tes matchs sont archivés à chaque changement de saison (`ligue.archiveMatchs`, feuilles comprises) et consultables dans la même page (sélecteur de saison). `trouverResultat` retrouve un match en cours, de présaison ou archivé.
+
+### Tactique : terrain
+- Page Tactique et minutes : carte « Cinq de départ et minutes » avec un demi-terrain (meneur, arrière, ailier, ailier fort, pivot), le banc à côté ; clic sur un poste puis sur un remplaçant (ou l'inverse) pour échanger ; minutes réglables avec − / + (pas de 2, double-clic = automatique). Le tableau de rotation reste en dessous.

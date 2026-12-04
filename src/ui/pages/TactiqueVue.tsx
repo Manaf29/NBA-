@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { joueursDisponibles } from '../../moteur/saison';
 import {
   EXPLICATIONS,
@@ -93,6 +94,20 @@ export function TactiqueVue() {
         </div>
       </Carte>
 
+      <Carte titre="🏀 Cinq de départ et minutes">
+        <p className="sous-titre" style={{ marginTop: 0 }}>
+          Clique sur un poste du terrain puis sur un joueur du banc pour les échanger (ou l’inverse). Règle les minutes avec − / + (vide = automatique).
+        </p>
+        <Terrain
+          joueurs={joueurs}
+          cinq={cinq}
+          minutes={minutes}
+          setCinq={(c) => changer({ cinq: c })}
+          setMinutes={(m) => changer({ minutes: Object.keys(m).length ? m : undefined })}
+        />
+        <p className="sous-titre">Total des minutes saisies : {totalMinutes} / 240 {totalMinutes && totalMinutes !== 240 ? '(ramené à 240 en match)' : ''}</p>
+      </Carte>
+
       <Carte titre="Rotation">
         <p className="sous-titre">
           Coche ton cinq de départ (5 joueurs) et tes joueurs de fin de match serrée (5 joueurs). Les minutes sont optionnelles : vide = automatique ;
@@ -158,6 +173,108 @@ export function TactiqueVue() {
           </button>
         )}
       </Carte>
+    </div>
+  );
+}
+
+const POSTES_TERRAIN = [
+  { lib: 'Meneur', x: 50, y: 80 },
+  { lib: 'Arrière', x: 18, y: 60 },
+  { lib: 'Ailier', x: 82, y: 60 },
+  { lib: 'Ailier fort', x: 30, y: 26 },
+  { lib: 'Pivot', x: 66, y: 22 },
+];
+
+type JoueurTerrain = { id: string; nom: string; poste: string; general: number; blessure?: unknown };
+
+/** Le terrain : les 5 titulaires à leur poste, le banc en dessous, minutes réglables. */
+function Terrain({
+  joueurs,
+  cinq,
+  minutes,
+  setCinq,
+  setMinutes,
+}: {
+  joueurs: JoueurTerrain[];
+  cinq: string[];
+  minutes: Record<string, number>;
+  setCinq: (c: string[]) => void;
+  setMinutes: (m: Record<string, number>) => void;
+}) {
+  const [sel, setSel] = useState<{ slot?: number; banc?: string } | null>(null);
+  const parId = Object.fromEntries(joueurs.map((j) => [j.id, j]));
+  const banc = joueurs.filter((j) => !cinq.includes(j.id));
+  const placer = (slot: number, id: string) => {
+    const c = [...cinq];
+    const ancien = c.indexOf(id);
+    if (ancien >= 0) [c[ancien], c[slot]] = [c[slot], c[ancien]];
+    else c[slot] = id;
+    setCinq(c);
+    setSel(null);
+  };
+  const regler = (id: string, d: number) => {
+    const base = minutes[id] ?? (cinq.includes(id) ? 32 : 14);
+    setMinutes({ ...minutes, [id]: Math.max(0, Math.min(48, base + d)) });
+  };
+  const auto = (id: string) => {
+    const m = { ...minutes };
+    delete m[id];
+    setMinutes(m);
+  };
+  const Minutes = ({ id }: { id: string }) => (
+    <div className="ter-min" onClick={(e) => e.stopPropagation()}>
+      <button onClick={() => regler(id, -2)}>−</button>
+      <span title="Double-clic : automatique" onDoubleClick={() => auto(id)}>{minutes[id] !== undefined ? `${minutes[id]}′` : 'auto'}</span>
+      <button onClick={() => regler(id, 2)}>+</button>
+    </div>
+  );
+  return (
+    <div className="ter-zone">
+      <div className="ter-terrain">
+        <div className="ter-raquette" />
+        <div className="ter-cercle" />
+        <div className="ter-trois" />
+        {POSTES_TERRAIN.map((p, i) => {
+          const j = parId[cinq[i]];
+          const actif = sel?.slot === i;
+          return (
+            <div
+              key={i}
+              className={`ter-joueur ${actif ? 'actif' : ''}`}
+              style={{ left: `${p.x}%`, top: `${p.y}%` }}
+              onClick={() => (sel?.banc ? placer(i, sel.banc) : setSel(actif ? null : { slot: i }))}
+            >
+              <div className="ter-poste">{p.lib}</div>
+              {j ? (
+                <>
+                  <div className="ter-nom">{j.nom}</div>
+                  <div>
+                    <Note valeur={j.general} /> <span className="sous-titre">{j.poste}</span>
+                    {j.blessure ? ' 🚑' : ''}
+                  </div>
+                  <Minutes id={j.id} />
+                </>
+              ) : (
+                <div className="sous-titre">vide</div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="ter-banc">
+        <div className="sous-titre">Banc</div>
+        {banc.map((j) => (
+          <div
+            key={j.id}
+            className={`ter-remplacant ${sel?.banc === j.id ? 'actif' : ''}`}
+            onClick={() => (sel?.slot !== undefined ? placer(sel.slot, j.id) : setSel(sel?.banc === j.id ? null : { banc: j.id }))}
+          >
+            <span className="ter-nom">{j.nom}</span> <Note valeur={j.general} /> <span className="sous-titre">{j.poste}</span>
+            {j.blessure ? ' 🚑' : ''}
+            <Minutes id={j.id} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
