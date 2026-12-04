@@ -60,6 +60,8 @@ export interface Actu {
   media?: string;
   /** auteur de l'article */
   auteur?: string;
+  /** article complet (paragraphes), rédigé au moment de la publication pour les articles et gros titres */
+  corps?: string[];
 }
 
 /** Nombre d'actualités gardées dans la sauvegarde. */
@@ -69,6 +71,10 @@ export function publier(ligue: Ligue, a: Omit<Actu, 'id' | 'saison' | 'jour'> & 
   const liste = (ligue.actualites ??= []);
   const jour = a.jour ?? ligue.jour;
   const actu: Actu = { ...a, id: `${ligue.saison}-${jour}-${liste.length}-${hacher(a.titre) % 10000}`, saison: ligue.saison, jour };
+  if (!actu.corps && (actu.importance >= 2 || actu.type === 'article') && actu.type !== 'presse') {
+    const corps = redigerCorps(ligue, actu);
+    if (corps.length) actu.corps = corps;
+  }
   liste.push(actu);
   if (liste.length > MAX_ACTUS) {
     // On garde en priorité les gros titres et les actus de ton équipe.
@@ -556,4 +562,85 @@ export function filActualites(ligue: Ligue, filtre: { type?: TypeActu; equipe?: 
         a.importance >= (filtre.importanceMin ?? 1),
     )
     .sort((a, b) => b.saison - a.saison || b.jour - a.jour);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Articles complets : ce qu'on lit en cliquant sur « Lire l'article ». Tout part des vrais chiffres
+// de la partie au moment de la publication (stats du joueur, bilan et classement de l'équipe).
+
+const v1 = (x: number) => x.toFixed(1).replace('.', ',');
+
+function bilanEquipe(ligue: Ligue, id: string): { v: number; d: number; rang: number; conf: string; serie: string } | null {
+  const e = ligue.equipes.find((x) => x.id === id);
+  if (!e) return null;
+  const res = Object.values(ligue.resultats)
+    .filter((r) => r.phase === 'saison' && (r.domicile === id || r.exterieur === id))
+    .sort((a, b) => a.jour - b.jour);
+  if (!res.length) return null;
+  const gagne = (r: ResultatMatch) => (r.scoreDom > r.scoreExt) === (r.domicile === id);
+  const v = res.filter(gagne).length;
+  const pct = (eid: string) => {
+    const l = Object.values(ligue.resultats).filter((r) => r.phase === 'saison' && (r.domicile === eid || r.exterieur === eid));
+    return l.length ? l.filter((r) => (r.scoreDom > r.scoreExt) === (r.domicile === eid)).length / l.length : 0;
+  };
+  const rang = ligue.equipes.filter((x) => x.conference === e.conference && pct(x.id) > pct(id)).length + 1;
+  let n = 0;
+  const dernier = gagne(res[res.length - 1]);
+  for (let i = res.length - 1; i >= 0 && gagne(res[i]) === dernier; i--) n++;
+  return { v, d: res.length - v, rang, conf: e.conference, serie: n >= 3 ? `${n} ${dernier ? 'victoires' : 'défaites'} de suite` : '' };
+}
+
+export function redigerCorps(ligue: Ligue, a: Pick<Actu, 'type' | 'titre' | 'texte' | 'equipes' | 'joueurs'>): string[] {
+  const rng = new Aleatoire(hacher(a.titre + ligue.saison));
+  const p: string[] = [];
+  // Les joueurs concernés, avec leurs chiffres.
+  for (const id of a.joueurs.slice(0, 2)) {
+    const j = ligue.joueurs[id];
+    if (!j) continue;
+    const s = ligue.stats.saison[id];
+    if (s?.mj) {
+      const m = moyennes(s);
+      p.push(
+        `${choisir(rng, ['Les chiffres parlent d’eux-mêmes', 'Sur le terrain, c’est limpide', 'Depuis le début de la saison'])} : ${j.nom} (${j.age} ans, ${j.poste}) tourne à ${v1(m.pts)} points, ${v1(m.reb)} rebonds et ${v1(m.ast)} passes en ${m.mj} match${m.mj > 1 ? 's' : ''}, à ${v1(m.fgPct * 100)} % au tir${m.tpPct > 0 ? ` et ${v1(m.tpPct * 100)} % à 3 points` : ''}, en ${v1(m.min)} minutes par soir.`,
+      );
+    } else if (j.reference?.pts !== undefined) {
+      p.push(`${j.nom} (${j.age} ans, ${j.poste}) sort d’une saison à ${v1(j.reference.pts)} points, ${v1(j.reference.reb)} rebonds et ${v1(j.reference.pas)} passes de moyenne.`);
+    }
+  }
+  // L'équipe : bilan, classement, dynamique.
+  const eq = a.equipes[0];
+  const b = eq ? bilanEquipe(ligue, eq) : null;
+  if (eq && b) {
+    const position = b.rang <= 6 ? 'en position de playoffs directs' : b.rang <= 10 ? 'dans la zone du play-in' : 'loin du compte pour l’instant';
+    p.push(`Côté collectif, les ${nomEq(ligue, eq)} affichent un bilan de ${b.v}-${b.d}, ${b.rang === 1 ? '1ers' : `${b.rang}es`} de la conférence ${b.conf}, ${position}.${b.serie ? ` Ils restent sur ${b.serie}.` : ''}`);
+  }
+  // Le ton de l'article selon le sujet.
+  const suite: Partial<Record<TypeActu, string[]>> = {
+    blessure: [
+      'Le staff médical se veut prudent : pas question de brûler les étapes, quitte à laisser filer quelques matchs.',
+      'Dans le vestiaire, on serre les rangs. « On a connu pire, on va trouver des solutions », confie un cadre de l’équipe.',
+    ],
+    transaction: [
+      'Reste à savoir comment l’effectif digérera ce mouvement. Les premières semaines diront si le pari était le bon.',
+      'En interne, on parle d’un mouvement mûrement réfléchi. Les observateurs, eux, attendent de voir sur le terrain.',
+    ],
+    rumeur: [
+      'Rien n’est fait, insistent nos sources, mais les discussions sont réelles et pourraient s’accélérer à l’approche de la deadline.',
+      'Officiellement, personne ne commente. En coulisses, les téléphones chauffent.',
+    ],
+    performance: [
+      '« Quand il est dans cette zone, il n’y a pas grand-chose à faire », soufflait un adversaire après la rencontre.',
+      'Une soirée de plus qui alimente le débat sur sa place parmi les meilleurs joueurs de la ligue.',
+    ],
+    serie: ['La dynamique est là. Reste à la faire durer quand le calendrier se corsera.', 'Dans ce genre de séquence, la confiance fait autant que la tactique.'],
+    match: ['Une victoire qui compte au classement, et dans les têtes.', 'Le genre de soirée qui peut lancer, ou plomber, une saison.'],
+    article: [
+      'Au-delà des chiffres, c’est l’impact sur le jeu qui frappe : l’équipe joue différemment quand il est sur le terrain.',
+      'Les scouts interrogés sont unanimes sur un point : la marge de progression existe encore.',
+    ],
+    evenement: ['Un moment qui restera dans les mémoires de la saison.', 'La ligue tient là l’une de ses belles histoires de l’année.'],
+  };
+  const l = suite[a.type];
+  if (l) p.push(choisir(rng, l));
+  return p.length >= 2 ? p : [];
 }

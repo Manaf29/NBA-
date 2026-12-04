@@ -61,6 +61,7 @@ export function Draft() {
           <BigBoard />
         )}
         {precedente && <Resultats d={precedente} />}
+        <DraftsPassees />
       </div>
     );
   }
@@ -404,6 +405,97 @@ function BigBoard() {
                   </td>
                   <td>
                     <Fourchette centre={v.note} largeur={v.largeurNote} /> / <Fourchette centre={v.pot} largeur={v.largeurPot} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </Carte>
+  );
+}
+
+/** Les drafts passées, classe par classe : qui a été pris, à quel rang, et ce qu'ils sont devenus. */
+function DraftsPassees() {
+  const { ligue, aller } = useJeu();
+  const archives = [...(ligue.historiqueDrafts ?? [])].sort((a, b) => b.saison - a.saison);
+  const [annee, setAnnee] = useState(archives[0]?.saison ?? 0);
+  const [tri, setTri] = useState<'choix' | 'note'>('choix');
+  if (!archives.length) return null;
+  const a = archives.find((x) => x.saison === annee) ?? archives[0];
+  const actuel = (id: string) => ligue.joueurs[id];
+  const lignes = [...a.choix].sort((x, y) => (tri === 'choix' ? x.numero - y.numero : (actuel(y.joueurId)?.general ?? 0) - (actuel(x.joueurId)?.general ?? 0)));
+  const rang = new Map([...a.choix].sort((x, y) => (actuel(y.joueurId)?.general ?? 0) - (actuel(x.joueurId)?.general ?? 0)).map((c, i) => [c.joueurId, i + 1]));
+  return (
+    <Carte
+      titre="Drafts passées"
+      actions={
+        <span style={{ display: 'flex', gap: 6 }}>
+          <select className="btn" value={a.saison} onChange={(e) => setAnnee(Number(e.target.value))}>
+            {archives.map((x) => (
+              <option key={x.saison} value={x.saison}>
+                Draft {x.saison}
+              </option>
+            ))}
+          </select>
+          <select className="btn" value={tri} onChange={(e) => setTri(e.target.value as 'choix' | 'note')}>
+            <option value="choix">Ordre de la draft</option>
+            <option value="note">Re-draft (note actuelle)</option>
+          </select>
+        </span>
+      }
+    >
+      <p className="sous-titre" style={{ marginTop: 0 }}>
+        « Re-draft » : la classe reclassée selon ce que les joueurs sont devenus. Les flops et les vols sautent aux yeux.
+      </p>
+      <div className="table-defile">
+        <table>
+          <thead>
+            <tr>
+              <th>Choix</th>
+              <th className="gauche">Équipe</th>
+              <th className="gauche">Joueur</th>
+              <th>Poste</th>
+              <th className="masque-mobile">Rang experts</th>
+              <th>Note draft</th>
+              <th>Note actuelle</th>
+              <th>Re-draft</th>
+              <th className="gauche masque-mobile">Aujourd’hui</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lignes.map((c) => {
+              const j = actuel(c.joueurId);
+              const r = rang.get(c.joueurId)!;
+              return (
+                <tr key={c.joueurId}>
+                  <td>{c.numero}</td>
+                  <td className="gauche">
+                    <NomEquipe id={c.equipeId} court />
+                  </td>
+                  <td className="gauche">{j ? <NomJoueur id={c.joueurId} /> : <strong>{c.nom}</strong>}</td>
+                  <td>{c.poste}</td>
+                  <td className="masque-mobile sous-titre">{c.rangExperts}</td>
+                  <td>
+                    <Note valeur={c.note} />
+                  </td>
+                  <td>{j ? <Note valeur={j.general} /> : '–'}</td>
+                  <td style={{ color: r < c.numero - 8 ? 'var(--vert)' : r > c.numero + 15 ? 'var(--rouge)' : undefined, fontWeight: 700 }}>{j ? r : '–'}</td>
+                  <td className="gauche masque-mobile">
+                    {j ? (
+                      j.equipeId === 'FA' ? (
+                        <span className="sous-titre">agent libre</span>
+                      ) : (
+                        <button className="btn-lien" onClick={() => aller({ page: 'equipe', id: j.equipeId })}>
+                          {ligue.equipes.find((e) => e.id === j.equipeId)?.nom}
+                        </button>
+                      )
+                    ) : ligue.etranger?.[c.joueurId] ? (
+                      <span className="sous-titre">joue {ligue.etranger[c.joueurId].ou}</span>
+                    ) : (
+                      <span className="sous-titre">hors NBA / retraité</span>
+                    )}
                   </td>
                 </tr>
               );

@@ -18,7 +18,7 @@ import {
   type OffreTrade,
 } from '../../moteur/trades';
 import type { Joueur } from '../../moteur/types';
-import { Carte, NomEquipe, NomJoueur, Note, useJeu } from '../commun';
+import { Carte, Logo, NomEquipe, NomJoueur, Note, useJeu } from '../commun';
 
 const cle = (c: ChoixFutur) => `${c.saison}-${c.tour}-${c.origine}`;
 
@@ -91,14 +91,28 @@ export function Echanges({ initiale }: { initiale?: OffreTrade }) {
         </p>
       </Carte>
 
-      <div className="deux-colonnes">
-        <Cote titre="Tu envoies" equipe={moi} choisis={mesJ} basculer={(id) => basculer(mesJ, setMesJ, id)} choix={choixMoi} choixPris={mesC} basculerChoix={(k) => basculer(mesC, setMesC, k)} />
-        <Cote titre="Tu reçois" equipe={partenaire} choisis={leursJ} basculer={(id) => basculer(leursJ, setLeursJ, id)} choix={choixEux} choixPris={leursC} basculerChoix={(k) => basculer(leursC, setLeursC, k)} />
-      </div>
-
-      <Carte titre="Proposition">
-        <p>
-          Tu envoies {formaterMillions(sal(mesJ))} de salaires, tu reçois {formaterMillions(sal(leursJ))}.
+      <Carte titre="La proposition">
+        <div className="trade-box">
+          <BoiteCote
+            titre="Tu envoies"
+            equipe={moi}
+            joueurs={mesJ}
+            choix={offre.choixA}
+            retirerJoueur={(id) => basculer(mesJ, setMesJ, id)}
+            retirerChoix={(k) => basculer(mesC, setMesC, k)}
+          />
+          <div className="trade-fleches">⇄</div>
+          <BoiteCote
+            titre="Tu reçois"
+            equipe={partenaire}
+            joueurs={leursJ}
+            choix={offre.choixB}
+            retirerJoueur={(id) => basculer(leursJ, setLeursJ, id)}
+            retirerChoix={(k) => basculer(leursC, setLeursC, k)}
+          />
+        </div>
+        <p className="sous-titre">
+          Salaires : tu envoies {formaterMillions(sal(mesJ))}, tu reçois {formaterMillions(sal(leursJ))}. Coche ou décoche des joueurs dans les listes plus bas pour ajuster.
         </p>
         {!vide && (
           <div>
@@ -146,6 +160,60 @@ export function Echanges({ initiale }: { initiale?: OffreTrade }) {
           </button>
         </div>
       </Carte>
+
+      <div className="deux-colonnes">
+        <Cote titre="Tu envoies" equipe={moi} choisis={mesJ} basculer={(id) => basculer(mesJ, setMesJ, id)} choix={choixMoi} choixPris={mesC} basculerChoix={(k) => basculer(mesC, setMesC, k)} />
+        <Cote titre="Tu reçois" equipe={partenaire} choisis={leursJ} basculer={(id) => basculer(leursJ, setLeursJ, id)} choix={choixEux} choixPris={leursC} basculerChoix={(k) => basculer(leursC, setLeursC, k)} />
+      </div>
+
+    </div>
+  );
+}
+
+function BoiteCote(props: {
+  titre: string;
+  equipe: string;
+  joueurs: string[];
+  choix: ChoixFutur[];
+  retirerJoueur: (id: string) => void;
+  retirerChoix: (k: string) => void;
+}) {
+  const { ligue } = useJeu();
+  const e = ligue.equipes.find((x) => x.id === props.equipe)!;
+  return (
+    <div className="trade-cote" style={{ borderTopColor: e.couleurs[0] }}>
+      <div className="surtitre">{props.titre}</div>
+      <div className="trade-equipe">
+        <Logo equipe={e} taille={30} /> <strong>{e.ville} {e.nom}</strong>
+      </div>
+      {props.joueurs.length === 0 && props.choix.length === 0 && <div className="sous-titre">Rien pour l’instant.</div>}
+      {props.joueurs.map((id) => {
+        const j = ligue.joueurs[id];
+        if (!j) return null;
+        return (
+          <div key={id} className="trade-ligne">
+            <Note valeur={j.general} />
+            <div style={{ flex: 1 }}>
+              <NomJoueur id={id} />
+              <div className="sous-titre">
+                {j.poste} · {j.age} ans{j.contrat ? ` · ${formaterMillions(j.contrat.salaire)} × ${j.contrat.annees}` : ''}
+              </div>
+            </div>
+            <button className="btn-lien" title="Retirer" onClick={() => props.retirerJoueur(id)}>
+              ✕
+            </button>
+          </div>
+        );
+      })}
+      {props.choix.map((c) => (
+        <div key={cle(c)} className="trade-ligne">
+          <span>🎟️</span>
+          <div style={{ flex: 1 }}>{libelleChoix(ligue, c)}</div>
+          <button className="btn-lien" title="Retirer" onClick={() => props.retirerChoix(cle(c))}>
+            ✕
+          </button>
+        </div>
+      ))}
     </div>
   );
 }

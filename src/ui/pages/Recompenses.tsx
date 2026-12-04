@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { libelleRecompense, mediaParId, type Ladder, type Recompense, type TypeRecompense } from '../../moteur/recompenses';
 import { nomSaison } from '../../moteur/saison';
-import { Carte, NomEquipe, NomJoueur, dateSaison, f1, pct, useJeu } from '../commun';
+import { Carte, Logo, NomEquipe, NomJoueur, dateSaison, f1, pct, useJeu } from '../commun';
 import { PrevisionsVue } from './PrevisionsVue';
 
 export const COULEUR_MEDIA: Record<string, string> = {
@@ -49,20 +49,25 @@ export function EnteteMedia({ ladder }: { ladder: Ladder }) {
 }
 
 function VueLadder({ ladder }: { ladder: Ladder }) {
+  const m = mediaParId(ladder.mediaId);
   return (
     <>
+      <div className="ladder-couverture" style={{ background: `linear-gradient(135deg, ${COULEUR_MEDIA[m.id] ?? '#333'} 0%, #111 100%)` }}>
+        <div className="mag-bandeau">
+          <span className="mag-titre-journal">{m.media.toUpperCase()}</span>
+          <span>{ladder.final ? 'Ladder final' : `MVP ladder n°${ladder.numero}`}</span>
+        </div>
+        <h3 className="ladder-titre">{ladder.titre}</h3>
+        <p className="ladder-intro">{ladder.intro}</p>
+      </div>
       <EnteteMedia ladder={ladder} />
-      <h3 style={{ margin: '4px 0' }}>{ladder.titre}</h3>
-      <p className="sous-titre" style={{ marginTop: 0 }}>
-        {ladder.intro}
-      </p>
       <div>
         {ladder.entrees.map((e) => (
           <div key={e.joueurId} className="ladder-entree">
             <div className="ladder-rang">{e.rang}</div>
             <div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                <strong>
+                <strong className="ladder-nom">
                   <NomJoueur id={e.joueurId} />
                 </strong>
                 <NomEquipe id={e.equipeId} court />
@@ -73,7 +78,7 @@ function VueLadder({ ladder }: { ladder: Ladder }) {
               <div className="sous-titre">
                 {f1(e.pts)} pts · {f1(e.reb)} rbd · {f1(e.ast)} pd · TS {pct(e.tsPct)} % · {e.mj} matchs
               </div>
-              <div style={{ marginTop: 3 }}>{e.commentaire}</div>
+              <div className="ladder-commentaire">« {e.commentaire} »</div>
             </div>
             {ladder.numero > 1 ? <Evolution e={e.evolution} /> : <span />}
           </div>
@@ -91,28 +96,39 @@ function ListeRecompenses({ liste, saison }: { liste: Recompense[]; saison: numb
   const { ligue } = useJeu();
   if (!liste.length) return <div className="vide">Rien pour l'instant.</div>;
   return (
-    <div>
-      {[...liste].reverse().map((r) => (
-        <div key={`${r.type}-${r.conference}-${r.jour}`} className="recompense">
-          <div>
+    <div className="prix-cartes">
+      {[...liste].reverse().map((r) => {
+        const eq = ligue.equipes.find((e) => e.id === r.equipeId);
+        return (
+          <div key={`${r.type}-${r.conference}-${r.jour}`} className="prix-carte" style={{ borderTopColor: eq?.couleurs[0] }}>
+            <div className="surtitre">
+              {libelleRecompense(r.type)} · {r.conference}
+            </div>
             <div className="sous-titre">
               {r.type === 'semaine'
-                ? `Semaine du ${dateSaison(ligue, saison, r.debut, true)} au ${dateSaison(ligue, saison, r.fin, true)}`
-                : `${dateSaison(ligue, saison, r.debut, true)} – ${dateSaison(ligue, saison, r.fin, true)}`}{' '}
-              · {r.conference}
+                ? `Du ${dateSaison(ligue, saison, r.debut, true)} au ${dateSaison(ligue, saison, r.fin, true)}`
+                : `${dateSaison(ligue, saison, r.debut, true)} – ${dateSaison(ligue, saison, r.fin, true)}`}
             </div>
-            <strong>
-              <NomJoueur id={r.joueurId} />
-            </strong>{' '}
-            <NomEquipe id={r.equipeId} court />
+            <div className="prix-carte-joueur">
+              {eq && <Logo equipe={eq} taille={36} />}
+              <div>
+                <strong className="ladder-nom">
+                  <NomJoueur id={r.joueurId} />
+                </strong>
+                <div className="sous-titre">
+                  <NomEquipe id={r.equipeId} court /> · équipe {r.ligne.v}-{r.ligne.d}
+                </div>
+              </div>
+            </div>
+            <div className="prix-carte-stats">
+              <span><strong>{f1(r.ligne.pts)}</strong> pts</span>
+              <span><strong>{f1(r.ligne.reb)}</strong> rbd</span>
+              <span><strong>{f1(r.ligne.ast)}</strong> pd</span>
+              <span className="sous-titre">{r.ligne.mj} m · {pct(r.ligne.fgPct)} %</span>
+            </div>
           </div>
-          <div className="sous-titre" style={{ textAlign: 'right' }}>
-            {f1(r.ligne.pts)} pts · {f1(r.ligne.reb)} rbd · {f1(r.ligne.ast)} pd
-            <br />
-            {r.ligne.mj} matchs · {pct(r.ligne.fgPct)} % aux tirs · équipe {r.ligne.v}-{r.ligne.d}
-          </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -145,7 +161,7 @@ export function Recompenses() {
           </select>
         </div>
       )}
-      <div className="grille">
+      <div className="grille-medias">
         <Carte
           titre="MVP ladder"
           actions={
@@ -189,7 +205,7 @@ export function Recompenses() {
         </Carte>
       </div>
       {previsions && (
-        <Carte titre="📰 Prévisions de début de saison">
+        <Carte titre="Prévisions de début de saison">
           <PrevisionsVue previsions={previsions} />
         </Carte>
       )}

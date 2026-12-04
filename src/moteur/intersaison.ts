@@ -20,6 +20,8 @@ export interface Transaction {
   salaire?: number;
   annees?: number;
   texte: string;
+  /** échange : ce que chaque équipe reçoit (noms des joueurs et des choix) */
+  echange?: { equipeA: string; equipeB: string; recoitA: { id?: string; nom: string }[]; recoitB: { id?: string; nom: string }[]; jour?: number };
 }
 
 export interface Retraite {

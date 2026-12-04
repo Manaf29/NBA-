@@ -1,0 +1,108 @@
+// Palmarès d'un joueur regroupé : chaque récompense une seule fois, avec le nombre et les années
+// (« 2× MVP : 2028, 2030 »). Seules les vraies récompenses comptent (pas les places dans les votes).
+
+import palmaresJson from '../data/palmares_reels.json';
+import { INFOS_AWARD, type TypeAward } from './awards';
+import type { Conference } from './types';
+import type { Ligue } from './saison';
+
+export interface GroupePalmares {
+  cle: string;
+  icone: string;
+  libelle: string;
+  /** détails (années, mois…), du plus récent au plus ancien */
+  details: string[];
+  /** importance pour le tri (plus petit = plus prestigieux) */
+  ordre: number;
+}
+
+export interface PalmaresJoueur {
+  groupes: GroupePalmares[];
+  /** joueur de la semaine : discret (affiché à la demande) */
+  semaines: string[];
+  /** palmarès réel avant la partie (joueurs actuels) */
+  avantPartie: { libelle: string; n: number }[];
+}
+
+type Reel = Partial<Record<'mvp' | 'titres' | 'allNba' | 'allStar' | 'dpoy' | 'roy', number>>;
+const REELS = palmaresJson as unknown as Record<string, Reel>;
+const LIBELLE_REEL: Record<keyof Reel, string> = { titres: 'champion NBA', mvp: 'MVP', dpoy: 'DPOY', roy: 'Rookie de l’année', allNba: 'All-NBA', allStar: 'All-Star' };
+
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+/** Saison au format court « 2027 » pour 2026-27 (comme on dit « MVP 2027 »). */
+const annee = (saison: number) => String(saison);
+
+/** Mois (et année civile) d'un jour de la saison : « nov. 2026 ». */
+export function moisDuJour(ligue: Ligue, saison: number, jour: number): string {
+  const debut = saison === ligue.saison ? ligue.dateDebut : `${saison - 1}-10-20`;
+  const d = new Date(`${debut}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + jour);
+  return `${MOIS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+function semaineDuJour(ligue: Ligue, saison: number, jour: number): string {
+  const debut = saison === ligue.saison ? ligue.dateDebut : `${saison - 1}-10-20`;
+  const d = new Date(`${debut}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + jour);
+  return `${d.getUTCDate()} ${MOIS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+const ORDRE_AWARD: Partial<Record<TypeAward, { ordre: number; icone: string }>> = {
+  mvp: { ordre: 3, icone: '🏅' },
+  dpoy: { ordre: 5, icone: '🛡️' },
+  roy: { ordre: 8, icone: '🌱' },
+  sixieme: { ordre: 9, icone: '🔄' },
+  mip: { ordre: 10, icone: '📈' },
+};
+
+export function palmaresJoueur(ligue: Ligue, id: string): PalmaresJoueur {
+  const groupes = new Map<string, GroupePalmares>();
+  const ajouter = (cle: string, icone: string, libelle: string, ordre: number, detail: string) => {
+    const g = groupes.get(cle) ?? { cle, icone, libelle, details: [], ordre };
+    g.details.push(detail);
+    groupes.set(cle, g);
+  };
+
+  // Titres et MVP des Finales.
+  for (const p of [...ligue.palmares].sort((a, b) => b.saison - a.saison)) {
+    const champion = ligue.carrieres?.[id]?.some((l) => l.saison === p.saison && l.equipeId === p.champion && l.po);
+    if (champion) ajouter('titre', '🏆', 'Champion NBA', 1, annee(p.saison));
+    if (p.mvpFinales === id) ajouter('mvpFinales', '🏆', 'MVP des Finales', 2, annee(p.saison));
+  }
+
+  // Awards de fin de saison : seulement les vainqueurs, et les équipes (All-NBA…) par rang.
+  for (const a of [...(ligue.awards ?? [])].sort((x, y) => y.saison - x.saison)) {
+    if (a.equipes) {
+      const e = a.equipes.find((x) => x.ids.includes(id));
+      if (!e) continue;
+      const base = a.type === 'allNba' ? 4 : a.type === 'allDefense' ? 6 : 11;
+      ajouter(`${a.type}-${e.rang}`, a.type === 'allDefense' ? '🛡️' : '⭐', `${INFOS_AWARD[a.type].nom} · ${e.rang === 1 ? '1re' : `${e.rang}e`} équipe`, base + e.rang / 10, annee(a.saison));
+      continue;
+    }
+    const info = ORDRE_AWARD[a.type];
+    if (info && a.votes[0]?.id === id) ajouter(a.type, info.icone, INFOS_AWARD[a.type].nom, info.ordre, annee(a.saison));
+  }
+
+  // All-Star et week-end.
+  for (const a of [...(ligue.allStar ?? [])].sort((x, y) => y.saison - x.saison)) {
+    const selec = (['Est', 'Ouest'] as Conference[]).some((c) => a.selections[c].titulaires.includes(id) || a.selections[c].remplacants.includes(id));
+    if (selec) ajouter('allStar', '⭐', 'All-Star', 4.5, annee(a.saison));
+    if (a.match.mvp === id) ajouter('mvpAsg', '⭐', 'MVP du All-Star Game', 7, annee(a.saison));
+    if (a.troisPoints.vainqueur === id) ajouter('3pts', '🎯', 'Concours à 3 points', 12, annee(a.saison));
+    if (a.dunk.vainqueur === id) ajouter('dunk', '🚀', 'Concours de dunk', 12, annee(a.saison));
+  }
+
+  // Récompenses mensuelles (affichées) et hebdomadaires (discrètes).
+  const semaines: string[] = [];
+  for (const r of [...ligue.recompenses].filter((x) => x.joueurId === id).sort((a, b) => b.saison - a.saison || b.jour - a.jour)) {
+    if (r.type === 'semaine') semaines.push(`semaine du ${semaineDuJour(ligue, r.saison, r.debut)} (${r.conference})`);
+    else if (r.type === 'mois') ajouter('mois', '📅', 'Joueur du mois', 13, `${moisDuJour(ligue, r.saison, r.debut)} (${r.conference})`);
+    else ajouter('rookieMois', '📅', 'Rookie du mois', 14, `${moisDuJour(ligue, r.saison, r.debut)} (${r.conference})`);
+  }
+
+  const reel = REELS[id] ?? {};
+  const avantPartie = (Object.keys(LIBELLE_REEL) as (keyof Reel)[]).filter((k) => (reel[k] ?? 0) > 0).map((k) => ({ libelle: LIBELLE_REEL[k], n: reel[k]! }));
+
+  return { groupes: [...groupes.values()].sort((a, b) => a.ordre - b.ordre), semaines, avantPartie };
+}

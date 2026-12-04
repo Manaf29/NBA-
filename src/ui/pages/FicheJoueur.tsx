@@ -4,16 +4,14 @@ import { LigneActu } from './Actualites';
 import type { Joueur } from '../../moteur/types';
 import { ATTRIBUTS } from '../../moteur/notes';
 import { profilJoueur } from '../../moteur/profils';
-import { libelleRecompense } from '../../moteur/recompenses';
-import { INFOS_AWARD, palmaresDe } from '../../moteur/awards';
-import { selectionsAllStar } from '../../moteur/allstar';
+import { palmaresJoueur } from '../../moteur/palmaresJoueur';
 import { nomSaison } from '../../moteur/saison';
 import { moyennes } from '../../moteur/stats';
 import { libelleContrat } from '../contrat';
 import { INFOS_COMPETITION, MEDAILLE, carriereInternationale, drapeau } from '../../moteur/international';
 import { LIBELLE_RAISON } from '../../moteur/vestiaire';
 import { libelleChoix, rechercherPreneurs, rechercherPrix, tradesOuverts, type OffreTrade } from '../../moteur/trades';
-import { Carte, NomEquipe, Note, Potentiel, couleurNote, dateSaison, f1, pct, useJeu } from '../commun';
+import { Carte, Logo, NomEquipe, Note, Potentiel, couleurNote, f1, pct, useJeu } from '../commun';
 
 const COULEUR_STYLE: Record<string, string> = { Offensif: 'orange', Défensif: 'vert', Équilibré: '' };
 
@@ -30,36 +28,264 @@ export function nomPays(code: string): string {
   }
 }
 
-function Bio({ j }: { j: Joueur }) {
-  const elems: string[] = [];
-  if (j.rookie) elems.push('Rookie');
-  else if (j.experience !== undefined) elems.push(j.experience <= 1 ? `${j.experience} an d'expérience` : `${j.experience} ans d'expérience`);
-  if (j.draft) elems.push(`Draft ${j.draft.annee} : ${j.draft.choix === 1 ? '1er' : `${j.draft.choix}e`} choix`);
-  else if (j.experience !== undefined) elems.push('Non drafté');
-  if (j.formation) elems.push(j.formation);
-  if (j.pays) elems.push(nomPays(j.pays));
-  if (j.contrat) elems.push(`Contrat : ${salaire(j.contrat.salaire)} · ${libelleContrat(j.contrat)}`);
-  else elems.push('Agent libre');
-  return elems.length ? <div className="sous-titre">{elems.join(' · ')}</div> : null;
-}
+type Onglet = 'apercu' | 'stats' | 'attributs';
 
 export function FicheJoueur({ id }: { id: string }) {
   const { ligue, aller } = useJeu();
+  const [onglet, setOnglet] = useState<Onglet>('apercu');
+  const [voirSemaines, setVoirSemaines] = useState(false);
   const j = ligue.joueurs[id];
-  const titres = ligue.palmares.filter((p) => ligue.carrieres?.[id]?.some((l) => l.saison === p.saison && l.equipeId === p.champion && l.po));
   if (!j) return <div className="vide">Joueur introuvable.</div>;
+  const equipe = ligue.equipes.find((e) => e.id === j.equipeId);
+  const [c1, c2] = equipe?.couleurs ?? ['#3a4660', '#1b2335'];
   const profil = profilJoueur(j);
-  const prix = ligue.recompenses.filter((r) => r.joueurId === id);
-  const ladders = ligue.ladders.filter((l) => l.entrees.some((e) => e.joueurId === id));
+  const palmares = palmaresJoueur(ligue, id);
+  const carriere = ligue.carrieres?.[id] ?? [];
 
-  const groupes = [...new Set(ATTRIBUTS.map((a) => a.groupe))];
-  const saison = ligue.stats.saison[id] ? moyennes(ligue.stats.saison[id]) : null;
-  const po = ligue.stats.playoffs[id] ? moyennes(ligue.stats.playoffs[id]) : null;
+  // Stats mises en avant : la saison en cours, sinon la dernière saison jouée.
+  const saison = ligue.stats.saison[id]?.mj ? moyennes(ligue.stats.saison[id]) : null;
+  const po = ligue.stats.playoffs[id]?.mj ? moyennes(ligue.stats.playoffs[id]) : null;
+  const derniere = carriere[carriere.length - 1];
+  const vedette = saison
+    ? { titre: `Saison ${nomSaison(ligue.saison)}`, mj: saison.mj, min: saison.min, pts: saison.pts, reb: saison.reb, ast: saison.ast, stl: saison.stl, blk: saison.blk, fg: saison.fgPct, tp: saison.tpPct, ft: saison.ftPct }
+    : derniere
+      ? { titre: `Saison ${nomSaison(derniere.saison)}`, mj: derniere.mj, min: derniere.min, pts: derniere.pts, reb: derniere.reb, ast: derniere.ast, stl: derniere.stl, blk: derniere.blk, fg: derniere.fgPct, tp: derniere.tpPct, ft: undefined }
+      : j.reference?.pts !== undefined && !j.genere
+        ? { titre: 'Ses moyennes réelles (dernières saisons)', mj: undefined, min: j.reference.min, pts: j.reference.pts, reb: j.reference.reb, ast: j.reference.pas, stl: j.reference.int, blk: j.reference.ctr, fg: j.reference.fg / 100, tp: j.reference.pct3 ? j.reference.pct3 / 100 : undefined, ft: j.reference.lf / 100 }
+        : null;
+
+  const bio: string[] = [];
+  if (j.rookie) bio.push('Rookie');
+  else if (j.experience !== undefined) bio.push(j.experience <= 1 ? `${j.experience} saison NBA` : `${j.experience} saisons NBA`);
+  if (j.draft) bio.push(`Draft ${j.draft.annee}, ${j.draft.choix === 1 ? '1er' : `${j.draft.choix}e`} choix`);
+  else if (j.genere && j.experience !== undefined) bio.push('Non drafté');
+  if (j.formation) bio.push(j.formation);
+
+  const ev = [...ligue.evolutions].reverse().map((b) => ({ b, e: b.entrees.find((x) => x.joueurId === id) })).find((x) => x.e);
+  const intl = carriereInternationale(ligue, j.id);
+  const actus = filActualites(ligue, { joueur: j.id });
+
+  return (
+    <div className="fiche-joueur">
+      <section className="fj-hero" style={{ background: `linear-gradient(120deg, ${c1} 0%, ${c1}cc 45%, ${c2} 100%)` }}>
+        <div className="fj-identite">
+          {equipe && <Logo equipe={equipe} taille={72} />}
+          <div>
+            <div className="fj-surtitre">
+              {equipe ? `${equipe.ville} ${equipe.nom}` : 'Agent libre'} · {j.poste}
+            </div>
+            <h1 className="fj-nom">{j.nom}</h1>
+            <div className="fj-bio">
+              {drapeau(j.pays ?? 'US')} {j.pays ? nomPays(j.pays) : ''} · {j.age} ans · {(j.taille / 100).toFixed(2).replace('.', ',')} m
+              {bio.length > 0 && <> · {bio.join(' · ')}</>}
+            </div>
+            <div className="fj-bio">{j.contrat ? `${salaire(j.contrat.salaire)} · ${libelleContrat(j.contrat)}` : 'Sans contrat'}</div>
+          </div>
+        </div>
+        <div className="fj-notes">
+          <div className="fj-rond">
+            <Note valeur={j.general} />
+            <span>Note</span>
+          </div>
+          <div className="fj-rond">
+            <Potentiel j={j} />
+            <span>Potentiel</span>
+          </div>
+          <div className="fj-rond petit">
+            <strong>{j.forme > 0 ? '+' : ''}{f1(j.forme)}</strong>
+            <span>Forme</span>
+          </div>
+          <div className="fj-rond petit">
+            <strong>{Math.round(j.moral)}</strong>
+            <span>Moral</span>
+          </div>
+        </div>
+        <div className="fj-stats">
+          <div className="fj-stats-titre">{vedette ? vedette.titre : 'Pas encore de match joué'}</div>
+          {vedette && (
+            <div className="fj-stats-ligne">
+              <StatVedette v={f1(vedette.pts)} l="PTS" grand />
+              <StatVedette v={f1(vedette.reb)} l="REB" grand />
+              <StatVedette v={f1(vedette.ast)} l="PD" grand />
+              <StatVedette v={f1(vedette.stl)} l="INT" />
+              <StatVedette v={f1(vedette.blk)} l="CTR" />
+              <StatVedette v={pct(vedette.fg)} l="TR%" />
+              {vedette.tp !== undefined && <StatVedette v={pct(vedette.tp)} l="3P%" />}
+              {vedette.ft !== undefined && <StatVedette v={pct(vedette.ft)} l="LF%" />}
+              <StatVedette v={f1(vedette.min)} l="MIN" />
+              {vedette.mj !== undefined && <StatVedette v={String(vedette.mj)} l="MJ" />}
+            </div>
+          )}
+          {po && (
+            <div className="fj-po">
+              Playoffs : {po.mj} m · {f1(po.pts)} pts · {f1(po.reb)} reb · {f1(po.ast)} pd · {pct(po.fgPct)} au tir
+            </div>
+          )}
+        </div>
+      </section>
+
+      {(j.blessure || j.demandeTransfert || (ev?.e && ev.e.apres !== ev.e.avant) || j.equipeId !== 'FA') && (
+        <div className="fj-alertes">
+          {j.blessure && (
+            <span className="badge rouge">
+              🩹 {j.blessure.nom}, encore {j.blessure.joursRestants} j
+            </span>
+          )}
+          {j.demandeTransfert && (
+            <span className="badge rouge">
+              Demande de transfert{j.demandeTransfert.raison ? ` : ${LIBELLE_RAISON[j.demandeTransfert.raison].texte}` : ''}
+            </span>
+          )}
+          {ev?.e && ev.e.apres !== ev.e.avant && (
+            <span className={`badge ${ev.e.apres > ev.e.avant ? 'vert' : 'rouge'}`} title={ev.e.raison}>
+              Été {nomSaison(ev.b.saison)} : {ev.e.avant} → {ev.e.apres} · {ev.e.raison}
+            </span>
+          )}
+          <span style={{ flex: 1 }} />
+          {j.equipeId === ligue.equipeJoueur && (
+            <button className="btn" onClick={() => aller({ page: 'vestiaire', id: j.id })}>
+              💬 Entretien individuel
+            </button>
+          )}
+          {j.equipeId !== 'FA' && <RechercheEchange joueurId={j.id} />}
+        </div>
+      )}
+
+      <nav className="onglets-fiche">
+        {(
+          [
+            ['apercu', 'Aperçu'],
+            ['stats', 'Statistiques et carrière'],
+            ['attributs', 'Attributs'],
+          ] as [Onglet, string][]
+        ).map(([o, n]) => (
+          <button key={o} className={onglet === o ? 'actif' : ''} onClick={() => setOnglet(o)}>
+            {n}
+          </button>
+        ))}
+      </nav>
+
+      {onglet === 'apercu' && (
+        <div className="fj-colonnes">
+          <div style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
+            <Carte titre="Palmarès">
+              {palmares.groupes.length === 0 && palmares.avantPartie.length === 0 && <p className="sous-titre">Pas encore de récompense.</p>}
+              <div className="palmares-liste">
+                {palmares.groupes.map((g) => (
+                  <div key={g.cle} className="palmares-ligne">
+                    <span className="palmares-icone">{g.icone}</span>
+                    <span className="palmares-nombre">{g.details.length > 1 ? `${g.details.length}×` : ''}</span>
+                    <div>
+                      <strong>{g.libelle}</strong>
+                      <div className="sous-titre">{g.details.join(' · ')}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {palmares.avantPartie.length > 0 && (
+                <p className="sous-titre palmares-avant">
+                  Avant 2026-27 : {palmares.avantPartie.map((x) => `${x.n > 1 ? `${x.n}× ` : ''}${x.libelle}`).join(' · ')}
+                </p>
+              )}
+              {palmares.semaines.length > 0 && (
+                <div className="palmares-semaines">
+                  <button className="btn-lien" onClick={() => setVoirSemaines(!voirSemaines)}>
+                    Joueur de la semaine : {palmares.semaines.length} fois {voirSemaines ? '▴' : '▾'}
+                  </button>
+                  {voirSemaines && <div className="sous-titre">{palmares.semaines.join(' · ')}</div>}
+                </div>
+              )}
+            </Carte>
+            {intl.length > 0 && (
+              <Carte titre={`${drapeau(j.pays ?? 'US')} En sélection`}>
+                <ul className="liste-simple">
+                  {intl.map(({ t, s, rang }) => (
+                    <li key={t.comp + t.annee}>
+                      {MEDAILLE[rang] || `${rang}e`} <strong>{INFOS_COMPETITION[t.comp].nom} {t.annee}</strong> ·{' '}
+                      {s.mj ? `${f1(s.pts / s.mj)} pts, ${f1(s.reb / s.mj)} reb, ${f1(s.ast / s.mj)} pd` : 'n’a pas joué'}
+                      {t.mvp?.id === j.id && ' · MVP'}
+                    </li>
+                  ))}
+                </ul>
+              </Carte>
+            )}
+          </div>
+          <div style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
+            <Carte titre="Profil de jeu">
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <strong className="fj-archetype">{profil.archetype}</strong>
+                <span className={`badge ${COULEUR_STYLE[profil.style]}`}>Profil {profil.style.toLowerCase()}</span>
+                {j.archetype && <span className="modifie">choisi à la main</span>}
+              </div>
+              {profil.etiquettes.length > 0 && (
+                <div className="etiquettes">
+                  {profil.etiquettes.map((e) => (
+                    <span key={e} className="badge">
+                      {e}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <p style={{ marginBottom: 0 }}>{profil.description}</p>
+            </Carte>
+            {actus.length > 0 && (
+              <Carte titre="Dans les médias">
+                <div className="fil-actus">
+                  {actus.slice(0, 4).map((a) => (
+                    <LigneActu key={a.id} a={a} />
+                  ))}
+                </div>
+              </Carte>
+            )}
+          </div>
+        </div>
+      )}
+
+      {onglet === 'stats' && <StatsCarriere j={j} saison={saison} po={po} />}
+
+      {onglet === 'attributs' && (
+        <Carte titre="Attributs">
+          <div className="attributs">
+            {[...new Set(ATTRIBUTS.map((a) => a.groupe))].map((g) => (
+              <div key={g}>
+                <h3>{g}</h3>
+                {ATTRIBUTS.filter((a) => a.groupe === g).map((a) => {
+                  const v = j.attributs[a.cle];
+                  return (
+                    <div key={a.cle} className="attribut">
+                      <span>{a.nom}</span>
+                      <strong style={{ color: couleurNote(v), textAlign: 'right' }}>{v}</strong>
+                      <div className="jauge">
+                        <div style={{ width: `${v}%`, background: couleurNote(v) }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </Carte>
+      )}
+    </div>
+  );
+}
+
+function StatVedette({ v, l, grand }: { v: string; l: string; grand?: boolean }) {
+  return (
+    <div className={`fj-stat ${grand ? 'grand' : ''}`}>
+      <strong>{v}</strong>
+      <span>{l}</span>
+    </div>
+  );
+}
+
+function StatsCarriere({ j, saison, po }: { j: Joueur; saison: ReturnType<typeof moyennes> | null; po: ReturnType<typeof moyennes> | null }) {
+  const { ligue } = useJeu();
+  const carriere = ligue.carrieres?.[j.id] ?? [];
   const r = j.reference;
-
-  const ligneStats = (titre: string, m: ReturnType<typeof moyennes> | null) =>
+  const ligne = (titre: React.ReactNode, m: ReturnType<typeof moyennes> | null, cle: string) =>
     m && (
-      <tr>
+      <tr key={cle}>
         <td className="gauche">{titre}</td>
         <td>{m.mj}</td>
         <td>{f1(m.min)}</td>
@@ -74,139 +300,9 @@ export function FicheJoueur({ id }: { id: string }) {
         <td>{pct(m.ftPct)}</td>
       </tr>
     );
-
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <Carte>
-        <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-          <div style={{ flex: 1, minWidth: 220 }}>
-            <h1 style={{ margin: 0 }}>{j.nom}</h1>
-            <div className="sous-titre" style={{ marginBottom: 6 }}>
-              {j.poste} · {j.age} ans · {(j.taille / 100).toFixed(2).replace('.', ',')} m
-            </div>
-            <NomEquipe id={j.equipeId} />
-            <div style={{ marginTop: 6 }}>
-              <Bio j={j} />
-            </div>
-          </div>
-          <div className="stat-cle">
-            <div>
-              <strong>
-                <Note valeur={j.general} />
-              </strong>
-              <span>Note générale</span>
-            </div>
-            <div>
-              <strong>
-                <Potentiel j={j} />
-              </strong>
-              <span>Potentiel</span>
-            </div>
-            <div>
-              <strong>{j.forme > 0 ? '+' : ''}{f1(j.forme)}</strong>
-              <span>Forme</span>
-            </div>
-            <div>
-              <strong>{Math.round(j.moral)}</strong>
-              <span>Moral</span>
-            </div>
-          </div>
-        </div>
-        {(() => {
-          const ev = [...ligue.evolutions].reverse().map((b) => ({ b, e: b.entrees.find((x) => x.joueurId === id) })).find((x) => x.e);
-          if (!ev?.e || ev.e.apres === ev.e.avant) return null;
-          const d = ev.e.apres - ev.e.avant;
-          return (
-            <p className="sous-titre">
-              Été {nomSaison(ev.b.saison)} :{' '}
-              <strong style={{ color: d > 0 ? 'var(--vert)' : 'var(--rouge)' }}>
-                {ev.e.avant} → {ev.e.apres} ({d > 0 ? '+' : ''}
-                {d})
-              </strong>{' '}
-              · {ev.e.raison}
-            </p>
-          );
-        })()}
-        {j.blessure && (
-          <p>
-            <span className="badge rouge">Blessé</span> {j.blessure.nom}, encore {j.blessure.joursRestants} jour(s).
-          </p>
-        )}
-        {j.demandeTransfert && (
-          <p>
-            <span className="badge rouge">Demande de transfert</span> Il veut quitter son équipe{j.demandeTransfert.raison ? ` : ${LIBELLE_RAISON[j.demandeTransfert.raison].texte}` : ''}.
-          </p>
-        )}
-        {j.equipeId === ligue.equipeJoueur && (
-          <button className="btn" onClick={() => aller({ page: 'vestiaire', id: j.id })}>
-            💬 Entretien individuel
-          </button>
-        )}{' '}
-        {j.equipeId !== 'FA' && <RechercheEchange joueurId={j.id} />}
-      </Carte>
-      {carriereInternationale(ligue, j.id).length > 0 && (
-        <Carte titre={`${drapeau(j.pays ?? 'US')} En sélection`}>
-          <ul className="liste-simple">
-            {carriereInternationale(ligue, j.id).map(({ t, s, rang }) => (
-              <li key={t.comp + t.annee}>
-                {MEDAILLE[rang] || `${rang}e`} <strong>{INFOS_COMPETITION[t.comp].nom} {t.annee}</strong> ·{' '}
-                {s.mj ? `${(s.pts / s.mj).toFixed(1).replace('.', ',')} pts, ${(s.reb / s.mj).toFixed(1).replace('.', ',')} reb, ${(s.ast / s.mj).toFixed(1).replace('.', ',')} pd` : 'n’a pas joué'}
-                {t.mvp?.id === j.id && ' · MVP'}
-              </li>
-            ))}
-          </ul>
-        </Carte>
-      )}
-      {filActualites(ligue, { joueur: j.id }).length > 0 && (
-        <Carte titre="📰 Dans les médias">
-          <div className="fil-actus">
-            {filActualites(ligue, { joueur: j.id })
-              .slice(0, 4)
-              .map((a) => (
-                <LigneActu key={a.id} a={a} />
-              ))}
-          </div>
-        </Carte>
-      )}
-      <Carte titre="Profil de jeu">
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <strong style={{ fontSize: 18 }}>{profil.archetype}</strong>
-          <span className={`badge ${COULEUR_STYLE[profil.style]}`}>Profil {profil.style.toLowerCase()}</span>
-          {j.archetype && <span className="modifie">choisi à la main</span>}
-        </div>
-        {profil.etiquettes.length > 0 && (
-          <div className="etiquettes">
-            {profil.etiquettes.map((e) => (
-              <span key={e} className="badge">
-                {e}
-              </span>
-            ))}
-          </div>
-        )}
-        <p style={{ marginBottom: 0 }}>{profil.description}</p>
-      </Carte>
-      <Carte titre="Attributs">
-        <div className="attributs">
-          {groupes.map((g) => (
-            <div key={g}>
-              <h3>{g}</h3>
-              {ATTRIBUTS.filter((a) => a.groupe === g).map((a) => {
-                const v = j.attributs[a.cle];
-                return (
-                  <div key={a.cle} className="attribut">
-                    <span>{a.nom}</span>
-                    <strong style={{ color: couleurNote(v), textAlign: 'right' }}>{v}</strong>
-                    <div className="jauge">
-                      <div style={{ width: `${v}%`, background: couleurNote(v) }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-      </Carte>
-      <Carte titre="Statistiques">
+      <Carte titre={`Saison ${nomSaison(ligue.saison)}`}>
         <div className="table-defile">
           <table>
             <thead>
@@ -226,8 +322,15 @@ export function FicheJoueur({ id }: { id: string }) {
               </tr>
             </thead>
             <tbody>
-              {ligneStats('Saison en cours', saison)}
-              {ligneStats('Playoffs', po)}
+              {ligne('Saison régulière', saison, 's')}
+              {ligne('Playoffs', po, 'p')}
+              {!saison && !po && (
+                <tr>
+                  <td colSpan={12} className="sous-titre">
+                    Pas encore de match cette saison.
+                  </td>
+                </tr>
+              )}
               <tr>
                 <td className="gauche sous-titre">Référence réelle</td>
                 <td>–</td>
@@ -245,10 +348,10 @@ export function FicheJoueur({ id }: { id: string }) {
             </tbody>
           </table>
         </div>
-        <p className="sous-titre">La « référence réelle » correspond aux moyennes des dernières saisons qui ont servi à calculer les notes.</p>
+        <p className="sous-titre">« Référence réelle » : ses moyennes des dernières vraies saisons, qui ont servi à calculer ses notes.</p>
       </Carte>
-      {(ligue.carrieres?.[id]?.length ?? 0) > 0 && (
-        <Carte titre="Carrière">
+      {carriere.length > 0 && (
+        <Carte titre="Carrière dans la partie">
           <div className="table-defile">
             <table>
               <thead>
@@ -268,8 +371,8 @@ export function FicheJoueur({ id }: { id: string }) {
                 </tr>
               </thead>
               <tbody>
-                {[...ligue.carrieres![id]].reverse().map((l) => (
-                  <tr key={l.saison}>
+                {[...carriere].reverse().map((l) => (
+                  <tr key={l.saison + l.equipeId}>
                     <td className="gauche">{nomSaison(l.saison)}</td>
                     <td className="gauche">
                       <NomEquipe id={l.equipeId} court />
@@ -289,77 +392,6 @@ export function FicheJoueur({ id }: { id: string }) {
               </tbody>
             </table>
           </div>
-        </Carte>
-      )}
-      {(palmaresDe(ligue, id).length > 0 || selectionsAllStar(ligue, id) > 0 || titres.length > 0) && (
-        <Carte titre="Palmarès">
-          {titres.map((p) => (
-            <div key={'t' + p.saison} className="recompense">
-              <span>
-                🏆 <strong>Champion NBA</strong> avec les <NomEquipe id={p.champion} lien={false} />
-                {p.mvpFinales === id ? ' · MVP des Finales' : ''}
-              </span>
-              <span className="sous-titre">{nomSaison(p.saison)}</span>
-            </div>
-          ))}
-          {selectionsAllStar(ligue, id) > 0 && (
-            <div className="recompense">
-              <span>
-                ⭐ <strong>All-Star</strong> · {selectionsAllStar(ligue, id)} sélection{selectionsAllStar(ligue, id) > 1 ? 's' : ''}
-              </span>
-              <span className="sous-titre">
-                {(ligue.allStar ?? [])
-                  .flatMap((a) => [
-                    a.match.mvp === id ? `MVP du All-Star Game ${nomSaison(a.saison)}` : '',
-                    a.troisPoints.vainqueur === id ? `concours à 3 pts ${nomSaison(a.saison)}` : '',
-                    a.dunk.vainqueur === id ? `concours de dunk ${nomSaison(a.saison)}` : '',
-                  ])
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            </div>
-          )}
-          {palmaresDe(ligue, id).map((p) => (
-            <div key={`${p.saison}-${p.type}`} className="recompense">
-              <span>
-                {p.equipe ? (
-                  <>
-                    <strong>
-                      {INFOS_AWARD[p.type].nom} · {p.equipe === 1 ? '1re' : `${p.equipe}e`} équipe
-                    </strong>
-                  </>
-                ) : (
-                  <>
-                    {p.rang === 1 ? '🏆 ' : ''}
-                    <strong>{INFOS_AWARD[p.type].nom}</strong> · {p.rang === 1 ? 'vainqueur' : `${p.rang}e du vote`}
-                  </>
-                )}
-              </span>
-              <span className="sous-titre">{nomSaison(p.saison)}</span>
-            </div>
-          ))}
-        </Carte>
-      )}
-      {(prix.length > 0 || ladders.length > 0) && (
-        <Carte titre="Récompenses et MVP ladder">
-          {[...prix].reverse().map((r) => (
-            <div key={`${r.saison}-${r.type}-${r.jour}`} className="recompense">
-              <span>
-                <strong>{libelleRecompense(r.type)}</strong> ({r.conference}) · {nomSaison(r.saison)}
-              </span>
-              <span className="sous-titre">
-                {dateSaison(ligue, r.saison, r.jour)} · {f1(r.ligne.pts)} pts, {f1(r.ligne.reb)} rbd, {f1(r.ligne.ast)} pd
-              </span>
-            </div>
-          ))}
-          {ladders.length > 0 && (
-            <p className="sous-titre">
-              MVP ladder :{' '}
-              {ladders
-                .map((l) => `${l.final ? 'final' : `n°${l.numero}`} ${nomSaison(l.saison)} → ${l.entrees.find((e) => e.joueurId === id)!.rang}e`)
-                .join(' · ')}
-            </p>
-          )}
         </Carte>
       )}
     </div>

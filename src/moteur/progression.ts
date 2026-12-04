@@ -140,6 +140,17 @@ export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Alea
   if (j.age >= 30 && d < -5) raison = 'Gros coup de vieux';
   d = Math.min(d, 12); // même une explosion reste humaine : +12 au plus en un été
 
+  // Dépasser son potentiel : un jeune qui a déjà atteint son plafond mais continue de cartonner
+  // (grosse saison, gros travail) repousse ses limites. Pas les vétérans.
+  let depasse = 0;
+  if (!exploser && j.age <= 28 && j.potentiel - avant <= 1 && perf > (j.age <= 24 ? 0.25 : 0.35) && rng.chance(0.5 + (ethique - 60) / 100)) {
+    depasse = j.age <= 24 ? Math.min(3, 1 + Math.round(perf * 3)) : 1;
+    if (depasse > 0) {
+      j.potentiel = Math.min(99, j.potentiel + depasse);
+      if (d < depasse) d = Math.max(d, Math.min(depasse, 1 + perf * 3));
+      raison = 'Dépasse son potentiel : ses performances repoussent ses limites';
+    }
+  }
   const cible = Math.max(40, Math.min(99, Math.round(avant + d)));
   const plafond = exploser ? 99 : Math.max(j.potentiel, avant);
   const finale = Math.min(cible, d > 0 ? plafond : 99);
@@ -158,7 +169,7 @@ export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Alea
 
   // Potentiel réévalué : les jeunes gardent de la marge (± selon la saison), les autres plafonnent.
   const ageApres = j.age + 1;
-  if (ageApres >= 27) j.potentiel = j.general;
+  if (ageApres >= 27) j.potentiel = depasse ? Math.max(j.general, Math.min(j.potentiel, j.general + 1)) : j.general;
   else j.potentiel = Math.max(j.general, Math.min(99, Math.round(j.potentiel + perf * 3 + rng.normale(0, 1.5) + (exploser ? 4 : 0))));
 
   return { joueurId: j.id, equipeId: j.equipeId, age: j.age, avant, apres: j.general, potAvant, potApres: j.potentiel, raison };

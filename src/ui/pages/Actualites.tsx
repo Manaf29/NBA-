@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { ICONE_ACTU, LIBELLE_ACTU, filActualites, type Actu, type TypeActu } from '../../moteur/actualites';
 import { LIBELLE_TON, deleguerConference, etatPresse, repondre, type ConferencePresse, type EffetPresse } from '../../moteur/presse';
 import { formaterDate, nomSaison } from '../../moteur/saison';
-import { Carte, NomEquipe, NomJoueur, useJeu } from '../commun';
+import { Carte, Logo, NomEquipe, NomJoueur, useJeu } from '../commun';
+import { Lecteur } from '../Lecteur';
 
 /** Résumé lisible d'un effet de réponse (montré une fois la réponse donnée). */
 export function texteEffet(e: EffetPresse): string {
@@ -84,32 +85,40 @@ export function Conference({ c }: { c: ConferencePresse }) {
 
 export function LigneActu({ a, date = true }: { a: Actu; date?: boolean }) {
   const { ligue } = useJeu();
+  const [lu, setLu] = useState(false);
+  const eq = a.equipes[0] ? ligue.equipes.find((e) => e.id === a.equipes[0]) : undefined;
   return (
-    <div className={`actu actu-${a.importance}`}>
-      <div className="actu-titre">
-        <span>{ICONE_ACTU[a.type]}</span> <strong>{a.titre}</strong>
-      </div>
-      <div className="actu-texte">{a.texte}</div>
-      <div className="sous-titre">
-        {LIBELLE_ACTU[a.type]}
-        {a.media && ` · ${a.media}${a.auteur ? `, par ${a.auteur}` : ''}`}
-        {date && ` · ${a.saison === ligue.saison ? formaterDate(ligue, a.jour, true) : nomSaison(a.saison)}`}
-        {a.joueurs.slice(0, 3).map((id) =>
-          ligue.joueurs[id] ? (
+    <>
+      {lu && <Lecteur a={a} onFermer={() => setLu(false)} />}
+      <div className={`actu actu-${a.importance} ${a.corps ? 'cliquable' : ''}`} style={{ borderLeftColor: a.importance >= 2 ? eq?.couleurs[0] : undefined }} onClick={(e) => {
+        if (a.corps && !(e.target as HTMLElement).closest('a, button')) setLu(true);
+      }}>
+        <div className="mag-rubrique">
+          {ICONE_ACTU[a.type]} {LIBELLE_ACTU[a.type]}
+          {date && <span className="sous-titre"> · {a.saison === ligue.saison ? formaterDate(ligue, a.jour, true) : nomSaison(a.saison)}</span>}
+        </div>
+        <div className="actu-titre">{a.titre}</div>
+        <div className="actu-texte">{a.texte}</div>
+        <div className="sous-titre">
+          {a.media && `${a.media}${a.auteur ? `, par ${a.auteur}` : ''}`}
+          {a.joueurs.slice(0, 3).map((id) =>
+            ligue.joueurs[id] ? (
+              <span key={id}>
+                {' · '}
+                <NomJoueur id={id} />
+              </span>
+            ) : null,
+          )}
+          {a.equipes.slice(0, 2).map((id) => (
             <span key={id}>
               {' · '}
-              <NomJoueur id={id} />
+              <NomEquipe id={id} court />
             </span>
-          ) : null,
-        )}
-        {a.equipes.slice(0, 2).map((id) => (
-          <span key={id}>
-            {' · '}
-            <NomEquipe id={id} court />
-          </span>
-        ))}
+          ))}
+        </div>
+        {a.corps && <span className="lire-plus">Lire l’article →</span>}
       </div>
-    </div>
+    </>
   );
 }
 
@@ -141,13 +150,15 @@ export function Actualites() {
           ? filActualites(ligue, { equipe: ligue.equipeJoueur })
           : filActualites(ligue, { type: filtre });
   const historique = [...presse.historique].reverse().slice(0, 8);
+  const une = filActualites(ligue, { importanceMin: 3 }).find((a) => a.saison === ligue.saison);
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       {presse.enAttente.map((c) => (
         <Conference key={c.id} c={c} />
       ))}
-      <Carte titre="📰 Actualités de la ligue">
+      {une && filtre === 'une' && <UneActus a={une} />}
+      <Carte titre="Le fil de la ligue">
         <div className="onglets" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
           {FILTRES.map(([f, n]) => (
             <button key={f} className={`btn ${filtre === f ? 'actif' : ''}`} onClick={() => setFiltre(f)}>
@@ -158,8 +169,8 @@ export function Actualites() {
         {liste.length === 0 ? (
           <p className="sous-titre">Rien pour l’instant.</p>
         ) : (
-          <div className="fil-actus">
-            {liste.slice(0, nb).map((a) => (
+          <div className="fil-actus grille-actus">
+            {liste.filter((a) => !(filtre === 'une' && a === une)).slice(0, nb).map((a) => (
               <LigneActu key={a.id} a={a} />
             ))}
           </div>
@@ -187,5 +198,39 @@ export function Actualites() {
         </Carte>
       )}
     </div>
+  );
+}
+
+/** Le gros titre du moment, en une. */
+export function UneActus({ a }: { a: Actu }) {
+  const { ligue } = useJeu();
+  const [lu, setLu] = useState(false);
+  const eq = a.equipes[0] ? ligue.equipes.find((e) => e.id === a.equipes[0]) : undefined;
+  const [c1, c2] = eq?.couleurs ?? ['#1b2335', '#f28c28'];
+  return (
+    <>
+      {lu && <Lecteur a={a} onFermer={() => setLu(false)} />}
+      <article className="mag-une cliquable" onClick={() => a.corps && setLu(true)} style={{ background: `linear-gradient(135deg, ${c1} 0%, ${c1}cc 45%, ${c2}88 100%)` }}>
+        <div className="mag-bandeau">
+          <span className="mag-titre-journal">À LA UNE</span>
+          <span>{formaterDate(ligue, a.jour)}</span>
+        </div>
+        <div className="mag-une-corps">
+          <div>
+            <div className="mag-rubrique">
+              {ICONE_ACTU[a.type]} {LIBELLE_ACTU[a.type]}
+            </div>
+            <h1 className="mag-gros-titre">{a.titre}</h1>
+            <p className="mag-chapo">{a.texte}</p>
+            {a.corps && <span className="lire-plus" style={{ color: '#fff' }}>Lire l’article →</span>}
+          </div>
+          {eq && (
+            <div className="mag-une-logo">
+              <Logo equipe={eq} taille={110} />
+            </div>
+          )}
+        </div>
+      </article>
+    </>
   );
 }

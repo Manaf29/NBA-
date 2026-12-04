@@ -54,6 +54,12 @@ export interface LigneLoterie {
   numero: number;
 }
 
+/** Une draft passée, telle qu'elle s'est déroulée. */
+export interface DraftArchivee {
+  saison: number;
+  choix: { numero: number; tour: number; equipeId: string; joueurId: string; nom: string; poste: Poste; age: number; note: number; rangExperts: number; formation?: string }[];
+}
+
 export interface EtatDraft {
   saison: number;
   systeme: SystemeLoterie;
@@ -180,7 +186,7 @@ function interpoler(appuis: [number, number][], x: number): number {
   return appuis[appuis.length - 1][1];
 }
 
-const GAIN_AGE: Record<number, number> = { 18: 14, 19: 13, 20: 11, 21: 8, 22: 6, 23: 4 };
+const GAIN_AGE: Record<number, number> = { 18: 11, 19: 10, 20: 8.5, 21: 6.5, 22: 5, 23: 3.5 };
 const TAILLE_POSTE: Record<Poste, [number, number]> = { PG: [185, 196], SG: [191, 201], SF: [198, 206], PF: [203, 211], C: [208, 221] };
 const PHYSIQUE: CleAttribut[] = ['vitesse', 'detente', 'force', 'endurance'];
 const borne = (x: number, min = 25, max = 99) => Math.max(min, Math.min(max, Math.round(x)));
@@ -304,10 +310,10 @@ export function genererClasse(ligue: Ligue, rng: Aleatoire, taille = tailleClass
     const ident = identite(rng, nomsPris);
     let general = interpoler(CIBLE_RANG, r) + niveauClasse + rng.normale(0, r <= 10 ? 1.8 : 2.4);
     let erreur = rng.normale(0, r <= 10 ? 2 : 3.2); // erreur des experts sur la note actuelle
-    let gain = (GAIN_AGE[ident.age] ?? 4) + rng.normale(0, 3);
+    let gain = (GAIN_AGE[ident.age] ?? 3.5) + rng.normale(0, 2.6);
     if (r === 1 && generationnel) {
       general = rng.chance(0.3) ? 85 : rng.entier(83, 84);
-      gain = rng.entier(11, 15);
+      gain = rng.entier(9, 13);
       ident.age = 19;
     }
     if (pepites.has(r)) {
@@ -318,7 +324,9 @@ export function genererClasse(ligue: Ligue, rng: Aleatoire, taille = tailleClass
     }
     if (r > taille - 6 && rng.chance(0.5)) general = rng.entier(52, 57); // quelques paris très lointains
     general = borne(general, 50, 85);
-    const potentiel = borne(general + Math.max(1, gain), general, 99);
+    let potentiel = borne(general + Math.max(1, gain), general, 99);
+    // Au-delà de 90, le potentiel devient rare : c'est réservé aux futurs All-Stars (et aux générationnels).
+    if (potentiel > 90 && !(r === 1 && generationnel)) potentiel = Math.max(general, Math.round(90 + (potentiel - 90) * 0.4));
     const poste = choisirDans(rng, postes);
     const id = `d${ligue.saison}-${String(r).padStart(2, '0')}-${slug(ident.nom)}`;
     const j = creerProspect(ligue, rng, id, poste, general, potentiel, ident);
@@ -633,6 +641,18 @@ export function terminerDraft(ligue: Ligue): void {
     }
   });
   d.nonDraftes = { restes: restants.length - partis, partis };
+  // Archive de la draft (pour revoir chaque classe des années plus tard).
+  ligue.historiqueDrafts ??= [];
+  ligue.historiqueDrafts = ligue.historiqueDrafts.filter((h) => h.saison !== ligue.saison);
+  ligue.historiqueDrafts.push({
+    saison: ligue.saison,
+    choix: d.ordre
+      .filter((c) => c.joueurId)
+      .map((c) => {
+        const p = d.prospects.find((x) => x.joueur.id === c.joueurId)!;
+        return { numero: c.numero, tour: c.tour, equipeId: c.equipeId, joueurId: c.joueurId!, nom: p.joueur.nom, poste: p.joueur.poste, age: p.joueur.age, note: p.joueur.general, rangExperts: p.rangExperts, formation: p.joueur.formation };
+      }),
+  });
   d.termine = true;
 }
 

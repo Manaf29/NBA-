@@ -553,6 +553,53 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
 - **À surveiller** : une équipe très faible peut finir à 5 victoires selon la graine. Sur 5 graines, les Clippers
   sans star font de 5 à 21 victoires. Le seuil du test est passé de 6 à 5.
 
+## Retours de Manaf (4 décembre 2026, 2e partie) ✅
+
+- **Fiche joueur refaite** (`FicheJoueur.tsx`) :
+  - le haut de la fiche montre les stats de la saison en cours, sans avoir à descendre (sinon la dernière saison ou ses moyennes réelles) ;
+  - le reste est rangé en onglets : aperçu, statistiques et carrière, attributs.
+- **Palmarès regroupé** (`palmaresJoueur.ts`) :
+  - chaque récompense n'apparaît qu'une fois, avec le nombre et les années (« 2× MVP : 2029 · 2028 ») ;
+  - joueur et rookie du mois : avec les mois ;
+  - joueur de la semaine : replié par défaut, à ouvrir ;
+  - plus de places dans les votes ni de MVP ladder ;
+  - le palmarès réel d'avant 2026-27 est sur une ligne à part.
+- **Calendrier** :
+  - clic sur un jour à venir : la partie simule jusqu'à ce jour, les jours défilent et les scores apparaissent, avec un bouton Arrêter ;
+  - clic sur un score : le box score.
+- **Continuer après un match, façon FM** (`continuer.ts` `matchJoue`, `suite` dans `App.tsx`) :
+  - on s'arrête juste après mon match, sur le box score ;
+  - ensuite, toujours le même jour : conférence de presse et news, puis tableau de bord, puis on repart ;
+  - le bouton affiche la prochaine étape.
+- **Échanges** :
+  - la proposition (ce que chaque équipe donne) est en haut, et les listes complètes en dessous ;
+  - « Le mettre sur le marché » reste discret : aucun effet sur le moral ;
+  - les échanges à 3 équipes ne sont pas encore gérés.
+- **Transactions** :
+  - chaque échange montre ce que chaque équipe reçoit (`Transaction.echange`) ;
+  - le filtre « Mon équipe » inclut les échanges.
+- **Style magazine partout** :
+  - titres en serif, filet sous les titres de carte ;
+  - actualités : une à la une et des cartes ;
+  - classements des médias : couverture du ladder et cartes des lauréats ;
+  - prévisions refaites (finale annoncée avec les logos), et version complète lisible depuis le magazine ;
+  - causerie et presse refaites dans le même style.
+- **Articles lisibles en entier** :
+  - `Actu.corps` est rédigé à la publication avec les vrais chiffres du moment (stats du joueur, bilan et rang de l'équipe) ;
+  - `Lecteur.tsx` les affiche en mise en page magazine.
+- **Potentiels** :
+  - moins de gros potentiels dans les classes de draft : environ 1 prospect à 90+ par classe au lieu de 3, et 95+ seulement pour un
+    générationnel ;
+  - sur 5 saisons simulées, la ligue garde 6 à 8 joueurs à 90+ et 1 ou 2 à 95+.
+- **Dépasser son potentiel** : un joueur de 28 ans au plus, qui a atteint son plafond mais continue de cartonner, peut le repousser.
+  C'est 1 à 3 points pour les 24 ans et moins, 1 point au-delà. Ça touche environ 10 à 15 joueurs par été.
+- **Historique des drafts** (`ligue.historiqueDrafts`, onglet Draft) :
+  - chaque draft jouée est gardée : choix, équipe, note à la draft, note actuelle, et ce que le joueur est devenu ;
+  - un tri « re-draft » reclasse la classe selon ce que les joueurs sont devenus.
+- **Progressions** : filtre par équipe (la mienne ou une autre).
+- **Notes retouchées par Manaf** : elles sont dans le navigateur de son Chromebook, pas dans le projet. Pour les intégrer au jeu de
+  base, il faut qu'il les exporte (Éditeur → « Exporter mes notes ») et m'envoie le fichier.
+
 ## Ce qui reste à faire (d'après le cahier des charges)
 
 **Manques de l'étape 1** : vrais logos (pastilles de couleur pour l'instant) ; écran de match en direct

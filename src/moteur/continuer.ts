@@ -20,10 +20,16 @@ export function preparerContinuer(ligue: Ligue, maxJours = 60) {
   const actusVues = new Set((ligue.actualites ?? []).map((a) => a.id));
   const conferences = ligue.presse?.enAttente.length ?? 0;
   const entretiens = new Set(demandesEntretien(ligue).map((j) => j.id));
-  const etat: { arret: Arret | null } = { arret: null };
+  const etat: { arret: Arret | null; matchJoue?: string } = { arret: null };
   const stop = (l: Ligue, joues: number): boolean => {
     if (joues === 0) return false;
     const fin = (a: Arret) => ((etat.arret = a), true);
+    // Mon match vient d'être joué : on s'arrête juste après (résultat, conférence, news, puis on repart).
+    const monMatch = l.calendrier.find((m) => m.jour === l.jour - 1 && (m.domicile === moi || m.exterieur === moi) && l.resultats[m.id]);
+    if (monMatch) {
+      etat.matchJoue = monMatch.id;
+      if (l.phase === phase) return fin({ raison: 'Match terminé' });
+    }
     if (l.phase !== phase) {
       const noms: Record<string, string> = { playin: 'Le play-in commence', playoffs: 'Les playoffs commencent', terminee: 'La saison est terminée' };
       return fin({ raison: noms[l.phase] ?? 'Nouvelle phase', page: l.phase === 'terminee' ? 'tableau' : 'playoffs' });

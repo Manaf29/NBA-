@@ -9,7 +9,8 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Mon calendrier : vue mensuelle (mes matchs, événements de la ligue) et le prochain match bien en avant. */
 export function MonCalendrier() {
-  const { ligue, aller } = useJeu();
+  const { ligue, aller, simulerJusqua, enSimulation } = useJeu();
+  const peutSimuler = ligue.phase === 'saison' || ligue.phase === 'playin' || ligue.phase === 'playoffs';
   const moi = ligue.equipeJoueur;
   const aujourdHui = dateDuJour(ligue, ligue.jour);
   const [mois, setMois] = useState(() => iso(aujourdHui).slice(0, 7));
@@ -89,7 +90,8 @@ export function MonCalendrier() {
         }
       >
         <div className="sous-titre" style={{ marginBottom: 8 }}>
-          Ce mois-ci : {bilan.v} victoire(s), {bilan.d} défaite(s)
+          Ce mois-ci : {bilan.v} victoire(s), {bilan.d} défaite(s).
+          {peutSimuler && ' Clique sur un jour à venir pour simuler jusque-là ; clique sur un score pour voir le box score.'}
         </div>
         <div className="cal-grille">
           {JOURS.map((j) => (
@@ -108,11 +110,19 @@ export function MonCalendrier() {
             const adv = match ? (match.domicile === moi ? match.exterieur : match.domicile) : null;
             const gagne = r ? (r.scoreDom > r.scoreExt) === (r.domicile === moi) : null;
             const ev = evenements.get(j) ?? [];
+            const futur = peutSimuler && j > ligue.jour && j <= dernierJourSaison(ligue) + 70;
+            const clic = () => {
+              if (enSimulation) return;
+              if (r) aller({ page: 'match', id: r.id });
+              else if (futur) simulerJusqua(j);
+              else if (j < ligue.jour) aller({ page: 'calendrier', jour: j });
+            };
             return (
               <div
                 key={i}
-                className={`cal-case ${j === ligue.jour ? 'aujourdhui' : ''} ${match ? 'avec-match' : ''} ${gagne === true ? 'gagne' : gagne === false ? 'perdu' : ''}`}
-                onClick={() => (r ? aller({ page: 'match', id: r.id }) : match ? aller({ page: 'calendrier', jour: j }) : undefined)}
+                className={`cal-case ${j === ligue.jour ? 'aujourdhui' : ''} ${match ? 'avec-match' : ''} ${gagne === true ? 'gagne' : gagne === false ? 'perdu' : ''} ${futur ? 'futur' : ''} ${r && j === ligue.jour - 1 ? 'vient-de-jouer' : ''}`}
+                onClick={clic}
+                title={r ? 'Voir le box score' : futur ? 'Simuler jusqu’à ce jour' : undefined}
               >
                 <div className="cal-num">{i + 1}</div>
                 {match && adv && (
@@ -133,6 +143,7 @@ export function MonCalendrier() {
                     {e}
                   </div>
                 ))}
+                {futur && !enSimulation && <div className="cal-sim">⏩ Simuler jusqu’ici</div>}
               </div>
             );
           })}

@@ -44,7 +44,7 @@ import { avancerStaff, noteStaff, staffInitial, type MembreStaff } from './staff
 import { attributCoach, bilanSaisonCoach, bonusTactique, coachParDefaut, type Coach } from './coach';
 import { ouvrirFreeAgency, signaturesIAEnSaison, terminerFreeAgency, type EtatFreeAgency } from './freeagency';
 import { initialiserChoix, renouvelerChoix, rngTrades, tradesIA, type ChoixFutur } from './trades';
-import { agentsLibresDepart, draftAutomatique, draftEnCours, majBigBoard, type ClasseDraft, type EtatDraft, type SystemeLoterie } from './draft';
+import { agentsLibresDepart, draftAutomatique, draftEnCours, majBigBoard, type ClasseDraft, type DraftArchivee, type EtatDraft, type SystemeLoterie } from './draft';
 import { AGENT_LIBRE, ajusterEffectifs, excedentEffectif, respecterPlancher, avancerContrats, completerTwoWay, departsEtranger, finsDeContrat, retoursEtranger, marcheAgentsLibres, retraites, type Retraite, type Transaction } from './intersaison';
 import { publierPrevisions, type Previsions } from './previsions';
 import { biaisPerformance, equilibrerNotes, faireEvoluer, niveauLigue, type BilanEvolutions } from './progression';
@@ -111,6 +111,8 @@ export interface Palmares {
 }
 
 export interface Ligue {
+  /** Toutes les drafts jouées dans la partie (choix, joueurs, note à la draft). */
+  historiqueDrafts?: DraftArchivee[];
   /** Joueurs partis jouer hors de la NBA (non draftés, agents libres) : suivis, ils peuvent revenir. */
   etranger?: Record<string, { joueur: Joueur; depuis: number; ou: string }>;
   version: number;

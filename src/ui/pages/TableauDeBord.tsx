@@ -439,7 +439,7 @@ export function TableauDeBord() {
         </Carte>
       )}
       {aLaUne.length > 0 && (
-        <Carte titre="📰 À la une" actions={<button className="btn" onClick={() => aller({ page: 'actualites' })}>Toutes les actualités</button>}>
+        <Carte titre="À la une" actions={<button className="btn" onClick={() => aller({ page: 'magazine' })}>Ouvrir le magazine</button>}>
           <div className="fil-actus">
             {aLaUne.map((a) => (
               <LigneActu key={a.id} a={a} />

@@ -50,6 +50,9 @@ export interface ContexteJeu {
   actualiser: () => Promise<void>;
   /** Remplace la partie affichée (retour à une sauvegarde manuelle). */
   remplacer: (l: Ligue) => void;
+  /** Simule jour après jour jusqu'au jour donné (le calendrier se remplit sous tes yeux). */
+  simulerJusqua: (jour: number) => void;
+  enSimulation: boolean;
 }
 
 export const Jeu = createContext<ContexteJeu | null>(null);

@@ -2,19 +2,25 @@ import { useMemo } from 'react';
 import { classementConference } from '../../moteur/classement';
 import type { PrevisionJoueur, Previsions } from '../../moteur/previsions';
 import { mediaParId } from '../../moteur/recompenses';
-import { NomEquipe, NomJoueur, useJeu } from '../commun';
+import { equipeParId } from '../../moteur/saison';
+import { Logo, NomEquipe, NomJoueur, useJeu } from '../commun';
 import { COULEUR_MEDIA } from './Recompenses';
 
 function ListeJoueurs({ titre, liste }: { titre: string; liste: PrevisionJoueur[] }) {
   return (
     <div>
-      <h3>{titre}</h3>
-      {liste.map((p, i) => (
-        <div key={p.joueurId} className="recompense" style={{ display: 'block' }}>
-          <strong>{i + 1}.</strong> <NomJoueur id={p.joueurId} /> <NomEquipe id={p.equipeId} court />
-          <div className="sous-titre">{p.commentaire}</div>
-        </div>
-      ))}
+      <h3 className="mag-section" style={{ fontSize: 18 }}>{titre}</h3>
+      <ol className="mag-ladder">
+        {liste.map((p, i) => (
+          <li key={p.joueurId}>
+            <span className="mag-rang">{i + 1}</span>
+            <span>
+              <NomJoueur id={p.joueurId} /> <span className="sous-titre">· <NomEquipe id={p.equipeId} court /></span>
+              <div className="sous-titre">{p.commentaire}</div>
+            </span>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
@@ -49,19 +55,26 @@ export function PrevisionsVue({ previsions, complet = true }: { previsions: Prev
           <div className="sous-titre">Prévisions publiées avant le premier match</div>
         </div>
       </div>
-      <h3 style={{ margin: '4px 0' }}>{previsions.titre}</h3>
-      <p className="sous-titre" style={{ marginTop: 0 }}>
-        {previsions.intro}
-      </p>
-      <div className="carte" style={{ background: 'var(--carte-2)', marginBottom: 10 }}>
-        <div className="sous-titre">🏆 Mon champion</div>
-        <div style={{ fontSize: 18, fontWeight: 800 }}>
-          <NomEquipe id={previsions.champion} />
+      <h3 className="prev-titre">{previsions.titre}</h3>
+      <p className="prev-intro">{previsions.intro}</p>
+      <div className="prev-finale">
+        <div className="prev-finaliste gagnant">
+          <Logo equipe={equipeParId(ligue, previsions.champion)} taille={64} />
+          <div className="surtitre">🏆 Mon champion</div>
+          <strong>
+            <NomEquipe id={previsions.champion} />
+          </strong>
         </div>
-        <div className="sous-titre">
-          Finale contre les <NomEquipe id={previsions.finaliste} court />. {previsions.commentaireChampion}
+        <div className="prev-contre">bat en finale</div>
+        <div className="prev-finaliste">
+          <Logo equipe={equipeParId(ligue, previsions.finaliste)} taille={48} />
+          <div className="surtitre">Finaliste</div>
+          <strong>
+            <NomEquipe id={previsions.finaliste} />
+          </strong>
         </div>
       </div>
+      <p className="sous-titre" style={{ textAlign: 'center' }}>{previsions.commentaireChampion}</p>
       {complet && (
         <>
           <div className="grille">
@@ -83,7 +96,7 @@ export function PrevisionsVue({ previsions, complet = true }: { previsions: Prev
               )}
             </div>
           )}
-          <h3>Classements prévus {rangsActuels && <span className="sous-titre">(entre parenthèses : la place actuelle)</span>}</h3>
+          <h3 className="mag-section" style={{ fontSize: 18 }}>Classements prévus {rangsActuels && <span className="sous-titre">(entre parenthèses : la place actuelle)</span>}</h3>
           <div className="grille">
             {(['Est', 'Ouest'] as const).map((c) => (
               <div key={c}>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   dateDuJour,
   formaterDate,
@@ -135,6 +135,10 @@ export function App() {
   const [version, setVersion] = useState(0);
   const [historique, setHistorique] = useState<Vue[]>([{ page: 'tableau' }]);
   const [progression, setProgression] = useState<string | null>(null);
+  const [animee, setAnimee] = useState(false);
+  /** Écrans à montrer avant de reprendre la simulation (après un match). */
+  const [suite, setSuite] = useState<Vue[]>([]);
+  const arretDemande = useRef(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [chargement, setChargement] = useState(true);
   const [direct, setDirect] = useState<{ resultat: ResultatMatch; interventions: Intervention[]; valide: boolean } | null>(null);
@@ -192,10 +196,13 @@ export function App() {
 
   /** Simule jour après jour jusqu'à ce que `stop` soit vrai, en laissant respirer l'interface. */
   const simuler = useCallback(
-    async (stop: (l: Ligue, joues: number) => boolean, libelle: string) => {
+    async (stop: (l: Ligue, joues: number) => boolean, libelle: string, anime = false) => {
       if (!ligue || progression) return;
       setErreur(null);
       setArret(null);
+      arretDemande.current = false;
+      setAnimee(anime);
+      setSuite([]);
       let joues = 0;
       try {
         const d = directEnAttente(ligue);
@@ -204,10 +211,15 @@ export function App() {
           setDirect({ ...d, valide: true });
           joues++;
         }
-        while (!stop(ligue, joues) && ligue.phase !== 'terminee') {
+        while (!stop(ligue, joues) && ligue.phase !== 'terminee' && !arretDemande.current) {
           simulerJour(ligue);
           joues++;
-          if (joues % 4 === 0) {
+          if (anime) {
+            // Les jours défilent sur le calendrier, comme dans NBA 2K.
+            setProgression(`${formaterDate(ligue, ligue.jour)}`);
+            setVersion((v) => v + 1);
+            await new Promise((r) => setTimeout(r, 110));
+          } else if (joues % 4 === 0) {
             setProgression(`${libelle}… ${formaterDate(ligue, ligue.jour)}`);
             await new Promise((r) => setTimeout(r, 0));
           }
@@ -217,6 +229,7 @@ export function App() {
         setErreur(`Erreur pendant la simulation : ${(e as Error).message}`);
       } finally {
         setProgression(null);
+        setAnimee(false);
         setVersion((v) => v + 1);
       }
     },
@@ -266,7 +279,11 @@ export function App() {
     await sauvegarder(ligue);
     setVersion((v) => v + 1);
   }, [ligue]);
-  const contexte = useMemo(() => (ligue ? { ligue, version, aller, actualiser, remplacer: ouvrir } : null), [ligue, version, aller, actualiser, ouvrir]);
+  const simulerJusqua = useCallback((jour: number) => simuler((l) => l.jour >= jour, 'Simulation', true), [simuler]);
+  const contexte = useMemo(
+    () => (ligue ? { ligue, version, aller, actualiser, remplacer: ouvrir, simulerJusqua, enSimulation: !!progression } : null),
+    [ligue, version, aller, actualiser, ouvrir, simulerJusqua, progression],
+  );
 
   if (chargement) return <div className="contenu">Chargement…</div>;
   if (!ligue || !contexte) return <Accueil onOuvrir={ouvrir} erreur={erreur} />;
@@ -287,11 +304,32 @@ export function App() {
   const matchAujourdhui = monProchain && monProchain.jour === ligue.jour && (phase === 'saison' || phase === 'playin' || phase === 'playoffs');
 
   const continuer = async () => {
+    // Après un match (façon FM) : résultat, puis conférence et news, puis tableau de bord, le même jour.
+    if (suite.length) {
+      const [v, ...reste] = suite;
+      setSuite(reste);
+      aller(v);
+      return;
+    }
+    const enDirect = !!directEnAttente(ligue);
     const { stop, etat } = preparerContinuer(ligue);
     setArret(null);
     await simuler(stop, 'On avance');
+    if (etat.matchJoue) {
+      const apres: Vue[] = [{ page: 'actualites' }, { page: 'tableau' }];
+      if (enDirect) {
+        aller(apres[0]);
+        setSuite(apres.slice(1));
+      } else {
+        aller({ page: 'match', id: etat.matchJoue });
+        setSuite(apres);
+      }
+      if (etat.arret?.raison !== 'Match terminé') setArret(etat.arret);
+      return;
+    }
     setArret(etat.arret);
   };
+  const libelleSuite = suite[0]?.page === 'actualites' ? (ligue.presse?.enAttente.length ? 'Conférence de presse' : 'Les news') : suite[0]?.page === 'tableau' ? 'Tableau de bord' : null;
 
   return (
     <Jeu.Provider value={contexte}>
@@ -341,7 +379,7 @@ export function App() {
                       </button>
                     )}
                     <button className="btn btn-principal btn-continuer" onClick={continuer} title="Avance et s’arrête tout seul au prochain événement">
-                      Continuer ▸
+                      {libelleSuite ? `${libelleSuite} ▸` : "Continuer ▸"}
                     </button>
                     <details className="menu-sim">
                       <summary className="btn" title="Autres façons d’avancer">
@@ -527,7 +565,15 @@ export function App() {
       </main>
         </div>
       </div>
-      {progression && (
+      {progression && animee && (
+        <div className="progression-discrete">
+          <span>⏩ Simulation · {progression}</span>
+          <button className="btn" onClick={() => (arretDemande.current = true)}>
+            Arrêter
+          </button>
+        </div>
+      )}
+      {progression && !animee && (
         <div className="progression">
           <div className="carte">{progression}</div>
         </div>

@@ -255,6 +255,8 @@ export function executerTrade(ligue: Ligue, o: OffreTrade): void {
   const nomB = ligue.equipes.find((e) => e.id === o.equipeB)!.nom;
   const noms = (ids: string[], cs: ChoixFutur[]) => [...ids.map((id) => ligue.joueurs[id]?.nom ?? id), ...cs.map((c) => libelleChoix(ligue, c))].join(', ') || 'rien';
   const texte = `Échange : les ${nomA} envoient ${noms(o.joueursA, o.choixA)} aux ${nomB} contre ${noms(o.joueursB, o.choixB)}.`;
+  const liste = (ids: string[], cs: ChoixFutur[]) => [...ids.map((id) => ({ id, nom: ligue.joueurs[id]?.nom ?? id })), ...cs.map((c) => ({ nom: libelleChoix(ligue, c) }))];
+  const echange = { equipeA: o.equipeA, equipeB: o.equipeB, recoitA: liste(o.joueursB, o.choixB), recoitB: liste(o.joueursA, o.choixA), jour: ligue.jour };
   for (const id of o.joueursA) ligue.joueurs[id].equipeId = o.equipeB;
   for (const id of o.joueursB) ligue.joueurs[id].equipeId = o.equipeA;
   const meme = (a: ChoixFutur, b: ChoixFutur) => a.saison === b.saison && a.tour === b.tour && a.origine === b.origine;
@@ -271,10 +273,10 @@ export function executerTrade(ligue: Ligue, o: OffreTrade): void {
     } else j.moral = Math.max(30, j.moral - 5);
     j.frustration = 0;
     delete j.griefs;
-    ligue.transactions.push({ saison: ligue.saison, type: 'trade', joueurId: id, nom: j.nom, equipeId: j.equipeId, texte });
+    ligue.transactions.push({ saison: ligue.saison, type: 'trade', joueurId: id, nom: j.nom, equipeId: j.equipeId, texte, echange });
   }
   if (!o.joueursA.length && !o.joueursB.length)
-    ligue.transactions.push({ saison: ligue.saison, type: 'trade', joueurId: '', nom: 'Choix de draft', equipeId: o.equipeB, texte });
+    ligue.transactions.push({ saison: ligue.saison, type: 'trade', joueurId: '', nom: 'Choix de draft', equipeId: o.equipeB, texte, echange });
 }
 
 function nomEquipe(ligue: Ligue, id: string): string {

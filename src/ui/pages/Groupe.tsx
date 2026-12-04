@@ -25,10 +25,14 @@ export function CarteCauserie() {
   const choisi = g.causerie?.matchId === c.matchId ? g.causerie.ton : null;
   const derniere = g.historique.at(-1);
   return (
-    <Carte titre="🗣️ Causerie d’avant-match">
-      <p className="sous-titre">
-        Ce soir contre <NomEquipe id={c.adversaire} court /> : {c.indices.join(' ')}
-      </p>
+    <Carte titre="Causerie d’avant-match">
+      <div className="causerie-tete">
+        <div className="surtitre">Ce soir · vestiaire</div>
+        <div className="causerie-adversaire">
+          Contre les <NomEquipe id={c.adversaire} />
+        </div>
+        <p className="causerie-indices">{c.indices.join(' ')}</p>
+      </div>
       <div className="reponses-presse">
         {(Object.keys(LIBELLE_CAUSERIE) as TonCauserie[]).map((t) => (
           <button

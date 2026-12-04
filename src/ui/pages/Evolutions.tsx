@@ -62,18 +62,20 @@ export function Evolutions() {
   const { ligue } = useJeu();
   const bilans = ligue.evolutions;
   const [choix, setChoix] = useState(bilans.length - 1);
-  const [miens, setMiens] = useState(false);
+  const [equipe, setEquipe] = useState('');
+  const miens = equipe !== '';
+  const setMiens = (m: boolean) => setEquipe(m ? ligue.equipeJoueur : '');
   const bilan = bilans[choix];
   const donnees = useMemo(() => {
     if (!bilan) return null;
-    const l = bilan.entrees.filter((e) => !miens || e.equipeId === ligue.equipeJoueur);
+    const l = bilan.entrees.filter((e) => !equipe || e.equipeId === equipe);
     const tries = [...l].sort((a, b) => b.apres - b.avant - (a.apres - a.avant) || b.apres - a.apres);
     return {
       progres: tries.filter((e) => e.apres > e.avant).slice(0, miens ? 99 : 25),
       declins: [...tries].reverse().filter((e) => e.apres < e.avant).slice(0, miens ? 99 : 25),
       stables: tries.filter((e) => e.apres === e.avant),
     };
-  }, [bilan, miens, ligue.equipeJoueur]);
+  }, [bilan, equipe, miens]);
 
   if (!bilan || !donnees)
     return (
@@ -93,9 +95,17 @@ export function Evolutions() {
           <button className={`btn ${!miens ? 'btn-principal' : ''}`} onClick={() => setMiens(false)}>
             Toute la ligue
           </button>
-          <button className={`btn ${miens ? 'btn-principal' : ''}`} onClick={() => setMiens(true)}>
+          <button className={`btn ${equipe === ligue.equipeJoueur ? 'btn-principal' : ''}`} onClick={() => setMiens(true)}>
             Mon équipe
           </button>
+          <select className="btn" value={equipe} onChange={(e) => setEquipe(e.target.value)}>
+            <option value="">Une autre équipe…</option>
+            {[...ligue.equipes].sort((a, b) => a.ville.localeCompare(b.ville)).map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.ville} {e.nom}
+              </option>
+            ))}
+          </select>
           {bilans.length > 1 && (
             <select className="btn" value={choix} onChange={(e) => setChoix(Number(e.target.value))}>
               {bilans.map((b, i) => (
