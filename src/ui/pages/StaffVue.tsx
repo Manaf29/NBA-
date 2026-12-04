@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import { formaterMillions } from '../../moteur/contrats';
-import { INFOS_ROLE, POLES, candidats, embaucher, licencier, masseStaff, type RoleStaff } from '../../moteur/staff';
+import { humeurStaff } from '../../moteur/profilStaff';
+import { DIRECTIVES, INFOS_ROLE, POLES, candidats, embaucher, licencier, masseStaff, type MembreStaff, type RoleStaff } from '../../moteur/staff';
 import { Carte, Note, useJeu } from '../commun';
+import { FicheStaff } from '../FicheStaff';
 
 export function StaffVue() {
   const { ligue, actualiser } = useJeu();
   const [ouvert, setOuvert] = useState<RoleStaff | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [fiche, setFiche] = useState<MembreStaff | null>(null);
   const masse = masseStaff(ligue.staff);
   return (
     <div style={{ display: 'grid', gap: 16 }}>
+      {fiche && <FicheStaff membre={fiche} onFermer={() => setFiche(null)} />}
       <Carte titre="Organigramme du club">
         <div className="stat-cle">
           <div>
@@ -25,6 +29,9 @@ export function StaffVue() {
             <span>Postes pourvus</span>
           </div>
         </div>
+        <p className="sous-titre">
+          Clique sur un membre pour ouvrir sa fiche : parcours, ce qu’il a fait chez toi, ses consignes, et pour discuter avec lui.
+        </p>
         <p className="sous-titre">
           Chaque note agit sur un domaine précis. Un poste vacant pénalise son domaine. Les meilleurs coûtent cher : à toi de choisir tes priorités dans
           le budget accordé par le proprio.
@@ -57,10 +64,15 @@ export function StaffVue() {
                       </td>
                       <td className="gauche">
                         {m ? (
-                          <>
-                            {m.nom}
+                          <div className="staff-nom" onClick={() => setFiche(m)}>
+                            <strong>{m.nom}</strong>
+                            {m.ancienJoueur && <span className="badge" style={{ marginLeft: 6 }}>Ancien joueur</span>}
                             <div className="sous-titre">{m.parcours}</div>
-                          </>
+                            <div className="sous-titre">
+                              {humeurStaff(m)}
+                              {m.directive && ` · consigne : ${DIRECTIVES[m.role]?.find((d) => d.id === m.directive)?.nom.toLowerCase()}`}
+                            </div>
+                          </div>
                         ) : (
                           <span className="badge rouge">Poste vacant</span>
                         )}

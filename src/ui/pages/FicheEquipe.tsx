@@ -10,6 +10,8 @@ import { moyennes } from '../../moteur/stats';
 import { LIBELLE_STATUT_CAP, formaterMillions, masseSalariale, seuilsCap, statutCap, taxeDeLuxe } from '../../moteur/contrats';
 import { libelleContrat } from '../contrat';
 import { LIBELLE_STATUT, franchisePlayer, statutEquipe } from '../../moteur/trades';
+import { salleDe } from '../../moteur/salles';
+import { PhotoSalle } from '../PhotoSalle';
 import { Carte, Logo, Note, NomJoueur, Potentiel, f1, nomComplet, pct, useJeu } from '../commun';
 
 export function FicheEquipe({ id }: { id: string }) {
@@ -86,6 +88,7 @@ export function FicheEquipe({ id }: { id: string }) {
           </div>
         </div>
       </Carte>
+      <CarteSalle id={id} />
       <Carte titre="Masse salariale">
         <div className="stat-cle">
           <div>
@@ -232,5 +235,31 @@ export function FicheEquipe({ id }: { id: string }) {
         </Carte>
       )}
     </div>
+  );
+}
+
+function CarteSalle({ id }: { id: string }) {
+  const { ligue, aller } = useJeu();
+  const equipe = ligue.equipes.find((e) => e.id === id)!;
+  const s = salleDe(ligue, id);
+  const c = s.courante.saison === ligue.saison && s.courante.matchs ? s.courante : null;
+  return (
+    <Carte titre="La salle">
+      <div className="carte-salle cliquable" onClick={() => aller({ page: 'salle', id })}>
+        <PhotoSalle wiki={s.wiki} nom={s.nom} couleurs={equipe.couleurs} hauteur={150} />
+        <div>
+          <h2 style={{ margin: '0 0 4px' }}>{s.nom}</h2>
+          <div className="sous-titre">
+            {s.ville} · {s.capacite.toLocaleString('fr-FR')} places · ouverte en {s.ouverture} · {'★'.repeat(s.standing)}
+          </div>
+          <div className="sous-titre">
+            {c
+              ? `${Math.round(c.spectateurs / c.matchs).toLocaleString('fr-FR')} spectateurs par match (${Math.round((c.spectateurs / c.matchs / s.capacite) * 100)} %), ${c.complets} guichets fermés`
+              : 'Pas encore de match à domicile cette saison.'}
+          </div>
+          <span className="lire-plus">Voir la salle →</span>
+        </div>
+      </div>
+    </Carte>
   );
 }

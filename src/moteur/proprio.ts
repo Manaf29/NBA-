@@ -6,7 +6,8 @@ import { masseSalariale, seuilsCap, taxeDeLuxe } from './contrats';
 import { ORIGINES_US } from './noms';
 import { Aleatoire, hacher } from './rng';
 import { effectif, type Ligue } from './saison';
-import { noteStaff, staffInitial } from './staff';
+import { billetterieSaison, boutique, droitsTV, fraisSalle, sponsorsSaison } from './salles';
+import { directiveStaff, noteStaff, staffInitial } from './staff';
 import { forcesEquipes, statutEquipe, type StatutEquipe } from './trades';
 
 export type PersonnaliteProprio = 'gagnant' | 'patient' | 'econome' | 'flambeur';
@@ -193,31 +194,59 @@ export function partMinutesJeunes(ligue: Ligue): number {
 
 export interface Finances {
   revenus: number;
+  billetterie: number;
+  sponsors: number;
+  tv: number;
+  boutique: number;
+  /** prime de la ligue pour le parcours en playoffs */
+  primePlayoffs: number;
   salaires: number;
   taxe: number;
   staff: number;
+  /** entretien de la salle et remboursement des travaux */
+  salle: number;
   resultat: number;
+  /** taux de remplissage moyen de la salle */
+  remplissage: number;
 }
 
-/** Finances de la saison : revenus (marché, victoires, playoffs, marketing, popularité) et dépenses. */
-export function finances(ligue: Ligue, victoires: number, niveau: number): Finances {
-  const id = ligue.equipeJoueur;
+/** Finances de la saison : billetterie (salle), sponsors, droits TV, boutique ; salaires, taxe, staff, salle. */
+export function finances(ligue: Ligue, _victoires: number, niveau: number, id = ligue.equipeJoueur): Finances {
   const echelle = seuilsCap(ligue.saison).cap / seuilsCap(2027).cap;
-  const marketing = noteStaff(ligue, id, 'marketing');
-  const base = (GRANDS_MARCHES.has(id) ? 300e6 : 240e6) * echelle;
-  const sportif = victoires * 1.5e6 + Math.max(0, niveau - 1) * 12e6;
-  const revenus = (base + sportif + ((ligue.coach?.popularite ?? 50) - 50) * 0.4e6) * (1 + (marketing - 60) / 300);
+  const b = billetterieSaison(ligue, id);
+  const sponsors = sponsorsSaison(ligue, id);
+  const tv = droitsTV(ligue, id);
+  const shop = boutique(ligue, id);
+  const primePlayoffs = Math.max(0, niveau - 1) * 4e6 * echelle;
+  const revenus = b.prevue + sponsors + tv + shop + primePlayoffs;
   const salaires = masseSalariale(effectif(ligue, id));
   const taxe = taxeDeLuxe(salaires, ligue.saison);
-  const staff = ligue.staff.reduce((s, m) => s + m.salaire, 0);
-  return { revenus, salaires, taxe, staff, resultat: revenus - salaires - taxe - staff };
+  const staff = id === ligue.equipeJoueur ? ligue.staff.reduce((s, m) => s + m.salaire, 0) : 9e6 * echelle;
+  const fs = fraisSalle(ligue, id);
+  const salle = fs.entretien + fs.remboursement;
+  return {
+    revenus,
+    billetterie: b.prevue,
+    sponsors,
+    tv,
+    boutique: shop,
+    primePlayoffs,
+    salaires,
+    taxe,
+    staff,
+    salle,
+    resultat: revenus - salaires - taxe - staff - salle,
+    remplissage: b.remplissage,
+  };
 }
 
 /** Budget staff de la saison suivante : marché, caractère du proprio, directeur financier, confiance. */
 export function budgetStaffPour(ligue: Ligue, p: Proprio, equipeId = ligue.equipeJoueur): number {
   const perso = { gagnant: 1.1, patient: 1, econome: 0.85, flambeur: 1.25 }[p.personnalite];
   const financier = equipeId === ligue.equipeJoueur ? noteStaff(ligue, equipeId, 'financier') : 60;
-  const b = 9e6 * (GRANDS_MARCHES.has(equipeId) ? 1.15 : 1) * perso * (1 + (financier - 60) / 200) * (0.9 + p.confiance / 500);
+  const dir = directiveStaff(ligue, equipeId, 'financier');
+  const consigne = dir === 'prudence' ? 0.95 : dir === 'investir' ? 1.06 : 1;
+  const b = 9e6 * (GRANDS_MARCHES.has(equipeId) ? 1.15 : 1) * perso * (1 + (financier - 60) / 200) * (0.9 + p.confiance / 500) * consigne;
   return Math.round(b / 1e5) * 1e5;
 }
 
@@ -275,6 +304,14 @@ export function evaluerSaison(ligue: Ligue, resultat: string, v: number): Evalua
   } else if (f.resultat < -40e6) {
     delta -= 5;
     commentaires.push('Les pertes financières sont trop lourdes.');
+  } else if (f.resultat > 30e6 && (p.personnalite === 'econome' || directiveStaff(ligue, ligue.equipeJoueur, 'financier') === 'prudence')) {
+    delta += 2;
+    commentaires.push('Les comptes sont sains : j’apprécie.');
+  }
+  if (directiveStaff(ligue, ligue.equipeJoueur, 'financier') === 'investir' && p.personnalite === 'econome') delta -= 2;
+  if (f.remplissage < 0.8) {
+    delta -= 2;
+    commentaires.push(`La salle sonne creux (${Math.round(f.remplissage * 100)} % de remplissage).`);
   }
   delta = Math.round(Math.max(-30, Math.min(25, delta)));
   p.confiance = Math.max(0, Math.min(100, p.confiance + delta));

@@ -2,6 +2,7 @@
 // jamais la note générale. Environ 100 journalistes votent, chacun avec ses petites préférences : le meilleur
 // dossier gagne le plus souvent, mais il y a de vrais débats. Le détail des votes est gardé.
 
+import { gmDe } from './reconversion';
 import { classementLigue } from './classement';
 import { coachDe } from './coachsia';
 import { ORIGINES_US } from './noms';
@@ -68,6 +69,7 @@ export function nomDirigeant(ligue: Ligue, equipeId: string, role: 'coach' | 'gm
     const c = coachDe(ligue, equipeId);
     if (c) return c.nom;
   }
+  if (role === 'gm') return gmDe(ligue, equipeId).nom;
   const rng = new Aleatoire((hacher(role + equipeId) ^ ligue.graine) >>> 0);
   const o = ORIGINES_US;
   return `${o.prenoms[rng.entier(0, o.prenoms.length - 1)]} ${o.noms[rng.entier(0, o.noms.length - 1)]}`;

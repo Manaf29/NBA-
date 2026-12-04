@@ -40,7 +40,8 @@ export type Vue =
   | { page: 'gleague' }
   | { page: 'agenda'; mois?: string }
   | { page: 'magazine' }
-  | { page: 'sauvegardes' };
+  | { page: 'sauvegardes' }
+  | { page: 'salle'; id?: string };
 
 export interface ContexteJeu {
   ligue: Ligue;

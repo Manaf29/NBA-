@@ -3,7 +3,9 @@
 // Seul ton club a un staff détaillé ; les équipes de l'IA ont un staff « moyen » (neutre).
 
 import { COLLEGES, ORIGINES_INTER, ORIGINES_US } from './noms';
+import { publier } from './actualites';
 import { Aleatoire, hacher } from './rng';
+import { candidatsAnciens, noterDepart, noterEmbauche } from './reconversion';
 import type { Ligue } from './saison';
 
 export type RoleStaff =
@@ -31,6 +33,54 @@ export interface MembreStaff {
   /** années de contrat restantes */
   annees: number;
   parcours: string;
+  /** consigne donnée par toi (voir DIRECTIVES) */
+  directive?: string;
+  /** satisfaction 0-100 : un membre heureux donne un peu plus, un membre vexé part à la fin de son contrat */
+  satisfaction?: number;
+  /** saison d'arrivée dans ton club */
+  arrivee?: number;
+  /** ancien joueur NBA reconverti */
+  ancienJoueur?: string;
+  /** clubs et postes avant ton club (du plus ancien au plus récent) */
+  carriere?: { de: number; a: number; club: string; poste: string }[];
+  /** dernière discussion (saison-jour) pour ne pas parler en boucle */
+  derniereDiscussion?: string;
+}
+
+/** Consignes que tu peux donner à certains membres du staff, avec leur effet réel dans la simulation. */
+export const DIRECTIVES: Partial<Record<RoleStaff, { id: string; nom: string; effet: string }[]>> = {
+  marketing: [
+    { id: 'billetterie', nom: 'Remplir la salle', effet: 'Promotions et opérations fans : +3 % de remplissage, sponsors un peu en retrait.' },
+    { id: 'sponsors', nom: 'Chercher des sponsors', effet: '+10 % de revenus de sponsoring, un peu moins de monde en tribune.' },
+    { id: 'image', nom: 'Soigner l’image du club', effet: 'Ta popularité monte un peu plus vite, +3 % de sponsoring.' },
+  ],
+  financier: [
+    { id: 'prudence', nom: 'Prudence', effet: 'Budget staff −5 %, mais le proprio apprécie les comptes tenus.' },
+    { id: 'equilibre', nom: 'Équilibre', effet: 'Gestion normale.' },
+    { id: 'investir', nom: 'Investir', effet: 'Budget staff +6 % ; le proprio écoute mieux tes projets de salle. Le proprio économe tique.' },
+  ],
+  preparateur: [
+    { id: 'prevention', nom: 'Prévention', effet: '−12 % de blessures, un peu plus de fatigue en match.' },
+    { id: 'performance', nom: 'Performance', effet: 'Moins de fatigue en match, +8 % de blessures.' },
+  ],
+  medical: [
+    { id: 'prudent', nom: 'Retour prudent', effet: 'Absences 10 % plus longues, mais −8 % de nouvelles blessures.' },
+    { id: 'rapide', nom: 'Retour rapide', effet: 'Absences 15 % plus courtes, +8 % de blessures.' },
+  ],
+  developpement: [
+    { id: 'jeunes', nom: 'Priorité aux jeunes', effet: 'Les 23 ans et moins progressent plus, les autres un peu moins.' },
+    { id: 'tous', nom: 'Tout le groupe', effet: 'Travail réparti sur tout l’effectif.' },
+  ],
+  psychologue: [
+    { id: 'serenite', nom: 'Sérénité', effet: 'Le moral remonte plus vite après les défaites.' },
+    { id: 'exigence', nom: 'Exigence', effet: 'Moral un peu moins stable, mais la forme suit mieux les bons matchs.' },
+  ],
+};
+
+/** Consigne active d'un rôle (seulement pour ton club). */
+export function directiveStaff(ligue: Pick<Ligue, 'staff' | 'equipeJoueur'>, equipeId: string, role: RoleStaff): string | undefined {
+  if (equipeId !== ligue.equipeJoueur) return undefined;
+  return ligue.staff?.find((m) => m.role === role)?.directive;
 }
 
 export const POLES: { nom: string; roles: RoleStaff[] }[] = [
@@ -104,13 +154,17 @@ export function staffInitial(ligue: Pick<Ligue, 'graine' | 'equipeJoueur'>): Mem
 export function candidats(ligue: Ligue, role: RoleStaff): MembreStaff[] {
   const rng = new Aleatoire((hacher(`cand${role}${ligue.saison}${ligue.equipeJoueur}`) ^ ligue.graine) >>> 0);
   const notes = [rng.entier(42, 55), rng.entier(55, 65), rng.entier(62, 72), rng.entier(70, 80), rng.entier(78, 92)];
-  return notes.map((n, i) => genererMembre(rng, role, n, `cand-${ligue.saison}-${role}-${i}`)).sort((a, b) => b.note - a.note);
+  const generes = notes.map((n, i) => genererMembre(rng, role, n, `cand-${ligue.saison}-${role}-${i}`));
+  return [...candidatsAnciens(ligue, role), ...generes].sort((a, b) => b.note - a.note);
 }
 
 /** Note du staff de ton club pour un rôle (60 = neutre pour les équipes de l'IA). */
 export function noteStaff(ligue: Ligue, equipeId: string, role: RoleStaff): number {
   if (equipeId !== ligue.equipeJoueur || !ligue.staff) return 60;
-  return ligue.staff.find((m) => m.role === role)?.note ?? 40; // poste vacant : effet négatif
+  const m = ligue.staff.find((x) => x.role === role);
+  if (!m) return 40; // poste vacant : effet négatif
+  // Un membre heureux donne un peu plus (jusqu'à +2), un membre vexé un peu moins.
+  return m.note + Math.round(((m.satisfaction ?? 60) - 60) / 20);
 }
 
 export function masseStaff(staff: MembreStaff[]): number {
@@ -122,23 +176,48 @@ export function embaucher(ligue: Ligue, m: MembreStaff, budget: number): string 
   const actuel = ligue.staff.find((x) => x.role === m.role);
   const apres = masseStaff(ligue.staff) - (actuel?.salaire ?? 0) + m.salaire;
   if (apres > budget) return `Budget staff dépassé : ${(apres / 1e6).toFixed(2).replace('.', ',')} M$ pour ${(budget / 1e6).toFixed(2).replace('.', ',')} M$ autorisés par le proprio.`;
-  ligue.staff = [...ligue.staff.filter((x) => x.role !== m.role), { ...m, id: `staff-${ligue.saison}-${m.role}`, annees: 3 }];
+  if (actuel) noterDepart(ligue, actuel);
+  const recrue: MembreStaff = { ...m, id: `staff-${ligue.saison}-${m.role}`, annees: 3, arrivee: ligue.saison, satisfaction: 65 };
+  ligue.staff = [...ligue.staff.filter((x) => x.role !== m.role), recrue];
+  noterEmbauche(ligue, recrue);
   return null;
 }
 
 export function licencier(ligue: Ligue, role: RoleStaff): void {
+  const m = ligue.staff.find((x) => x.role === role);
+  if (m) noterDepart(ligue, m);
   ligue.staff = ligue.staff.filter((x) => x.role !== role);
 }
 
 /** Fin de saison : contrats du staff décomptés ; ceux qui arrivent à terme restent s'ils sont bons (prolongés). */
 export function avancerStaff(ligue: Ligue): void {
+  const partis: MembreStaff[] = [];
   for (const m of ligue.staff) {
     m.annees--;
     m.age++;
+    const sat = m.satisfaction ?? 60;
+    m.satisfaction = Math.round(sat + (60 - sat) * 0.3); // l'été apaise
     if (m.annees <= 0) {
+      // Un membre vexé ne reste pas.
+      if (sat < 35) {
+        partis.push(m);
+        continue;
+      }
       m.annees = 2;
       m.salaire = salaireStaff(m.role, m.note);
     }
+  }
+  for (const m of partis) {
+    noterDepart(ligue, m);
+    ligue.staff = ligue.staff.filter((x) => x !== m);
+    publier(ligue, {
+      type: 'transaction',
+      titre: `${m.nom} quitte le staff`,
+      texte: `En fin de contrat et mécontent, ton ${INFOS_ROLE[m.role].nom.toLowerCase()} ne prolonge pas. Le poste est vacant.`,
+      equipes: [ligue.equipeJoueur],
+      joueurs: [],
+      importance: 2,
+    });
   }
 }
 

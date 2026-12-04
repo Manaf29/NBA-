@@ -40,7 +40,9 @@ import { appliquerAjustement, type Ajustements } from './editeur';
 import { simulerMatch, type Intervention } from './match';
 import type { Difficulte } from './trades';
 import { contratInitial } from './contrats';
-import { avancerStaff, noteStaff, staffInitial, type MembreStaff } from './staff';
+import { avancerStaff, directiveStaff, noteStaff, staffInitial, type MembreStaff } from './staff';
+import { debutSaisonSalles, enregistrerAffluence, intersaisonSalles, journeeSalles } from './salles';
+import { finDeSaisonGMs, intersaisonReconversions, reconversions } from './reconversion';
 import { attributCoach, bilanSaisonCoach, bonusTactique, coachParDefaut, type Coach } from './coach';
 import { ouvrirFreeAgency, signaturesIAEnSaison, terminerFreeAgency, type EtatFreeAgency } from './freeagency';
 import { initialiserChoix, renouvelerChoix, rngTrades, tradesIA, type ChoixFutur } from './trades';
@@ -111,6 +113,12 @@ export interface Palmares {
 }
 
 export interface Ligue {
+  /** Salles de chaque club (affluence, billetterie) et projets (rénovation, nouvelle salle, déménagement). */
+  salles?: import('./salles').EtatSalles;
+  /** Joueurs retraités qui font carrière dans le basket (coach, GM, assistant, dirigeant). */
+  reconversions?: Record<string, import('./reconversion').Reconversion>;
+  /** GM des équipes de l'IA. */
+  gmsIA?: Record<string, import('./reconversion').DirigeantIA>;
   /** Toutes les drafts jouées dans la partie (choix, joueurs, note à la draft). */
   historiqueDrafts?: DraftArchivee[];
   /** Joueurs partis jouer hors de la NBA (non draftés, agents libres) : suivis, ils peuvent revenir. */
@@ -439,8 +447,9 @@ function apresMatch(ligue: Ligue, r: ResultatMatch, rng: Aleatoire) {
     const victoire = l.equipeId === gagnant;
     // Un coach motivateur garde son vestiaire concentré, même dans les mauvaises séries.
     const motivation = attributCoach(ligue, l.equipeId, 'motivation');
-    const repos = 60 + (motivation - 60) / 3 + (noteStaff(ligue, l.equipeId, 'psychologue') - 60) / 6 + bonusCapitaine(ligue, l.equipeId);
-    j.moral = Math.max(20, Math.min(95, j.moral + (victoire ? 1.2 : -1.2 * (1 - (motivation - 60) / 100)) + (repos - j.moral) * 0.04));
+    const psy = directiveStaff(ligue, l.equipeId, 'psychologue');
+    const repos = 60 + (motivation - 60) / 3 + (noteStaff(ligue, l.equipeId, 'psychologue') - 60) / 6 + bonusCapitaine(ligue, l.equipeId) + (psy === 'serenite' ? 2 : psy === 'exigence' ? -2 : 0);
+    j.moral = Math.max(20, Math.min(95, j.moral + (victoire ? 1.2 : -1.2 * (1 - (motivation - 60) / 100)) + (repos - j.moral) * (psy === 'serenite' ? 0.05 : 0.04)));
     if (l.sec <= 0) {
       j.forme *= 0.9;
       continue;
@@ -449,16 +458,19 @@ function apresMatch(ligue: Ligue, r: ResultatMatch, rng: Aleatoire) {
     const attendu = ((j.reference.pts + j.reference.reb * 0.6 + j.reference.pas * 0.8) / Math.max(10, j.reference.min)) * min;
     const reel = l.pts + (l.oreb + l.dreb) * 0.6 + l.ast * 0.8 - l.tov * 0.8;
     const ecart = (reel - attendu) / Math.max(4, attendu);
-    j.forme = Math.max(-10, Math.min(10, j.forme * 0.75 + ecart * 2 + rng.normale(0, 1.3)));
+    j.forme = Math.max(-10, Math.min(10, j.forme * 0.75 + ecart * (psy === 'exigence' ? 2.2 : 2) + rng.normale(0, 1.3)));
     // Préparateur physique : moins de blessures ; staff médical : retours plus rapides.
     const prepa = noteStaff(ligue, l.equipeId, 'preparateur');
     const medical = noteStaff(ligue, l.equipeId, 'medical');
     const charge = l.equipeId === ligue.equipeJoueur ? RISQUE_BLESSURE[intensiteActuelle(ligue)] : 1;
-    const pBlessure = 0.011 * (l.sec / 2100) * (1 + Math.max(0, j.age - 31) * 0.08) * (1 - (prepa - 60) / 150) * charge;
+    const dPrepa = directiveStaff(ligue, l.equipeId, 'preparateur');
+    const dMed = directiveStaff(ligue, l.equipeId, 'medical');
+    const consignes = (dPrepa === 'prevention' ? 0.88 : dPrepa === 'performance' ? 1.08 : 1) * (dMed === 'prudent' ? 0.92 : dMed === 'rapide' ? 1.08 : 1);
+    const pBlessure = 0.011 * (l.sec / 2100) * (1 + Math.max(0, j.age - 31) * 0.08) * (1 - (prepa - 60) / 150) * charge * consignes;
     // Fréquence calibrée : un titulaire se blesse ~0,75 fois par saison, pour ~15 jours en moyenne (réglable : sans blessures).
     if (ligue.reglages?.blessures !== false && !j.blessure && rng.chance(pBlessure)) {
       const type = BLESSURES[rng.indexPondere(BLESSURES.map((b) => b.poids))];
-      j.blessure = { nom: type.nom, joursRestants: Math.max(1, Math.round(rng.entier(type.min, type.max) * (1 - (medical - 60) / 150))) };
+      j.blessure = { nom: type.nom, joursRestants: Math.max(1, Math.round(rng.entier(type.min, type.max) * (1 - (medical - 60) / 150) * (dMed === 'prudent' ? 1.1 : dMed === 'rapide' ? 0.85 : 1))) };
     }
   }
 }
@@ -500,7 +512,7 @@ function contextesMatch(ligue: Ligue, m: MatchCalendrier) {
       (noteStaff(ligue, id, 'assistantAttaque') - 60) * 0.0002 +
       bonusEntrainement(ligue, id).tirs,
     bonusDefense: (noteStaff(ligue, id, 'assistantDefense') - 60) * 0.0002 + bonusEntrainement(ligue, id).defense,
-    fatigueStaff: (1 - (noteStaff(ligue, id, 'preparateur') - 60) / 400) * (id === ligue.equipeJoueur ? FATIGUE_MATCH[intensiteActuelle(ligue)] : 1),
+    fatigueStaff: (1 - (noteStaff(ligue, id, 'preparateur') - 60) / 400) * ({ prevention: 1.03, performance: 0.97 }[directiveStaff(ligue, id, 'preparateur') ?? ''] ?? 1) * (id === ligue.equipeJoueur ? FATIGUE_MATCH[intensiteActuelle(ligue)] : 1),
   });
   return [contexte(m.domicile), contexte(m.exterieur)] as const;
 }
@@ -570,6 +582,9 @@ function jouerMatch(ligue: Ligue, m: MatchCalendrier, rng: Aleatoire, journal = 
         });
   // Le déroulé action par action n'est jamais sauvegardé (trop lourd) : il sert seulement au direct.
   const { actions, ...sansActions } = r;
+  if (m.phase === 'saison' || m.phase === 'playin' || m.phase === 'playoffs') {
+    sansActions.affluence = enregistrerAffluence(ligue, m.id, m.domicile, m.exterieur, m.phase, r.scoreDom > r.scoreExt);
+  }
   ligue.resultats[m.id] = sansActions;
   ligue.dernierMatch[m.domicile] = m.jour;
   ligue.dernierMatch[m.exterieur] = m.jour;
@@ -621,6 +636,7 @@ export function simulerJour(ligue: Ligue, direct?: string, impose?: ResultatMatc
   }
   if (ligue.phase === 'saison' || ligue.phase === 'playoffs') journeeVestiaire(ligue);
   journeeGLeague(ligue);
+  journeeSalles(ligue);
   majBigBoard(ligue);
   // Récupération des blessés.
   for (const j of Object.values(ligue.joueurs)) {
@@ -784,6 +800,7 @@ function planifierPlayoffs(ligue: Ligue) {
     archiverSaison(ligue);
     bilanCoach(ligue);
     finDeSaisonCoachs(ligue, (id) => bilanEquipe(ligue, id));
+    finDeSaisonGMs(ligue, (id) => bilanEquipe(ligue, id));
     genererOffresSelection(ligue);
     preparerTournois(ligue);
     return;
@@ -905,6 +922,8 @@ export function ouvrirIntersaison(ligue: Ligue): void {
     if (j.equipeId !== ligue.equipeJoueur) return 0;
     let b = (attributCoach(ligue, j.equipeId, 'developpement') - 60) / 20;
     if (j.age <= 25) b += (noteStaff(ligue, j.equipeId, 'developpement') - 60) / 30;
+    const dDev = directiveStaff(ligue, j.equipeId, 'developpement');
+    if (dDev === 'jeunes') b += j.age <= 23 ? 0.5 : -0.2;
     // Les jeunes qui jouent peu travaillent avec le staff G-League.
     const s = ligue.stats.saison[j.id];
     const mpm = s && s.mj ? s.sec / 60 / s.mj : 0;
@@ -922,13 +941,18 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   ligue.evolutions.push({ saison: ligue.saison, entrees });
   if (ligue.evolutions.length > 3) ligue.evolutions.shift();
   // Retraites (avant de changer de saison), puis contrats : décompte, prolongations, agents libres.
+  const retraitesAvant = ligue.retraites.length;
+  const joueursAvant = { ...ligue.joueurs };
   retraites(ligue, rng, nouveau);
+  reconversions(ligue, ligue.retraites.slice(retraitesAvant), joueursAvant);
   departsEtranger(ligue, rng, nouveau);
   ligue.saison++;
   renouvelerChoix(ligue);
   avancerStaff(ligue);
   intronisations(ligue);
   intersaisonCoachs(ligue);
+  intersaisonSalles(ligue);
+  intersaisonReconversions(ligue);
   nouveauBudget(ligue);
   avancerContrats(ligue, nouveau);
   for (const j of Object.values(ligue.joueurs)) {
@@ -994,6 +1018,7 @@ export function lancerSaison(ligue: Ligue, options: { couperAuto?: boolean } = {
   ligue.phase = 'saison';
   ligue.dateDebut = `${ligue.saison - 1}-10-20`;
   ligue.graine = rng.graine;
+  debutSaisonSalles(ligue);
   jouerPresaison(ligue);
   publierPrevisions(ligue);
   expirerConferences(ligue);

@@ -1,3 +1,4 @@
+import { salleDe } from '../../moteur/salles';
 import { equipeParId, formaterDate } from '../../moteur/saison';
 import type { LigneStats } from '../../moteur/types';
 import { Carte, Logo, NomEquipe, NomJoueur, minutes, nomComplet, useJeu } from '../commun';
@@ -166,6 +167,12 @@ export function BoxScore({ id }: { id: string }) {
             </tbody>
           </table>
         </div>
+        {r.affluence !== undefined && (
+          <div className="sous-titre" style={{ marginTop: 6 }}>
+            🏟️ {salleDe(ligue, r.domicile).nom} · {r.affluence.toLocaleString('fr-FR')} spectateurs
+            {r.affluence >= salleDe(ligue, r.domicile).capacite ? ' (guichets fermés)' : ''}
+          </div>
+        )}
         {r.faits.length > 0 && (
           <ul className="sous-titre" style={{ marginBottom: 0 }}>
             {r.faits.map((f, i) => (

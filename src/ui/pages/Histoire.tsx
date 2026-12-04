@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react';
 import { ATTENTE_HOF, SEUIL_HOF } from '../../moteur/halloffame';
 import { bilanCarriere, niveauCoach, registreCoachs, SEUIL_HOF_COACH } from '../../moteur/coachsia';
 import { nomSaison } from '../../moteur/saison';
+import { LIBELLE_VOIE } from '../../moteur/reconversion';
 import { Carte, NomEquipe, NomJoueur, f1, useJeu } from '../commun';
 
-type Onglet = 'palmares' | 'hof' | 'coachs' | 'records';
+type Onglet = 'palmares' | 'hof' | 'coachs' | 'records' | 'reconversions';
 
 /** Nom d'un joueur, même retraité (il n'est plus dans la ligue). */
 function Joueur({ id, nom }: { id?: string; nom?: string }) {
@@ -50,6 +51,7 @@ export function Histoire() {
             ['hof', 'Hall of Fame'],
             ['coachs', 'Coachs'],
             ['records', 'Records'],
+            ['reconversions', 'Après-carrière'],
           ] as [Onglet, string][]
         ).map(([o, n]) => (
           <button key={o} className={`btn ${onglet === o ? 'actif' : ''}`} onClick={() => setOnglet(o)}>
@@ -167,6 +169,8 @@ export function Histoire() {
       )}
 
       {onglet === 'coachs' && <Coachs />}
+
+      {onglet === 'reconversions' && <Reconversions />}
 
       {onglet === 'records' && (
         <>
@@ -306,5 +310,57 @@ function Coachs() {
         </Carte>
       )}
     </>
+  );
+}
+
+/** Les anciens joueurs qui sont restés dans le basket : assistants, head coachs, GM, dirigeants, consultants. */
+function Reconversions() {
+  const { ligue } = useJeu();
+  const liste = Object.values(ligue.reconversions ?? {}).sort((a, b) => b.depuis - a.depuis || b.note - a.note);
+  const ordre = { coach: 0, gm: 1, staff: 2, bureau: 3, media: 4 } as const;
+  const enPoste = [...liste].filter((r) => r.poste).sort((a, b) => ordre[a.poste!.type] - ordre[b.poste!.type]);
+  return (
+    <Carte titre="Après la carrière">
+      <p className="sous-titre">
+        Certains retraités restent dans le basket : assistants, head coachs, GM, dirigeants ou consultants télé. Les plus malins et les meneurs d’hommes y vont plus
+        souvent. Tu peux en embaucher dans ton staff (ils apparaissent parmi les candidats).
+      </p>
+      {liste.length === 0 ? (
+        <p className="sous-titre">Pas encore de reconversion : elles arrivent avec les premières retraites, à la fin de la saison.</p>
+      ) : (
+        <div className="table-defile">
+          <table>
+            <thead>
+              <tr>
+                <th className="gauche">Ancien joueur</th>
+                <th className="gauche">Carrière</th>
+                <th className="gauche">Voie</th>
+                <th className="gauche">Poste actuel</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...enPoste, ...liste.filter((r) => !r.poste)].map((r) => (
+                <tr key={r.joueurId}>
+                  <td className="gauche">
+                    <strong>{r.nom}</strong>
+                    <div className="sous-titre">
+                      Retraité en {nomSaison(r.depuis)} · {r.age} ans
+                    </div>
+                  </td>
+                  <td className="gauche sous-titre">{r.resume}</td>
+                  <td className="gauche">{LIBELLE_VOIE[r.voie]}</td>
+                  <td className="gauche">
+                    {r.poste ? r.poste.libelle : <span className="sous-titre">Sans poste</span>}
+                    {r.historique.length > 2 && <div className="sous-titre">{r.historique.slice(-2, -1)[0].texte}</div>}
+                  </td>
+                  <td>{r.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Carte>
   );
 }

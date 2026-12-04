@@ -17,7 +17,7 @@ import { Carte, NomEquipe, couleurNote, useJeu } from '../commun';
 import { RachatFranchise } from './RachatVue';
 
 export function ProprioVue() {
-  const { ligue, actualiser } = useJeu();
+  const { ligue, actualiser, aller } = useJeu();
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
   const p = ligue.proprio;
   if (!p) return <RachatFranchise />;
@@ -162,9 +162,13 @@ export function ProprioVue() {
           </div>
         </div>
         <p className="sous-titre">
-          Les revenus viennent du marché, des victoires, des playoffs et de ta popularité ; ton directeur marketing les fait monter. Le budget staff de
-          l’an prochain dépend du proprio, de sa confiance et de ton directeur financier.
+          Revenus : billetterie {formaterMillions(f.billetterie)} (salle remplie à {Math.round(f.remplissage * 100)} %), sponsors {formaterMillions(f.sponsors)},
+          TV {formaterMillions(f.tv)}, boutique {formaterMillions(f.boutique)}. Le budget staff de l’an prochain dépend du proprio, de sa confiance et de ton
+          directeur financier.
         </p>
+        <button className="btn" onClick={() => aller({ page: 'salle' })}>
+          🏟️ Salle et finances en détail
+        </button>
       </Carte>
       <Carte titre="Évaluations du propriétaire">
         {p.evaluations.length === 0 ? (

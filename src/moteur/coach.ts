@@ -106,7 +106,8 @@ export function bilanSaisonCoach(ligue: Ligue, resultat: string, v: number, d: n
   // Plus la réputation est haute, plus elle est dure à faire monter.
   if (delta > 0) delta *= (100 - c.reputation) / 60;
   c.reputation = Math.max(0, Math.min(100, Math.round(c.reputation + delta)));
-  c.popularite = Math.max(0, Math.min(100, Math.round(c.popularite + delta * 1.2 + (v > d ? 1 : -1))));
+  const image = ligue.staff?.find((m) => m.role === 'marketing')?.directive === 'image' ? 2 : 0;
+  c.popularite = Math.max(0, Math.min(100, Math.round(c.popularite + delta * 1.2 + (v > d ? 1 : -1) + image)));
   c.historique.push({ saison: ligue.saison, equipeId: ligue.equipeJoueur, v, d, resultat, reputationApres: c.reputation });
   c.age++;
 }

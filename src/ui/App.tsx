@@ -51,6 +51,7 @@ import { GLeagueVue } from './pages/GLeagueVue';
 import { MonCalendrier } from './pages/MonCalendrier';
 import { Magazine } from './pages/Magazine';
 import { Sauvegardes } from './pages/Sauvegardes';
+import { SalleVue } from './pages/SalleVue';
 import { preparerContinuer, type Arret } from '../moteur/continuer';
 
 const CLE_DERNIERE = 'nba-gm:derniere-partie';
@@ -80,6 +81,7 @@ const RUBRIQUES: { id: IdRubrique; nom: string; icone: string; pages: { page: Vu
     icone: '🏢',
     pages: [
       { page: 'proprio', nom: 'Propriétaire' },
+      { page: 'salle', nom: 'Salle et finances' },
       { page: 'echanges', nom: 'Échanges' },
       { page: 'freeagency', nom: 'Free agency' },
       { page: 'draft', nom: 'Draft' },
@@ -562,6 +564,7 @@ export function App() {
         {vue.page === 'agenda' && <MonCalendrier />}
         {vue.page === 'magazine' && <Magazine />}
         {vue.page === 'sauvegardes' && <Sauvegardes />}
+        {vue.page === 'salle' && <SalleVue key={vue.id ?? ''} id={vue.id} />}
       </main>
         </div>
       </div>

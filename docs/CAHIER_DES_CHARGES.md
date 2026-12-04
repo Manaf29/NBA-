@@ -64,6 +64,22 @@ Proprio (vision, budget, objectifs)
 
 Chaque membre du staff a ses propres notes, et chaque note agit sur un domaine précis : progression, blessures, moral, qualité des rapports, revenus. Avec le proprio, tu discutes vision et objectifs, puis tu les répercutes à chaque pôle.
 
+### Fiches du staff
+
+Chaque membre du staff a une fiche qu'on ouvre en cliquant sur lui : son parcours, ce qu'il a fait au club, son humeur et son contrat. On peut lui donner des consignes qui changent vraiment la simulation, et discuter avec lui (faire le point, féliciter, recadrer, prolonger).
+
+### Salles et finances
+
+- Chaque équipe joue dans sa vraie salle, avec son vrai nom, sa capacité, son année d'ouverture et une photo. Les Las Vegas Scorpions jouent au Las Vegas Museum Arena.
+- L'affluence de chaque match dépend des résultats, des stars, du confort et de l'état de la salle, du prix des billets et du marché. Les playoffs remplissent la salle.
+- Les revenus du club : billetterie, sponsors (dont les droits de nom de la salle), droits TV, boutique. Le directeur marketing gère les sponsors et la billetterie, le directeur financier le budget.
+- On peut rénover la salle, ou construire une nouvelle salle avec l'accord du proprio. Si la ville participe, les habitants votent.
+- On peut demander à déménager la franchise dans une autre ville. Le proprio doit être d'accord, puis la NBA vote à la fin de la saison : il faut les 3/4 des propriétaires.
+
+### Après la carrière des joueurs
+
+Des joueurs retraités restent dans le basket : assistants, head coachs, GM, dirigeants (marketing), consultants télé. Les plus malins et les meneurs d'hommes y vont plus souvent, et les légendes (LeBron…) ne disparaissent pas. On les retrouve dans les staffs, sur les bancs et dans les bureaux des clubs, et on peut les embaucher.
+
 ## 5. Identité et vision des équipes
 
 Chaque franchise a un statut, un objectif de saison et une vision à long terme, et l'IA prend toutes ses décisions en fonction.

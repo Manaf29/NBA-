@@ -603,6 +603,54 @@ puis continuer sans attendre. Manaf corrige au fur et à mesure.
 - **Notes retouchées par Manaf** : elles sont dans le navigateur de son Chromebook, pas dans le projet. Pour les intégrer au jeu de
   base, il faut qu'il les exporte (Éditeur → « Exporter mes notes ») et m'envoie le fichier.
 
+## Retours de Manaf (4 décembre 2026, 3e partie) ✅
+
+- **Salles** (`src/data/salles.json`, `src/moteur/salles.ts`, page Club → « Salle et finances ») :
+  - les 30 vraies salles (nom 2026-27, capacité, ouverture, rénovation, taille du marché), Seattle au Climate Pledge Arena et
+    Las Vegas au **Las Vegas Museum Arena** (inventée) ;
+  - photo : la vraie photo de l'article Wikipédia, cherchée par le navigateur et gardée en cache. Sans connexion ou pour une salle
+    inventée, une salle dessinée aux couleurs du club ;
+  - affluence de chaque match (`ResultatMatch.affluence`, affichée dans le box score). Elle dépend des résultats, des stars, du
+    confort et de l'état de la salle, du prix des billets et du marché, plus un bonus pour une salle neuve, une expansion ou les playoffs.
+    Une saison simulée donne 86 à 100 % de remplissage selon les clubs ;
+  - prix des billets réglable (pas chers, prix du marché, chers).
+- **Finances refaites** (`finances` dans `proprio.ts`) :
+  - revenus : billetterie (62 à 224 M$ selon les clubs), sponsors et droits de nom, droits TV, boutique, prime de playoffs ;
+  - dépenses : salaires, taxe, staff, entretien de la salle et remboursement des travaux ;
+  - le proprio râle si la salle sonne creux (moins de 80 %).
+- **Projets de salle** :
+  - rénovation légère ou grands travaux, faits pendant l'été ;
+  - nouvelle salle : nom (ou un sponsor qui paie pour le nom), capacité, emplacement, part payée par la ville. Il faut l'accord du
+    proprio ; si la ville paie, les habitants votent 30 jours plus tard. Chantier de 3 saisons ;
+  - déménagement : 16 villes candidates avec leur vraie salle (Seattle, Las Vegas, Kansas City, Louisville, Vancouver, Montréal,
+    Mexico…). On garde le nom ou on en choisit un nouveau. Il faut l'accord du proprio, puis le vote de la NBA à l'intersaison
+    (3/4 des voix). La NBA ne lâche pas un grand marché ;
+  - les clubs de l'IA entretiennent leur salle et en construisent parfois une nouvelle. Les vrais projets d'Oklahoma City (2030) et
+    de Philadelphie (2032) sont prévus.
+- **Staff : fiches et consignes** (`profilStaff.ts`, `FicheStaff.tsx`) :
+  - clic sur un membre : parcours avant le club, saisons avec toi, chiffres de son domaine, humeur, contrat ;
+  - consignes qui agissent vraiment sur la simulation :
+    - marketing : remplir la salle, sponsors ou image ;
+    - financier : prudence, équilibre ou investir ;
+    - préparateur : prévention ou performance ;
+    - médical : retour prudent ou rapide ;
+    - développement : priorité aux jeunes ou tout le groupe ;
+    - psychologue : sérénité ou exigence ;
+  - discuter avec lui :
+    - « faire le point » donne un rapport chiffré et un conseil ;
+    - féliciter fait monter son humeur ;
+    - le recadrer peut le faire progresser, mais le vexe ;
+    - on peut prolonger son contrat ;
+  - l'humeur compte : jusqu'à ±2 sur sa note, et un membre mécontent part à la fin de son contrat.
+- **Après la carrière** (`src/moteur/reconversion.ts`, Histoire → onglet « Après-carrière ») :
+  - à la retraite, une partie des joueurs reste dans le basket : assistant, head coach, GM, dirigeant marketing ou consultant
+    télé. Les joueurs avec du QI basket, du leadership et une longue carrière y vont plus souvent ;
+  - des légendes ont leur voie : LeBron et Durant visent un poste de GM, Chris Paul un banc, Curry un poste de dirigeant ;
+  - les futurs head coachs passent 1 à 3 ans comme assistants, puis entrent dans le vivier des coachs de l'IA ;
+  - les GM des clubs de l'IA ont maintenant un registre (`ligue.gmsIA`). Ils peuvent être remerciés, et d'anciens joueurs les
+    remplacent ;
+  - les anciens joueurs apparaissent parmi les candidats du staff.
+
 ## Ce qui reste à faire (d'après le cahier des charges)
 
 **Manques de l'étape 1** : vrais logos (pastilles de couleur pour l'instant) ; écran de match en direct

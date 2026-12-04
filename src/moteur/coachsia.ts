@@ -43,6 +43,8 @@ export interface CoachIA {
   retraite?: number;
   /** saisons sans poste (un coach libre trop longtemps finit par raccrocher) */
   sansPoste?: number;
+  /** ancien joueur NBA (id) devenu coach */
+  ancienJoueur?: string;
 }
 
 export interface CoachHof {
@@ -263,7 +265,7 @@ export function finDeSaisonCoachs(
     const libres = Object.values(reg.coachs).filter((c) => c.equipeId === null && c.retraite === undefined && c !== x.parti && c.age < 72);
     const espoirs = [nouveauCoach(reg, rng, {}), nouveauCoach(reg, rng, {})];
     const candidats = [...libres, ...espoirs];
-    const score = (c: CoachIA) => niveauCoach(c) + bilanCarriere(c).titres * 2 + Math.min(8, bilanCarriere(c).saisons) * 0.4 + rng.normale(0, 4);
+    const score = (c: CoachIA) => niveauCoach(c) + bilanCarriere(c).titres * 2 + Math.min(8, bilanCarriere(c).saisons) * 0.4 + (c.ancienJoueur ? 1.5 : 0) + rng.normale(0, 4);
     const choisi = candidats.map((c) => ({ c, s: score(c) })).sort((a, b) => b.s - a.s)[0].c;
     for (const e of espoirs) if (e !== choisi) delete reg.coachs[e.id];
     choisi.equipeId = x.equipeId;
@@ -313,7 +315,7 @@ export function intersaisonCoachs(ligue: Ligue): CoachHof[] {
     for (const k of Object.keys(c.attributs) as AttributIA[]) c.attributs[k] = Math.round(clamp(c.attributs[k] + delta + rng.normale(0, 0.6), 40, 88));
     if (c.equipeId === null) {
       c.sansPoste = (c.sansPoste ?? 0) + 1;
-      if (c.sansPoste >= 3 || c.age >= 72) c.retraite = ligue.saison - 1;
+      if (c.sansPoste >= (c.ancienJoueur ? 6 : 3) || c.age >= 72) c.retraite = ligue.saison - 1;
     }
   }
   const dejaHof = new Set(reg.hof.map((h) => h.coachId));
@@ -344,4 +346,13 @@ export function intersaisonCoachs(ligue: Ligue): CoachHof[] {
     if (s < SEUIL_HOF_COACH) delete reg.coachs[c.id];
   }
   return elus;
+}
+
+/** Un ancien joueur se lance comme head coach : il entre dans le vivier des coachs libres. */
+export function ajouterCoachLibre(ligue: Ligue, o: { nom: string; age: number; moyenne: number; ancienJoueur: string }): CoachIA {
+  const reg = registreCoachs(ligue);
+  const rng = new Aleatoire((hacher('excoach' + o.ancienJoueur + ligue.saison) ^ ligue.graine) >>> 0);
+  const c = nouveauCoach(reg, rng, { nom: o.nom, age: o.age, moyenne: o.moyenne });
+  c.ancienJoueur = o.ancienJoueur;
+  return c;
 }

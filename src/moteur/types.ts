@@ -191,6 +191,8 @@ export interface ResultatMatch {
   box: LigneStats[];
   /** Petit résumé texte des moments forts. */
   faits: string[];
+  /** spectateurs dans la salle */
+  affluence?: number;
   /** Déroulé action par action (seulement pour un match suivi en direct, jamais sauvegardé). */
   actions?: ActionMatch[];
 }
