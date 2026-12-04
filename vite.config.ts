@@ -9,5 +9,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
+    // Le serveur de publication (GitHub) est bien plus lent qu'un PC : on laisse de la marge aux simulations.
+    testTimeout: 60000,
   },
 });
