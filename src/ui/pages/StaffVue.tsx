@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { formaterMillions } from '../../moteur/contrats';
 import { humeurStaff } from '../../moteur/profilStaff';
-import { DIRECTIVES, INFOS_ROLE, POLES, candidats, embaucher, licencier, masseStaff, type MembreStaff, type RoleStaff } from '../../moteur/staff';
+import { DIRECTIVES, INFOS_ROLE, POLES, ROLES, candidats, changerPoste, embaucher, licencier, masseStaff, noteAuPoste, sensMutation, type MembreStaff, type RoleStaff } from '../../moteur/staff';
 import { Carte, Note, useJeu } from '../commun';
 import { FicheStaff } from '../FicheStaff';
 
@@ -89,6 +89,31 @@ export function StaffVue() {
                           <button className="btn" onClick={async () => { licencier(ligue, role); await actualiser(); }}>
                             Renvoyer
                           </button>
+                        )}
+                        {m && (
+                          <select
+                            className="btn"
+                            value=""
+                            title="Changer de poste : sa note dépend des affinités entre les deux métiers"
+                            onChange={async (e) => {
+                              const r = changerPoste(ligue, m.id, e.target.value as RoleStaff, ligue.budgetStaff);
+                              setErreur(r);
+                              await actualiser();
+                            }}
+                          >
+                            <option value="">Changer de poste…</option>
+                            {ROLES.filter((r) => r !== role).map((r) => {
+                              const sens = sensMutation(role, r);
+                              const occupe = ligue.staff.find((x) => x.role === r);
+                              return (
+                                <option key={r} value={r}>
+                                  {INFOS_ROLE[r].nom} : {noteAuPoste(m, r)}
+                                  {sens === 'promotion' ? ' ⬆ promotion' : sens === 'retrogradation' ? ' ⬇ rétrogradation' : ''}
+                                  {occupe ? ` (échange avec ${occupe.nom}, ${noteAuPoste(occupe, role)})` : ''}
+                                </option>
+                              );
+                            })}
+                          </select>
                         )}
                       </td>
                     </tr>,

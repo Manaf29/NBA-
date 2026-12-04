@@ -226,3 +226,66 @@ export function detectionEffective(ligue: Ligue, aide: 'recruteur' | 'analyste')
   const coach = ligue.coach?.attributs.detection ?? 60;
   return (coach + noteStaff(ligue, ligue.equipeJoueur, aide)) / 2;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Changer un membre de poste (promotion, mutation) selon les affinités entre métiers
+
+/** Proximité entre deux métiers : part de sa compétence qu'il garde en changeant de poste. */
+const AFFINITES: [RoleStaff, RoleStaff, number][] = [
+  ['assistantAttaque', 'assistantDefense', 0.92],
+  ['assistantGLeague', 'coachGLeague', 0.96],
+  ['coachGLeague', 'assistantAttaque', 0.9],
+  ['coachGLeague', 'assistantDefense', 0.9],
+  ['coachGLeague', 'developpement', 0.94],
+  ['assistantGLeague', 'developpement', 0.9],
+  ['developpement', 'assistantAttaque', 0.88],
+  ['recruteur', 'analyste', 0.9],
+  ['preparateur', 'medical', 0.85],
+  ['psychologue', 'developpement', 0.8],
+  ['marketing', 'financier', 0.8],
+];
+
+export function affinite(de: RoleStaff, vers: RoleStaff): number {
+  if (de === vers) return 1;
+  const a = AFFINITES.find(([x, y]) => (x === de && y === vers) || (x === vers && y === de));
+  return a ? a[2] : 0.7;
+}
+
+/** Note qu'aurait ce membre à un autre poste (sa vraie note pour ce métier). */
+export function noteAuPoste(m: MembreStaff, role: RoleStaff): number {
+  return Math.max(35, Math.round(m.note * affinite(m.role, role)));
+}
+
+/** Promotion si le poste visé est mieux payé sur le marché, rétrogradation s'il l'est moins. */
+export function sensMutation(de: RoleStaff, vers: RoleStaff): 'promotion' | 'retrogradation' | 'mutation' {
+  const a = salaireStaff(de, 60);
+  const b = salaireStaff(vers, 60);
+  return b > a ? 'promotion' : b < a ? 'retrogradation' : 'mutation';
+}
+
+/**
+ * Change un membre de poste. Si le poste est occupé, les deux échangent leur place (chacun avec sa note au
+ * nouveau poste). Une promotion le rend heureux et revalorise son salaire ; une rétrogradation le vexe.
+ */
+export function changerPoste(ligue: Ligue, id: string, vers: RoleStaff, budget: number): string | null {
+  const m = ligue.staff.find((x) => x.id === id);
+  if (!m || m.role === vers) return null;
+  const autre = ligue.staff.find((x) => x.role === vers);
+  const de = m.role;
+  const muter = (x: MembreStaff, role: RoleStaff): MembreStaff => {
+    const sens = sensMutation(x.role, role);
+    const note = noteAuPoste(x, role);
+    return {
+      ...x,
+      role,
+      note,
+      salaire: sens === 'promotion' ? Math.max(x.salaire, salaireStaff(role, note)) : x.salaire,
+      satisfaction: Math.max(0, Math.min(100, (x.satisfaction ?? 60) + (sens === 'promotion' ? 15 : sens === 'retrogradation' ? -15 : 0))),
+      directive: undefined,
+    };
+  };
+  const nouveaux = ligue.staff.map((x) => (x.id === m.id ? muter(x, vers) : autre && x.id === autre.id ? muter(x, de) : x));
+  if (masseStaff(nouveaux) > budget) return 'Budget staff dépassé : la promotion demande une augmentation que le proprio n’autorise pas.';
+  ligue.staff = nouveaux;
+  return null;
+}

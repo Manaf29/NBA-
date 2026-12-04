@@ -748,3 +748,6 @@ les saisons ; longueur de saison réglable.
 ### Training camp sans invité
 - Les invitations d'agents libres sont facultatives et repliées par défaut ; le bouton « Partir en tournée / Lancer le camp (sans invité) » est juste sous la carte, avant la liste.
 - Le résultat du camp s'affiche aussi pendant la préparation (avant le coup d'envoi), au lieu du seul message « déjà eu lieu ».
+
+### Staff : changer de poste
+- Menu « Changer de poste… » sur chaque membre (page Staff) : sa note au nouveau poste dépend des affinités entre métiers (assistant G-League → coach G-League 96 %, attaque ↔ défense 92 %, recruteur ↔ analyste 90 %…, 70 % sinon). Si le poste est occupé, les deux échangent. Promotion (poste mieux payé) : +15 de satisfaction et salaire revalorisé ; rétrogradation : −15.
