@@ -754,3 +754,7 @@ les saisons ; longueur de saison réglable.
 
 ### Joueurs favoris
 - Étoile ☆/★ à côté du nom sur la fiche joueur ; page Club → « ⭐ Mes favoris » avec la liste (équipe, note, potentiel, contrat, stats), retrait d'un clic. Sauvegardé dans la partie (`ligue.favoris`).
+
+### Stats du training camp
+- Chaque match du camp (ou 3 scrimmages à domicile) produit une feuille de stats (`TrainingCamp.stats`) : minutes larges de présaison (stars ~25 min), points, rebonds, passes, interceptions et contres selon les attributs, avec de l'aléa. Les invités jouent aussi.
+- Page du camp : meilleur joueur du camp, top 5 points / rebonds / passes, tableau de tous les joueurs (moyennes par match, tri par colonne).

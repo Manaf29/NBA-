@@ -8,6 +8,7 @@ import {
   salaireInvite,
   signerInvite,
   type Lieu,
+  type StatsCamp,
   type TrainingCamp,
 } from '../../moteur/trainingcamp';
 import { nomSaison } from '../../moteur/saison';
@@ -39,6 +40,74 @@ function Carte_monde({ lieu, choisir }: { lieu: Lieu; choisir: (l: Lieu) => void
   );
 }
 
+const moy = (x: number, n: number) => (x / Math.max(1, n)).toFixed(1).replace('.', ',');
+const evalCamp = (s: StatsCamp) => (s.pts + s.reb * 0.9 + s.ast * 1.2 + (s.stl + s.blk) * 1.5) / Math.max(1, s.mj);
+
+/** Stats du camp : meilleur joueur, top 5 par catégorie, et la feuille de tous les joueurs (moyennes par match). */
+function StatsCampVue({ c }: { c: TrainingCamp }) {
+  const { ligue } = useJeu();
+  const [tri, setTri] = useState<keyof StatsCamp>('pts');
+  const stats = c.stats!;
+  const mvp = [...stats].sort((a, b) => evalCamp(b) - evalCamp(a))[0];
+  const top = (cle: 'pts' | 'reb' | 'ast') => [...stats].sort((a, b) => b[cle] / b.mj - a[cle] / a.mj).slice(0, 5);
+  const nom = (s: StatsCamp) => (ligue.joueurs[s.joueurId] ? <NomJoueur id={s.joueurId} /> : s.nom);
+  const invite = new Set(c.invites.map((i) => i.joueurId));
+  const lignes = [...stats].sort((a, b) => (tri === 'nom' ? a.nom.localeCompare(b.nom) : Number(b[tri]) / b.mj - Number(a[tri]) / a.mj));
+  const colonnes: [keyof StatsCamp, string][] = [['min', 'MIN'], ['pts', 'PTS'], ['reb', 'RBD'], ['ast', 'PD'], ['stl', 'INT'], ['blk', 'CTR']];
+  return (
+    <>
+      <div className="camp-mvp">
+        🏅 <strong>Meilleur joueur du camp :</strong> {nom(mvp)} — {moy(mvp.pts, mvp.mj)} pts, {moy(mvp.reb, mvp.mj)} rbd, {moy(mvp.ast, mvp.mj)} pd
+        {invite.has(mvp.joueurId) && <span className="badge orange" style={{ marginLeft: 6 }}>invité !</span>}
+      </div>
+      <div className="camp-tops">
+        {([['pts', 'Points'], ['reb', 'Rebonds'], ['ast', 'Passes']] as const).map(([cle, titre]) => (
+          <div key={cle}>
+            <h4>Top 5 {titre.toLowerCase()}</h4>
+            <ol>
+              {top(cle).map((s) => (
+                <li key={s.joueurId}>
+                  {nom(s)} <strong>{moy(s[cle], s.mj)}</strong>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </div>
+      <h3>Stats de tous les joueurs (moyennes par match)</h3>
+      <div className="table-defile">
+        <table>
+          <thead>
+            <tr>
+              <th className="gauche cliquable" onClick={() => setTri('nom')}>Joueur</th>
+              <th>MJ</th>
+              {colonnes.map(([cle, lib]) => (
+                <th key={cle} className="cliquable" onClick={() => setTri(cle)} style={{ textDecoration: tri === cle ? 'underline' : undefined }}>
+                  {lib}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {lignes.map((s) => (
+              <tr key={s.joueurId}>
+                <td className="gauche">
+                  {nom(s)}
+                  {invite.has(s.joueurId) && <span className="sous-titre"> · invité</span>}
+                </td>
+                <td>{s.mj}</td>
+                {colonnes.map(([cle]) => (
+                  <td key={cle}>{moy(Number(s[cle]), s.mj)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
 function Resultat({ c }: { c: TrainingCamp }) {
   const { ligue, actualiser } = useJeu();
   const [message, setMessage] = useState<string | null>(null);
@@ -53,6 +122,7 @@ function Resultat({ c }: { c: TrainingCamp }) {
           ))}
         </ul>
       )}
+      {c.stats && c.stats.length > 0 && <StatsCampVue c={c} />}
       <ul className="liste-simple">
         {c.bilan.map((b, i) => (
           <li key={i} className="sous-titre">

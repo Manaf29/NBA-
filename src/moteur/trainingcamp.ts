@@ -51,6 +51,56 @@ export interface TrainingCamp {
   matchs: MatchCamp[];
   invites: { joueurId: string; nom: string; impression: string }[];
   bilan: string[];
+  /** stats cumulées de chaque joueur sur les matchs du camp (ou les scrimmages à domicile) */
+  stats?: StatsCamp[];
+}
+
+export interface StatsCamp {
+  joueurId: string;
+  nom: string;
+  mj: number;
+  min: number;
+  pts: number;
+  reb: number;
+  ast: number;
+  stl: number;
+  blk: number;
+}
+
+/**
+ * Feuilles de stats des matchs du camp : en préparation, les minutes sont réparties largement (les stars
+ * jouent ~25 min) ; points, rebonds, passes, interceptions et contres selon les attributs, avec de l'aléa.
+ */
+function statsDuCamp(joueurs: Joueur[], scores: number[], rng: Aleatoire): StatsCamp[] {
+  const tot: Record<string, StatsCamp> = {};
+  const rotation = [...joueurs].sort((a, b) => b.general - a.general).slice(0, 15);
+  for (const pts of scores) {
+    const poids = rotation.map((j) => Math.max(0.35, 1 + (j.general - 65) / 25) * (0.8 + rng.suivant() * 0.4));
+    const somme = poids.reduce((s, x) => s + x, 0);
+    const mins = poids.map((w) => Math.max(6, Math.min(27, (240 * w) / somme)));
+    const repartir = (total: number, cle: (j: Joueur) => number) => {
+      const p = rotation.map((j, i) => mins[i] * Math.pow(Math.max(20, cle(j)), 2) * (0.6 + rng.suivant() * 0.8));
+      const s = p.reduce((a, x) => a + x, 0);
+      return p.map((x) => Math.round((total * x) / s));
+    };
+    const a = (j: Joueur) => j.attributs;
+    const points = repartir(pts, (j) => (a(j).tir3 + a(j).miDistance + a(j).finition) / 3);
+    const reb = repartir(40 + rng.entier(-5, 6), (j) => a(j).rebond);
+    const ast = repartir(22 + rng.entier(-4, 5), (j) => a(j).passe);
+    const stl = repartir(7 + rng.entier(-2, 3), (j) => a(j).interception);
+    const blk = repartir(4 + rng.entier(-2, 3), (j) => a(j).contre);
+    rotation.forEach((j, i) => {
+      const t = (tot[j.id] ??= { joueurId: j.id, nom: j.nom, mj: 0, min: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0 });
+      t.mj++;
+      t.min += Math.round(mins[i]);
+      t.pts += points[i];
+      t.reb += reb[i];
+      t.ast += ast[i];
+      t.stl += stl[i];
+      t.blk += blk[i];
+    });
+  }
+  return Object.values(tot).sort((x, y) => y.pts - x.pts);
 }
 
 /** Agents libres qu'on peut inviter au camp (joueurs modestes qui cherchent un contrat). */
@@ -152,7 +202,10 @@ export function organiserCamp(ligue: Ligue, lieu: Lieu, clubs: string[], invites
     return { joueurId: id, nom: j.nom, impression };
   });
 
-  const camp: TrainingCamp = { saison: ligue.saison, lieu, matchs, invites: essais, bilan };
+  // Les invités jouent aussi : c'est là qu'on les juge.
+  const effectifCamp = [...groupe, ...invites.map((id) => ligue.joueurs[id]).filter(Boolean)];
+  const stats = statsDuCamp(effectifCamp, matchs.length ? matchs.map((m) => m.pour) : [100, 96, 104], rng);
+  const camp: TrainingCamp = { saison: ligue.saison, lieu, matchs, invites: essais, bilan, stats };
   (ligue.camps ??= []).push(camp);
   if (ligue.camps.length > 10) ligue.camps.shift();
   ligue.campReveles = [...new Set([...(ligue.campReveles ?? []), ...invites])];

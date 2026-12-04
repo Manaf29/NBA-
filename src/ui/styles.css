@@ -957,3 +957,8 @@ select.btn { padding: 6px 8px; }
 .une-prospects { display: grid; gap: 8px; }
 .btn-etoile { background: none; border: none; cursor: pointer; font-size: 0.9em; color: #f5b301; padding: 0 4px; line-height: 1; vertical-align: middle; }
 .btn-etoile:hover { transform: scale(1.15); }
+.camp-mvp { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: linear-gradient(90deg, #f5b30122, transparent); border-left: 3px solid #f5b301; }
+.camp-tops { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 8px; }
+.camp-tops h4 { margin: 4px 0; }
+.camp-tops ol { margin: 0; padding-left: 20px; font-size: 14px; }
+th.cliquable { cursor: pointer; }
