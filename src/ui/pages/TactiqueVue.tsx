@@ -100,9 +100,9 @@ export function TactiqueVue() {
         </p>
         <Terrain
           joueurs={joueurs}
-          cinq={cinq}
+          cinq={t.cinqOrdonne ? cinq : ordonnerParPoste(cinq, joueurs)}
           minutes={minutes}
-          setCinq={(c) => changer({ cinq: c })}
+          setCinq={(c) => changer({ cinq: c, cinqOrdonne: true })}
           setMinutes={(m) => changer({ minutes: Object.keys(m).length ? m : undefined })}
         />
         <p className="sous-titre">Total des minutes saisies : {totalMinutes} / 240 {totalMinutes && totalMinutes !== 240 ? '(ramené à 240 en match)' : ''}</p>
@@ -177,6 +177,19 @@ export function TactiqueVue() {
   );
 }
 
+const ORDRE_POSTES = ['PG', 'SG', 'SF', 'PF', 'C'];
+
+/** Place chaque titulaire au poste du terrain qui lui correspond le mieux (meneur en meneur, pivot en pivot…). */
+export function ordonnerParPoste(cinq: string[], joueurs: JoueurTerrain[]): string[] {
+  const reste = cinq.map((id) => joueurs.find((j) => j.id === id)).filter((j): j is JoueurTerrain => !!j);
+  const ordre: string[] = [];
+  for (let slot = 0; slot < 5 && reste.length; slot++) {
+    reste.sort((a, b) => Math.abs(ORDRE_POSTES.indexOf(a.poste) - slot) - Math.abs(ORDRE_POSTES.indexOf(b.poste) - slot) || b.general - a.general);
+    ordre.push(reste.shift()!.id);
+  }
+  return ordre;
+}
+
 const POSTES_TERRAIN = [
   { lib: 'Meneur', x: 50, y: 80 },
   { lib: 'Arrière', x: 18, y: 60 },
@@ -242,7 +255,11 @@ function Terrain({
               key={i}
               className={`ter-joueur ${actif ? 'actif' : ''}`}
               style={{ left: `${p.x}%`, top: `${p.y}%` }}
-              onClick={() => (sel?.banc ? placer(i, sel.banc) : setSel(actif ? null : { slot: i }))}
+              onClick={() => {
+                if (sel?.banc) placer(i, sel.banc);
+                else if (sel?.slot !== undefined && sel.slot !== i && cinq[sel.slot]) placer(i, cinq[sel.slot]);
+                else setSel(actif ? null : { slot: i });
+              }}
             >
               <div className="ter-poste">{p.lib}</div>
               {j ? (

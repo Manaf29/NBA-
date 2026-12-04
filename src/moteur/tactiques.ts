@@ -18,6 +18,8 @@ export interface Tactique {
   priseADeux: boolean;
   /** cinq de départ choisi à la main (sinon automatique) */
   cinq?: string[];
+  /** l'ordre du cinq suit les postes du terrain (meneur, arrière, ailier, ailier fort, pivot), réglé par toi */
+  cinqOrdonne?: boolean;
   /** minutes cibles par joueur (sinon automatiques) */
   minutes?: Record<string, number>;
   /** joueurs sur le terrain dans les fins de match serrées */
