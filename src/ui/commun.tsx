@@ -172,7 +172,7 @@ export function NomJoueur({ id }: { id: string }) {
         aller({ page: 'joueur', id });
       }}
     >
-      {j?.nom ?? id}
+      {j?.nom ?? ligue.retraites.find((r) => r.joueurId === id)?.nom ?? id}
     </button>
   );
   return j ? <SurvolJoueur id={id}>{bouton}</SurvolJoueur> : bouton;

@@ -42,6 +42,8 @@ export interface Reconversion {
   /** saison à partir de laquelle il peut prendre un poste de head coach ou de GM */
   pret: number;
   poste?: PosteReconversion;
+  /** saison où il reprend du service (certains soufflent un ou plusieurs étés avant de retrouver un poste) */
+  attente?: number;
   historique: { saison: number; texte: string }[];
 }
 
@@ -122,7 +124,13 @@ export function reconversions(ligue: Ligue, liste: Retraite[], joueurs: Record<s
     }
     const note = Math.round(clamp(46 + (a.qi - 60) * 0.45 + (a.leadership - 60) * 0.35 + Math.min(15, c.saisons) * 0.6 + rng.normale(0, 5), 42, 88));
     const role: RoleStaff =
-      voie === 'dirigeant' ? 'marketing' : a.defExt + a.defInt > a.tir3 + a.passe + 10 ? 'assistantDefense' : rng.chance(0.25) ? 'developpement' : 'assistantAttaque';
+      voie === 'dirigeant'
+        ? 'marketing'
+        : a.defExt + a.defInt > a.tir3 + a.passe + 10
+          ? 'assistantDefense'
+          : rng.chance(0.25)
+            ? 'developpement'
+            : 'assistantAttaque';
     const rc: Reconversion = {
       joueurId: j.id,
       nom: j.nom,
@@ -137,30 +145,45 @@ export function reconversions(ligue: Ligue, liste: Retraite[], joueurs: Record<s
       historique: [{ saison: r.saison, texte: `Prend sa retraite de joueur (${c.texte}).` }],
     };
     reg[j.id] = rc;
-    // Premier poste : assistant dans un club, bureau d'un club (futur GM), télé ou marketing.
-    const clubs = ligue.equipes.filter((e) => e.id !== ligue.equipeJoueur);
-    const club = rng.chance(0.35) && clubs.some((e) => e.id === j.equipeId) ? j.equipeId : clubs[rng.entier(0, clubs.length - 1)].id;
-    if (voie === 'assistant' || voie === 'coach') {
-      rc.poste = { type: 'staff', equipeId: club, role, libelle: `Assistant chez les ${nomEquipe(ligue, club)}`, depuis: r.saison + 1 };
-    } else if (voie === 'gm') {
-      rc.poste = { type: 'bureau', equipeId: club, libelle: `Conseiller de la direction des ${nomEquipe(ligue, club)}`, depuis: r.saison + 1 };
-    } else if (voie === 'dirigeant') {
-      rc.poste = { type: 'bureau', equipeId: club, role, libelle: `Responsable marketing des ${nomEquipe(ligue, club)}`, depuis: r.saison + 1 };
-    } else {
-      rc.poste = { type: 'media', libelle: 'Consultant télé', depuis: r.saison + 1 };
+    // Tout le monde ne retrouve pas un poste tout de suite : certains profitent de leur retraite, d'autres attendent une place.
+    if (!rng.chance(VOIES_CONNUES[j.id] ? 0.5 : 0.4)) {
+      rc.attente = r.saison + rng.entier(2, 4);
+      rc.historique.push({ saison: r.saison + 1, texte: 'Prend du recul et profite de sa retraite.' });
+      continue;
     }
-    rc.historique.push({ saison: r.saison + 1, texte: rc.poste.libelle + '.' });
-    if (c.allStar >= 3 || c.titres >= 2 || VOIES_CONNUES[j.id]) {
-      publier(ligue, {
-        type: 'article',
-        titre: `${j.nom} : la suite après les parquets`,
-        texte: `Retraité après ${c.texte}, ${j.nom} reste dans le basket : ${rc.poste.libelle.toLowerCase()}. ${voie === 'coach' ? 'Objectif affiché : un banc de head coach.' : voie === 'gm' ? 'Il veut un jour diriger une franchise.' : ''}`,
-        equipes: rc.poste.equipeId ? [rc.poste.equipeId] : [],
-        joueurs: [],
-        importance: 2,
-      });
-    }
+    premierPoste(ligue, rc, r.saison + 1, rng);
+    if (c.allStar >= 3 || c.titres >= 2 || VOIES_CONNUES[j.id]) annoncerPoste(ligue, rc);
   }
+}
+
+/** Premier poste après la carrière : assistant dans un club, bureau d'un club (futur GM), télé ou marketing. */
+function premierPoste(ligue: Ligue, rc: Reconversion, saison: number, rng: Aleatoire): void {
+  const clubs = ligue.equipes.filter((e) => e.id !== ligue.equipeJoueur);
+  const club = rng.chance(0.35) && clubs.some((e) => e.id === rc.equipeId) ? rc.equipeId : clubs[rng.entier(0, clubs.length - 1)].id;
+  const { voie, role } = rc;
+  if (voie === 'assistant' || voie === 'coach') {
+    rc.poste = { type: 'staff', equipeId: club, role, libelle: `Assistant chez les ${nomEquipe(ligue, club)}`, depuis: saison };
+  } else if (voie === 'gm') {
+    rc.poste = { type: 'bureau', equipeId: club, libelle: `Conseiller de la direction des ${nomEquipe(ligue, club)}`, depuis: saison };
+  } else if (voie === 'dirigeant') {
+    rc.poste = { type: 'bureau', equipeId: club, role, libelle: `Responsable marketing des ${nomEquipe(ligue, club)}`, depuis: saison };
+  } else {
+    rc.poste = { type: 'media', libelle: 'Consultant télé', depuis: saison };
+  }
+  delete rc.attente;
+  rc.historique.push({ saison, texte: rc.poste.libelle + '.' });
+}
+
+function annoncerPoste(ligue: Ligue, rc: Reconversion): void {
+  if (!rc.poste) return;
+  publier(ligue, {
+    type: 'article',
+    titre: `${rc.nom} : la suite après les parquets`,
+    texte: `Retraité après ${rc.resume}, ${rc.nom} reste dans le basket : ${rc.poste.libelle.toLowerCase()}. ${rc.voie === 'coach' ? 'Objectif affiché : un banc de head coach.' : rc.voie === 'gm' ? 'Il veut un jour diriger une franchise.' : ''}`,
+    equipes: rc.poste.equipeId ? [rc.poste.equipeId] : [],
+    joueurs: [],
+    importance: 2,
+  });
 }
 
 /** Été : ils vieillissent, progressent, et les futurs coachs entrent sur le marché des head coachs. */
@@ -172,6 +195,12 @@ export function intersaisonReconversions(ligue: Ligue): void {
     rc.age++;
     const rng = new Aleatoire((hacher('reconv-ete' + rc.joueurId + ligue.saison) ^ ligue.graine) >>> 0);
     if (ligue.saison - rc.depuis <= 8) rc.note = Math.min(90, rc.note + (rng.chance(0.6) ? 1 : 0));
+    // Fin de la pause : il revient dans le basket.
+    if (!rc.poste && rc.attente !== undefined && ligue.saison >= rc.attente) {
+      premierPoste(ligue, rc, ligue.saison, rng);
+      if (/(\d+)× (champion|All-Star)/.test(rc.resume)) annoncerPoste(ligue, rc);
+    }
+    if (rc.attente !== undefined) continue; // encore en pause
     // Un assistant qui s'est fait un nom peut viser un banc.
     if (rc.voie === 'assistant' && rc.note >= 66 && ligue.saison - rc.depuis >= 3 && rng.chance(0.2)) {
       rc.voie = 'coach';
@@ -244,7 +273,11 @@ export function finDeSaisonGMs(ligue: Ligue, bilan: (equipeId: string) => { v: n
       rc.historique.push({ saison: ligue.saison + 1, texte: `Nommé GM des ${e.ville} ${e.nom}.` });
     } else {
       const o = ORIGINES_US;
-      nouveau = { nom: `${o.prenoms[rng.entier(0, o.prenoms.length - 1)]} ${o.noms[rng.entier(0, o.noms.length - 1)]}`, age: rng.entier(36, 55), depuis: ligue.saison + 1 };
+      nouveau = {
+        nom: `${o.prenoms[rng.entier(0, o.prenoms.length - 1)]} ${o.noms[rng.entier(0, o.noms.length - 1)]}`,
+        age: rng.entier(36, 55),
+        depuis: ligue.saison + 1,
+      };
     }
     ligue.gmsIA![e.id] = nouveau;
     publier(ligue, {
@@ -263,7 +296,10 @@ export function finDeSaisonGMs(ligue: Ligue, bilan: (equipeId: string) => { v: n
 /** Anciens joueurs qui peuvent rejoindre ton staff à ce poste (sauf s'ils sont head coach ou GM ailleurs). */
 export function candidatsAnciens(ligue: Ligue, role: RoleStaff): MembreStaff[] {
   return Object.values(ligue.reconversions ?? {})
-    .filter((rc) => rc.role === role && rc.voie !== 'consultant' && rc.poste?.type !== 'coach' && rc.poste?.type !== 'gm' && rc.poste?.equipeId !== ligue.equipeJoueur)
+    .filter(
+      (rc) =>
+        rc.role === role && rc.voie !== 'consultant' && rc.poste?.type !== 'coach' && rc.poste?.type !== 'gm' && rc.poste?.equipeId !== ligue.equipeJoueur,
+    )
     .filter((rc) => !ligue.staff.some((m) => m.ancienJoueur === rc.joueurId))
     .sort((a, b) => b.note - a.note)
     .slice(0, 2)
@@ -273,7 +309,7 @@ export function candidatsAnciens(ligue: Ligue, role: RoleStaff): MembreStaff[] {
       role,
       note: rc.note,
       age: rc.age,
-      salaire: Math.round(salaireStaff(role, rc.note) * 1.15 / 10_000) * 10_000,
+      salaire: Math.round((salaireStaff(role, rc.note) * 1.15) / 10_000) * 10_000,
       annees: 3,
       parcours: `Ancien joueur NBA (${rc.resume})`,
       ancienJoueur: rc.joueurId,
@@ -286,6 +322,7 @@ export function noterEmbauche(ligue: Ligue, m: MembreStaff): void {
   if (!rc) return;
   const e = ligue.equipes.find((x) => x.id === ligue.equipeJoueur)!;
   rc.poste = { type: 'staff', equipeId: e.id, role: m.role, libelle: `Dans ton staff (${e.ville} ${e.nom})`, depuis: ligue.saison };
+  delete rc.attente;
   rc.historique.push({ saison: ligue.saison, texte: `Rejoint le staff des ${e.ville} ${e.nom}.` });
 }
 

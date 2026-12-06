@@ -840,3 +840,11 @@ les saisons ; longueur de saison réglable.
 - ROY : les stats d'abord (points en tête), +4 % seulement pour un rookie qui porte une équipe du top 5.
 - GM de l'année : recrues qui apportent, développement des joueurs (progressions de l'été), réussite de la draft, attentes remplies ; les victoires ne sont plus qu'une partie (une équipe qui perd beaucoup gagne rarement).
 - All-Rookie : suit l'ordre du vote ROY.
+
+### Retours lot K : draft, retraites, commissaire, salles
+- Draft : onglets « Prochaine draft » / « Drafts passées ». Les drafts passées se choisissent année par année (la dernière par défaut) avec, pour chaque choix, ses stats de la saison en cours (MJ, minutes, points, rebonds, passes ; avant les premiers matchs, celles de la dernière saison jouée), sa note actuelle et le re-draft.
+- Retraites : les stars actuelles (joueurs réels du début de partie à 79+ ou 17+ points de référence) jouent au moins deux saisons de plus, plus de vague de départs au premier été ; les joueurs de rôle partent normalement.
+- Les retraites des grands joueurs font la une (« la fin d'une légende » pour 5× All-Star, All-Star + titre, ou 85+), les autres bons joueurs ont leur brève.
+- Reconversions moins immédiates : 4 retraités sur 10 trouvent un poste tout de suite (5 sur 10 pour les légendes), les autres profitent de leur retraite 1 à 3 ans avant de revenir.
+- Fiche d'un joueur retraité, consultable partout où son nom apparaît : identité, retraite (saison, âge, dernier club), note finale, ce qu'il fait aujourd'hui et son parcours depuis, carrière de coach (bilan saison par saison) ou de GM, palmarès, clubs, stats saison par saison avec le club, moyennes réelles d'avant la partie.
+- Fiche joueur : le club apparaît aussi sur les lignes « Saison régulière » et « Playoffs » de la saison en cours (la carrière avait déjà la colonne Équipe).

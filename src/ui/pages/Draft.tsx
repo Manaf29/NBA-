@@ -22,7 +22,8 @@ import {
 import { nomSaison } from '../../moteur/saison';
 import { detectionEffective } from '../../moteur/staff';
 import { formaterMillions } from '../../moteur/contrats';
-import { Carte, NomEquipe, NomJoueur, Note, useJeu } from '../commun';
+import { Carte, NomEquipe, NomJoueur, Note, f1, useEtatVue, useJeu } from '../commun';
+import { moyennes } from '../../moteur/stats';
 import { nomPays } from './FicheJoueur';
 import { Buzz, Fourchette, NomProspect } from '../FicheProspect';
 import { buzzProspect } from '../../moteur/prospectsMedias';
@@ -44,19 +45,29 @@ export function Draft() {
   const [filtre, setFiltre] = useState<string>('');
   const enCours = draftEnCours(ligue);
   const precedente = !enCours && ligue.draft ? ligue.draft : null;
+  const [onglet, setOnglet] = useEtatVue<'prochaine' | 'passees'>('onglet-draft', 'prochaine');
 
   if (ligue.phase !== 'terminee') {
     return (
       <div style={{ display: 'grid', gap: 16 }}>
-        {ligue.phase === 'intersaison' ? (
+        <nav className="onglets-fiche">
+          <button className={onglet === 'prochaine' ? 'actif' : ''} onClick={() => setOnglet('prochaine')}>
+            Prochaine draft
+          </button>
+          <button className={onglet === 'passees' ? 'actif' : ''} onClick={() => setOnglet('passees')}>
+            Drafts passées
+          </button>
+        </nav>
+        {onglet === 'passees' ? (
+          <DraftsPassees />
+        ) : ligue.phase === 'intersaison' ? (
           <Carte titre="Draft terminée">
             <p>La classe de la prochaine draft sera publiée au début de la saison.</p>
           </Carte>
         ) : (
           <BigBoard />
         )}
-        {precedente && <Resultats d={precedente} />}
-        <DraftsPassees />
+        {onglet === 'prochaine' && precedente && <Resultats d={precedente} />}
       </div>
     );
   }
@@ -446,9 +457,26 @@ function BigBoard() {
 function DraftsPassees() {
   const { ligue, aller } = useJeu();
   const archives = [...(ligue.historiqueDrafts ?? [])].sort((a, b) => b.saison - a.saison);
-  const [annee, setAnnee] = useState(archives[0]?.saison ?? 0);
-  const [tri, setTri] = useState<'choix' | 'note'>('choix');
-  if (!archives.length) return null;
+  const [annee, setAnnee] = useEtatVue('annee-draft', archives[0]?.saison ?? 0);
+  const [tri, setTri] = useEtatVue<'choix' | 'note'>('tri-draft', 'choix');
+  if (!archives.length)
+    return (
+      <Carte titre="Drafts passées">
+        <p className="sous-titre">Aucune draft jouée pour l’instant : la première apparaîtra ici après la draft de fin de saison.</p>
+      </Carte>
+    );
+  // Stats de la saison en cours ; avant les premiers matchs, celles de la dernière saison jouée.
+  const enCours = Object.values(ligue.stats.saison).some((s) => s.mj > 0);
+  const statsDe = (id: string): { saison: number; mj: number; min: number; pts: number; reb: number; ast: number } | null => {
+    const s = ligue.stats.saison[id];
+    if (enCours) {
+      if (!s || !s.mj) return null;
+      const m = moyennes(s);
+      return { saison: ligue.saison, mj: m.mj, min: m.min, pts: m.pts, reb: m.reb, ast: m.ast };
+    }
+    const l = ligue.carrieres?.[id]?.at(-1);
+    return l ? { saison: l.saison, mj: l.mj, min: l.min, pts: l.pts, reb: l.reb, ast: l.ast } : null;
+  };
   const a = archives.find((x) => x.saison === annee) ?? archives[0];
   const actuel = (id: string) => ligue.joueurs[id];
   const lignes = [...a.choix].sort((x, y) => (tri === 'choix' ? x.numero - y.numero : (actuel(y.joueurId)?.general ?? 0) - (actuel(x.joueurId)?.general ?? 0)));
@@ -473,7 +501,8 @@ function DraftsPassees() {
       }
     >
       <p className="sous-titre" style={{ marginTop: 0 }}>
-        « Re-draft » : la classe reclassée selon ce que les joueurs sont devenus. Les flops et les vols sautent aux yeux.
+        « Re-draft » : la classe reclassée selon ce que les joueurs sont devenus. Les flops et les vols sautent aux yeux. Stats :{' '}
+        {enCours ? `saison ${nomSaison(ligue.saison)} en cours` : 'dernière saison jouée'}.
       </p>
       <div className="table-defile">
         <table>
@@ -486,6 +515,11 @@ function DraftsPassees() {
               <th className="masque-mobile">Rang experts</th>
               <th>Note draft</th>
               <th>Note actuelle</th>
+              <th>MJ</th>
+              <th>Min</th>
+              <th>Pts</th>
+              <th>Reb</th>
+              <th>Pd</th>
               <th>Re-draft</th>
               <th className="gauche masque-mobile">Aujourd’hui</th>
             </tr>
@@ -494,6 +528,7 @@ function DraftsPassees() {
             {lignes.map((c) => {
               const j = actuel(c.joueurId);
               const r = rang.get(c.joueurId)!;
+              const st = statsDe(c.joueurId);
               return (
                 <tr key={c.joueurId}>
                   <td>{c.numero}</td>
@@ -507,6 +542,13 @@ function DraftsPassees() {
                     <Note valeur={c.note} />
                   </td>
                   <td>{j ? <Note valeur={j.general} /> : '–'}</td>
+                  <td>{st ? st.mj : '–'}</td>
+                  <td>{st ? f1(st.min) : '–'}</td>
+                  <td>
+                    <strong>{st ? f1(st.pts) : '–'}</strong>
+                  </td>
+                  <td>{st ? f1(st.reb) : '–'}</td>
+                  <td>{st ? f1(st.ast) : '–'}</td>
                   <td
                     style={{
                       color: r < c.numero - 8 ? 'var(--vert)' : r > c.numero + 15 ? 'var(--rouge)' : undefined,

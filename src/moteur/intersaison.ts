@@ -3,6 +3,8 @@
 
 import { masseSalariale, seuilsCap, valeurMarche, type Contrat } from './contrats';
 import { bruitStable, type Aleatoire } from './rng';
+import { publier } from './actualites';
+import { resumeCarriere } from './reconversion';
 import type { Ligue } from './saison';
 import type { Joueur } from './types';
 
@@ -31,6 +33,8 @@ export interface Retraite {
   age: number;
   equipeId: string;
   general: number;
+  /** le joueur tel qu'il était au moment de sa retraite (pour garder sa fiche consultable) */
+  joueur?: Joueur;
 }
 
 const EFFECTIF_MIN = 13;
@@ -44,7 +48,14 @@ export function noter(ligue: Ligue, t: Omit<Transaction, 'saison'>) {
 
 /** Retraites : l'âge, le niveau et l'envie décident. Un vieux joueur encore très fort continue. */
 /** Longévité propre à chaque joueur (corps, hygiène de vie, envie) : de −2,5 à +3 ans ; les légendes en plus. */
-const LONGEVITE_CONNUE: Record<string, number> = { 'lebron-james': 3, 'stephen-curry': 3, 'kevin-durant': 2, 'al-horford': 2, 'chris-paul': 1, 'mike-conley': 1 };
+const LONGEVITE_CONNUE: Record<string, number> = {
+  'lebron-james': 3,
+  'stephen-curry': 3,
+  'kevin-durant': 2,
+  'al-horford': 2,
+  'chris-paul': 1,
+  'mike-conley': 1,
+};
 export function longevite(j: Pick<Joueur, 'id'>): number {
   return LONGEVITE_CONNUE[j.id] ?? bruitStable(j.id, 'longevite') * 2.75 + 0.25;
 }
@@ -69,13 +80,46 @@ export function chanceRetraite(j: Joueur): number {
   return Math.max(0, Math.min(1, p));
 }
 
+/** Première saison de la partie. */
+export function saisonInitiale(ligue: Ligue): number {
+  return ligue.saisonInitiale ?? Math.min(ligue.saison, ...ligue.previsions.map((p) => p.saison));
+}
+
+/** Star d'aujourd'hui (joueur réel du début de partie, encore du niveau d'un titulaire solide ou gros marqueur). */
+export function starActuelle(j: Joueur): boolean {
+  return !j.classe && !/^fa\d{4}-/.test(j.id) && (j.general >= 79 || j.reference.pts >= 17);
+}
+
 export function retraites(ligue: Ligue, rng: Aleatoire, exclure: (j: Joueur) => boolean = () => false): void {
+  // Les stars actuelles jouent au moins deux saisons de plus dans la partie : pas de vague de départs dès le premier été.
+  const protege = (j: Joueur) => ligue.saison < saisonInitiale(ligue) + 2 && starActuelle(j) && j.age < 45;
   for (const j of Object.values(ligue.joueurs)) {
-    if (exclure(j)) continue;
+    if (exclure(j) || protege(j)) continue;
     const p = chanceRetraite(j);
     if (p > 0 && rng.chance(p)) {
-      ligue.retraites.push({ joueurId: j.id, nom: j.nom, saison: ligue.saison, age: j.age, equipeId: j.equipeId, general: j.general });
+      const resume = resumeCarriere(ligue, j);
+      ligue.retraites.push({
+        joueurId: j.id,
+        nom: j.nom,
+        saison: ligue.saison,
+        age: j.age,
+        equipeId: j.equipeId,
+        general: j.general,
+        joueur: JSON.parse(JSON.stringify(j)) as Joueur,
+      });
       noter(ligue, { type: 'retraite', joueurId: j.id, nom: j.nom, equipeId: j.equipeId, texte: `${j.nom} prend sa retraite à ${j.age} ans.` });
+      // Les grandes carrières font la une.
+      const legende = resume.allStar >= 5 || (resume.allStar >= 3 && resume.titres >= 1) || j.general >= 85;
+      if (legende || resume.allStar >= 1 || j.general >= 78) {
+        publier(ligue, {
+          type: 'article',
+          titre: legende ? `${j.nom} raccroche : la fin d’une légende` : `${j.nom} prend sa retraite`,
+          texte: `${j.nom} met un terme à sa carrière à ${j.age} ans, après ${resume.texte}.${legende ? ' Toute la ligue lui rend hommage.' : ''}`,
+          equipes: j.equipeId !== AGENT_LIBRE ? [j.equipeId] : [],
+          joueurs: [],
+          importance: legende ? 3 : 2,
+        });
+      }
       delete ligue.joueurs[j.id];
     }
   }
@@ -106,7 +150,13 @@ export function finsDeContrat(ligue: Ligue, rng: Aleatoire): void {
     if (j.contrat.type === 'twoWay' && j.general >= 70) j.contrat = { ...j.contrat, type: 'standard' }; // devenu un vrai joueur NBA
     if (equipe === ligue.equipeJoueur && j.contrat.type !== 'twoWay') {
       // Ton joueur en fin de contrat : c'est toi qui décides pendant la free agency (avec ses Bird rights).
-      noter(ligue, { type: 'depart', joueurId: j.id, nom: j.nom, equipeId: equipe, texte: `${j.nom} arrive en fin de contrat : tu peux le re-signer pendant la free agency.` });
+      noter(ligue, {
+        type: 'depart',
+        joueurId: j.id,
+        nom: j.nom,
+        equipeId: equipe,
+        texte: `${j.nom} arrive en fin de contrat : tu peux le re-signer pendant la free agency.`,
+      });
       j.equipeId = AGENT_LIBRE;
       j.contrat = undefined;
       j.droitsBird = equipe;
@@ -134,7 +184,15 @@ export function finsDeContrat(ligue: Ligue, rng: Aleatoire): void {
     if (rng.chance(p)) {
       const annees = dureeContrat(j, rng);
       j.contrat = nouveauContrat(j, prix * (0.9 + rng.suivant() * 0.2), annees, ligue.saison);
-      noter(ligue, { type: 'prolongation', joueurId: j.id, nom: j.nom, equipeId: equipe, salaire: j.contrat.salaire, annees, texte: `${j.nom} prolonge avec son équipe.` });
+      noter(ligue, {
+        type: 'prolongation',
+        joueurId: j.id,
+        nom: j.nom,
+        equipeId: equipe,
+        salaire: j.contrat.salaire,
+        annees,
+        texte: `${j.nom} prolonge avec son équipe.`,
+      });
     } else liberer(ligue, j, `${j.nom} quitte son équipe et devient agent libre.`);
   }
 }
@@ -219,7 +277,20 @@ export function avancerContrats(ligue: Ligue, exclure: (j: Joueur) => boolean = 
 }
 
 /** Où partent les joueurs qui quittent la NBA (pour les news). */
-const DESTINATIONS_ETRANGER = ['en Espagne', 'en Turquie', 'en Grèce', 'en Italie', 'en France', 'en Allemagne', 'en Serbie', 'en Israël', 'en Chine', 'en Australie', 'au Japon', 'en Lituanie'];
+const DESTINATIONS_ETRANGER = [
+  'en Espagne',
+  'en Turquie',
+  'en Grèce',
+  'en Italie',
+  'en France',
+  'en Allemagne',
+  'en Serbie',
+  'en Israël',
+  'en Chine',
+  'en Australie',
+  'au Japon',
+  'en Lituanie',
+];
 
 /** Un joueur qui part jouer hors de la NBA : il n'est plus dans la ligue, mais il est suivi et peut revenir. */
 export function envoyerEtranger(ligue: Ligue, j: Joueur, rng: Aleatoire, club?: string): void {
@@ -274,7 +345,13 @@ export function retoursEtranger(ligue: Ligue, rng: Aleatoire, evoluer: (j: Joueu
       j.moral = 65;
       ligue.joueurs[id] = j;
       revenus.push(j);
-      noter(ligue, { type: 'depart', joueurId: id, nom: j.nom, equipeId: AGENT_LIBRE, texte: `${j.nom} revient d'un passage ${e.ou} et cherche un contrat NBA.` });
+      noter(ligue, {
+        type: 'depart',
+        joueurId: id,
+        nom: j.nom,
+        equipeId: AGENT_LIBRE,
+        texte: `${j.nom} revient d'un passage ${e.ou} et cherche un contrat NBA.`,
+      });
     }
   }
   return revenus;
@@ -325,7 +402,15 @@ export function completerTwoWay(ligue: Ligue): void {
       const j = libres.shift()!;
       j.equipeId = e.id;
       j.contrat = { salaire: s.twoWay, annees: 1, type: 'twoWay' };
-      noter(ligue, { type: 'signature', joueurId: j.id, nom: j.nom, equipeId: e.id, salaire: s.twoWay, annees: 1, texte: `${j.nom} signe un contrat two-way chez les ${e.nom}.` });
+      noter(ligue, {
+        type: 'signature',
+        joueurId: j.id,
+        nom: j.nom,
+        equipeId: e.id,
+        salaire: s.twoWay,
+        annees: 1,
+        texte: `${j.nom} signe un contrat two-way chez les ${e.nom}.`,
+      });
       n++;
     }
   }

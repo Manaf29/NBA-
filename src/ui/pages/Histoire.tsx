@@ -11,7 +11,7 @@ type Onglet = 'palmares' | 'hof' | 'coachs' | 'records' | 'reconversions';
 function Joueur({ id, nom }: { id?: string; nom?: string }) {
   const { ligue } = useJeu();
   if (!id) return <>–</>;
-  if (ligue.joueurs[id]) return <NomJoueur id={id} />;
+  if (ligue.joueurs[id] || ligue.retraites.some((r) => r.joueurId === id)) return <NomJoueur id={id} />;
   return <span>{nom ?? ligue.retraites.find((r) => r.joueurId === id)?.nom ?? id}</span>;
 }
 
@@ -117,8 +117,8 @@ export function Histoire() {
         <>
           <Carte titre="Hall of Fame">
             <p className="sous-titre">
-              Éligible {ATTENTE_HOF} saisons après la retraite, élu avec {SEUIL_HOF} % des voix. Le palmarès réel d’avant la partie compte autant
-              que celui gagné dans la partie.
+              Éligible {ATTENTE_HOF} saisons après la retraite, élu avec {SEUIL_HOF} % des voix. Le palmarès réel d’avant la partie compte autant que celui
+              gagné dans la partie.
             </p>
             {(ligue.hallOfFame ?? []).length === 0 ? (
               <p className="sous-titre">Aucun intronisé pour l’instant.</p>
@@ -188,7 +188,9 @@ export function Histoire() {
                   {records.top(cle).map(([id, c]) => (
                     <li key={id}>
                       <Joueur id={id} /> : <strong>{Math.round(c[cle]).toLocaleString('fr-FR')}</strong>{' '}
-                      <span className="sous-titre">({c.saisons} saison{c.saisons > 1 ? 's' : ''})</span>
+                      <span className="sous-titre">
+                        ({c.saisons} saison{c.saisons > 1 ? 's' : ''})
+                      </span>
                     </li>
                   ))}
                 </ol>
@@ -272,14 +274,14 @@ function Coachs() {
           </table>
         </div>
         <p className="sous-titre">
-          Le niveau moyen (tactique, motivation, développement) d’un coach pèse vraiment sur les matchs et la progression de ses joueurs. Un coach
-          qui déçoit par rapport aux attentes risque sa place ; les plus âgés prennent leur retraite.
+          Le niveau moyen (tactique, motivation, développement) d’un coach pèse vraiment sur les matchs et la progression de ses joueurs. Un coach qui déçoit
+          par rapport aux attentes risque sa place ; les plus âgés prennent leur retraite.
         </p>
       </Carte>
       <Carte titre="🏛️ Hall of Fame des coachs">
         <p className="sous-titre">
-          Élu l’année qui suit la retraite si la carrière le mérite (titres, trophées de coach de l’année, victoires, playoffs) ; deux au plus par an.
-          Seuil : {SEUIL_HOF_COACH} points.
+          Élu l’année qui suit la retraite si la carrière le mérite (titres, trophées de coach de l’année, victoires, playoffs) ; deux au plus par an. Seuil :{' '}
+          {SEUIL_HOF_COACH} points.
         </p>
         {reg.hof.length === 0 ? (
           <p className="sous-titre">Aucun coach intronisé pour l’instant.</p>
@@ -322,8 +324,8 @@ function Reconversions() {
   return (
     <Carte titre="Après la carrière">
       <p className="sous-titre">
-        Certains retraités restent dans le basket : assistants, head coachs, GM, dirigeants ou consultants télé. Les plus malins et les meneurs d’hommes y vont plus
-        souvent. Tu peux en embaucher dans ton staff (ils apparaissent parmi les candidats).
+        Certains retraités restent dans le basket : assistants, head coachs, GM, dirigeants ou consultants télé. Les plus malins et les meneurs d’hommes y vont
+        plus souvent. Tu peux en embaucher dans ton staff (ils apparaissent parmi les candidats).
       </p>
       {liste.length === 0 ? (
         <p className="sous-titre">Pas encore de reconversion : elles arrivent avec les premières retraites, à la fin de la saison.</p>
@@ -343,7 +345,9 @@ function Reconversions() {
               {[...enPoste, ...liste.filter((r) => !r.poste)].map((r) => (
                 <tr key={r.joueurId}>
                   <td className="gauche">
-                    <strong>{r.nom}</strong>
+                    <strong>
+                      <Joueur id={r.joueurId} nom={r.nom} />
+                    </strong>
                     <div className="sous-titre">
                       Retraité en {nomSaison(r.depuis)} · {r.age} ans
                     </div>
@@ -351,7 +355,7 @@ function Reconversions() {
                   <td className="gauche sous-titre">{r.resume}</td>
                   <td className="gauche">{LIBELLE_VOIE[r.voie]}</td>
                   <td className="gauche">
-                    {r.poste ? r.poste.libelle : <span className="sous-titre">Sans poste</span>}
+                    {r.poste ? r.poste.libelle : <span className="sous-titre">{r.attente !== undefined ? 'Profite de sa retraite' : 'Sans poste'}</span>}
                     {r.historique.length > 2 && <div className="sous-titre">{r.historique.slice(-2, -1)[0].texte}</div>}
                   </td>
                   <td>{r.note}</td>

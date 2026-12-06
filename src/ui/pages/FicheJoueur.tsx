@@ -3,6 +3,7 @@ import { EtoileFavori, useEtatVue } from '../commun';
 import { useState } from 'react';
 import { filActualites } from '../../moteur/actualites';
 import { LigneActu } from './Actualites';
+import { FicheRetraite } from './FicheRetraite';
 import type { Joueur } from '../../moteur/types';
 import { ATTRIBUTS } from '../../moteur/notes';
 import { profilJoueur } from '../../moteur/profils';
@@ -39,7 +40,7 @@ export function FicheJoueur({ id }: { id: string }) {
   const [voirSemaines, setVoirSemaines] = useState(false);
   const [choixNumero, setChoixNumero] = useState(false);
   const j = ligue.joueurs[id];
-  if (!j) return <div className="vide">Joueur introuvable.</div>;
+  if (!j) return <FicheRetraite id={id} />;
   const equipe = ligue.equipes.find((e) => e.id === j.equipeId);
   const [c1, c2] = equipe?.couleurs ?? ['#3a4660', '#1b2335'];
   const profil = profilJoueur(j);
@@ -378,8 +379,30 @@ function StatsCarriere({ j, saison, po }: { j: Joueur; saison: ReturnType<typeof
               </tr>
             </thead>
             <tbody>
-              {ligne('Saison régulière', saison, 's')}
-              {ligne('Playoffs', po, 'p')}
+              {ligne(
+                <>
+                  Saison régulière{' '}
+                  {ligue.stats.saison[j.id] && (
+                    <span className="sous-titre">
+                      · <NomEquipe id={ligue.stats.saison[j.id].equipeId} court />
+                    </span>
+                  )}
+                </>,
+                saison,
+                's',
+              )}
+              {ligne(
+                <>
+                  Playoffs{' '}
+                  {ligue.stats.playoffs[j.id] && (
+                    <span className="sous-titre">
+                      · <NomEquipe id={ligue.stats.playoffs[j.id].equipeId} court />
+                    </span>
+                  )}
+                </>,
+                po,
+                'p',
+              )}
               {!saison && !po && (
                 <tr>
                   <td colSpan={12} className="sous-titre">

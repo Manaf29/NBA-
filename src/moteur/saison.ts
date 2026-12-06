@@ -174,6 +174,8 @@ export interface Ligue {
   gmsIA?: Record<string, import('./reconversion').DirigeantIA>;
   /** Toutes les drafts jouées dans la partie (choix, joueurs, note à la draft). */
   historiqueDrafts?: DraftArchivee[];
+  /** première saison de la partie */
+  saisonInitiale?: number;
   /** Joueurs partis jouer hors de la NBA (non draftés, agents libres) : suivis, ils peuvent revenir. */
   etranger?: Record<string, { joueur: Joueur; depuis: number; ou: string }>;
   version: number;
@@ -420,6 +422,7 @@ export function nouvellePartie(
     creeLe: maintenant,
     majLe: maintenant,
     saison,
+    saisonInitiale: saison,
     equipeJoueur,
     equipes,
     joueurs,
