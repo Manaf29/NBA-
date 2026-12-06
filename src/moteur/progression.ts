@@ -27,35 +27,19 @@ export interface BilanEvolutions {
 
 /** Tendance moyenne selon l'âge (points de note générale par intersaison), pour un joueur qui joue normalement. */
 export function tendanceAge(age: number): number {
+  // prettier-ignore
   const table: Record<number, number> = {
-    18: 3.2,
-    19: 3.2,
-    20: 3,
-    21: 2.6,
-    22: 2.2,
-    23: 1.7,
-    24: 1.2,
-    25: 0.8,
-    26: 0.4,
-    27: 0.15,
-    28: 0,
-    29: -0.3,
-    30: -0.7,
-    31: -1.1,
-    32: -1.5,
-    33: -2,
-    34: -2.5,
-    35: -3,
-    36: -3.5,
+    18: 3.8, 19: 3.8, 20: 3.5, 21: 3.1, 22: 2.6, 23: 2, 24: 1.5, 25: 1, 26: 0.6, 27: 0.2, 28: 0, 29: -0.3,
+    30: -0.7, 31: -1.1, 32: -1.5, 33: -2, 34: -2.5, 35: -3, 36: -3.5,
   };
-  if (age < 18) return 3.4;
+  if (age < 18) return 4;
   return table[age] ?? -4;
 }
 
-/** Progression maximale en un été : +5 reste rare, +7 est le grand maximum. */
+/** Progression maximale en un été : +5 arrive chez quelques jeunes qui performent, +6/+7 sont rares, jamais plus. */
 export const PROGRESSION_MAX = 7;
-/** Déclin maximal en un été (vieux joueur qui ne joue plus) ; un joueur qui produit encore perd 4 au plus. */
-export const DECLIN_MAX = 6;
+/** Déclin maximal en un été (vieux joueur qui n'assure plus) ; un joueur qui produit encore perd 3 au plus. */
+export const DECLIN_MAX = 5;
 
 /** Production sur 36 min, mesurée de la même façon pour la saison jouée et pour la référence. */
 function production36(pts: number, reb: number, ast: number, stl: number, blk: number, tov: number, min: number): number {
@@ -139,9 +123,14 @@ export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Alea
   const jeu = Math.min(1, minutes / 1800);
   let d = tendanceAge(j.age);
   let raison: string;
-  // Il joue encore beaucoup et sans s'effondrer : son déclin reste mesuré (4 points au plus).
-  const produit = jeu >= 0.5 && perf >= -0.25;
-  const plancher = avant - (produit ? 4 : DECLIN_MAX);
+  // Il joue encore beaucoup et sans s'effondrer : son déclin reste mesuré (3 points au plus).
+  // (jugé aussi sur sa production brute : un vétéran ne refait pas ses chiffres d'il y a dix ans, mais il peut encore peser).
+  const p36 =
+    stats && minutes > 0
+      ? production36(stats.pts / mj, (stats.oreb + stats.dreb) / mj, stats.ast / mj, stats.stl / mj, stats.blk / mj, stats.tov / mj, minutes / mj)
+      : 0;
+  const produit = jeu >= 0.5 && (perf >= -0.25 || p36 >= 24);
+  const plancher = avant - (produit ? 3 : DECLIN_MAX);
 
   if (d > 0) {
     const marge = j.potentiel - j.general;
@@ -149,14 +138,16 @@ export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Alea
     const travail = Math.max(0, (ethique - 50) / 50);
     d *= 0.25 + 0.75 * jeu;
     d += (ethique - 60) / 30;
-    d += perf * 3 * Math.max(0.3, jeu);
+    d += perf * 5 * Math.max(0.3, jeu);
     d += coach;
-    if (jeu < 0.15) d = Math.min(d, 1 + travail * 2 + Math.max(0, coach)); // pas de minutes : +3 au plus
-    d *= Math.max(0.1, Math.min(1, marge / 8));
-    d += rng.normale(0, 1);
+    d *= Math.max(0.1, Math.min(1, marge / 6));
+    d += rng.normale(0, 1.2);
     if (d < 0) d *= 0.4; // un jeune peut stagner, mais il recule rarement
-    // Plus on monte, plus c'est dur : au-delà de +4, chaque point compte double.
-    if (d > 4) d = 4 + (d - 4) * 0.4;
+    if (jeu < 0.15)
+      d = Math.min(d, 0.5 + travail * 2.4 + Math.max(0, coach)); // pas de minutes : +3 au plus
+    else if (jeu < 0.6 || minutes / Math.max(1, mj) < 18) d = Math.min(d, 3.4 + Math.max(0, coach) * 0.5); // petit rôle : +4 au plus
+    // Plus on monte, plus c'est dur : au-delà de +5, chaque point compte double (+6/+7 restent rares).
+    if (d > 5) d = 5 + (d - 5) * 0.25;
     raison =
       jeu < 0.25
         ? d >= 2
@@ -168,9 +159,12 @@ export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Alea
             ? 'Belle progression, il prend du galon'
             : 'Progression normale d’un jeune joueur';
   } else {
-    d += perf * 3 * Math.max(0.4, jeu);
+    // Qui performe encore décline à peine (souvent 0 ou −1) ; les grands qui dominent encore, encore moins.
+    if (produit && (perf >= -0.05 || p36 >= 27)) d *= j.general >= 85 ? 0.4 : 0.5;
+    else if (produit) d *= 0.8;
+    // Un vétéran qui tient son rôle n'est pas pénalisé de ne plus refaire ses chiffres d'antan.
+    d += (produit ? Math.max(perf, 0) : perf) * 3 * Math.max(0.4, jeu);
     d += (ethique - 60) / 25;
-    if (produit && perf >= -0.05) d *= j.general >= 85 ? 0.7 : 0.85; // les grands déclinent plus lentement tant qu'ils dominent
     d += rng.normale(0, 0.9);
     if (j.age >= 30 && d > 1) d = 1 + (d - 1) * 0.3; // un trentenaire peut encore gratter un peu, rarement plus
     raison = d <= -3 ? 'Le poids des années se fait sentir' : d < -0.5 ? 'Léger déclin physique' : perf > 0.1 ? 'Reste au sommet de son art' : 'Stable';
@@ -256,7 +250,7 @@ export function equilibrerNotes(joueurs: Joueur[], reference: number, rng: Aleat
     if (!k) continue;
     // On n'ajoute pas un recalage à une évolution déjà marquée : les bornes (+7 / -4 ou -6) restent tenues.
     const e0 = parId.get(j.id);
-    if (e0 && (k > 0 ? e0.apres - e0.avant <= -3 : e0.apres - e0.avant >= 4)) continue;
+    if (e0 && (k > 0 ? e0.apres - e0.avant <= -2 || (e0.age >= 30 && e0.apres <= e0.avant) : e0.apres - e0.avant >= 5)) continue;
     const cible = Math.max(40, Math.min(99, j.general - k));
     if (j.generalManuel) j.general = cible;
     else {

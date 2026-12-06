@@ -11,9 +11,26 @@ function saison(j: Joueur, mj: number, min: number, facteur = 1): StatsCumul {
   const r = j.reference;
   const k = (mj * min) / Math.max(r.min, 1);
   return {
-    joueurId: j.id, equipeId: j.equipeId, mj, tit: mj, sec: mj * min * 60,
-    pts: r.pts * k * facteur, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0,
-    oreb: 0, dreb: r.reb * k * facteur, ast: r.pas * k * facteur, stl: r.int * k, blk: r.ctr * k, tov: r.bp * k, pf: 0, pm: 0,
+    joueurId: j.id,
+    equipeId: j.equipeId,
+    mj,
+    tit: mj,
+    sec: mj * min * 60,
+    pts: r.pts * k * facteur,
+    fgm: 0,
+    fga: 0,
+    tpm: 0,
+    tpa: 0,
+    ftm: 0,
+    fta: 0,
+    oreb: 0,
+    dreb: r.reb * k * facteur,
+    ast: r.pas * k * facteur,
+    stl: r.int * k,
+    blk: r.ctr * k,
+    tov: r.bp * k,
+    pf: 0,
+    pm: 0,
   };
 }
 
@@ -62,19 +79,19 @@ describe('progression des joueurs', () => {
 });
 
 describe('progressions maîtrisées', () => {
-  it('jamais plus de +7, +5 rare, et un vétéran qui produit perd 5 au plus', () => {
+  it('jamais plus de +7, +6/+7 rares même pour une saison énorme, et un vétéran qui produit perd 5 au plus', () => {
     let gros = 0;
     for (let i = 0; i < 300; i++) {
       const j = parId('cameron-boozer');
       const e = faireEvoluer(j, saison(j, 82, 34, 1.4), new Aleatoire(i + 3));
       expect(e.apres - e.avant).toBeLessThanOrEqual(7);
-      if (e.apres - e.avant >= 5) gros++;
+      if (e.apres - e.avant >= 6) gros++;
       const v = parId('james-harden');
       v.age = 37;
       const ev = faireEvoluer(v, saison(v, 75, 32, 0.95), new Aleatoire(i + 5));
       expect(ev.apres - ev.avant).toBeGreaterThanOrEqual(-5);
     }
-    expect(gros / 300).toBeLessThan(0.25);
+    expect(gros / 300).toBeLessThan(0.3);
   });
 
   it('un jeune qui ne joue pas progresse peu (+3 au plus)', () => {

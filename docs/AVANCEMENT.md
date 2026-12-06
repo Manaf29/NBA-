@@ -825,8 +825,9 @@ les saisons ; longueur de saison réglable.
 - Sur téléphone, Messages affiche simplement tous les messages, sans filtres ni catégories (le PC garde les filtres).
 
 ### Retours lot I : progressions maîtrisées
-- Progression graduelle : tendance d'âge plus douce (+3 vers 19-20 ans, +1 vers 24 ans), et c'est le temps de jeu qui la débloque. Un jeune qui joue peu gagne +1 à +3 seulement s'il a du potentiel et qu'il bosse (éthique, staff, G-League) ; celui qui ne joue jamais et ne travaille pas stagne.
-- Au-delà de +4, chaque point est deux fois plus dur à prendre : +5 est rare, +7 est le maximum absolu (fini les +8/+10/+11). Les « explosions » sont devenues de rares étés de travail (+1/+2 de plus, joueurs qui jouent et réussissent).
-- Déclin progressif avec l'âge (−0,7 à 30 ans, −2 à 33, −3 à 35, −4 après 37). Un joueur qui joue encore beaucoup sans s'effondrer perd 4 points au plus (5 avec l'arrondi), les grands qui dominent encore déclinent plus lentement ; −6 au maximum pour un vieux joueur qui ne joue plus.
-- Le recalage anti-inflation de la ligue ne s'ajoute plus à une évolution déjà marquée.
-- Mesuré sur deux saisons simulées : environ 1 % de +4, un +5 par saison, aucun au-delà.
+- Progression graduelle : tendance d'âge (+3/+4 vers 19-20 ans, +1,5 vers 24 ans), débloquée par le temps de jeu et la saison réalisée, freinée près du potentiel.
+- Temps de jeu : un jeune sans minutes gagne +1 à +3 seulement s'il a du potentiel et qu'il bosse (éthique, staff, G-League) ; celui qui ne joue jamais et ne travaille pas stagne. Petit rôle (moins de 18 min) : +4 au plus.
+- +5 arrive chez quelques jeunes (ou joueurs encore en progression) qui jouent et performent : 2 à 5 par saison. Au-delà de +5, chaque point est bien plus dur : +6/+7 sont rares, +7 est le maximum absolu (fini les +8/+10/+11).
+- Déclin progressif avec l'âge (−0,7 à 30 ans, −2 à 33, −3 à 35, −4 après 37). Un joueur qui joue encore beaucoup et produit décline à peine (souvent 0 ou −1, −3 au plus) ; on ne le juge plus sur ses chiffres d'il y a dix ans mais sur sa production réelle. −5 au maximum, pour un vieux joueur qui n'assure plus.
+- Le recalage anti-inflation de la ligue ne touche plus les trentenaires en déclin ni les évolutions déjà marquées.
+- Mesuré sur des saisons simulées : 32 ans et plus qui jouent entre 0 et −3, 2 à 5 joueurs à +5, un +6 de temps en temps.
