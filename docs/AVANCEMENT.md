@@ -868,3 +868,10 @@ les saisons ; longueur de saison réglable.
 - Sur toutes les pages « ligue » (classements, stats, résultats, awards, cérémonie, All-Star, médias, draft, transactions, fiches des autres équipes…), toute ligne de tableau où apparaît un de mes joueurs ou mon équipe est surlignée en orange (barre à gauche) ; hors tableau, le nom est dans un bandeau orange et les cartes (nominés, prix du mois, MVP ladder) ont un cadre orange.
 - Pas de surlignage sur les pages qui ne parlent que de mon équipe (Mon équipe, Moi, mes matchs, mon calendrier, proprio, ma salle, échanges, box score, direct, fiche de mon joueur) ni dans les cartes « mon équipe » du tableau de bord (`Carte classe="sans-surlignage"`).
 - Vote All-Star des coachs : mes joueurs ont un bouton cerclé d'orange.
+
+### Appli Android : mise à jour automatique
+
+- Plus besoin de réinstaller l'APK à chaque version : l'appli embarque `@capgo/capacitor-updater` en mode autonome (aucun serveur Capgo, pas de statistiques envoyées).
+- Chaque publication sur GitHub Pages contient `version.json` (le commit publié) et `app.zip` (le jeu construit). Au lancement et au retour dans l'appli, `src/ui/MiseAJour.tsx` compare avec sa propre version (`__VERSION_JEU__`, injectée par Vite), télécharge le paquet si besoin et l'installe au prochain lancement, ou tout de suite avec le bouton « Mettre à jour ».
+- La partie est gardée : le jeu reste servi depuis l'appli (même adresse), donc la base IndexedDB ne change pas.
+- Il faut installer une dernière fois l'APK à la main (par-dessus l'ancienne, même signature) pour avoir ce système. Ensuite, seule une évolution native (nouveau plugin) demandera un nouvel APK.

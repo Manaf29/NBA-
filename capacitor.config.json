@@ -4,5 +4,15 @@
   "webDir": "dist",
   "android": {
     "backgroundColor": "#0b1020"
+  },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "updateUrl": "",
+      "channelUrl": "",
+      "resetWhenUpdate": true,
+      "appReadyTimeout": 15000
+    }
   }
 }

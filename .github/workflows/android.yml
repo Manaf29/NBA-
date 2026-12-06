@@ -29,6 +29,8 @@ jobs:
           java-version: 21
       - run: npm ci
       - name: Construction du jeu
+        env:
+          VERSION_JEU: ${{ github.sha }}
         run: npm run build
       - name: Projet Android (Capacitor)
         run: |

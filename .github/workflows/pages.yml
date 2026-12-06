@@ -28,7 +28,12 @@ jobs:
       - name: Tests
         run: npm test
       - name: Construction
+        env:
+          VERSION_JEU: ${{ github.sha }}
         run: npm run build
+      # Paquet du jeu pour la mise à jour automatique de l'appli Android (comparée avec version.json).
+      - name: Paquet de mise à jour de l'appli
+        run: cd dist && zip -qr ../app.zip . && mv ../app.zip .
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

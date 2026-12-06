@@ -3645,3 +3645,24 @@ th.cliquable {
   border: 1px solid rgba(242, 155, 75, 0.55);
   background: rgba(242, 155, 75, 0.12);
 }
+
+/* Appli Android : nouvelle version prête. */
+.mise-a-jour {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 1000;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--carte-2);
+  border: 1px solid var(--accent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.mise-a-jour span {
+  flex: 1 1 200px;
+}
