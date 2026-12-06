@@ -24,15 +24,51 @@ export interface ResumePartie {
 
 let base: Promise<IDBPDatabase> | null = null;
 
-function ouvrir(): Promise<IDBPDatabase> {
+function connecter(): Promise<IDBPDatabase> {
   base ??= openDB(NOM_BASE, 3, {
     upgrade(db) {
       if (!db.objectStoreNames.contains(MAGASIN)) db.createObjectStore(MAGASIN, { keyPath: 'id' });
       if (!db.objectStoreNames.contains(REGLAGES)) db.createObjectStore(REGLAGES);
       if (!db.objectStoreNames.contains(COPIES)) db.createObjectStore(COPIES, { keyPath: 'id' });
     },
+    // Safari (iPhone) ferme parfois la connexion (onglet en arrière-plan, mémoire) : on en rouvrira une.
+    terminated() {
+      base = null;
+    },
+  }).then((db) => {
+    db.addEventListener('close', () => (base = null));
+    db.addEventListener('versionchange', () => {
+      db.close();
+      base = null;
+    });
+    return db;
   });
+  base.catch(() => (base = null));
   return base;
+}
+
+type Operations = Pick<IDBPDatabase, 'get' | 'put' | 'getAll' | 'delete'>;
+
+/**
+ * La base, avec une seconde chance : si la connexion est en train de se fermer (« The database connection
+ * is closing », fréquent sur iPhone), on rouvre une connexion neuve et on refait l'opération.
+ */
+async function ouvrir(): Promise<Operations> {
+  const db = await connecter();
+  const reessayer =
+    <K extends keyof Operations>(nom: K) =>
+    async (...args: unknown[]) => {
+      try {
+        return await (db[nom] as (...a: unknown[]) => Promise<unknown>).apply(db, args);
+      } catch (e) {
+        const err = e as { name?: string; message?: string };
+        if (err?.name !== 'InvalidStateError' && err?.name !== 'TransactionInactiveError' && !/clos/i.test(err?.message ?? '')) throw e;
+        base = null;
+        const neuve = await connecter();
+        return (neuve[nom] as (...a: unknown[]) => Promise<unknown>).apply(neuve, args);
+      }
+    };
+  return { get: reessayer('get'), put: reessayer('put'), getAll: reessayer('getAll'), delete: reessayer('delete') } as unknown as Operations;
 }
 
 export async function sauvegarder(ligue: Ligue): Promise<void> {
