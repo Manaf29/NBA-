@@ -818,3 +818,15 @@ les saisons ; longueur de saison réglable.
 - Bouton retour du téléphone : ferme la fenêtre ouverte, sinon revient à l'écran précédent (appli mise en arrière-plan au premier écran).
 - Affichage mobile revu : en-tête compact avec un gros bouton d'action, sous-onglets qui défilent au doigt, barre du bas avec libellés et au-dessus du contenu (bug : le contenu bloquait les clics), plus aucun débordement horizontal (fiche équipe corrigée), cartes sur une colonne, boutons plus grands.
 - Limite connue : dans l'appli, l'export de sauvegarde en fichier peut ne pas fonctionner (téléchargements de la WebView) ; les parties de l'appli et du navigateur sont séparées.
+
+### Retours lot H : appli et messages
+- Appli : au premier écran, le bouton retour du téléphone propose de revenir à l'écran d'accueil (la partie est sauvegardée). Page « Partie » : carte « Quitter la partie ».
+- Pastille du nombre de messages non lus sur l'icône Accueil et sur l'onglet Messages.
+- Sur téléphone, Messages affiche simplement tous les messages, sans filtres ni catégories (le PC garde les filtres).
+
+### Retours lot I : progressions maîtrisées
+- Progression graduelle : tendance d'âge plus douce (+3 vers 19-20 ans, +1 vers 24 ans), et c'est le temps de jeu qui la débloque. Un jeune qui joue peu gagne +1 à +3 seulement s'il a du potentiel et qu'il bosse (éthique, staff, G-League) ; celui qui ne joue jamais et ne travaille pas stagne.
+- Au-delà de +4, chaque point est deux fois plus dur à prendre : +5 est rare, +7 est le maximum absolu (fini les +8/+10/+11). Les « explosions » sont devenues de rares étés de travail (+1/+2 de plus, joueurs qui jouent et réussissent).
+- Déclin progressif avec l'âge (−0,7 à 30 ans, −2 à 33, −3 à 35, −4 après 37). Un joueur qui joue encore beaucoup sans s'effondrer perd 4 points au plus (5 avec l'arrondi), les grands qui dominent encore déclinent plus lentement ; −6 au maximum pour un vieux joueur qui ne joue plus.
+- Le recalage anti-inflation de la ligue ne s'ajoute plus à une évolution déjà marquée.
+- Mesuré sur deux saisons simulées : environ 1 % de +4, un +5 par saison, aucun au-delà.

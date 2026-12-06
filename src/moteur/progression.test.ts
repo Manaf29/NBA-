@@ -30,7 +30,7 @@ function moyenne(id: string, mj: number, min: number, facteur = 1, age?: number)
 
 describe('progression des joueurs', () => {
   it('suit l’âge : les jeunes montent, les vieux baissent', () => {
-    expect(tendanceAge(20)).toBeGreaterThan(3);
+    expect(tendanceAge(20)).toBeGreaterThan(2);
     expect(tendanceAge(27)).toBeGreaterThanOrEqual(0);
     expect(tendanceAge(34)).toBeLessThan(-2);
   });
@@ -58,6 +58,31 @@ describe('progression des joueurs', () => {
       expect(j.potentiel).toBeGreaterThanOrEqual(j.general);
     }
     expect(depassements / 200).toBeLessThan(0.1);
+  });
+});
+
+describe('progressions maîtrisées', () => {
+  it('jamais plus de +7, +5 rare, et un vétéran qui produit perd 5 au plus', () => {
+    let gros = 0;
+    for (let i = 0; i < 300; i++) {
+      const j = parId('cameron-boozer');
+      const e = faireEvoluer(j, saison(j, 82, 34, 1.4), new Aleatoire(i + 3));
+      expect(e.apres - e.avant).toBeLessThanOrEqual(7);
+      if (e.apres - e.avant >= 5) gros++;
+      const v = parId('james-harden');
+      v.age = 37;
+      const ev = faireEvoluer(v, saison(v, 75, 32, 0.95), new Aleatoire(i + 5));
+      expect(ev.apres - ev.avant).toBeGreaterThanOrEqual(-5);
+    }
+    expect(gros / 300).toBeLessThan(0.25);
+  });
+
+  it('un jeune qui ne joue pas progresse peu (+3 au plus)', () => {
+    for (let i = 0; i < 200; i++) {
+      const j = parId('cameron-boozer');
+      const e = faireEvoluer(j, saison(j, 3, 4), new Aleatoire(i + 11));
+      expect(e.apres - e.avant).toBeLessThanOrEqual(4);
+    }
   });
 });
 

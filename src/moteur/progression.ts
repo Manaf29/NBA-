@@ -25,15 +25,37 @@ export interface BilanEvolutions {
   entrees: EvolutionJoueur[];
 }
 
-/** Tendance moyenne selon l'âge (points de note générale par intersaison). */
+/** Tendance moyenne selon l'âge (points de note générale par intersaison), pour un joueur qui joue normalement. */
 export function tendanceAge(age: number): number {
   const table: Record<number, number> = {
-    18: 4.5, 19: 4.5, 20: 4, 21: 3.5, 22: 3, 23: 2.2, 24: 1.5, 25: 1, 26: 0.5, 27: 0.2, 28: 0, 29: -0.3,
-    30: -0.8, 31: -1.3, 32: -1.8, 33: -2.5, 34: -3.2, 35: -4, 36: -4.8,
+    18: 3.2,
+    19: 3.2,
+    20: 3,
+    21: 2.6,
+    22: 2.2,
+    23: 1.7,
+    24: 1.2,
+    25: 0.8,
+    26: 0.4,
+    27: 0.15,
+    28: 0,
+    29: -0.3,
+    30: -0.7,
+    31: -1.1,
+    32: -1.5,
+    33: -2,
+    34: -2.5,
+    35: -3,
+    36: -3.5,
   };
-  if (age < 18) return 5;
-  return table[age] ?? -5.5;
+  if (age < 18) return 3.4;
+  return table[age] ?? -4;
 }
+
+/** Progression maximale en un été : +5 reste rare, +7 est le grand maximum. */
+export const PROGRESSION_MAX = 7;
+/** Déclin maximal en un été (vieux joueur qui ne joue plus) ; un joueur qui produit encore perd 4 au plus. */
+export const DECLIN_MAX = 6;
 
 /** Production sur 36 min, mesurée de la même façon pour la saison jouée et pour la référence. */
 function production36(pts: number, reb: number, ast: number, stl: number, blk: number, tov: number, min: number): number {
@@ -56,7 +78,19 @@ export function performanceSaison(j: Joueur, s: StatsCumul | undefined): number 
   return Math.max(-0.5, Math.min(0.5, brut * 1.5 * fiabilite));
 }
 
-const COMPETENCES: CleAttribut[] = ['tir3', 'miDistance', 'finition', 'lancerFranc', 'passe', 'dribble', 'defExt', 'defInt', 'interception', 'contre', 'rebond'];
+const COMPETENCES: CleAttribut[] = [
+  'tir3',
+  'miDistance',
+  'finition',
+  'lancerFranc',
+  'passe',
+  'dribble',
+  'defExt',
+  'defInt',
+  'interception',
+  'contre',
+  'rebond',
+];
 const PHYSIQUE: CleAttribut[] = ['vitesse', 'detente', 'force'];
 
 /** Quels attributs bougent : les jeunes gagnent en technique, les anciens perdent d'abord leur physique. */
@@ -83,82 +117,98 @@ function poidsEvolution(age: number, delta: number): Partial<Record<CleAttribut,
 /**
  * Fait évoluer un joueur d'une intersaison. Renvoie l'évolution (sans changer l'âge).
  *
- * - Âge : tendance de base (jeunes +3/+4, pic vers 26-29, déclin après 30).
- * - Temps de jeu : un jeune qui joue progresse pleinement ; sans jouer, l'entraînement seul en apporte ~55 %.
- * - Éthique de travail : un gros bosseur progresse plus et décline moins.
- * - Saison réalisée : une grosse saison accélère la progression ou freine le déclin (un trentenaire qui
- *   domine perd peu, parfois rien).
- * - Potentiel : plafond. Plus on s'en approche, plus ça ralentit ; le dépasser est rare.
- * - Hasard : quelques belles surprises et quelques coups d'arrêt, comme dans la réalité.
+ * Progression graduelle et maîtrisée, comme dans la réalité :
+ * - Âge : tendance de base (jeunes +2/+3, pic vers 26-29, déclin progressif après 30).
+ * - Temps de jeu : c'est en jouant qu'on progresse. Un jeune au bout du banc ne gagne que +1/+3, et seulement
+ *   s'il a du potentiel et qu'il bosse ; celui qui ne joue jamais et ne travaille pas stagne.
+ * - Éthique de travail et staff : un gros bosseur progresse un peu plus et décline un peu moins.
+ * - Saison réalisée : une grosse saison accélère la progression ou freine le déclin.
+ * - Potentiel : plafond. Plus on s'en approche, plus ça ralentit.
+ * - Bornes : +5 est rare, jamais plus de +7 ; un joueur qui produit encore ne perd jamais plus de 4.
  */
 export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Aleatoire, biais = 0, bonusCoach = 0): EvolutionJoueur {
   const avant = j.general;
   const potAvant = j.potentiel;
   const mj = stats?.mj ?? 0;
-  const min = mj ? stats!.sec / 60 / mj : 0;
+  const minutes = stats ? stats.sec / 60 : 0;
   // biais : performance moyenne de la ligue, pour juger chaque saison par rapport aux autres joueurs.
-  const perf = Math.max(-0.5, Math.min(0.5, performanceSaison(j, stats) - (stats?.mj ? biais : 0)));
+  const perf = Math.max(-0.5, Math.min(0.5, performanceSaison(j, stats) - (mj ? biais : 0)));
   const ethique = j.attributs.ethique;
+  const coach = Math.max(-1, Math.min(1.5, bonusCoach));
+  // Part de la saison vraiment jouée : 1 = titulaire ou gros rôle (~1 800 minutes).
+  const jeu = Math.min(1, minutes / 1800);
   let d = tendanceAge(j.age);
   let raison: string;
+  // Il joue encore beaucoup et sans s'effondrer : son déclin reste mesuré (4 points au plus).
+  const produit = jeu >= 0.5 && perf >= -0.25;
+  const plancher = avant - (produit ? 4 : DECLIN_MAX);
 
   if (d > 0) {
-    const tempsDeJeu = 0.55 + 0.45 * Math.min(1, (mj / 60) * Math.min(1, min / 26));
-    d *= tempsDeJeu;
-    d += (ethique - 60) / 18;
-    d += perf * 4;
-    d += bonusCoach;
     const marge = j.potentiel - j.general;
-    d *= Math.max(0.12, Math.min(1, marge / 6));
-    d += rng.normale(0, j.age <= 22 ? 2 : 1.5);
-    if (d < 0) d *= 0.3; // un jeune peut stagner, mais il recule rarement
+    // Sans minutes, l'entraînement seul apporte un peu, surtout aux bosseurs (et la G-League via le bonus coach).
+    const travail = Math.max(0, (ethique - 50) / 50);
+    d *= 0.25 + 0.75 * jeu;
+    d += (ethique - 60) / 30;
+    d += perf * 3 * Math.max(0.3, jeu);
+    d += coach;
+    if (jeu < 0.15) d = Math.min(d, 1 + travail * 2 + Math.max(0, coach)); // pas de minutes : +3 au plus
+    d *= Math.max(0.1, Math.min(1, marge / 8));
+    d += rng.normale(0, 1);
+    if (d < 0) d *= 0.4; // un jeune peut stagner, mais il recule rarement
+    // Plus on monte, plus c'est dur : au-delà de +4, chaque point compte double.
+    if (d > 4) d = 4 + (d - 4) * 0.4;
     raison =
-      tempsDeJeu < 0.7
-        ? d >= 4
+      jeu < 0.25
+        ? d >= 2
           ? 'Gros travail à l’entraînement malgré peu de minutes'
           : 'Peu de temps de jeu : progression freinée'
         : perf > 0.15
           ? 'Grosse saison, a franchi un cap'
-          : d >= 5
+          : d >= 4
             ? 'Belle progression, il prend du galon'
             : 'Progression normale d’un jeune joueur';
   } else {
-    d += perf * 3;
+    d += perf * 3 * Math.max(0.4, jeu);
     d += (ethique - 60) / 25;
-    if (j.general >= 88 && perf >= 0) d *= 0.6; // les très grands déclinent plus lentement tant qu'ils dominent
-    d += rng.normale(0, j.age >= 30 ? 1.2 : 1);
+    if (produit && perf >= -0.05) d *= j.general >= 85 ? 0.7 : 0.85; // les grands déclinent plus lentement tant qu'ils dominent
+    d += rng.normale(0, 0.9);
     if (j.age >= 30 && d > 1) d = 1 + (d - 1) * 0.3; // un trentenaire peut encore gratter un peu, rarement plus
     raison = d <= -3 ? 'Le poids des années se fait sentir' : d < -0.5 ? 'Léger déclin physique' : perf > 0.1 ? 'Reste au sommet de son art' : 'Stable';
   }
 
-  // Rares explosions (jeunes) au-delà du potentiel attendu.
-  const exploser = j.age <= 24 && rng.chance(0.03);
+  // Rares bonds (jeunes qui jouent et réussissent) : un cap franchi, jamais une explosion irréaliste.
+  const exploser = j.age <= 23 && jeu >= 0.4 && perf > 0 && rng.chance(0.02);
   if (exploser) {
-    d += rng.entier(3, 6);
-    raison = 'Explosion inattendue : il dépasse toutes les attentes';
+    d += rng.entier(1, 2);
+    raison = 'Énorme été de travail : il franchit un cap';
   }
-  if (j.age >= 30 && d < -5) raison = 'Gros coup de vieux';
-  d = Math.min(d, 12); // même une explosion reste humaine : +12 au plus en un été
+  if (j.age >= 30 && avant + d <= plancher + 0.5) raison = 'Gros coup de vieux';
+  d = Math.min(d, PROGRESSION_MAX);
 
   // Dépasser son potentiel : un jeune qui a déjà atteint son plafond mais continue de cartonner
   // (grosse saison, gros travail) repousse ses limites. Pas les vétérans.
   let depasse = 0;
-  if (!exploser && j.age <= 28 && j.potentiel - avant <= 1 && perf > (j.age <= 24 ? 0.25 : 0.35) && rng.chance(0.5 + (ethique - 60) / 100)) {
-    depasse = j.age <= 24 ? Math.min(3, 1 + Math.round(perf * 3)) : 1;
-    if (depasse > 0) {
-      j.potentiel = Math.min(99, j.potentiel + depasse);
-      if (d < depasse) d = Math.max(d, Math.min(depasse, 1 + perf * 3));
-      raison = 'Dépasse son potentiel : ses performances repoussent ses limites';
-    }
+  if (j.age <= 28 && j.potentiel - avant <= 1 && jeu >= 0.5 && perf > (j.age <= 24 ? 0.25 : 0.35) && rng.chance(0.4 + (ethique - 60) / 100)) {
+    depasse = j.age <= 24 ? Math.min(2, 1 + Math.round(perf * 2)) : 1;
+    j.potentiel = Math.min(99, j.potentiel + depasse);
+    if (d < depasse) d = Math.max(d, Math.min(depasse, 1 + perf * 2));
+    raison = 'Dépasse son potentiel : ses performances repoussent ses limites';
   }
   const cible = Math.max(40, Math.min(99, Math.round(avant + d)));
-  const plafond = exploser ? 99 : Math.max(j.potentiel, avant);
-  const finale = Math.min(cible, d > 0 ? plafond : 99);
+  const plafond = Math.max(j.potentiel + (exploser ? 2 : 0), avant);
+  const finale = Math.max(plancher, Math.min(avant + PROGRESSION_MAX, cible, d > 0 ? plafond : 99));
   if (finale !== avant) {
     if (j.generalManuel) j.general = finale;
     else {
       ajusterVersNote(j, finale, poidsEvolution(j.age, finale - avant));
       j.general = generalCalcule(j);
+      if (j.general > avant + PROGRESSION_MAX) {
+        ajusterVersNote(j, avant + PROGRESSION_MAX - 1, poidsEvolution(j.age, 1));
+        j.general = generalCalcule(j);
+      } else if (j.general < plancher) {
+        ajusterVersNote(j, plancher + 1, poidsEvolution(j.age, -1));
+        j.general = generalCalcule(j);
+      }
     }
   }
   // Le rôle suit un peu la progression : un jeune qui s'améliore prend plus de tirs et crée plus.
@@ -170,7 +220,7 @@ export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Alea
   // Potentiel réévalué : les jeunes gardent de la marge (± selon la saison), les autres plafonnent.
   const ageApres = j.age + 1;
   if (ageApres >= 27) j.potentiel = depasse ? Math.max(j.general, Math.min(j.potentiel, j.general + 1)) : j.general;
-  else j.potentiel = Math.max(j.general, Math.min(99, Math.round(j.potentiel + perf * 3 + rng.normale(0, 1.5) + (exploser ? 4 : 0))));
+  else j.potentiel = Math.max(j.general, Math.min(99, Math.round(j.potentiel + perf * 2 * jeu + rng.normale(0, 1) + (exploser ? 2 : 0))));
 
   return { joueurId: j.id, equipeId: j.equipeId, age: j.age, avant, apres: j.general, potAvant, potApres: j.potentiel, raison };
 }
@@ -204,6 +254,9 @@ export function equilibrerNotes(joueurs: Joueur[], reference: number, rng: Aleat
     const base = Math.floor(Math.abs(ecart));
     const k = (base + (rng.chance(Math.abs(ecart) - base) ? 1 : 0)) * Math.sign(ecart);
     if (!k) continue;
+    // On n'ajoute pas un recalage à une évolution déjà marquée : les bornes (+7 / -4 ou -6) restent tenues.
+    const e0 = parId.get(j.id);
+    if (e0 && (k > 0 ? e0.apres - e0.avant <= -3 : e0.apres - e0.avant >= 4)) continue;
     const cible = Math.max(40, Math.min(99, j.general - k));
     if (j.generalManuel) j.general = cible;
     else {
