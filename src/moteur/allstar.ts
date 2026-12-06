@@ -9,6 +9,8 @@ import { Aleatoire, hacher } from './rng';
 import { dernierJourSaison, type Ligue } from './saison';
 import { moyennes, type Moyennes } from './stats';
 import type { Conference, Joueur } from './types';
+import { publier } from './actualites';
+import { notifier } from './notifications';
 
 export interface LigneAllStar {
   id: string;
@@ -60,7 +62,20 @@ export interface AllStar {
   troisPoints: ConcoursTirs;
   dunk: ConcoursDunk;
   match: MatchExhibition;
+  /** où tu en es dans le week-end (on le vit épreuve par épreuve) */
+  etape?: number;
 }
+
+/** Les annonces avant le week-end : titulaires (fans), puis remplaçants (coachs, dont ton vote). */
+export interface PrepAllStar {
+  saison: number;
+  titulaires?: Record<Conference, { ids: string[]; votesFans: { id: string; voix: number }[] }>;
+  remplacants?: Record<Conference, string[]>;
+  /** ton vote de coach pour les remplaçants */
+  voteMoi?: Record<Conference, string[]>;
+}
+
+export const NB_VOTE_COACH = 7;
 
 const GRANDS_MARCHES = new Set(['LAL', 'LAC', 'NYK', 'BKN', 'GSW', 'MIA', 'CHI', 'BOS', 'PHI', 'DAL', 'HOU', 'TOR']);
 
@@ -105,7 +120,8 @@ function lignes(ligue: Ligue) {
 /** Nombre de sélections All-Star d'un joueur avant cette saison. */
 export function selectionsAllStar(ligue: Ligue, id: string, avant = Infinity): number {
   return (ligue.allStar ?? []).filter(
-    (a) => a.saison < avant && (['Est', 'Ouest'] as Conference[]).some((c) => a.selections[c].titulaires.includes(id) || a.selections[c].remplacants.includes(id)),
+    (a) =>
+      a.saison < avant && (['Est', 'Ouest'] as Conference[]).some((c) => a.selections[c].titulaires.includes(id) || a.selections[c].remplacants.includes(id)),
   ).length;
 }
 
@@ -121,40 +137,76 @@ export function voteFans(ligue: Ligue, conf: Conference): { id: string; voix: nu
       const prod = production(x.m) * Math.min(1, x.m.min / 28);
       const equipe = bilans[x.j.equipeId];
       const collectif = equipe ? (equipe.pct - 0.5) * 8 : 0;
-      const notoriete = Math.min(9, x.j.reference.pts * 0.25 + selectionsAllStar(ligue, x.j.id, ligue.saison) * 0.8 + (GRANDS_MARCHES.has(x.j.equipeId) ? 1.5 : 0));
+      const notoriete = Math.min(
+        9,
+        x.j.reference.pts * 0.25 + selectionsAllStar(ligue, x.j.id, ligue.saison) * 0.8 + (GRANDS_MARCHES.has(x.j.equipeId) ? 1.5 : 0),
+      );
       const score = Math.max(0, prod + collectif + notoriete * 0.7) * Math.exp(rng.normale(0, 0.1));
       return { id: x.j.id, voix: Math.round(Math.pow(score, 1.7) * 2500) };
     })
     .sort((a, b) => b.voix - a.voix);
 }
 
-function selectionner(ligue: Ligue, conf: Conference): SelectionConference {
-  const pct = Object.fromEntries(classementLigue(ligue.equipes, Object.values(ligue.resultats)).map((l) => [l.equipeId, l]));
+const prepCourante = (ligue: Ligue) => (ligue.allStarPrep?.saison === ligue.saison ? ligue.allStarPrep : undefined);
+
+/** Titulaires : 2 arrières et 3 intérieurs/ailiers, d'après le vote des fans. */
+function titulairesFans(ligue: Ligue, conf: Conference) {
   const fans = voteFans(ligue, conf);
-  const dispo = (id: string) => !ligue.joueurs[id].blessure;
-  const titulaires: string[] = [];
-  // 2 arrières et 3 intérieurs/ailiers, d'après le vote des fans.
+  const ids: string[] = [];
   for (const f of fans) {
     const j = ligue.joueurs[f.id];
-    const arr = titulaires.filter((id) => estArriere(ligue.joueurs[id])).length;
-    if (estArriere(j) ? arr < 2 : titulaires.length - arr < 3) titulaires.push(f.id);
-    if (titulaires.length === 5) break;
+    const arr = ids.filter((id) => estArriere(ligue.joueurs[id])).length;
+    if (estArriere(j) ? arr < 2 : ids.length - arr < 3) ids.push(f.id);
+    if (ids.length === 5) break;
   }
-  // Remplaçants : les coachs votent sur les stats et le bilan (2 arrières, 3 intérieurs, 2 jokers).
-  const coachs = lignes(ligue)
+  return { ids, votesFans: fans.slice(0, 10) };
+}
+
+/** Classement des coachs (stats et bilan), ton vote compte comme celui d'un des 30 coachs. */
+function classementCoachs(ligue: Ligue, conf: Conference, titulaires: string[]) {
+  const pct = Object.fromEntries(classementLigue(ligue.equipes, Object.values(ligue.resultats)).map((l) => [l.equipeId, l]));
+  const vote = prepCourante(ligue)?.voteMoi?.[conf] ?? [];
+  return lignes(ligue)
     .filter((x) => ligue.equipes.find((e) => e.id === x.j.equipeId)?.conference === conf && !titulaires.includes(x.j.id))
-    .map((x) => ({ id: x.j.id, s: production(x.m) * Math.min(1, x.m.min / 28) * (0.6 + (pct[x.j.equipeId]?.pct ?? 0.5) * 0.8) }))
+    .map((x) => ({
+      id: x.j.id,
+      s: production(x.m) * Math.min(1, x.m.min / 28) * (0.6 + (pct[x.j.equipeId]?.pct ?? 0.5) * 0.8) * (vote.includes(x.j.id) ? 1.07 : 1),
+    }))
     .sort((a, b) => b.s - a.s);
+}
+
+/** Remplaçants : 2 arrières, 3 intérieurs, 2 jokers. */
+function remplacantsCoachs(ligue: Ligue, conf: Conference, titulaires: string[]): string[] {
   const remplacants: string[] = [];
   const quota = (id: string) => {
     const arr = remplacants.filter((x) => estArriere(ligue.joueurs[x])).length;
     const int = remplacants.length - arr;
     return estArriere(ligue.joueurs[id]) ? arr < 2 || remplacants.length >= 5 : int < 3 || remplacants.length >= 5;
   };
-  for (const c of coachs) {
+  for (const c of classementCoachs(ligue, conf, titulaires)) {
     if (remplacants.length >= 7) break;
     if (quota(c.id)) remplacants.push(c.id);
   }
+  return remplacants;
+}
+
+/** Candidats proposés à ton vote de coach (les mieux placés de la conférence, hors titulaires). */
+export function candidatsVoteCoach(ligue: Ligue, conf: Conference): string[] {
+  const tit = prepCourante(ligue)?.titulaires?.[conf]?.ids ?? titulairesFans(ligue, conf).ids;
+  return classementCoachs(ligue, conf, tit)
+    .slice(0, 20)
+    .map((c) => c.id);
+}
+
+function selectionner(ligue: Ligue, conf: Conference): SelectionConference {
+  const pct = Object.fromEntries(classementLigue(ligue.equipes, Object.values(ligue.resultats)).map((l) => [l.equipeId, l]));
+  const prep = prepCourante(ligue);
+  const t = prep?.titulaires?.[conf] ?? titulairesFans(ligue, conf);
+  const titulaires = t.ids.filter((id) => ligue.joueurs[id]);
+  const fans = t.votesFans;
+  const dispo = (id: string) => !ligue.joueurs[id].blessure;
+  const coachs = classementCoachs(ligue, conf, titulaires);
+  const remplacants = (prep?.remplacants?.[conf] ?? remplacantsCoachs(ligue, conf, titulaires)).filter((id) => ligue.joueurs[id]);
   // Blessés : le commissaire désigne un remplaçant.
   const remplacesBlesses: string[] = [];
   for (const liste of [titulaires, remplacants])
@@ -163,9 +215,7 @@ function selectionner(ligue: Ligue, conf: Conference): SelectionConference {
         const sub = coachs.find((c) => dispo(c.id) && !titulaires.includes(c.id) && !remplacants.includes(c.id) && !remplacesBlesses.includes(c.id));
         if (sub) remplacesBlesses.push(sub.id);
       }
-  const meilleure = ligue.equipes
-    .filter((e) => e.conference === conf)
-    .sort((a, b) => (pct[b.id]?.pct ?? 0) - (pct[a.id]?.pct ?? 0))[0];
+  const meilleure = ligue.equipes.filter((e) => e.conference === conf).sort((a, b) => (pct[b.id]?.pct ?? 0) - (pct[a.id]?.pct ?? 0))[0];
   return {
     titulaires,
     remplacants,
@@ -173,6 +223,80 @@ function selectionner(ligue: Ligue, conf: Conference): SelectionConference {
     coach: { equipeId: meilleure.id, nom: nomDirigeant(ligue, meilleure.id, 'coach') },
     votesFans: fans.slice(0, 10),
   };
+}
+
+const nomEq = (ligue: Ligue, id: string) => ligue.equipes.find((e) => e.id === id)?.nom ?? id;
+
+/** Annonce des titulaires (vote des fans), environ 2 semaines et demie avant le week-end. */
+export function annoncerTitulaires(ligue: Ligue): void {
+  const prep: PrepAllStar = (ligue.allStarPrep = prepCourante(ligue) ?? { saison: ligue.saison });
+  if (prep.titulaires) return;
+  prep.titulaires = { Est: titulairesFans(ligue, 'Est'), Ouest: titulairesFans(ligue, 'Ouest') };
+  const texte = (['Est', 'Ouest'] as Conference[])
+    .map((c) => `${c} : ${prep.titulaires![c].ids.map((id) => `${ligue.joueurs[id].nom} (${nomEq(ligue, ligue.joueurs[id].equipeId)})`).join(', ')}.`)
+    .join(' ');
+  const premier = (['Est', 'Ouest'] as Conference[]).map((c) => prep.titulaires![c].votesFans[0]).sort((a, b) => b.voix - a.voix)[0];
+  publier(ligue, {
+    type: 'evenement',
+    titre: `All-Star Game : les titulaires élus par les fans`,
+    texte: `Le vote des fans a parlé. ${texte}${premier ? ` ${ligue.joueurs[premier.id].nom} termine en tête avec ${Math.round(premier.voix / 1000)} 000 voix.` : ''} Les remplaçants seront choisis par les coachs.`,
+    equipes: [...new Set((['Est', 'Ouest'] as Conference[]).flatMap((c) => prep.titulaires![c].ids.map((id) => ligue.joueurs[id].equipeId)))],
+    joueurs: (['Est', 'Ouest'] as Conference[]).flatMap((c) => prep.titulaires![c].ids),
+    importance: 3,
+  });
+  for (const c of ['Est', 'Ouest'] as Conference[])
+    for (const id of prep.titulaires[c].ids)
+      if (ligue.joueurs[id].equipeId === ligue.equipeJoueur)
+        notifier(ligue, {
+          cat: 'recompense',
+          titre: `${ligue.joueurs[id].nom} titulaire au All-Star Game !`,
+          texte: `Les fans ont élu ${ligue.joueurs[id].nom} dans le cinq de départ de l’${c} pour le All-Star Game à ${ligue.equipes.find((e) => e.id === villeAllStar(ligue, ligue.saison))?.ville}.`,
+          joueurId: id,
+          page: 'allstar',
+        });
+  notifier(ligue, {
+    cat: 'direction',
+    titre: 'Vote des coachs : choisis tes remplaçants All-Star',
+    texte: `Comme les 29 autres coachs, tu votes pour les ${NB_VOTE_COACH} remplaçants de chaque conférence. Ton vote compte : ouvre la page All-Star avant l’annonce des remplaçants.`,
+    page: 'allstar',
+  });
+}
+
+/** Annonce des remplaçants (vote des coachs, dont le tien), une dizaine de jours avant le week-end. */
+export function annoncerRemplacants(ligue: Ligue): void {
+  annoncerTitulaires(ligue);
+  const prep = prepCourante(ligue)!;
+  if (prep.remplacants) return;
+  prep.remplacants = {
+    Est: remplacantsCoachs(ligue, 'Est', prep.titulaires!.Est.ids),
+    Ouest: remplacantsCoachs(ligue, 'Ouest', prep.titulaires!.Ouest.ids),
+  };
+  publier(ligue, {
+    type: 'evenement',
+    titre: 'All-Star Game : les remplaçants désignés par les coachs',
+    texte: (['Est', 'Ouest'] as Conference[]).map((c) => `${c} : ${prep.remplacants![c].map((id) => ligue.joueurs[id].nom).join(', ')}.`).join(' '),
+    equipes: [...new Set((['Est', 'Ouest'] as Conference[]).flatMap((c) => prep.remplacants![c].map((id) => ligue.joueurs[id].equipeId)))],
+    joueurs: (['Est', 'Ouest'] as Conference[]).flatMap((c) => prep.remplacants![c]),
+    importance: 2,
+  });
+  for (const c of ['Est', 'Ouest'] as Conference[])
+    for (const id of prep.remplacants[c])
+      if (ligue.joueurs[id].equipeId === ligue.equipeJoueur)
+        notifier(ligue, {
+          cat: 'recompense',
+          titre: `${ligue.joueurs[id].nom} sélectionné au All-Star Game`,
+          texte: `Les coachs ont choisi ${ligue.joueurs[id].nom} parmi les remplaçants de l’${c}.`,
+          joueurId: id,
+          page: 'allstar',
+        });
+}
+
+/** Les annonces du calendrier All-Star (appelé chaque jour de saison régulière). */
+export function journeeAllStar(ligue: Ligue): void {
+  if (ligue.phase !== 'saison') return;
+  const j = jourAllStar(ligue);
+  if (ligue.jour === j - 17) annoncerTitulaires(ligue);
+  if (ligue.jour === j - 10) annoncerRemplacants(ligue);
 }
 
 /** Match d'exhibition : on joue pour le spectacle, peu de défense, beaucoup de points. */
@@ -234,7 +358,10 @@ function concoursTirs(rng: Aleatoire, ligue: Ligue, tous: { j: Joueur; m: Moyenn
     return score;
   };
   const t1 = tireurs.map((j) => ({ id: j.id, score: serie(j) })).sort((a, b) => b.score - a.score);
-  const t2 = t1.slice(0, 3).map((x) => ({ id: x.id, score: serie(ligue.joueurs[x.id]) })).sort((a, b) => b.score - a.score);
+  const t2 = t1
+    .slice(0, 3)
+    .map((x) => ({ id: x.id, score: serie(ligue.joueurs[x.id]) }))
+    .sort((a, b) => b.score - a.score);
   return { tours: [t1, t2], vainqueur: t2[0]?.id ?? '' };
 }
 
@@ -271,7 +398,10 @@ function concoursDunk(rng: Aleatoire, ligue: Ligue, tous: { j: Joueur; m: Moyenn
   };
   const total = (x: { notes: number[] }) => x.notes.reduce((a, b) => a + b, 0);
   const t1 = athletes.map(passage).sort((a, b) => total(b) - total(a));
-  const t2 = t1.slice(0, 2).map((x) => passage(ligue.joueurs[x.id])).sort((a, b) => total(b) - total(a));
+  const t2 = t1
+    .slice(0, 2)
+    .map((x) => passage(ligue.joueurs[x.id]))
+    .sort((a, b) => total(b) - total(a));
   return { tours: [t1, t2], vainqueur: t2[0]?.id ?? '' };
 }
 
@@ -284,14 +414,23 @@ export function jouerAllStar(ligue: Ligue): AllStar {
     return [...s.titulaires, ...s.remplacants, ...s.remplacesBlesses].filter((id) => !ligue.joueurs[id].blessure);
   };
   const tous = lignes(ligue);
-  // Match des rookies : rookies contre joueurs de 2e année.
+  // Match des rookies : rookies contre joueurs de 2e année. Un jeune déjà All-Star joue le vrai match, pas celui-ci.
+  const allStars = new Set((['Est', 'Ouest'] as Conference[]).flatMap((c) => effectifAS(c)));
   const jeunes = (exp: (j: Joueur) => boolean) =>
     tous
-      .filter((x) => exp(x.j))
+      .filter((x) => exp(x.j) && !allStars.has(x.j.id))
       .sort((a, b) => production(b.m) - production(a.m))
       .slice(0, 10)
       .map((x) => x.j.id);
-  const rookies = exhibition(rng, ligue, jeunes((j) => !!j.rookie), jeunes((j) => !j.rookie && (j.experience ?? 9) <= 1), 'Rookies', 'Sophomores', 1.2);
+  const rookies = exhibition(
+    rng,
+    ligue,
+    jeunes((j) => !!j.rookie),
+    jeunes((j) => !j.rookie && (j.experience ?? 9) <= 1),
+    'Rookies',
+    'Sophomores',
+    1.2,
+  );
   const as: AllStar = {
     saison: ligue.saison,
     hote: villeAllStar(ligue, ligue.saison),
@@ -300,7 +439,7 @@ export function jouerAllStar(ligue: Ligue): AllStar {
     rookies,
     troisPoints: concoursTirs(rng, ligue, tous),
     dunk: concoursDunk(rng, ligue, tous),
-    match: exhibition(rng, ligue, effectifAS('Est'), effectifAS('Ouest'), 'Est', 'Ouest', 1.38),
+    match: exhibition(rng, ligue, effectifAS('Est'), effectifAS('Ouest'), 'Est', 'Ouest', 1.24),
   };
   // Une sélection fait plaisir.
   for (const c of ['Est', 'Ouest'] as Conference[]) for (const id of effectifAS(c)) ligue.joueurs[id].moral = Math.min(95, ligue.joueurs[id].moral + 5);

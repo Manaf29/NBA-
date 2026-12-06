@@ -804,3 +804,10 @@ les saisons ; longueur de saison réglable.
 - Rapport de l'analyste (`moteur/analyste.ts`) : cinq probable, menace n°1, absents, points forts et faibles (rangs dans la ligue), classement, forme, conseil. Sur le tableau de bord la veille et le jour du match, et avant l'entre-deux en direct. Plus l'analyste est bon, plus le rapport est complet.
 - Échanges : les offres reçues (« Le mettre sur le marché ») montrent les joueurs cliquables avec aperçu, et restent affichées quand on revient sur la fiche.
 - Bug corrigé : un échange fait par le joueur entre deux journées n'était jamais annoncé dans les actualités (`publierTransactionsEnAttente`, publié tout de suite).
+
+### Retours lot F : All-Star en vrai événement
+- Calendrier des annonces : titulaires (vote des fans) 17 jours avant, avec news, message si un de tes joueurs est élu et invitation à voter ; remplaçants (vote des coachs) 10 jours avant.
+- Ton vote de coach : 7 remplaçants par conférence sur la page All-Star ; ton vote compte comme celui d'un des 30 coachs.
+- Le jour J, « Continuer » ouvre l'écran All-Star (ville, année, animation), même sans joueur sélectionné. On vit le week-end épreuve par épreuve : match des rookies (équipes, puis match et feuille de match), concours à 3 pts (1er tour puis finale), concours de dunk (1er tour puis finale), All-Star Game (équipes, puis match et feuille de match). Reprise là où on s'est arrêté (`etape`), bouton « Tout voir ».
+- Bug corrigé : un rookie ou sophomore déjà All-Star ne joue plus le match des rookies.
+- Score du All-Star Game ramené vers les vraies valeurs (~190-215 points par équipe).

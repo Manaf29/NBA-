@@ -1007,3 +1007,18 @@ th.cliquable { cursor: pointer; }
 .rapport-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .rapport-grille h4 { margin: 8px 0 4px; }
 .rapport-liste { list-style: none; padding: 0; margin: 0; display: grid; gap: 3px; }
+
+/* All-Star Weekend */
+.as-fil { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.as-fil span { padding: 4px 10px; border-radius: 999px; background: var(--fond-2); font-size: 0.85em; opacity: 0.6; }
+.as-fil span.fait { opacity: 0.85; }
+.as-fil span.actif { opacity: 1; background: var(--accent, #f28c28); color: #111; font-weight: 700; }
+.as-intro { position: relative; overflow: hidden; border-radius: 16px; padding: 48px 20px; text-align: center; color: #fff;
+  background: radial-gradient(circle at 50% 0%, #3b5bdb 0%, #1d2b4f 55%, #0b1020 100%); }
+.as-intro h1 { font-size: clamp(2.2em, 7vw, 3.6em); margin: 6px 0; letter-spacing: 0.02em; animation: as-zoom 1.2s ease-out; }
+.as-intro-sur { text-transform: uppercase; letter-spacing: 0.25em; font-size: 0.8em; opacity: 0.85; }
+.as-intro-annee { font-size: 1.2em; font-weight: 700; color: #ffd43b; margin-bottom: 10px; }
+.as-intro-texte { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; }
+.as-etoiles span { position: absolute; top: -20px; color: #ffd43b; opacity: 0; animation: as-chute 3s linear infinite; font-size: 18px; }
+@keyframes as-chute { 0% { transform: translateY(0) rotate(0); opacity: 0; } 15% { opacity: 0.9; } 100% { transform: translateY(320px) rotate(200deg); opacity: 0; } }
+@keyframes as-zoom { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }

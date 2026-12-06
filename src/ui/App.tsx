@@ -378,6 +378,11 @@ export function App() {
       return;
     }
     // Le jour de match se voit déjà sur le bouton du haut : pas de bandeau en plus.
+    // Le week-end All-Star s'ouvre directement.
+    if (etat.arret?.page === 'allstar') {
+      aller({ page: 'allstar' });
+      return;
+    }
     setArret(etat.arret?.raison === 'Jour de match' ? null : etat.arret);
   };
   const libelleSuite =

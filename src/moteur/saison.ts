@@ -37,7 +37,7 @@ import {
 } from './international';
 import { journeeGLeague, type EtatGLeague } from './gleague';
 import { finDeSaisonCoachs, intersaisonCoachs, type RegistreCoachs } from './coachsia';
-import { jourAllStar, jouerAllStar, type AllStar } from './allstar';
+import { jourAllStar, journeeAllStar, jouerAllStar, type AllStar, type PrepAllStar } from './allstar';
 import { archiverSaison, calculerAwards, INFOS_AWARD, type LigneCarriere, type ResultatAward } from './awards';
 import { notifier, rappelContrats } from './notifications';
 import { activerExpansion, avancerExpansion, equipesExpansion, expansionEnAttente, realigner, type EtatExpansion, type OptionsExpansion } from './expansion';
@@ -247,6 +247,8 @@ export interface Ligue {
   bilansSaisons?: { saison: number; bilans: Record<string, BilanArchive> }[];
   /** Cérémonie des awards déjà vue (saison). */
   ceremonieVue?: number;
+  /** annonces All-Star de la saison (titulaires, remplaçants, ton vote) */
+  allStarPrep?: PrepAllStar;
   /** nombre de transactions déjà annoncées dans les actualités */
   transactionsPubliees?: number;
   /** boîte de réception (tout ce qui touche ton équipe) */
@@ -794,8 +796,10 @@ export function simulerJour(ligue: Ligue, direct?: string, impose?: ResultatMatc
   const transactionsAvant = ligue.transactions.length;
   // All-Star Weekend à la mi-février.
   let allStarJoue = false;
-  if (ligue.phase === 'saison' && ligue.jour >= jourAllStar(ligue) && !ligue.allStar?.some((a) => a.saison === ligue.saison)) {
-    jouerAllStar(ligue);
+  // (Il a pu être lancé depuis la page All-Star, épreuve par épreuve : les news sortent quand même ce jour-là.)
+  const dejaAllStar = !!ligue.allStar?.some((a) => a.saison === ligue.saison);
+  if (ligue.phase === 'saison' && ligue.jour >= jourAllStar(ligue) && (!dejaAllStar || ligue.jour === jourAllStar(ligue))) {
+    if (!dejaAllStar) jouerAllStar(ligue);
     allStarJoue = true;
   }
   journeeMaillots(ligue);
@@ -837,6 +841,7 @@ export function simulerJour(ligue: Ligue, direct?: string, impose?: ResultatMatc
     }
   }
   if (ligue.phase === 'saison' && (ligue.jour === 75 || ligue.jour === 150)) rappelContrats(ligue);
+  journeeAllStar(ligue);
   ligue.graine = rng.graine;
   const phaseAvant = ligue.phase;
   avancerPhase(ligue);
