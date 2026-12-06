@@ -345,7 +345,7 @@ export function TableauDeBord() {
             </Carte>
           );
         })()}
-        <Carte titre={nomComplet(equipe)}>
+        <Carte titre={nomComplet(equipe)} classe="sans-surlignage">
           <div className="stat-cle">
             <div>
               <strong>
@@ -383,6 +383,7 @@ export function TableauDeBord() {
         </Carte>
 
         <Carte
+          classe="sans-surlignage"
           titre="Prochains matchs"
           actions={
             aVenir[0] && (
@@ -511,7 +512,7 @@ export function TableauDeBord() {
             </div>
           </Carte>
         )}
-        <Carte titre="Derniers résultats">
+        <Carte titre="Derniers résultats" classe="sans-surlignage">
           {joues.length === 0 && <div className="vide">La saison n'a pas encore commencé : clique sur « Jour suivant ».</div>}
           {joues.map((m) => (
             <LigneMatch key={m.id} dom={m.domicile} ext={m.exterieur} resultat={ligue.resultats[m.id]} etiquette={formaterDate(ligue, m.jour, true)} />

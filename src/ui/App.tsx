@@ -154,6 +154,20 @@ function rubriqueDe(vue: Vue, moi: string): IdRubrique | null {
   return RUBRIQUES.find((r) => r.pages.some((p) => p.page === vue.page))?.id ?? null;
 }
 
+/**
+ * Mes joueurs et mon équipe sont surlignés partout (classements, stats, awards, listes), sauf sur les pages
+ * qui ne parlent que de mon équipe : là, tout serait surligné.
+ */
+function surlignerMesJoueurs(vue: Vue, ligue: Ligue): boolean {
+  const moi = ligue.equipeJoueur;
+  const r = rubriqueDe(vue, moi);
+  if (r === 'equipe' || r === 'moi') return false;
+  if (['mesmatchs', 'agenda', 'proprio', 'echanges', 'match', 'direct'].includes(vue.page)) return false;
+  if (vue.page === 'salle' && (!vue.id || vue.id === moi)) return false;
+  if (vue.page === 'joueur' && ligue.joueurs[vue.id]?.equipeId === moi) return false;
+  return true;
+}
+
 const LIBELLE_PHASE: Record<Ligue['phase'], string> = {
   saison: 'Saison régulière',
   playin: 'Play-in',
@@ -655,7 +669,7 @@ export function App() {
               </div>
             )}
           </header>
-          <main className="contenu">
+          <main className={`contenu${surlignerMesJoueurs(vue, ligue) ? ' surligne-moi' : ''}`}>
             <VueCourante.Provider value={vue}>
               {erreur && <div className="erreur">{erreur}</div>}
               <ActionsRequises />

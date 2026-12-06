@@ -141,7 +141,7 @@ export function NomEquipe({ id, court = false, lien = true }: { id: string; cour
   const e = ligue.equipes.find((x) => x.id === id);
   if (!e) return <span className="sous-titre">Agent libre</span>;
   const contenu = (
-    <span className="equipe-nom">
+    <span className={`equipe-nom${id === ligue.equipeJoueur ? ' mon-equipe' : ''}`}>
       <Logo equipe={e} taille={court ? 22 : 26} />
       <span>{court ? e.nom : nomComplet(e)}</span>
     </span>
@@ -166,7 +166,7 @@ export function NomJoueur({ id }: { id: string }) {
   const j = ligue.joueurs[id];
   const bouton = (
     <button
-      className="btn-lien"
+      className={`btn-lien${j && j.equipeId === ligue.equipeJoueur ? ' mon-joueur' : ''}`}
       onClick={(ev) => {
         ev.stopPropagation();
         aller({ page: 'joueur', id });
@@ -216,9 +216,10 @@ export const f1 = (x: number) => x.toFixed(1);
 export const pct = (x: number) => (x * 100).toFixed(1);
 export const minutes = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
 
-export function Carte({ titre, children, actions }: { titre?: ReactNode; children: ReactNode; actions?: ReactNode }) {
+/** `classe="sans-surlignage"` : carte qui ne parle que de mon équipe (mes joueurs n'y sont pas surlignés). */
+export function Carte({ titre, children, actions, classe }: { titre?: ReactNode; children: ReactNode; actions?: ReactNode; classe?: string }) {
   return (
-    <section className="carte">
+    <section className={`carte${classe ? ` ${classe}` : ''}`}>
       {(titre || actions) && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
           {titre && <h2 style={{ margin: 0 }}>{titre}</h2>}

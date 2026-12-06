@@ -861,3 +861,10 @@ les saisons ; longueur de saison réglable.
   - Les articles d'awards sont publiés au moment de la cérémonie (ou si on la passe) : plus de spoiler du MVP avant.
 - **Classements** : nouvel onglet « Ligue » (tableau complet), et en vue Conférences, le classement de la ligue est affiché à côté (en dessous sur petit écran).
 - **Actions obligatoires (comme FM)** (`src/moteur/actions.ts`) : tant que le vote des coachs pour les remplaçants All-Star ou le vote à la réunion des propriétaires n'est pas fait, « Continuer » ne fait pas avancer le temps et ramène à la page de l'action. Une carte d'alerte s'affiche sur toutes les pages, avec « Y aller » ou « Laisser mon assistant voter ».
+
+### Lot M : mes joueurs repérables partout
+
+- `NomJoueur` porte la classe `mon-joueur` (joueur de mon équipe) et `NomEquipe` la classe `mon-equipe`.
+- Sur toutes les pages « ligue » (classements, stats, résultats, awards, cérémonie, All-Star, médias, draft, transactions, fiches des autres équipes…), toute ligne de tableau où apparaît un de mes joueurs ou mon équipe est surlignée en orange (barre à gauche) ; hors tableau, le nom est dans un bandeau orange et les cartes (nominés, prix du mois, MVP ladder) ont un cadre orange.
+- Pas de surlignage sur les pages qui ne parlent que de mon équipe (Mon équipe, Moi, mes matchs, mon calendrier, proprio, ma salle, échanges, box score, direct, fiche de mon joueur) ni dans les cartes « mon équipe » du tableau de bord (`Carte classe="sans-surlignage"`).
+- Vote All-Star des coachs : mes joueurs ont un bouton cerclé d'orange.

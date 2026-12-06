@@ -258,8 +258,44 @@ th.gauche {
   text-align: left;
 }
 
-tr.moi td {
-  background: rgba(242, 140, 40, 0.12);
+tr.moi td,
+.surligne-moi tr:has(.mon-joueur, .mon-equipe) td {
+  background: rgba(242, 140, 40, 0.14);
+}
+tr.moi td:first-child,
+.surligne-moi tr:has(.mon-joueur, .mon-equipe) td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+/* Hors des tableaux (cartes, listes, cérémonie) : le nom de mon joueur est dans un bandeau orange. */
+.surligne-moi .mon-joueur {
+  background: rgba(242, 140, 40, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(242, 140, 40, 0.55);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+.surligne-moi td .mon-joueur {
+  background: none;
+  box-shadow: none;
+  padding: 0;
+}
+.surligne-moi .sans-surlignage tr:not(.moi) td {
+  background: none;
+  box-shadow: none;
+}
+.surligne-moi .sans-surlignage .mon-joueur {
+  background: none;
+  box-shadow: none;
+  padding: 0;
+}
+/* Cartes (nominés des awards, prix du mois, MVP ladder) où apparaît mon joueur : cadre orange. */
+.surligne-moi :is(.carte-nomine, .prix-carte, .ladder-entree, .gagnant-scene):has(.mon-joueur, .mon-equipe) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background-color: rgba(242, 140, 40, 0.1);
+}
+.btn-mien {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 tr.cliquable {
   cursor: pointer;

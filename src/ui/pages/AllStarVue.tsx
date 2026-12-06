@@ -482,7 +482,11 @@ function AvantWeekend() {
                     </p>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                       {candidatsVoteCoach(ligue, c).map((id) => (
-                        <button key={id} className={`btn ${mesVotes.includes(id) ? 'btn-principal' : ''}`} onClick={() => voter(c, id)}>
+                        <button
+                          key={id}
+                          className={`btn ${mesVotes.includes(id) ? 'btn-principal' : ''} ${ligue.joueurs[id].equipeId === ligue.equipeJoueur ? 'btn-mien' : ''}`}
+                          onClick={() => voter(c, id)}
+                        >
                           {ligue.joueurs[id].nom} <span className="sous-titre">{ligue.joueurs[id].poste}</span>
                         </button>
                       ))}

@@ -46,9 +46,7 @@ function Tableau({ liste }: { liste: EvolutionJoueur[] }) {
               <td>
                 <Ecart e={e} />
               </td>
-              <td>
-                {ligue.joueurs[e.joueurId] ? <Potentiel j={ligue.joueurs[e.joueurId]} /> : <Note valeur={e.potApres} />}
-              </td>
+              <td>{ligue.joueurs[e.joueurId] ? <Potentiel j={ligue.joueurs[e.joueurId]} /> : <Note valeur={e.potApres} />}</td>
               <td className="gauche masque-mobile sous-titre">{e.raison}</td>
             </tr>
           ))}
@@ -72,7 +70,10 @@ export function Evolutions() {
     const tries = [...l].sort((a, b) => b.apres - b.avant - (a.apres - a.avant) || b.apres - a.apres);
     return {
       progres: tries.filter((e) => e.apres > e.avant).slice(0, miens ? 99 : 25),
-      declins: [...tries].reverse().filter((e) => e.apres < e.avant).slice(0, miens ? 99 : 25),
+      declins: [...tries]
+        .reverse()
+        .filter((e) => e.apres < e.avant)
+        .slice(0, miens ? 99 : 25),
       stables: tries.filter((e) => e.apres === e.avant),
     };
   }, [bilan, equipe, miens]);
@@ -86,10 +87,13 @@ export function Evolutions() {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <Carte titre={`Intersaison ${nomSaison(bilan.saison)} → ${nomSaison(bilan.saison + 1)} : progressions et déclins`}>
+      <Carte
+        classe={equipe === ligue.equipeJoueur ? 'sans-surlignage' : undefined}
+        titre={`Intersaison ${nomSaison(bilan.saison)} → ${nomSaison(bilan.saison + 1)} : progressions et déclins`}
+      >
         <p className="sous-titre" style={{ marginTop: 0 }}>
-          Chaque été, les joueurs évoluent selon leur âge, leur temps de jeu, leur travail à l'entraînement, leur saison et leur
-          potentiel. Un jeune qui joue et bosse progresse vite ; un vétéran qui domine encore décline peu.
+          Chaque été, les joueurs évoluent selon leur âge, leur temps de jeu, leur travail à l'entraînement, leur saison et leur potentiel. Un jeune qui joue et
+          bosse progresse vite ; un vétéran qui domine encore décline peu.
         </p>
         <div className="ligne-actions" style={{ flexWrap: 'wrap' }}>
           <button className={`btn ${!miens ? 'btn-principal' : ''}`} onClick={() => setMiens(false)}>
@@ -100,11 +104,13 @@ export function Evolutions() {
           </button>
           <select className="btn" value={equipe} onChange={(e) => setEquipe(e.target.value)}>
             <option value="">Une autre équipe…</option>
-            {[...ligue.equipes].sort((a, b) => a.ville.localeCompare(b.ville)).map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.ville} {e.nom}
-              </option>
-            ))}
+            {[...ligue.equipes]
+              .sort((a, b) => a.ville.localeCompare(b.ville))
+              .map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.ville} {e.nom}
+                </option>
+              ))}
           </select>
           {bilans.length > 1 && (
             <select className="btn" value={choix} onChange={(e) => setChoix(Number(e.target.value))}>
