@@ -98,7 +98,7 @@ export const INFOS_ROLE: Record<RoleStaff, { nom: string; effet: string }> = {
   psychologue: { nom: 'Psychologue', effet: 'Moral plus stable dans le vestiaire.' },
   developpement: { nom: 'Coach développement', effet: 'Progression des joueurs de 25 ans et moins.' },
   recruteur: { nom: 'Recruteur en chef', effet: 'Estimations des prospects de la draft plus justes.' },
-  analyste: { nom: 'Analyste', effet: 'Fourchettes de potentiel plus serrées, rapports plus fiables.' },
+  analyste: { nom: 'Analyste', effet: 'Rapport sur chaque adversaire (plus complet s’il est bon), fourchettes de potentiel plus serrées.' },
   coachGLeague: { nom: 'Coach G-League', effet: 'Progression des jeunes qui jouent peu (temps de jeu en G-League).' },
   assistantGLeague: { nom: 'Assistant G-League', effet: 'Complète le travail du coach G-League.' },
   marketing: { nom: 'Directeur marketing', effet: 'Revenus des sponsors et de la billetterie.' },

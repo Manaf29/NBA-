@@ -14,7 +14,7 @@ import { CarteContrat } from '../CarteContrat';
 import { INFOS_COMPETITION, MEDAILLE, carriereInternationale, drapeau } from '../../moteur/international';
 import { LIBELLE_RAISON } from '../../moteur/vestiaire';
 import { libelleChoix, rechercherPreneurs, rechercherPrix, tradesOuverts, type OffreTrade } from '../../moteur/trades';
-import { Carte, Logo, NomEquipe, Note, Potentiel, couleurNote, f1, pct, useJeu } from '../commun';
+import { Carte, Logo, NomEquipe, NomJoueur, Note, Potentiel, couleurNote, f1, pct, useJeu } from '../commun';
 
 const COULEUR_STYLE: Record<string, string> = { Offensif: 'orange', Défensif: 'vert', Équilibré: '' };
 
@@ -51,11 +51,47 @@ export function FicheJoueur({ id }: { id: string }) {
   const po = ligue.stats.playoffs[id]?.mj ? moyennes(ligue.stats.playoffs[id]) : null;
   const derniere = carriere[carriere.length - 1];
   const vedette = saison
-    ? { titre: `Saison ${nomSaison(ligue.saison)}`, mj: saison.mj, min: saison.min, pts: saison.pts, reb: saison.reb, ast: saison.ast, stl: saison.stl, blk: saison.blk, fg: saison.fgPct, tp: saison.tpPct, ft: saison.ftPct }
+    ? {
+        titre: `Saison ${nomSaison(ligue.saison)}`,
+        mj: saison.mj,
+        min: saison.min,
+        pts: saison.pts,
+        reb: saison.reb,
+        ast: saison.ast,
+        stl: saison.stl,
+        blk: saison.blk,
+        fg: saison.fgPct,
+        tp: saison.tpPct,
+        ft: saison.ftPct,
+      }
     : derniere
-      ? { titre: `Saison ${nomSaison(derniere.saison)}`, mj: derniere.mj, min: derniere.min, pts: derniere.pts, reb: derniere.reb, ast: derniere.ast, stl: derniere.stl, blk: derniere.blk, fg: derniere.fgPct, tp: derniere.tpPct, ft: undefined }
+      ? {
+          titre: `Saison ${nomSaison(derniere.saison)}`,
+          mj: derniere.mj,
+          min: derniere.min,
+          pts: derniere.pts,
+          reb: derniere.reb,
+          ast: derniere.ast,
+          stl: derniere.stl,
+          blk: derniere.blk,
+          fg: derniere.fgPct,
+          tp: derniere.tpPct,
+          ft: undefined,
+        }
       : j.reference?.pts !== undefined && !j.genere
-        ? { titre: 'Ses moyennes réelles (dernières saisons)', mj: undefined, min: j.reference.min, pts: j.reference.pts, reb: j.reference.reb, ast: j.reference.pas, stl: j.reference.int, blk: j.reference.ctr, fg: j.reference.fg / 100, tp: j.reference.pct3 ? j.reference.pct3 / 100 : undefined, ft: j.reference.lf / 100 }
+        ? {
+            titre: 'Ses moyennes réelles (dernières saisons)',
+            mj: undefined,
+            min: j.reference.min,
+            pts: j.reference.pts,
+            reb: j.reference.reb,
+            ast: j.reference.pas,
+            stl: j.reference.int,
+            blk: j.reference.ctr,
+            fg: j.reference.fg / 100,
+            tp: j.reference.pct3 ? j.reference.pct3 / 100 : undefined,
+            ft: j.reference.lf / 100,
+          }
         : null;
 
   const bio: string[] = [];
@@ -65,7 +101,10 @@ export function FicheJoueur({ id }: { id: string }) {
   else if (j.genere && j.experience !== undefined) bio.push('Non drafté');
   if (j.formation) bio.push(j.formation);
 
-  const ev = [...ligue.evolutions].reverse().map((b) => ({ b, e: b.entrees.find((x) => x.joueurId === id) })).find((x) => x.e);
+  const ev = [...ligue.evolutions]
+    .reverse()
+    .map((b) => ({ b, e: b.entrees.find((x) => x.joueurId === id) }))
+    .find((x) => x.e);
   const intl = carriereInternationale(ligue, j.id);
   const actus = filActualites(ligue, { joueur: j.id });
 
@@ -104,7 +143,10 @@ export function FicheJoueur({ id }: { id: string }) {
             <span>Potentiel</span>
           </div>
           <div className="fj-rond petit">
-            <strong>{j.forme > 0 ? '+' : ''}{f1(j.forme)}</strong>
+            <strong>
+              {j.forme > 0 ? '+' : ''}
+              {f1(j.forme)}
+            </strong>
             <span>Forme</span>
           </div>
           <div className="fj-rond petit">
@@ -144,9 +186,7 @@ export function FicheJoueur({ id }: { id: string }) {
             </span>
           )}
           {j.demandeTransfert && (
-            <span className="badge rouge">
-              Demande de transfert{j.demandeTransfert.raison ? ` : ${LIBELLE_RAISON[j.demandeTransfert.raison].texte}` : ''}
-            </span>
+            <span className="badge rouge">Demande de transfert{j.demandeTransfert.raison ? ` : ${LIBELLE_RAISON[j.demandeTransfert.raison].texte}` : ''}</span>
           )}
           {ev?.e && ev.e.apres !== ev.e.avant && (
             <span className={`badge ${ev.e.apres > ev.e.avant ? 'vert' : 'rouge'}`} title={ev.e.raison}>
@@ -213,8 +253,11 @@ export function FicheJoueur({ id }: { id: string }) {
                 <ul className="liste-simple">
                   {intl.map(({ t, s, rang }) => (
                     <li key={t.comp + t.annee}>
-                      {MEDAILLE[rang] || `${rang}e`} <strong>{INFOS_COMPETITION[t.comp].nom} {t.annee}</strong> ·{' '}
-                      {s.mj ? `${f1(s.pts / s.mj)} pts, ${f1(s.reb / s.mj)} reb, ${f1(s.ast / s.mj)} pd` : 'n’a pas joué'}
+                      {MEDAILLE[rang] || `${rang}e`}{' '}
+                      <strong>
+                        {INFOS_COMPETITION[t.comp].nom} {t.annee}
+                      </strong>{' '}
+                      · {s.mj ? `${f1(s.pts / s.mj)} pts, ${f1(s.reb / s.mj)} reb, ${f1(s.ast / s.mj)} pd` : 'n’a pas joué'}
                       {t.mvp?.id === j.id && ' · MVP'}
                     </li>
                   ))}
@@ -414,7 +457,8 @@ function StatsCarriere({ j, saison, po }: { j: Joueur; saison: ReturnType<typeof
 /** Recherche d'échange : ce que les autres équipes proposent pour mon joueur, ou ce qu'on me demande pour le leur. */
 function RechercheEchange({ joueurId }: { joueurId: string }) {
   const { ligue, aller } = useJeu();
-  const [res, setRes] = useState<null | { offres: OffreTrade[]; raison: string }>(null);
+  // Les offres restent affichées quand tu reviens sur la fiche (après avoir regardé un joueur ou négocié).
+  const [res, setRes] = useEtatVue<null | { offres: OffreTrade[]; raison: string }>(`offres-${joueurId}`, null);
   const [cours, setCours] = useState(false);
   const j = ligue.joueurs[joueurId];
   const mien = j.equipeId === ligue.equipeJoueur;
@@ -423,7 +467,14 @@ function RechercheEchange({ joueurId }: { joueurId: string }) {
     setTimeout(() => {
       if (mien) {
         const p = rechercherPreneurs(ligue, joueurId);
-        setRes({ offres: p.map((x) => x.offre), raison: p.length ? `${p.length} équipe(s) intéressée(s).` : tradesOuverts(ligue) ? 'Aucune équipe ne fait d’offre valable pour lui en ce moment.' : 'La trade deadline est passée.' });
+        setRes({
+          offres: p.map((x) => x.offre),
+          raison: p.length
+            ? `${p.length} équipe(s) intéressée(s).`
+            : tradesOuverts(ligue)
+              ? 'Aucune équipe ne fait d’offre valable pour lui en ce moment.'
+              : 'La trade deadline est passée.',
+        });
       } else {
         const r = rechercherPrix(ligue, joueurId);
         setRes({ offres: r.offre ? [r.offre] : [], raison: r.raison });
@@ -431,7 +482,28 @@ function RechercheEchange({ joueurId }: { joueurId: string }) {
       setCours(false);
     }, 20);
   };
-  const liste = (ids: string[], cs: OffreTrade['choixA']) => [...ids.map((id) => ligue.joueurs[id]?.nom ?? id), ...cs.map((c) => libelleChoix(ligue, c))].join(', ');
+  // Les joueurs sont cliquables, avec leur aperçu au survol (appui puis retour sur mobile).
+  const liste = (ids: string[], cs: OffreTrade['choixA']) => (
+    <>
+      {ids.map((id, k) => (
+        <span key={id}>
+          {k > 0 && ', '}
+          <NomJoueur id={id} />{' '}
+          {ligue.joueurs[id] && (
+            <span className="sous-titre">
+              ({ligue.joueurs[id].poste}, {ligue.joueurs[id].general})
+            </span>
+          )}
+        </span>
+      ))}
+      {cs.map((c, k) => (
+        <span key={k}>
+          {ids.length + k > 0 && ', '}
+          {libelleChoix(ligue, c)}
+        </span>
+      ))}
+    </>
+  );
   return (
     <>
       <button className="btn" onClick={lancer} disabled={cours}>
@@ -474,9 +546,7 @@ function ChoixNumero({ joueurId, onFermer }: { joueurId: string; onFermer: () =>
     <div className="lecteur-fond" onClick={onFermer}>
       <article className="lecteur" onClick={(e) => e.stopPropagation()} style={{ padding: 20 }}>
         <h2 style={{ marginTop: 0 }}>Numéro de {j.nom}</h2>
-        <p className="sous-titre">
-          Vert : libre · gris : porté par un coéquipier · rouge : retiré par le club. Clique sur un numéro libre.
-        </p>
+        <p className="sous-titre">Vert : libre · gris : porté par un coéquipier · rouge : retiré par le club. Clique sur un numéro libre.</p>
         <div className="grille-numeros">
           {numeros.map((n) => (
             <button
@@ -499,7 +569,11 @@ function ChoixNumero({ joueurId, onFermer }: { joueurId: string; onFermer: () =>
         </div>
         {erreur && <div className="erreur">{erreur}</div>}
         <div className="sous-titre" style={{ marginTop: 10 }}>
-          Retirés au club : {numeros.filter((n) => n.etat === 'retire').map((n) => `${n.numero} (${n.par})`).join(', ') || 'aucun'}
+          Retirés au club :{' '}
+          {numeros
+            .filter((n) => n.etat === 'retire')
+            .map((n) => `${n.numero} (${n.par})`)
+            .join(', ') || 'aucun'}
         </div>
         <button className="btn" style={{ marginTop: 10 }} onClick={onFermer}>
           Fermer

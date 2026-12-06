@@ -11,6 +11,7 @@ import { saisonsRatees } from './vestiaire';
 import type { Ligue } from './saison';
 import { notifier, type CatNotif } from './notifications';
 import type { LigneStats, ResultatMatch } from './types';
+import type { Transaction } from './intersaison';
 
 export type TypeActu = 'match' | 'performance' | 'blessure' | 'transaction' | 'serie' | 'rumeur' | 'article' | 'presse' | 'evenement';
 
@@ -223,8 +224,20 @@ function bilan(ligue: Ligue, equipe: string) {
 const PALIERS_VICTOIRES = [7, 10, 13, 16, 20];
 const PALIERS_DEFAITES = [7, 10, 14, 18];
 
-function transactionsDuJour(ligue: Ligue, depuis: number) {
-  const nouvelles = ligue.transactions.slice(depuis);
+/** Publie les transactions pas encore annoncées (y compris les échanges que tu fais entre deux journées). */
+export function publierTransactionsEnAttente(ligue: Ligue, depuis?: number): void {
+  const n = ligue.transactions.length;
+  const fin = Math.min(depuis ?? n, n);
+  const marque = Math.min(ligue.transactionsPubliees ?? fin, fin);
+  // Échanges récents faits hors des journées (par toi), pas encore annoncés ; puis tout ce qui s'est passé pendant la journée.
+  const enRetard = ligue.transactions
+    .slice(marque, fin)
+    .filter((t) => t.type === 'trade' && t.saison === ligue.saison && (t.echange?.jour ?? -99) >= ligue.jour - 3);
+  transactionsDuJour(ligue, [...enRetard, ...ligue.transactions.slice(fin)]);
+  ligue.transactionsPubliees = n;
+}
+
+function transactionsDuJour(ligue: Ligue, nouvelles: Transaction[]) {
   const vus = new Set<string>();
   const moi = ligue.equipeJoueur;
   for (const t of nouvelles) {
@@ -469,7 +482,7 @@ export function genererActualites(ligue: Ligue, j: Journee): void {
       importance: jours >= 120 && jr.general >= 78 ? 3 : jours >= 20 || mien ? 2 : 1,
     });
   }
-  transactionsDuJour(ligue, j.transactionsAvant);
+  publierTransactionsEnAttente(ligue, j.transactionsAvant);
   // Séries de victoires et de défaites.
   const ontJoue = new Set(j.resultats.filter((r) => r.phase === 'saison').flatMap((r) => [r.domicile, r.exterieur]));
   for (const id of ontJoue) {

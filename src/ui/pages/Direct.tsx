@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ActionMatch, LigneStats, ResultatMatch } from '../../moteur/types';
+import type { ActionMatch, ResultatMatch } from '../../moteur/types';
 import type { Discours, Intervention } from '../../moteur/match';
 import { LIBELLES, TACTIQUE_DEFAUT, type Tactique } from '../../moteur/tactiques';
-import { Carte, Logo, NomJoueur, couleurNote, useJeu } from '../commun';
+import { Carte, Logo, useJeu } from '../commun';
+import { RapportAnalyste } from '../RapportAnalyste';
+import { BoxLive, conseilsAssistants, StatsEquipesLive, totaux, useNomsJoueurs } from './DirectStats';
 
 /** Secondes de jeu écoulées depuis le début du match au moment d'une action. */
 function ecoule(a: ActionMatch): number {
@@ -25,52 +27,19 @@ const VITESSES = [
   { v: 64, nom: 'Résumé rapide' },
 ];
 
-const ICONE: Record<string, string> = { panier: '🏀', trois: '🎯', rate: '·', contre: '🖐️', perte: '↩︎', faute: '🟨', lf: '◎', rebond: '⤴︎', changement: '⇄', periode: '⏱', info: 'ℹ︎' };
-
-function Box({ lignes, terrain, energie }: { lignes: LigneStats[]; terrain: string[]; energie: Record<string, number> }) {
-  const tries = [...lignes].filter((l) => l.sec > 0 || terrain.includes(l.joueurId)).sort((a, b) => Number(terrain.includes(b.joueurId)) - Number(terrain.includes(a.joueurId)) || b.sec - a.sec);
-  return (
-    <div className="table-defile">
-      <table>
-        <thead>
-          <tr>
-            <th className="gauche">Joueur</th>
-            <th>Min</th>
-            <th>Pts</th>
-            <th>Rbd</th>
-            <th>Pd</th>
-            <th>Fautes</th>
-            <th className="gauche">Énergie</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tries.map((l) => {
-            const en = Math.round((energie[l.joueurId] ?? 1) * 100);
-            return (
-              <tr key={l.joueurId} style={terrain.includes(l.joueurId) ? { background: 'rgba(242,140,40,0.08)' } : undefined}>
-                <td className="gauche">
-                  {terrain.includes(l.joueurId) && <span className="badge orange">●</span>} <NomJoueur id={l.joueurId} />
-                </td>
-                <td>{Math.floor(l.sec / 60)}</td>
-                <td>
-                  <strong>{l.pts}</strong>
-                </td>
-                <td>{l.oreb + l.dreb}</td>
-                <td>{l.ast}</td>
-                <td style={{ color: l.pf >= 5 ? 'var(--rouge)' : undefined }}>{l.pf}</td>
-                <td className="gauche" style={{ minWidth: 70 }}>
-                  <div className="jauge">
-                    <div style={{ width: `${en}%`, background: couleurNote(en) }} />
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
+const ICONE: Record<string, string> = {
+  panier: '🏀',
+  trois: '🎯',
+  rate: '·',
+  contre: '🖐️',
+  perte: '↩︎',
+  faute: '🟨',
+  lf: '◎',
+  rebond: '⤴︎',
+  changement: '⇄',
+  periode: '⏱',
+  info: 'ℹ︎',
+};
 
 export interface PropsDirect {
   resultat: ResultatMatch;
@@ -96,6 +65,9 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
   const [pauseQuarts, setPauseQuarts] = useState(true);
   const [panneau, setPanneau] = useState<'banc' | 'tactique' | 'cinq' | null>(null);
   const [cinq, setCinq] = useState<string[]>([]);
+  const [sortant, setSortant] = useState<string | null>(null);
+  const [ongletStats, setOngletStats] = useState<'box' | 'equipes'>('box');
+  const noms = useNomsJoueurs();
   const termine = horlogeJeu >= fin;
   const dernier = useRef(performance.now());
   const moi = ligue.equipeJoueur;
@@ -167,6 +139,31 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
   const intervenir = (iv: Omit<Intervention, 't' | 'equipeId'>) => {
     setPause(true);
     onIntervenir({ ...iv, t: horlogeJeu + 0.01, equipeId: moi });
+  };
+
+  // Conseils des assistants : revus toutes les 3 minutes de jeu environ.
+  const tranche = Math.floor(horlogeJeu / 180);
+  const conseils = useMemo(
+    () =>
+      termine
+        ? []
+        : conseilsAssistants({
+            noms,
+            moi: mesJoueurs,
+            adv: box.filter((l) => l.equipeId !== moi),
+            terrain: surTerrain,
+            energie,
+            tactique,
+            ecart: moi === dom.id ? scoreDom - scoreExt : scoreExt - scoreDom,
+            temps: horlogeJeu,
+          }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tranche, termine, interventions.length],
+  );
+  const changerUn = (entrant: string) => {
+    if (!sortant) return;
+    setSortant(null);
+    intervenir({ cinq: surTerrain.map((id) => (id === sortant ? entrant : id)) });
   };
 
   if (!actions.length) return <div className="vide">Pas de match en direct disponible.</div>;
@@ -252,7 +249,12 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
             <button className={`btn ${panneau === 'banc' ? 'actif' : ''}`} onClick={() => setPanneau(panneau === 'banc' ? null : 'banc')}>
               🗣️ Parler aux joueurs
             </button>
-            <button className="btn" disabled={tempsMorts >= 7} onClick={() => intervenir({ tempsMort: true })} title="Souffle et coup de fouet pendant ~2 minutes">
+            <button
+              className="btn"
+              disabled={tempsMorts >= 7}
+              onClick={() => intervenir({ tempsMort: true })}
+              title="Souffle et coup de fouet pendant ~2 minutes"
+            >
               ⏱ Temps mort ({7 - tempsMorts} restants)
             </button>
             <button className={`btn ${panneau === 'tactique' ? 'actif' : ''}`} onClick={() => setPanneau(panneau === 'tactique' ? null : 'tactique')}>
@@ -288,11 +290,7 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
             {(['rythme', 'attaque', 'volume3', 'defense'] as const).map((cle) => (
               <label key={cle} className="champ-tactique">
                 <span>{{ rythme: 'Rythme', attaque: 'Attaque', volume3: 'Tirs à 3 pts', defense: 'Défense' }[cle]}</span>
-                <select
-                  className="btn"
-                  value={tactique[cle]}
-                  onChange={(e) => intervenir({ tactique: { [cle]: e.target.value } as Intervention['tactique'] })}
-                >
+                <select className="btn" value={tactique[cle]} onChange={(e) => intervenir({ tactique: { [cle]: e.target.value } as Intervention['tactique'] })}>
                   {Object.entries(LIBELLES[cle]).map(([v, n]) => (
                     <option key={v} value={v}>
                       {n}
@@ -303,7 +301,11 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
             ))}
             <label className="champ-tactique">
               <span>Prise à deux sur la star</span>
-              <select className="btn" value={tactique.priseADeux ? 'oui' : 'non'} onChange={(e) => intervenir({ tactique: { priseADeux: e.target.value === 'oui' } })}>
+              <select
+                className="btn"
+                value={tactique.priseADeux ? 'oui' : 'non'}
+                onChange={(e) => intervenir({ tactique: { priseADeux: e.target.value === 'oui' } })}
+              >
                 <option value="non">Non</option>
                 <option value="oui">Oui</option>
               </select>
@@ -312,7 +314,39 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
         )}
         {!termine && panneau === 'cinq' && (
           <div className="direct-panneau" style={{ display: 'block' }}>
-            <p className="sous-titre" style={{ marginTop: 0 }}>Choisis les 5 joueurs à mettre sur le terrain ({cinq.length}/5).</p>
+            <p className="sous-titre" style={{ marginTop: 0 }}>
+              <strong>Un seul changement :</strong> touche le joueur qui sort, puis celui qui entre.
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
+              {surTerrain
+                .filter((id) => mesJoueurs.some((l) => l.joueurId === id))
+                .map((id) => {
+                  const l = mesJoueurs.find((x) => x.joueurId === id)!;
+                  return (
+                    <button key={id} className={`btn ${sortant === id ? 'btn-principal' : ''}`} onClick={() => setSortant(sortant === id ? null : id)}>
+                      ⬆ {ligue.joueurs[id]?.nom}{' '}
+                      <span className="sous-titre">
+                        {Math.round((energie[id] ?? 1) * 100)}% · {l.pf} f.
+                      </span>
+                    </button>
+                  );
+                })}
+            </div>
+            {sortant && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+                {mesJoueurs
+                  .filter((l) => !surTerrain.includes(l.joueurId) && l.pf < 6)
+                  .map((l) => (
+                    <button key={l.joueurId} className="btn" onClick={() => changerUn(l.joueurId)}>
+                      ⬇ {ligue.joueurs[l.joueurId]?.nom}{' '}
+                      <span className="sous-titre">
+                        {ligue.joueurs[l.joueurId]?.poste} · {Math.round((energie[l.joueurId] ?? 1) * 100)}%
+                      </span>
+                    </button>
+                  ))}
+              </div>
+            )}
+            <p className="sous-titre">Ou choisis les 5 joueurs d’un coup ({cinq.length}/5) :</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {mesJoueurs.map((l) => {
                 const j = ligue.joueurs[l.joueurId];
@@ -325,7 +359,10 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
                     disabled={l.pf >= 6}
                     onClick={() => setCinq(choisi ? cinq.filter((x) => x !== l.joueurId) : cinq.length < 5 ? [...cinq, l.joueurId] : cinq)}
                   >
-                    {j?.nom ?? l.joueurId} <span className="sous-titre">{j?.poste} · {en}% · {l.pf} f.</span>
+                    {j?.nom ?? l.joueurId}{' '}
+                    <span className="sous-titre">
+                      {j?.poste} · {en}% · {l.pf} f.
+                    </span>
                   </button>
                 );
               })}
@@ -336,11 +373,62 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
           </div>
         )}
       </Carte>
+      {horlogeJeu === 0 && !termine && <RapportAnalyste advId={moi === dom.id ? ext.id : dom.id} />}
+      {conseils.length > 0 && (
+        <Carte titre="🧠 Tes assistants">
+          {conseils.map((c) => (
+            <p key={c} style={{ margin: '4px 0' }}>
+              « {c} »
+            </p>
+          ))}
+        </Carte>
+      )}
       <div className="grille">
+        <Carte
+          titre="Stats en direct"
+          actions={
+            <span className="ligne-actions">
+              <button className={`btn ${ongletStats === 'box' ? 'btn-principal' : ''}`} onClick={() => setOngletStats('box')}>
+                Box score
+              </button>
+              <button className={`btn ${ongletStats === 'equipes' ? 'btn-principal' : ''}`} onClick={() => setOngletStats('equipes')}>
+                Équipes
+              </button>
+            </span>
+          }
+        >
+          {ongletStats === 'equipes' ? (
+            <StatsEquipesLive
+              a={totaux(box.filter((l) => l.equipeId === ext.id))}
+              b={totaux(box.filter((l) => l.equipeId === dom.id))}
+              nomA={ext.nom}
+              nomB={dom.nom}
+            />
+          ) : (
+            <>
+              <h4 style={{ margin: '4px 0' }}>
+                {ext.ville} {ext.nom}
+              </h4>
+              <BoxLive lignes={box.filter((l) => l.equipeId === ext.id)} terrain={terrainExt} energie={energie} />
+              <h4 style={{ margin: '12px 0 4px' }}>
+                {dom.ville} {dom.nom}
+              </h4>
+              <BoxLive lignes={box.filter((l) => l.equipeId === dom.id)} terrain={terrainDom} energie={energie} />
+            </>
+          )}
+        </Carte>
         <Carte titre="Commentaire">
           {fil.length === 0 && <div className="vide">Entre-deux… le match commence !</div>}
           {fil.map((x, i) => (
-            <div key={actions.length - idx + i + x.texte} style={{ padding: '5px 0', borderTop: i ? '1px solid var(--bord)' : 0, opacity: i === 0 ? 1 : 0.85, fontWeight: x.type === 'trois' || x.type === 'contre' || x.type === 'periode' || x.type === 'info' ? 700 : 400 }}>
+            <div
+              key={actions.length - idx + i + x.texte}
+              style={{
+                padding: '5px 0',
+                borderTop: i ? '1px solid var(--bord)' : 0,
+                opacity: i === 0 ? 1 : 0.85,
+                fontWeight: x.type === 'trois' || x.type === 'contre' || x.type === 'periode' || x.type === 'info' ? 700 : 400,
+              }}
+            >
               <span className="sous-titre" style={{ marginRight: 8, fontVariantNumeric: 'tabular-nums' }}>
                 {nomPeriode(x.periode)} {horloge(x.restant)}
               </span>
@@ -351,14 +439,6 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
             </div>
           ))}
         </Carte>
-        <div style={{ display: 'grid', gap: 16 }}>
-          <Carte titre={`${ext.ville} ${ext.nom}`}>
-            <Box lignes={box.filter((l) => l.equipeId === ext.id)} terrain={terrainExt} energie={energie} />
-          </Carte>
-          <Carte titre={`${dom.ville} ${dom.nom}`}>
-            <Box lignes={box.filter((l) => l.equipeId === dom.id)} terrain={terrainDom} energie={energie} />
-          </Carte>
-        </div>
       </div>
     </div>
   );

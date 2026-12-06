@@ -796,3 +796,11 @@ les saisons ; longueur de saison réglable.
 - Fin de saison étape par étape (`moteur/finsaison.ts`) : cérémonie des awards (ou « Passer »), loterie (news « telle équipe a le 1er choix » et message sur ton rang), draft (ou « Draft auto »), puis free agency.
 - Mon calendrier : matchs amicaux, et jours sans match marqués « Entraînement » ou « Repos » (lendemain de match).
 - Compétitions internationales quand on n'est pas sélectionneur : mis de côté (facultatif).
+
+### Retours lot E : direct, analyste, échanges
+- Direct : stats en direct avec onglets « Box score » (tirs, 3 pts, LF, rebonds, passes, int., contres, BP, fautes, +/-, énergie, pour les deux équipes) et « Équipes » (face-à-face : % au tir, à 3 pts, LF, rebonds, passes…).
+- Direct : changement d'un seul joueur (le sortant puis l'entrant), en plus du changement des 5.
+- Direct : conseils des assistants, revus toutes les 3 minutes de jeu (adresse adverse à 3 pts, raquette, rebond, pertes de balle, fatigue, fautes, joueur adverse en feu, joueur maladroit, écart).
+- Rapport de l'analyste (`moteur/analyste.ts`) : cinq probable, menace n°1, absents, points forts et faibles (rangs dans la ligue), classement, forme, conseil. Sur le tableau de bord la veille et le jour du match, et avant l'entre-deux en direct. Plus l'analyste est bon, plus le rapport est complet.
+- Échanges : les offres reçues (« Le mettre sur le marché ») montrent les joueurs cliquables avec aperçu, et restent affichées quand on revient sur la fiche.
+- Bug corrigé : un échange fait par le joueur entre deux journées n'était jamais annoncé dans les actualités (`publierTransactionsEnAttente`, publié tout de suite).

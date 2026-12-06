@@ -247,6 +247,8 @@ export interface Ligue {
   bilansSaisons?: { saison: number; bilans: Record<string, BilanArchive> }[];
   /** Cérémonie des awards déjà vue (saison). */
   ceremonieVue?: number;
+  /** nombre de transactions déjà annoncées dans les actualités */
+  transactionsPubliees?: number;
   /** boîte de réception (tout ce qui touche ton équipe) */
   notifications?: import('./notifications').Notif[];
   /** où tu t'es arrêté dans la cérémonie en cours (pour la reprendre) */
@@ -1214,7 +1216,11 @@ export function lancerSaison(ligue: Ligue, options: { couperAuto?: boolean } = {
   if (ligue.entrainement) ligue.entrainement.matchs = {};
   if (ligue.emploi && !ligue.emploi.licencie) ligue.emploi = undefined;
   for (const j of Object.values(ligue.joueurs)) if (j.equipeId !== AGENT_LIBRE) delete j.droitsBird;
-  if (ligue.transactions.length > 3000) ligue.transactions.splice(0, ligue.transactions.length - 3000);
+  if (ligue.transactions.length > 3000) {
+    const coupe = ligue.transactions.length - 3000;
+    ligue.transactions.splice(0, coupe);
+    if (ligue.transactionsPubliees !== undefined) ligue.transactionsPubliees = Math.max(0, ligue.transactionsPubliees - coupe);
+  }
   ligue.calendrier = genererCalendrier(ligue.equipes, rng, 0, ligue.reglages?.format ?? 'nba').map((m) => ({ ...m, phase: 'saison' as const }));
   archiverMesMatchs(ligue);
   ligue.resultats = {};

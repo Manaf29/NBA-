@@ -993,3 +993,17 @@ th.cliquable { cursor: pointer; }
 .msg-date { white-space: nowrap; font-size: 0.85em; }
 .msg-corps { padding: 0 10px 10px 36px; }
 .cal-type-jour { font-size: 0.72em; opacity: 0.6; margin-top: 2px; }
+
+/* Stats d'équipe en direct */
+.live-stats { display: grid; gap: 2px; }
+.live-stats-tete, .live-stats-ligne { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; padding: 6px 4px; }
+.live-stats-ligne { border-top: 1px solid var(--bord); }
+.live-stats-tete > :first-child, .live-stats-ligne > :first-child { text-align: left; }
+.live-stats-tete > :last-child, .live-stats-ligne > :last-child { text-align: right; }
+.live-stats-ligne > :nth-child(2) { text-align: center; }
+.live-mieux { font-weight: 800; color: var(--accent, #f28c28); }
+.box-live td, .box-live th { padding: 4px 6px; }
+.rapport-tete { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.rapport-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.rapport-grille h4 { margin: 8px 0 4px; }
+.rapport-liste { list-style: none; padding: 0; margin: 0; display: grid; gap: 3px; }

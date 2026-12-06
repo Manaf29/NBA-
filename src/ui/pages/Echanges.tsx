@@ -1,3 +1,4 @@
+import { publierTransactionsEnAttente } from '../../moteur/actualites';
 import { useState } from 'react';
 import { formaterMillions, masseSalariale } from '../../moteur/contrats';
 import { dateDuJour } from '../../moteur/saison';
@@ -70,7 +71,14 @@ export function Echanges({ initiale }: { initiale?: OffreTrade }) {
       <Carte titre="Échanges">
         <div className="ligne-actions">
           <span>Avec :</span>
-          <select className="btn" value={partenaire} onChange={(e) => { reset(e.target.value); setMessage(null); }}>
+          <select
+            className="btn"
+            value={partenaire}
+            onChange={(e) => {
+              reset(e.target.value);
+              setMessage(null);
+            }}
+          >
             {autres.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.ville} {e.nom}
@@ -85,9 +93,8 @@ export function Echanges({ initiale }: { initiale?: OffreTrade }) {
               ? `Trade deadline : ${deadline}.`
               : 'Les échanges sont ouverts pendant l’intersaison.'
             : 'La trade deadline est passée : les échanges rouvriront après la saison.'}{' '}
-          Chaque équipe juge un échange avec la même règle de valeur (niveau, âge, potentiel, contrat), selon son projet : une équipe qui
-          reconstruit préfère les jeunes et les choix de draft, un prétendant veut du talent tout de suite. Les joueurs franchise ne partent
-          presque jamais.
+          Chaque équipe juge un échange avec la même règle de valeur (niveau, âge, potentiel, contrat), selon son projet : une équipe qui reconstruit préfère
+          les jeunes et les choix de draft, un prétendant veut du talent tout de suite. Les joueurs franchise ne partent presque jamais.
         </p>
       </Carte>
 
@@ -112,13 +119,16 @@ export function Echanges({ initiale }: { initiale?: OffreTrade }) {
           />
         </div>
         <p className="sous-titre">
-          Salaires : tu envoies {formaterMillions(sal(mesJ))}, tu reçois {formaterMillions(sal(leursJ))}. Coche ou décoche des joueurs dans les listes plus bas pour ajuster.
+          Salaires : tu envoies {formaterMillions(sal(mesJ))}, tu reçois {formaterMillions(sal(leursJ))}. Coche ou décoche des joueurs dans les listes plus bas
+          pour ajuster.
         </p>
         {!vide && (
           <div>
             <div className="sous-titre">Leur avis sur l'échange :</div>
             <div className="jauge-avis">
-              <div style={{ width: `${Math.min(100, ratio * 60)}%`, background: ratio >= 1.08 ? 'var(--vert)' : ratio >= 0.92 ? 'var(--accent)' : 'var(--rouge)' }} />
+              <div
+                style={{ width: `${Math.min(100, ratio * 60)}%`, background: ratio >= 1.08 ? 'var(--vert)' : ratio >= 0.92 ? 'var(--accent)' : 'var(--rouge)' }}
+              />
             </div>
           </div>
         )}
@@ -132,6 +142,7 @@ export function Echanges({ initiale }: { initiale?: OffreTrade }) {
               const r = reponseIA(ligue, offre);
               if (r.accepte) {
                 executerTrade(ligue, offre);
+                publierTransactionsEnAttente(ligue);
                 reset();
                 await actualiser();
               }
@@ -155,17 +166,38 @@ export function Echanges({ initiale }: { initiale?: OffreTrade }) {
           >
             Que demandent-ils ?
           </button>
-          <button className="btn" onClick={() => { reset(); setMessage(null); }}>
+          <button
+            className="btn"
+            onClick={() => {
+              reset();
+              setMessage(null);
+            }}
+          >
             Vider
           </button>
         </div>
       </Carte>
 
       <div className="deux-colonnes">
-        <Cote titre="Tu envoies" equipe={moi} choisis={mesJ} basculer={(id) => basculer(mesJ, setMesJ, id)} choix={choixMoi} choixPris={mesC} basculerChoix={(k) => basculer(mesC, setMesC, k)} />
-        <Cote titre="Tu reçois" equipe={partenaire} choisis={leursJ} basculer={(id) => basculer(leursJ, setLeursJ, id)} choix={choixEux} choixPris={leursC} basculerChoix={(k) => basculer(leursC, setLeursC, k)} />
+        <Cote
+          titre="Tu envoies"
+          equipe={moi}
+          choisis={mesJ}
+          basculer={(id) => basculer(mesJ, setMesJ, id)}
+          choix={choixMoi}
+          choixPris={mesC}
+          basculerChoix={(k) => basculer(mesC, setMesC, k)}
+        />
+        <Cote
+          titre="Tu reçois"
+          equipe={partenaire}
+          choisis={leursJ}
+          basculer={(id) => basculer(leursJ, setLeursJ, id)}
+          choix={choixEux}
+          choixPris={leursC}
+          basculerChoix={(k) => basculer(leursC, setLeursC, k)}
+        />
       </div>
-
     </div>
   );
 }
@@ -184,7 +216,10 @@ function BoiteCote(props: {
     <div className="trade-cote" style={{ borderTopColor: e.couleurs[0] }}>
       <div className="surtitre">{props.titre}</div>
       <div className="trade-equipe">
-        <Logo equipe={e} taille={30} /> <strong>{e.ville} {e.nom}</strong>
+        <Logo equipe={e} taille={30} />{' '}
+        <strong>
+          {e.ville} {e.nom}
+        </strong>
       </div>
       {props.joueurs.length === 0 && props.choix.length === 0 && <div className="sous-titre">Rien pour l’instant.</div>}
       {props.joueurs.map((id) => {
@@ -246,7 +281,12 @@ function Cote(props: {
                   <input type="checkbox" checked={props.choisis.includes(j.id)} onChange={() => props.basculer(j.id)} />
                 </td>
                 <td className="gauche">
-                  <NomJoueur id={j.id} /> {fp?.id === j.id && <span className="badge orange" title="Joueur franchise">★</span>}
+                  <NomJoueur id={j.id} />{' '}
+                  {fp?.id === j.id && (
+                    <span className="badge orange" title="Joueur franchise">
+                      ★
+                    </span>
+                  )}
                   <div className="sous-titre">
                     {j.poste} · {j.age} ans{j.contrat?.type === 'twoWay' ? ' · two-way' : ''}
                   </div>

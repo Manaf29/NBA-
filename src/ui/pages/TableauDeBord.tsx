@@ -1,3 +1,4 @@
+import { RapportAnalyste } from '../RapportAnalyste';
 import { ListeMessages } from './Messages';
 import { nonLues } from '../../moteur/notifications';
 import { useMemo } from 'react';
@@ -491,6 +492,7 @@ export function TableauDeBord() {
           </Carte>
         )}
         <BoiteMessages />
+        {prochain && adversaire && prochain.jour - ligue.jour <= 1 && <RapportAnalyste advId={adversaire} />}
         {aLaUne.length > 0 && (
           <Carte
             titre="À la une"
