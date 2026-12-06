@@ -69,3 +69,29 @@ Liste gardée telle quelle en attendant la suite des retours. Rien n'est commenc
   - et l'équipe qui domine la ligue (meilleur bilan) doit compter même si elle était attendue.
 - **GM de l'année** : pas seulement le bilan de l'équipe de l'élu Coach de l'année. Prendre en compte la gestion, l'objectif atteint, les transactions de la saison et l'amélioration de l'effectif.
 - **Défenseur de l'année** : pas seulement les contres, les interceptions ou les rebonds. Ajouter **l'impact défensif réel** : rating défensif de l'équipe avec et sans lui sur le terrain. Aujourd'hui, des joueurs réputés mauvais défenseurs entrent dans le top 10 grâce aux interceptions et aux rebonds défensifs.
+
+## Lot 3 (reçu le 6 décembre 2026)
+
+### 12. Sixième homme de l'année
+- Un remplaçant **impactant** dans une équipe qui gagne (crédibles : équipes du top 8 / qualifiées en playoffs), pas le meilleur marqueur du banc d'une équipe faible.
+- Mélange : ses stats et le classement de l'équipe. Pas toujours un joueur des 3-4 meilleures équipes : un remplaçant d'une 5e de conférence avec de meilleures stats peut gagner.
+
+### 13. MVP
+- Le système actuel est déjà bon (perf collective, individuelle, impact). Ajouter un bonus de **saison historique** : des moyennes rarissimes (35-10, 35-9…) dans une équipe du top 4 de conférence peuvent battre le n°1 du meilleur bilan qui tourne à 29-30 points (exemple : Westbrook 2017).
+
+### 14. Avancer événement par événement, toute l'année
+- Le bouton du haut mène au **prochain événement**, pas directement au prochain match : en saison, en fin de saison, à l'intersaison.
+- Fin de saison étape par étape : loterie (puis news « telle équipe a le 1er choix »), puis draft, puis free agency…
+- Facultatif, mis de côté : compétitions internationales quand je ne suis pas sélectionneur. Quand je le suis, il faut un suivi correct (même léger).
+- **Calendrier** : tous les événements bien marqués, et les jours « vides » marqués comme **entraînement** ou **repos**.
+
+### 15. Navigation : revenir où j'étais
+- En revenant d'une page (exemple : fiche d'un joueur ouverte depuis Mon équipe → Effectif), revenir **au même onglet et à la même position** dans la page (haut ou bas), pas au début de la page.
+
+### 16. Articles moins fréquents
+- Prospects : beaucoup trop de portraits. Seulement de temps en temps.
+- Même chose pour les reportages sur les joueurs NBA : plus rares.
+
+### 17. Mobile (appli Android)
+- Solution B : une vraie appli Android (APK installé à la main, sans store).
+- Affichage **simple, aéré, pas chargé**, facile à lire et à utiliser. S'inspirer de Basketball Manager sur mobile, en gardant notre style et la profondeur du jeu.
