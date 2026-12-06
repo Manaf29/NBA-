@@ -788,3 +788,11 @@ les saisons ; longueur de saison réglable.
 - Boîte de messages (`moteur/notifications.ts`) : blessures et retours (staff médical), rumeurs, transactions, performances, vestiaire, récompenses, bilan du proprio, contrats en fin de saison (rappel à mi-saison et en fin de saison). Carte sur le tableau de bord (non lus d'abord) et page « Messages » avec filtres.
 - Le filtre « Mon équipe » des actualités existe déjà.
 - Navigation : le bouton Retour ramène au même onglet (fiche équipe, fiche joueur, actualités, histoire, transactions, mes matchs) et à la même position dans la page (`useEtatVue`, mémoire attachée à chaque écran de l'historique).
+
+### Retours lot D : avancer événement par événement
+- « Continuer » fait défiler les jours un par un jusqu'au prochain événement.
+- Jour de match : le bouton devient « 🏀 Jour de match » (ouvre le direct), avec « Simuler » à côté. Plus de bandeau « Jour de match ».
+- Après un match (simulé ou en direct) : feuille de match, puis conférence / « news du jour » (toutes les news depuis la veille, nouveau filtre « Du jour »), puis tableau de bord.
+- Fin de saison étape par étape (`moteur/finsaison.ts`) : cérémonie des awards (ou « Passer »), loterie (news « telle équipe a le 1er choix » et message sur ton rang), draft (ou « Draft auto »), puis free agency.
+- Mon calendrier : matchs amicaux, et jours sans match marqués « Entraînement » ou « Repos » (lendemain de match).
+- Compétitions internationales quand on n'est pas sélectionneur : mis de côté (facultatif).

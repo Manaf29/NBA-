@@ -1,6 +1,16 @@
 import { useState } from 'react';
 import { ICONE_ACTU, LIBELLE_ACTU, filActualites, type Actu, type TypeActu } from '../../moteur/actualites';
-import { LIBELLE_CONTEXTE, LIBELLE_TON, changerReglagePresse, deleguerConference, type ContexteReglable, etatPresse, repondre, type ConferencePresse, type EffetPresse } from '../../moteur/presse';
+import {
+  LIBELLE_CONTEXTE,
+  LIBELLE_TON,
+  changerReglagePresse,
+  deleguerConference,
+  type ContexteReglable,
+  etatPresse,
+  repondre,
+  type ConferencePresse,
+  type EffetPresse,
+} from '../../moteur/presse';
 import { formaterDate, nomSaison } from '../../moteur/saison';
 import { Carte, Logo, NomEquipe, NomJoueur, useJeu, useEtatVue } from '../commun';
 import { Lecteur } from '../Lecteur';
@@ -41,8 +51,8 @@ export function Conference({ c }: { c: ConferencePresse }) {
       }
     >
       <p className="sous-titre">
-        Tu peux passer ton tour (« Envoyer mon assistant ») sans conséquence. Si tu laisses passer la date sans rien dire, les journalistes
-        n’apprécieront pas (popularité −1).
+        Tu peux passer ton tour (« Envoyer mon assistant ») sans conséquence. Si tu laisses passer la date sans rien dire, les journalistes n’apprécieront pas
+        (popularité −1).
       </p>
       {erreur && <div className="erreur">{erreur}</div>}
       <div style={{ display: 'grid', gap: 14 }}>
@@ -90,9 +100,13 @@ export function LigneActu({ a, date = true }: { a: Actu; date?: boolean }) {
   return (
     <>
       {lu && <Lecteur a={a} onFermer={() => setLu(false)} />}
-      <div className={`actu actu-${a.importance} ${a.corps ? 'cliquable' : ''}`} style={{ borderLeftColor: a.importance >= 2 ? eq?.couleurs[0] : undefined }} onClick={(e) => {
-        if (a.corps && !(e.target as HTMLElement).closest('a, button')) setLu(true);
-      }}>
+      <div
+        className={`actu actu-${a.importance} ${a.corps ? 'cliquable' : ''}`}
+        style={{ borderLeftColor: a.importance >= 2 ? eq?.couleurs[0] : undefined }}
+        onClick={(e) => {
+          if (a.corps && !(e.target as HTMLElement).closest('a, button')) setLu(true);
+        }}
+      >
         <div className="mag-rubrique">
           {ICONE_ACTU[a.type]} {LIBELLE_ACTU[a.type]}
           {date && <span className="sous-titre"> · {a.saison === ligue.saison ? formaterDate(ligue, a.jour, true) : nomSaison(a.saison)}</span>}
@@ -122,10 +136,11 @@ export function LigneActu({ a, date = true }: { a: Actu; date?: boolean }) {
   );
 }
 
-type Filtre = 'une' | 'tout' | 'moi' | TypeActu;
+type Filtre = 'une' | 'jour' | 'tout' | 'moi' | TypeActu;
 
 const FILTRES: [Filtre, string][] = [
   ['une', 'À la une'],
+  ['jour', 'Du jour'],
   ['tout', 'Tout'],
   ['moi', 'Mon équipe'],
   ['performance', 'Performances'],
@@ -136,19 +151,21 @@ const FILTRES: [Filtre, string][] = [
   ['presse', 'Presse'],
 ];
 
-export function Actualites() {
+export function Actualites({ depuis }: { depuis?: number }) {
   const { ligue } = useJeu();
-  const [filtre, setFiltre] = useEtatVue<Filtre>('filtre', 'une');
+  const [filtre, setFiltre] = useEtatVue<Filtre>('filtre', depuis !== undefined ? 'jour' : 'une');
   const [nb, setNb] = useState(40);
   const presse = etatPresse(ligue);
   const liste =
-    filtre === 'une'
-      ? filActualites(ligue, { importanceMin: 2 })
-      : filtre === 'tout'
-        ? filActualites(ligue)
-        : filtre === 'moi'
-          ? filActualites(ligue, { equipe: ligue.equipeJoueur })
-          : filActualites(ligue, { type: filtre });
+    filtre === 'jour'
+      ? filActualites(ligue).filter((a) => a.saison === ligue.saison && a.jour >= (depuis ?? ligue.jour - 1))
+      : filtre === 'une'
+        ? filActualites(ligue, { importanceMin: 2 })
+        : filtre === 'tout'
+          ? filActualites(ligue)
+          : filtre === 'moi'
+            ? filActualites(ligue, { equipe: ligue.equipeJoueur })
+            : filActualites(ligue, { type: filtre });
   const historique = [...presse.historique].reverse().slice(0, 8);
   const une = filActualites(ligue, { importanceMin: 3 }).find((a) => a.saison === ligue.saison);
 
@@ -171,9 +188,12 @@ export function Actualites() {
           <p className="sous-titre">Rien pour l’instant.</p>
         ) : (
           <div className="fil-actus grille-actus">
-            {liste.filter((a) => !(filtre === 'une' && a === une)).slice(0, nb).map((a) => (
-              <LigneActu key={a.id} a={a} />
-            ))}
+            {liste
+              .filter((a) => !(filtre === 'une' && a === une))
+              .slice(0, nb)
+              .map((a) => (
+                <LigneActu key={a.id} a={a} />
+              ))}
           </div>
         )}
         {liste.length > nb && (
@@ -211,7 +231,11 @@ export function UneActus({ a }: { a: Actu }) {
   return (
     <>
       {lu && <Lecteur a={a} onFermer={() => setLu(false)} />}
-      <article className="mag-une cliquable" onClick={() => a.corps && setLu(true)} style={{ background: `linear-gradient(135deg, ${c1} 0%, ${c1}cc 45%, ${c2}88 100%)` }}>
+      <article
+        className="mag-une cliquable"
+        onClick={() => a.corps && setLu(true)}
+        style={{ background: `linear-gradient(135deg, ${c1} 0%, ${c1}cc 45%, ${c2}88 100%)` }}
+      >
         <div className="mag-bandeau">
           <span className="mag-titre-journal">À LA UNE</span>
           <span>{formaterDate(ligue, a.jour)}</span>
@@ -223,7 +247,11 @@ export function UneActus({ a }: { a: Actu }) {
             </div>
             <h1 className="mag-gros-titre">{a.titre}</h1>
             <p className="mag-chapo">{a.texte}</p>
-            {a.corps && <span className="lire-plus" style={{ color: '#fff' }}>Lire l’article →</span>}
+            {a.corps && (
+              <span className="lire-plus" style={{ color: '#fff' }}>
+                Lire l’article →
+              </span>
+            )}
           </div>
           {eq && (
             <div className="mag-une-logo">
@@ -243,8 +271,8 @@ function ReglagesPresse() {
   return (
     <Carte titre="🎤 Qui va en conférence de presse ?">
       <p className="sous-titre">
-        Par défaut, c’est toi. Mets ton assistant pour qu’il y aille à ta place, sans conséquence. Pour un gros match précis, tu peux quand même y
-        aller : bouton 🎤 dans « Prochains matchs » du tableau de bord. La conférence de rentrée, c’est toujours toi.
+        Par défaut, c’est toi. Mets ton assistant pour qu’il y aille à ta place, sans conséquence. Pour un gros match précis, tu peux quand même y aller :
+        bouton 🎤 dans « Prochains matchs » du tableau de bord. La conférence de rentrée, c’est toujours toi.
       </p>
       <div style={{ display: 'grid', gap: 8 }}>
         {(Object.keys(LIBELLE_CONTEXTE) as ContexteReglable[]).map((k) => (

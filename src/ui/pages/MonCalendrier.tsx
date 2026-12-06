@@ -32,6 +32,17 @@ export function MonCalendrier() {
     ajouter(fin + 2, '🎟️ Play-in');
     ajouter(0, '🏀 Début de saison');
   }
+  // Présaison : les matchs amicaux.
+  const pre = ligue.presaison?.saison === ligue.saison ? ligue.presaison : null;
+  for (const x of pre?.matchs ?? [])
+    if (x.jour !== undefined) ajouter(x.jour, `🏟️ Amical ${x.domicile ? 'vs' : '@'} ${x.adversaire}${x.pour !== undefined ? ` (${x.pour}-${x.contre})` : ''}`);
+  // Jours sans match : récupération le lendemain d'un match, entraînement sinon.
+  const finSaison = dernierJourSaison(ligue);
+  const typeJour = (j: number): string | null => {
+    const debut = Math.min(0, ...(pre?.matchs ?? []).map((x) => x.jour ?? 0));
+    if (j < debut || j > finSaison || mesMatchs.has(j) || (j < 0 && evenements.has(j))) return null;
+    return mesMatchs.has(j - 1) ? '🛌 Repos' : '🏋️ Entraînement';
+  };
   const pm = prochainMatch(ligue, moi);
   const changer = (delta: number) => {
     const d = new Date(Date.UTC(an, m - 1 + delta, 1, 12));
@@ -44,7 +55,7 @@ export function MonCalendrier() {
     for (const x of mesMatchs.values()) {
       const r = ligue.resultats[x.id];
       if (!r) continue;
-      const gagne = (r.scoreDom > r.scoreExt) === (r.domicile === moi);
+      const gagne = r.scoreDom > r.scoreExt === (r.domicile === moi);
       const dd = dateDuJour(ligue, x.jour);
       if (dd.getUTCFullYear() === an && dd.getUTCMonth() === m - 1) gagne ? v++ : d++;
     }
@@ -55,7 +66,10 @@ export function MonCalendrier() {
     <div style={{ display: 'grid', gap: 16 }}>
       {pm && (
         <section className="carte prochain-match">
-          <div className="sous-titre">Prochain match · {formaterDate(ligue, pm.jour)}{pm.jour === ligue.jour ? ' · aujourd’hui' : pm.jour === ligue.jour + 1 ? ' · demain' : ''}</div>
+          <div className="sous-titre">
+            Prochain match · {formaterDate(ligue, pm.jour)}
+            {pm.jour === ligue.jour ? ' · aujourd’hui' : pm.jour === ligue.jour + 1 ? ' · demain' : ''}
+          </div>
           <div className="affiche">
             <div className="affiche-equipe">
               <Logo equipe={equipeParId(ligue, pm.exterieur)} taille={64} />
@@ -108,7 +122,7 @@ export function MonCalendrier() {
             const match = mesMatchs.get(j);
             const r = match ? ligue.resultats[match.id] : undefined;
             const adv = match ? (match.domicile === moi ? match.exterieur : match.domicile) : null;
-            const gagne = r ? (r.scoreDom > r.scoreExt) === (r.domicile === moi) : null;
+            const gagne = r ? r.scoreDom > r.scoreExt === (r.domicile === moi) : null;
             const ev = evenements.get(j) ?? [];
             const futur = peutSimuler && j > ligue.jour && j <= dernierJourSaison(ligue) + 70;
             const clic = () => {
@@ -138,6 +152,7 @@ export function MonCalendrier() {
                     )}
                   </div>
                 )}
+                {!match && typeJour(j) && <div className="cal-type-jour">{typeJour(j)}</div>}
                 {ev.map((e) => (
                   <div key={e} className="cal-evenement">
                     {e}

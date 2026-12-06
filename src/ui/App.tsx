@@ -23,6 +23,8 @@ import { Leaders } from './pages/Leaders';
 import { Transactions } from './pages/Transactions';
 import { Draft } from './pages/Draft';
 import { Messages } from './pages/Messages';
+import { BoutonsFinSaison } from './FinSaison';
+import { etapeFinSaison } from '../moteur/finsaison';
 import { Favoris } from './pages/Favoris';
 import { MesMatchs } from './pages/MesMatchs';
 import { TactiqueVue } from './pages/TactiqueVue';
@@ -250,7 +252,7 @@ export function App() {
             // Les jours défilent sur le calendrier, comme dans NBA 2K.
             setProgression(`${formaterDate(ligue, ligue.jour)}`);
             setVersion((v) => v + 1);
-            await new Promise((r) => setTimeout(r, 110));
+            await new Promise((r) => setTimeout(r, 90));
           } else if (joues % 4 === 0) {
             setProgression(`${libelle}… ${formaterDate(ligue, ligue.jour)}`);
             await new Promise((r) => setTimeout(r, 0));
@@ -301,6 +303,8 @@ export function App() {
     if (!ligue || !direct || direct.valide) return;
     if (directEnAttente(ligue)) simulerJour(ligue, undefined, direct.resultat);
     setDirect({ ...direct, valide: true });
+    // Ensuite, « Continuer » montre les news du jour puis le tableau de bord avant de repartir.
+    setSuite([{ page: 'actualites', depuis: ligue.jour - 1 }, { page: 'tableau' }]);
     await sauvegarder(ligue);
     setVersion((v) => v + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -345,6 +349,7 @@ export function App() {
   const pagesVisibles = rubrique.pages.filter((o) => o.page !== 'expansion' || ligue.expansion);
   const pageActive = (p: Vue['page']) => vue.page === p && (p !== 'equipe' || !('id' in vue) || !vue.id || vue.id === ligue.equipeJoueur);
   const preparation = enPreparation(ligue);
+  const etapeFin = phase === 'terminee' ? etapeFinSaison(ligue) : null;
   const matchAujourdhui = !preparation && monProchain && monProchain.jour === ligue.jour && (phase === 'saison' || phase === 'playin' || phase === 'playoffs');
 
   const continuer = async () => {
@@ -358,9 +363,10 @@ export function App() {
     const enDirect = !!directEnAttente(ligue);
     const { stop, etat } = preparerContinuer(ligue);
     setArret(null);
-    await simuler(stop, 'On avance');
+    // Les jours défilent un par un jusqu'au prochain événement.
+    await simuler(stop, 'On avance', true);
     if (etat.matchJoue) {
-      const apres: Vue[] = [{ page: 'actualites' }, { page: 'tableau' }];
+      const apres: Vue[] = [{ page: 'actualites', depuis: ligue.jour - 1 }, { page: 'tableau' }];
       if (enDirect) {
         aller(apres[0]);
         setSuite(apres.slice(1));
@@ -371,7 +377,8 @@ export function App() {
       if (etat.arret?.raison !== 'Match terminé') setArret(etat.arret);
       return;
     }
-    setArret(etat.arret);
+    // Le jour de match se voit déjà sur le bouton du haut : pas de bandeau en plus.
+    setArret(etat.arret?.raison === 'Jour de match' ? null : etat.arret);
   };
   const libelleSuite =
     suite[0]?.page === 'actualites'
@@ -426,7 +433,6 @@ export function App() {
                         : preparation
                           ? `Présaison · coup d’envoi le ${formaterDate(ligue, 0)}`
                           : formaterDate(ligue, ligue.jour)}
-                    {matchAujourdhui && <span className="badge-match">Jour de match</span>}
                   </div>
                 </div>
               </div>
@@ -435,14 +441,24 @@ export function App() {
                   <BoutonsPreparation />
                 ) : phase !== 'terminee' && phase !== 'intersaison' ? (
                   <>
-                    {matchAujourdhui && (
-                      <button className="btn btn-direct" onClick={jouerEnDirect} title="Suivre mon match action par action">
-                        {directEnAttente(ligue) ? '▶ Reprendre le direct' : '▶ Jouer en direct'}
+                    {matchAujourdhui && !libelleSuite ? (
+                      <>
+                        <button className="btn btn-principal btn-continuer" onClick={jouerEnDirect} title="Ouvrir la page du match et le suivre en direct">
+                          {directEnAttente(ligue) ? '▶ Reprendre le direct' : '🏀 Jour de match ▸'}
+                        </button>
+                        <button className="btn" onClick={continuer} title="Jouer le match directement, sans le suivre">
+                          Simuler
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        className="btn btn-principal btn-continuer"
+                        onClick={continuer}
+                        title="Avance jour par jour et s’arrête tout seul au prochain événement"
+                      >
+                        {libelleSuite ? `${libelleSuite} ▸` : 'Continuer ▸'}
                       </button>
                     )}
-                    <button className="btn btn-principal btn-continuer" onClick={continuer} title="Avance et s’arrête tout seul au prochain événement">
-                      {libelleSuite ? `${libelleSuite} ▸` : 'Continuer ▸'}
-                    </button>
                     <details className="menu-sim">
                       <summary className="btn" title="Autres façons d’avancer">
                         ⋯
@@ -489,10 +505,12 @@ export function App() {
                       </div>
                     </details>
                   </>
+                ) : phase === 'terminee' && etapeFin !== 'freeagency' ? (
+                  <BoutonsFinSaison etape={etapeFin!} />
                 ) : phase === 'terminee' ? (
                   <button
                     className="btn btn-principal btn-continuer"
-                    title="La draft se jouera automatiquement si tu ne l'as pas faite"
+                    title="Ouvre la free agency"
                     onClick={async () => {
                       if (ligue.emploi?.licencie) {
                         aller({ page: 'proprio' });
@@ -600,7 +618,7 @@ export function App() {
               {vue.page === 'ceremonie' && <Ceremonie />}
               {vue.page === 'allstar' && <AllStarVue />}
               {vue.page === 'histoire' && <Histoire />}
-              {vue.page === 'actualites' && <Actualites />}
+              {vue.page === 'actualites' && <Actualites key={vue.depuis ?? -1} depuis={vue.depuis} />}
               {vue.page === 'trainingcamp' && <TrainingCampVue />}
               {vue.page === 'commissaire' && <Commissaire />}
               {vue.page === 'vieperso' && <ViePersoVue />}

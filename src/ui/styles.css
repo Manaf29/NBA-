@@ -992,3 +992,4 @@ th.cliquable { cursor: pointer; }
 .msg-nonlu { border-left: 3px solid var(--accent, #c8102e); }
 .msg-date { white-space: nowrap; font-size: 0.85em; }
 .msg-corps { padding: 0 10px 10px 36px; }
+.cal-type-jour { font-size: 0.72em; opacity: 0.6; margin-top: 2px; }

@@ -1,3 +1,4 @@
+import { lancerLoterie } from '../../moteur/finsaison';
 import { useState } from 'react';
 import {
   LIBELLE_LOTERIE,
@@ -12,7 +13,6 @@ import {
   preparerDraft,
   prospectsDisponibles,
   choixSuivant,
-  tirerLoterie,
   vueRecruteurs,
   comparaisonProspect,
   type EtatDraft,
@@ -89,7 +89,7 @@ export function Draft() {
                     loterie: systeme,
                   };
                   preparerDraft(ligue);
-                  tirerLoterie(ligue, systeme);
+                  lancerLoterie(ligue, systeme);
                 })
               }
             >

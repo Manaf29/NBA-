@@ -33,7 +33,7 @@ export type Vue =
   | { page: 'ceremonie' }
   | { page: 'allstar' }
   | { page: 'histoire' }
-  | { page: 'actualites' }
+  | { page: 'actualites'; depuis?: number }
   | { page: 'vestiaire'; id?: string }
   | { page: 'trainingcamp' }
   | { page: 'commissaire' }
