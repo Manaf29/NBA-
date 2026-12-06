@@ -773,3 +773,13 @@ les saisons ; longueur de saison réglable.
 - Confiance du proprio (toi) : sanction proportionnelle à l'écart (`sanctionProportionnelle`) : à 90 % −1, à 80 % −2, puis de plus en plus fort jusqu'à −20. Objectif de playoffs manqué d'un tour : −3.
 - Objectifs combinés : « Développer les jeunes et gagner au moins N matchs » (fixé souvent par le proprio d'une équipe en reconstruction, et proposable dans la négociation), jugé sur les deux.
 - Articles : portrait d'un joueur NBA toutes les 5 semaines (au lieu de 3) ; prospects : mock draft toutes les 6 semaines, portrait ou interview environ une fois par mois, montées seulement si +8 places.
+
+### Retours lot B : récompenses
+- Nouvelle stat : points encaissés quand le joueur est sur le terrain (`pc`), pour mesurer l'impact défensif avec / sans lui.
+- DPOY : l'impact sur le terrain (points encaissés par 48 min avec lui comparés à sans lui) pèse le plus, puis contres, interceptions, rebonds défensifs, défense de l'équipe.
+- MIP : joueurs de rotation (20 min ou plus) ; points ~60 %, rebonds et passes ~28 %, le reste interceptions, contres, efficacité. Une star installée (25 pts ou plus) n'est presque jamais élue.
+- 6e homme : remplaçant avec de vraies minutes, poids selon le classement (top 6 de conférence plein, 7-8 un peu moins, au-delà fortement réduit).
+- Coach : réservé au top 8 de la ligue ; surprise par rapport aux prévisions, bonus si entrée inattendue dans le top 8, bonus de domination pour le meilleur bilan.
+- GM : progression, attentes remplies, apport réel des recrues de la saison (échanges, signatures), bilan.
+- MVP : bonus « saison historique » (triple-double de moyenne, 33-9, 35 pts…) si l'équipe est dans le top 4 de sa conférence (moitié en 5-6).
+- La cérémonie reprend là où on l'a quittée (`ceremoniePos`).

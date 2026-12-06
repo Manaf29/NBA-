@@ -318,7 +318,10 @@ export function simulerMatch(
     const q = periode;
     eq.quarts[q] = (eq.quarts[q] ?? 0) + pts;
     for (const e of eq.terrain) e.ligne.pm += pts;
-    for (const e of adversaire(eq).terrain) e.ligne.pm -= pts;
+    for (const e of adversaire(eq).terrain) {
+      e.ligne.pm -= pts;
+      e.ligne.pc = (e.ligne.pc ?? 0) + pts;
+    }
   };
 
   const choisir = (liste: EtatJoueur[], poids: (e: EtatJoueur) => number): EtatJoueur =>

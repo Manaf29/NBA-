@@ -178,6 +178,8 @@ export interface LigneStats {
   tov: number;
   pf: number;
   pm: number;
+  /** points encaissés par son équipe pendant qu'il était sur le terrain (impact défensif) */
+  pc?: number;
 }
 
 export type PhaseMatch = 'saison' | 'playin' | 'playoffs';
@@ -245,4 +247,6 @@ export interface StatsCumul {
   tov: number;
   pf: number;
   pm: number;
+  /** points encaissés par son équipe quand il est sur le terrain */
+  pc?: number;
 }

@@ -207,6 +207,8 @@ export interface Ligue {
   bilansSaisons?: { saison: number; bilans: Record<string, BilanArchive> }[];
   /** Cérémonie des awards déjà vue (saison). */
   ceremonieVue?: number;
+  /** où tu t'es arrêté dans la cérémonie en cours (pour la reprendre) */
+  ceremoniePos?: { saison: number; index: number };
   /** All-Star Weekends (un par saison). */
   allStar?: AllStar[];
   /** Hall of Fame : intronisés et derniers scrutins. */
@@ -451,6 +453,7 @@ function ajouterStats(table: Record<string, StatsCumul>, l: LigneStats) {
   for (const k of ['sec', 'pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pf', 'pm'] as const) {
     s[k] += l[k];
   }
+  s.pc = (s.pc ?? 0) + (l.pc ?? 0);
 }
 
 const BLESSURES: { nom: string; min: number; max: number; poids: number }[] = [
