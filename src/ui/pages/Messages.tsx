@@ -65,7 +65,8 @@ export function Messages() {
   const { ligue, actualiser } = useJeu();
   const [cat, setCat] = useEtatVue<CatNotif | 'tous' | 'nonlus'>('cat', 'tous');
   const toutes = [...(ligue.notifications ?? [])].reverse();
-  const liste = toutes.filter((n) => (cat === 'tous' ? true : cat === 'nonlus' ? !n.lu : n.cat === cat));
+  const mobile = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches;
+  const liste = mobile ? toutes : toutes.filter((n) => (cat === 'tous' ? true : cat === 'nonlus' ? !n.lu : n.cat === cat));
   const nb = nonLues(ligue).length;
   return (
     <Carte
@@ -84,7 +85,8 @@ export function Messages() {
         )
       }
     >
-      <div className="ligne-actions" style={{ flexWrap: 'wrap', marginBottom: 10 }}>
+      {/* Sur téléphone : pas de filtres, juste tous les messages, au calme. */}
+      <div className="ligne-actions masque-mobile" style={{ flexWrap: 'wrap', marginBottom: 10 }}>
         {(['tous', 'nonlus', ...(Object.keys(INFOS_NOTIF) as CatNotif[])] as const).map((k) => (
           <button key={k} className={`btn ${cat === k ? 'btn-principal' : ''}`} onClick={() => setCat(k)}>
             {k === 'tous' ? 'Tous' : k === 'nonlus' ? 'Non lus' : `${INFOS_NOTIF[k].emoji} ${INFOS_NOTIF[k].nom}`}

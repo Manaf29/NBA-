@@ -60,6 +60,8 @@ export interface ContexteJeu {
   /** Simule jour après jour jusqu'au jour donné (le calendrier se remplit sous tes yeux). */
   simulerJusqua: (jour: number) => void;
   enSimulation: boolean;
+  /** Retour à l'écran d'accueil (la partie reste sauvegardée). */
+  quitter: () => void;
 }
 
 export const Jeu = createContext<ContexteJeu | null>(null);

@@ -23,6 +23,7 @@ import { Leaders } from './pages/Leaders';
 import { Transactions } from './pages/Transactions';
 import { Draft } from './pages/Draft';
 import { Messages } from './pages/Messages';
+import { nonLues } from '../moteur/notifications';
 import { BoutonsFinSaison } from './FinSaison';
 import { etapeFinSaison } from '../moteur/finsaison';
 import { Favoris } from './pages/Favoris';
@@ -213,6 +214,9 @@ export function App() {
     }
   }, []);
 
+  const quitterRef = useRef(quitter);
+  quitterRef.current = quitter;
+
   const aller = useCallback((vue: Vue) => {
     setHistorique((h) => {
       // Garde la position de l'écran qu'on quitte, pour y revenir au même endroit.
@@ -236,7 +240,9 @@ export function App() {
         else
           setHistorique((hist) => {
             if (hist.length > 1) return hist.slice(0, -1);
-            void AppNative.minimizeApp();
+            // Premier écran : proposer de revenir à l'accueil (choix de partie), sinon l'appli passe en arrière-plan.
+            if (window.confirm('Revenir à l’écran d’accueil ? Ta partie est sauvegardée.')) setTimeout(() => quitterRef.current(), 0);
+            else void AppNative.minimizeApp();
             return hist;
           });
       });
@@ -339,8 +345,8 @@ export function App() {
   }, [ligue]);
   const simulerJusqua = useCallback((jour: number) => simuler((l) => l.jour >= jour, 'Simulation', true), [simuler]);
   const contexte = useMemo(
-    () => (ligue ? { ligue, version, aller, actualiser, remplacer: ouvrir, simulerJusqua, enSimulation: !!progression } : null),
-    [ligue, version, aller, actualiser, ouvrir, simulerJusqua, progression],
+    () => (ligue ? { ligue, version, aller, actualiser, remplacer: ouvrir, simulerJusqua, enSimulation: !!progression, quitter } : null),
+    [ligue, version, aller, actualiser, ouvrir, simulerJusqua, progression, quitter],
   );
 
   const vueHaut = historique[historique.length - 1];
@@ -370,6 +376,7 @@ export function App() {
   const pagesVisibles = rubrique.pages.filter((o) => o.page !== 'expansion' || ligue.expansion);
   const pageActive = (p: Vue['page']) => vue.page === p && (p !== 'equipe' || !('id' in vue) || !vue.id || vue.id === ligue.equipeJoueur);
   const preparation = enPreparation(ligue);
+  const nbNonLus = nonLues(ligue).length;
   const etapeFin = phase === 'terminee' ? etapeFinSaison(ligue) : null;
   const matchAujourdhui = !preparation && monProchain && monProchain.jour === ligue.jour && (phase === 'saison' || phase === 'playin' || phase === 'playoffs');
 
@@ -425,7 +432,10 @@ export function App() {
           </div>
           {RUBRIQUES.map((r) => (
             <button key={r.id} className={`menu-item ${r.id === idRubrique ? 'actif' : ''}`} onClick={() => aller({ page: r.pages[0].page } as Vue)}>
-              <span className="menu-icone">{r.icone}</span>
+              <span className="menu-icone">
+                {r.icone}
+                {r.id === 'accueil' && nbNonLus > 0 && <span className="pastille">{nbNonLus > 99 ? '99+' : nbNonLus}</span>}
+              </span>
               <span className="menu-libelle">{r.nom}</span>
             </button>
           ))}
@@ -435,7 +445,7 @@ export function App() {
             title="Sauvegarder la partie à ce moment, revenir à une sauvegarde, exporter"
           >
             <span className="menu-icone">💾</span>
-            <span className="menu-libelle">Sauvegardes</span>
+            <span className="menu-libelle">Partie</span>
           </button>
           <button className="menu-item menu-quitter" onClick={quitter} title="Revenir à l'écran d'accueil (la partie est sauvegardée)">
             <span className="menu-icone">⏏️</span>
@@ -597,6 +607,7 @@ export function App() {
               {pagesVisibles.map((o) => (
                 <button key={o.page} className={pageActive(o.page) ? 'actif' : ''} onClick={() => aller({ page: o.page } as Vue)}>
                   {o.nom}
+                  {o.page === 'messages' && nbNonLus > 0 && <span className="pastille pastille-ligne">{nbNonLus > 99 ? '99+' : nbNonLus}</span>}
                 </button>
               ))}
             </nav>

@@ -1078,3 +1078,14 @@ th.cliquable { cursor: pointer; }
   .menu-item .menu-libelle { max-width: 58px; overflow: hidden; text-overflow: ellipsis; font-size: 9.5px; }
   .menu-item { flex: 1 0 44px; }
 }
+/* Pastille de messages non lus */
+.menu-icone { position: relative; }
+.pastille { position: absolute; top: -6px; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #e03131; color: #fff; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; font-style: normal; }
+.pastille-ligne { position: static; display: inline-block; margin-left: 6px; vertical-align: 1px; }
+@media (max-width: 640px) {
+  .msg { background: var(--carte-2); }
+  .msg-tete { padding: 12px; align-items: flex-start; }
+  .msg-titre { line-height: 1.35; }
+  .msg-date { font-size: 11px; }
+  .msg-corps { padding: 0 12px 12px 12px; }
+}
