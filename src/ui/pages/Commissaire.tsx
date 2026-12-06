@@ -1,5 +1,16 @@
 import { useState } from 'react';
-import { COMMISSAIRE, MAJORITE, REGLES, proposer, reunionAnnuelle, tenirReunionAnnuelle, valeurActuelle, voter, type CleRegle, type ReunionAnnuelle } from '../../moteur/commissaire';
+import {
+  COMMISSAIRE,
+  MAJORITE,
+  REGLES,
+  proposer,
+  reunionAnnuelle,
+  tenirReunionAnnuelle,
+  valeurActuelle,
+  voter,
+  type CleRegle,
+  type ReunionAnnuelle,
+} from '../../moteur/commissaire';
 import { LIBELLE_FORMAT_PLAYOFFS, nomSaison, type FormatPlayoffs } from '../../moteur/saison';
 import { LIBELLE_DIFFICULTE, type Difficulte } from '../../moteur/trades';
 import { Carte, NomEquipe, useJeu } from '../commun';
@@ -60,20 +71,27 @@ export function Commissaire() {
           ))}
         </ul>
         <p className="sous-titre">
-          Chaque été, le commissaire {COMMISSAIRE} réunit les propriétaires : il met deux changements au vote, et tu peux en proposer un. Il faut les trois quarts
-          des voix. Chaque propriétaire vote selon l’intérêt de son club ; ta réputation et ta popularité convainquent les indécis.
+          Chaque été, le commissaire {COMMISSAIRE} réunit les propriétaires. Il met parfois un changement au vote (rarement deux, certaines années aucun), et tu
+          peux en proposer un. Tu y représentes ton propriétaire : c’est toi qui votes pour le club. Il faut les trois quarts des voix et les propriétaires
+          tiennent au statu quo : la plupart des propositions sont rejetées. Ta réputation et ta popularité convainquent les indécis.
         </p>
       </Carte>
 
       {r && !r.tenue && (
         <Carte titre={`🏛️ Réunion annuelle ${nomSaison(r.saison)}`}>
+          <p className="sous-titre" style={{ marginTop: 0 }}>
+            Tu sièges à la place de ton propriétaire : ton vote est celui de ton club.
+          </p>
+          {r.propositions.length === 0 && <p>Le commissaire ne met aucun changement au vote cette année.</p>}
           <div style={{ display: 'grid', gap: 12 }}>
             {r.propositions.map((p) => (
               <div key={p.id} className="question-presse">
                 <div>
                   <strong>{REGLES[p.cle].nom}</strong> : passer de <em>{REGLES[p.cle].options[valeurActuelle(ligue, p.cle)]}</em> à{' '}
-                  <em>{REGLES[p.cle].options[p.valeur]}</em> <span className="sous-titre">({p.auteur === 'toi' ? 'ta proposition' : 'proposition du commissaire'})</span>
+                  <em>{REGLES[p.cle].options[p.valeur]}</em>{' '}
+                  <span className="sous-titre">({p.auteur === 'toi' ? 'ta proposition' : 'proposition du commissaire'})</span>
                 </div>
+                {p.motif && <div className="sous-titre">{p.motif}</div>}
                 <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
                   {[true, false].map((v) => (
                     <button
@@ -87,7 +105,7 @@ export function Commissaire() {
                       {v ? 'Voter pour' : 'Voter contre'}
                     </button>
                   ))}
-                  {p.monVote === undefined && <span className="sous-titre">Sans consigne, ton assistant votera selon l’intérêt du club.</span>}
+                  {p.monVote === undefined && <span className="sous-titre">Si tu ne votes pas, ton propriétaire votera selon l’intérêt du club.</span>}
                 </div>
               </div>
             ))}
@@ -141,7 +159,7 @@ export function Commissaire() {
               await actualiser();
             }}
           >
-            Passer au vote
+            {r.propositions.length ? 'Passer au vote' : 'Clore la réunion'}
           </button>
           <p className="sous-titre">Si tu lances la saison sans passer au vote, la réunion se tient sans toi.</p>
         </Carte>

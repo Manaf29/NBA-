@@ -455,7 +455,9 @@ export function TableauDeBord() {
           })()}
         {ligue.phase === 'intersaison' && reunionAnnuelle(ligue) && !reunionAnnuelle(ligue)!.tenue && (
           <Carte titre="🏛️ Réunion des propriétaires">
-            <p>Le commissaire met des changements de règles au vote. Vote, ou propose ta propre réforme.</p>
+            <p>
+              Tu y représentes ton propriétaire : c’est toi qui votes pour le club sur les propositions du commissaire, et tu peux proposer ta propre réforme.
+            </p>
             <button className="btn btn-principal" onClick={() => aller({ page: 'commissaire' })}>
               Aller à la réunion
             </button>
