@@ -14,16 +14,20 @@ import type { Joueur, StatsCumul } from './types';
 export type TypeAward = 'mvp' | 'dpoy' | 'roy' | 'mip' | 'sixieme' | 'coach' | 'gm' | 'allNba' | 'allDefense' | 'allRookie';
 
 export const INFOS_AWARD: Record<TypeAward, { nom: string; court: string; critere: string }> = {
-  sixieme: { nom: '6e homme de l’année', court: '6e homme', critere: 'Remplaçant qui pèse vraiment, dans une équipe qui gagne.' },
+  sixieme: {
+    nom: '6e homme de l’année',
+    court: '6e homme',
+    critere: 'Remplaçant qui pèse vraiment, dans une équipe du top 6 de sa conférence (le classement compte fort).',
+  },
   mip: { nom: 'Meilleure progression (MIP)', court: 'MIP', critere: 'Joueur de rotation qui progresse (points surtout, puis rebonds et passes).' },
-  roy: { nom: 'Rookie de l’année', court: 'ROY', critere: 'Performance individuelle uniquement.' },
+  roy: { nom: 'Rookie de l’année', court: 'ROY', critere: 'Stats d’abord, petit plus pour un rookie qui porte une équipe du top 5.' },
   coach: { nom: 'Coach de l’année', court: 'Coach', critere: 'Top 8 de la ligue : surprise par rapport aux prévisions et domination.' },
-  gm: { nom: 'GM de l’année', court: 'GM', critere: 'Gestion : progression, attentes remplies, recrues qui apportent.' },
+  gm: { nom: 'GM de l’année', court: 'GM', critere: 'Gestion : recrues qui apportent, développement, draft, attentes remplies, puis bilan.' },
   dpoy: { nom: 'Défenseur de l’année (DPOY)', court: 'DPOY', critere: 'Impact réel (défense avec et sans lui), contres, interceptions, rebonds.' },
   allRookie: { nom: 'All-Rookie', court: 'All-Rookie', critere: 'Les meilleurs rookies (2 équipes).' },
-  allDefense: { nom: 'All-Defensive', court: 'All-Defensive', critere: 'Même logique que le DPOY, 2 équipes par poste.' },
-  allNba: { nom: 'All-NBA', court: 'All-NBA', critere: 'Même logique que le MVP, 3 équipes par poste.' },
-  mvp: { nom: 'MVP', court: 'MVP', critere: 'Production × bilan de l’équipe, bonus pour une saison historique.' },
+  allDefense: { nom: 'All-Defensive', court: 'All-Defensive', critere: 'Suit le classement du DPOY, 2 équipes (3 joueurs d’un même poste au plus).' },
+  allNba: { nom: 'All-NBA', court: 'All-NBA', critere: 'Suit le classement du MVP, 3 équipes (3 joueurs d’un même poste au plus).' },
+  mvp: { nom: 'MVP', court: 'MVP', critere: 'Performance individuelle d’abord, bilan de l’équipe ensuite, bonus pour une saison historique.' },
 };
 
 /** Ordre de la cérémonie : du plus petit award jusqu'au MVP. */
@@ -88,7 +92,7 @@ export function production(m: Moyennes): number {
 function scoreDefense(m: Moyennes, j: Joueur, defEquipe: number, onOff: number | null): number {
   const qualites = (Math.max(j.attributs.defExt, j.attributs.defInt) - 70) * 0.05 * (m.min / 34);
   const surTerrain = onOff === null ? qualites * 1.6 : onOff * 0.55 + qualites;
-  return m.stl * 1.6 + m.blk * 2.2 + m.dreb * 0.35 + surTerrain + defEquipe * 0.8 + m.min * 0.04;
+  return m.stl * 2.1 + m.blk * 1.8 + m.dreb * 0.25 + surTerrain + defEquipe * 0.8 + m.min * 0.05;
 }
 
 function texteStats(m: Moyennes): string {
@@ -128,7 +132,7 @@ function voter(rng: Aleatoire, candidats: Candidat[], bareme: number[], bruit: n
     .slice(0, 15);
 }
 
-/** Équipes par poste (2 arrières, 2 ailiers, 1 pivot) d'après un vote : chaque votant compose ses équipes. */
+/** Équipes d'après un vote (au plus 3 joueurs d'un même poste par équipe) : chaque votant compose ses équipes. */
 function voterEquipes(
   rng: Aleatoire,
   candidats: Candidat[],
@@ -139,7 +143,8 @@ function voterEquipes(
   const bareme = [5, 3, 1].slice(0, nbEquipes);
   const pts: Record<string, { points: number; premiers: number }> = {};
   for (const c of candidats) pts[c.id] = { points: 0, premiers: 0 };
-  const quotas: Record<'G' | 'F' | 'C', number> = { G: 2, F: 2, C: 1 };
+  // Sans postes fixes (comme la NBA depuis 2024), mais pas plus de 3 joueurs du même poste par équipe.
+  const quotas: Record<'G' | 'F' | 'C', number> = { G: 3, F: 3, C: 3 };
   const base = candidats.slice(0, 40);
   for (let v = 0; v < NB_VOTANTS; v++) {
     const perso = new Aleatoire(rng.entier(1, 2 ** 30));
@@ -182,6 +187,17 @@ function voterEquipes(
     .slice(0, 25)
     .map((x) => ({ id: x.c.id, equipeId: x.c.equipeId, nom: x.c.nom, stats: x.c.stats, points: x.points, premiers: x.premiers }));
   return { votes, equipes };
+}
+
+/**
+ * Candidats ordonnés selon un vote déjà fait (MVP, DPOY, ROY), puis les autres selon leur dossier :
+ * les équipes (All-NBA, All-Defensive, All-Rookie) suivent ainsi la même hiérarchie que le trophée.
+ */
+function selonVote(candidats: Candidat[], vote: VoteAward[]): Candidat[] {
+  const parId = new Map(candidats.map((c) => [c.id, c]));
+  const vus = new Set(vote.map((v) => v.id));
+  const ordre = [...vote.map((v) => parId.get(v.id)!).filter(Boolean), ...candidats.filter((c) => !vus.has(c.id))];
+  return ordre.map((c, i) => ({ ...c, score: Math.pow(0.96, i) }));
 }
 
 const posteGroupe = (p: Joueur['poste']): 'G' | 'F' | 'C' => (p === 'PG' || p === 'SG' ? 'G' : p === 'C' ? 'C' : 'F');
@@ -247,15 +263,20 @@ export function calculerAwards(ligue: Ligue): ResultatAward[] {
     const r = rangConf[equipeId] ?? 15;
     return r <= 4 ? h : r <= 6 ? h / 2 : 0;
   };
+  // La performance individuelle d'abord ; le bilan compte (une équipe du haut, un vrai leader), sans écraser les stats :
+  // un joueur à 32 points dans une équipe 5e reste dans la course face à un 23 points du leader.
+  const facteurEquipe = (id: string) => {
+    const r = rangConf[id] ?? 15;
+    return (0.8 + 0.4 * pctEquipe(id)) * (r <= 6 ? 1 : r <= 10 ? 0.88 : 0.7);
+  };
   const scoreMvp = (x: (typeof lignes)[number]) =>
-    production(x.m) * Math.pow(0.35 + pctEquipe(x.s.equipeId), 1.6) * Math.min(1, x.m.min / 30) * (1 + historique(x.m, x.s.equipeId));
+    Math.pow(Math.max(0, production(x.m)), 1.5) * facteurEquipe(x.s.equipeId) * Math.min(1, x.m.min / 30) * (1 + historique(x.m, x.s.equipeId));
   const mvp = tri(eligibles.map((x) => cand(x, scoreMvp(x))));
-  // Certains votants pèsent plus le bilan, d'autres les stats pures.
-  ajouter(
-    'mvp',
-    voter(rng, mvp, BAREMES.mvp!, 0.07, (c, r) => Math.pow(0.35 + pctEquipe(c.equipeId), r.normale(0, 0.25))),
-  );
-  ajouter('allNba', ...(Object.values(voterEquipes(rng, mvp, 3, 0.08, true)) as [VoteAward[], EquipeAward[]]));
+  // Certains votants pèsent un peu plus le bilan, d'autres les stats pures.
+  const voteMvp = voter(rng, mvp, BAREMES.mvp!, 0.06, (c, r) => Math.pow(facteurEquipe(c.equipeId), r.normale(0, 0.6)));
+  ajouter('mvp', voteMvp);
+  // All-NBA : même hiérarchie que le vote MVP (les postes peuvent seulement décaler quelqu'un d'une équipe).
+  ajouter('allNba', ...(Object.values(voterEquipes(rng, selonVote(mvp, voteMvp), 3, 0.015, true)) as [VoteAward[], EquipeAward[]]));
 
   // DPOY et All-Defensive.
   const dpoy = tri(
@@ -268,25 +289,34 @@ export function calculerAwards(ligue: Ligue): ResultatAward[] {
       );
     }),
   );
-  ajouter('dpoy', voter(rng, dpoy, BAREME_COURT, 0.1));
-  ajouter('allDefense', ...(Object.values(voterEquipes(rng, dpoy, 2, 0.1, true)) as [VoteAward[], EquipeAward[]]));
+  const voteDpoy = voter(rng, dpoy, BAREME_COURT, 0.1);
+  ajouter('dpoy', voteDpoy);
+  // All-Defensive : même hiérarchie que le vote DPOY.
+  ajouter('allDefense', ...(Object.values(voterEquipes(rng, selonVote(dpoy, voteDpoy), 2, 0.015, true)) as [VoteAward[], EquipeAward[]]));
 
-  // Rookie de l'année et All-Rookie : performance individuelle seule (minimum de matchs allégé).
-  const rookies = tri(lignes.filter((x) => x.j.rookie && x.m.mj >= Math.round(min * 0.6)).map((x) => cand(x, production(x.m) * Math.min(1, x.m.min / 28))));
-  ajouter('roy', voter(rng, rookies, BAREME_COURT, 0.08));
-  ajouter('allRookie', ...(Object.values(voterEquipes(rng, rookies, 2, 0.08, false)) as [VoteAward[], EquipeAward[]]));
+  // Rookie de l'année et All-Rookie : les stats d'abord (points en tête), petit plus pour un rookie qui porte une équipe du top 5.
+  const scoreRookie = (x: (typeof lignes)[number]) => {
+    const r = rangConf[x.s.equipeId] ?? 15;
+    const prod = production(x.m) + x.m.pts * 0.3;
+    return prod * Math.min(1, x.m.min / 28) * (r <= 5 && x.m.min >= 24 ? 1.04 : 1);
+  };
+  const rookies = tri(lignes.filter((x) => x.j.rookie && x.m.mj >= Math.round(min * 0.6)).map((x) => cand(x, scoreRookie(x))));
+  const voteRoy = voter(rng, rookies, BAREME_COURT, 0.07);
+  ajouter('roy', voteRoy);
+  ajouter('allRookie', ...(Object.values(voterEquipes(rng, selonVote(rookies, voteRoy), 2, 0.03, false)) as [VoteAward[], EquipeAward[]]));
 
-  // 6e homme : un remplaçant qui pèse (titulaire moins d'un match sur deux, vraies minutes) dans une équipe qui gagne.
+  // 6e homme : un remplaçant qui pèse (titulaire moins d'un match sur deux, vraies minutes) dans une équipe du top 6
+  // de sa conférence. Le classement pèse fort : à stats proches, le remplaçant du 2e passe devant celui du 5e.
   const poidsClassement = (id: string) => {
     const r = rangConf[id] ?? 15;
-    return r <= 6 ? 1 : r <= 8 ? 0.9 : r <= 10 ? 0.6 : 0.3;
+    return r <= 6 ? 1.15 - r * 0.05 : 0;
   };
   const sixieme = tri(
     eligibles
-      .filter((x) => x.m.tit * 2 < x.m.mj && x.m.min >= 16)
-      .map((x) => cand(x, production(x.m) * (0.6 + pctEquipe(x.s.equipeId) * 0.8) * poidsClassement(x.s.equipeId) * Math.min(1, x.m.min / 24))),
+      .filter((x) => x.m.tit * 2 < x.m.mj && x.m.min >= 16 && (rangConf[x.s.equipeId] ?? 15) <= 6)
+      .map((x) => cand(x, production(x.m) * poidsClassement(x.s.equipeId) * Math.min(1, x.m.min / 24))),
   );
-  ajouter('sixieme', voter(rng, sixieme, BAREME_COURT, 0.09));
+  ajouter('sixieme', voter(rng, sixieme, BAREME_COURT, 0.05));
 
   // MIP : progression par rapport à la saison précédente (historique, ou stats réelles de départ).
   const avant = (j: Joueur) => {
@@ -352,6 +382,15 @@ export function calculerAwards(ligue: Ligue): ResultatAward[] {
       const st = ligue.stats.saison[a.joueurId];
       return st && st.equipeId === id && st.mj >= 10 ? t + Math.max(0, production(moyennes(st)) - 8) * Math.min(1, st.mj / 40) : t;
     }, 0);
+  // Développement des joueurs (progressions de l'été dernier) et réussite de la draft (rookies de l'équipe qui produisent).
+  const evolPrec = ligue.evolutions.find((ev) => ev.saison === saison - 1)?.entrees ?? [];
+  const developpement = (id: string) =>
+    Math.min(6, evolPrec.filter((ev) => ev.equipeId === id).reduce((t, ev) => t + Math.max(0, ev.apres - ev.avant), 0) * 0.25);
+  const draft = (id: string) =>
+    Math.min(
+      3,
+      lignes.filter((x) => x.j.rookie && x.s.equipeId === id && x.m.mj >= 20).reduce((t, x) => t + Math.max(0, production(x.m) - 6) * 0.3, 0),
+    );
   const gms = tri(
     ligue.equipes.map((e) => {
       const b = bilan[e.id];
@@ -361,8 +400,20 @@ export function calculerAwards(ligue: Ligue): ResultatAward[] {
         id: e.id,
         equipeId: e.id,
         nom: nomDirigeant(ligue, e.id, 'gm'),
-        // Gestion : progression, objectif (les attentes) atteint, recrues qui apportent, bilan.
-        score: Math.max(0.1, progression * 0.5 + (b.v - attendu(e.id)) * 0.35 + (b.v >= attendu(e.id) ? 3 : 0) + Math.min(8, apport(e.id) * 0.35) + b.pct * 7),
+        // Gestion avant tout : recrues qui apportent, développement, draft, objectif atteint ; les victoires ne sont qu'une partie.
+        score:
+          Math.max(
+            0.1,
+            4 +
+              Math.max(-4, Math.min(6, progression * 0.2)) +
+              Math.max(-3, Math.min(4, (b.v - attendu(e.id)) * 0.15)) +
+              (b.v >= attendu(e.id) ? 2.5 : 0) +
+              Math.min(9, apport(e.id) * 0.45) +
+              developpement(e.id) +
+              draft(e.id) +
+              b.pct * 3,
+          ) *
+          (0.3 + 1.2 * b.pct), // une équipe qui perd beaucoup reste rarement « la mieux gérée »
         stats: `${b.v}-${b.d} (${progression >= 0 ? '+' : ''}${Math.round(progression)} victoires)`,
       };
     }),

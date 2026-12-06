@@ -831,3 +831,12 @@ les saisons ; longueur de saison réglable.
 - Déclin progressif avec l'âge (−0,7 à 30 ans, −2 à 33, −3 à 35, −4 après 37). Un joueur qui joue encore beaucoup et produit décline à peine (souvent 0 ou −1, −3 au plus) ; on ne le juge plus sur ses chiffres d'il y a dix ans mais sur sa production réelle. −5 au maximum, pour un vieux joueur qui n'assure plus.
 - Le recalage anti-inflation de la ligue ne touche plus les trentenaires en déclin ni les évolutions déjà marquées.
 - Mesuré sur des saisons simulées : 32 ans et plus qui jouent entre 0 et −3, 2 à 5 joueurs à +5, un +6 de temps en temps.
+
+### Retours lot J : récompenses cohérentes
+- MVP : la performance individuelle d'abord (production à la puissance 1,5), le bilan ensuite (facteur doux : top 6 de la conférence, puis 7-10, puis le reste). Un joueur à 32 points dans une équipe 5e reste dans le haut du vote.
+- All-NBA et All-Defensive : construits dans l'ordre du vote MVP et du vote DPOY (puis les dossiers suivants). Sans postes fixes comme la NBA depuis 2024, mais 3 joueurs d'un même poste au plus par équipe. La 1re équipe All-NBA, ce sont les 5 premiers du MVP.
+- DPOY : interceptions un peu plus valorisées, contres et rebonds un peu moins (moins de pivots partout).
+- 6e homme : uniquement les remplaçants des équipes du top 6 de leur conférence ; le classement pèse fort (à stats proches, le remplaçant du 2e passe devant celui du 5e).
+- ROY : les stats d'abord (points en tête), +4 % seulement pour un rookie qui porte une équipe du top 5.
+- GM de l'année : recrues qui apportent, développement des joueurs (progressions de l'été), réussite de la draft, attentes remplies ; les victoires ne sont plus qu'une partie (une équipe qui perd beaucoup gagne rarement).
+- All-Rookie : suit l'ordre du vote ROY.
