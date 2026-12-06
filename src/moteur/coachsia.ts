@@ -240,11 +240,16 @@ export function finDeSaisonCoachs(
     }
     // Licenciement : résultats sous les attentes, saisons ratées à la suite. Jamais le champion ni le coach de l'année.
     if (b.resultat === 'Champion' || coy === equipeId) continue;
-    const surplus = b.v - b.attendu;
+    // Jugé en proportion de l'objectif : à 80 % des victoires attendues, c'est acceptable. Un top club aux
+    // grosses attentes qui rate nettement peut virer son coach ; un club moyen laisse une seconde chance.
+    const ratio = b.attendu > 0 ? b.v / b.attendu : 1;
+    const matchs = Math.max(1, b.v + b.d);
+    const topClub = b.attendu / matchs >= 0.6;
     const ici = c.saisons.filter((s) => s.equipeId === equipeId);
     const ratees = ici.slice(-3).filter((s) => s.resultat === 'Pas de playoffs' || s.resultat === 'Éliminé au play-in').length;
-    let p = 0.045 + clamp(-surplus * 0.03, 0, 0.5) + (ratees >= 3 ? 0.12 : ratees === 2 ? 0.05 : 0);
-    if (ici.length <= 1) p *= 0.5; // on laisse au moins deux saisons
+    let p = ratio >= 0.8 ? 0.008 : ratio >= 0.6 ? 0.03 + (topClub ? 0.2 : 0) : 0.1 + (topClub ? 0.35 : 0.05);
+    if (ratees >= 3 && ratio < 0.95) p += 0.15; // rien ne se construit depuis trois saisons
+    if (ici.length <= 1) p *= topClub ? 0.6 : 0.35; // on laisse du temps à un nouveau coach
     if (ici.length >= 1 && ['Finale', 'Finale de conférence'].includes(b.resultat)) p *= 0.3;
     if (rng.chance(p)) vacants.push({ equipeId, parti: c, raison: 'licenciement' });
   }

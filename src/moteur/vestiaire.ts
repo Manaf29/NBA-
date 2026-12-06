@@ -166,12 +166,14 @@ export function journeeVestiaire(ligue: Ligue): void {
     });
   }
   // Stars de l'IA dans une équipe qui coule.
-  if (ligue.phase === 'saison' && rng.chance(0.03)) {
+  // Comme en vrai, une star reste et construit : elle ne demande à partir qu'après plusieurs saisons ratées
+  // (au moins deux saisons perdantes de suite avant celle-ci), et c'est rare.
+  if (ligue.phase === 'saison' && rng.chance(0.006)) {
     const bilans = bilansSaison(ligue);
     const candidats = Object.values(ligue.joueurs).filter((j) => {
-      if (j.equipeId === moi || j.demandeTransfert || j.general < 82 || j.age < 26 || !bilans[j.equipeId]) return false;
+      if (j.equipeId === moi || j.demandeTransfert || j.general < 82 || j.age < 27 || !bilans[j.equipeId]) return false;
       const b = bilans[j.equipeId];
-      return b.v + b.d >= 25 && b.v / (b.v + b.d) < 0.35;
+      return b.v + b.d >= 30 && b.v / (b.v + b.d) < 0.33 && saisonsRatees(ligue, j.equipeId) >= 2;
     });
     if (candidats.length) {
       const j = candidats[Math.floor(rng.suivant() * candidats.length)];
@@ -187,6 +189,18 @@ export function journeeVestiaire(ligue: Ligue): void {
     }
   }
   verifierPromesses(ligue);
+}
+
+/** Nombre de saisons perdantes de suite (moins de 40 % de victoires) juste avant celle-ci. */
+export function saisonsRatees(ligue: Ligue, equipeId: string): number {
+  const archives = [...(ligue.bilansSaisons ?? [])].sort((a, b) => b.saison - a.saison);
+  let n = 0;
+  for (const a of archives) {
+    const b = a.bilans[equipeId];
+    if (!b || b.v + b.d === 0 || b.v / (b.v + b.d) >= 0.4) break;
+    n++;
+  }
+  return n;
 }
 
 function bilansSaison(ligue: Ligue): Record<string, { v: number; d: number }> {

@@ -226,7 +226,7 @@ function montee(ligue: Ligue, c: ClasseDraft): boolean {
     .map((p) => ({ p, g: c.rangPrecedent[p.joueur.id] - p.rangExperts }))
     .sort((a, b) => b.g - a.g);
   const x = gains[0];
-  if (!x || x.g < 5) return false;
+  if (!x || x.g < 8) return false;
   publier(ligue, {
     type: 'article',
     titre: `Big board : ${x.p.joueur.nom} grimpe de ${x.g} places`,
@@ -246,9 +246,11 @@ export function actusProspects(ligue: Ligue, c: ClasseDraft): void {
   if (semaine < 2) return; // il faut que les saisons universitaires aient commencé
   const rng = new Aleatoire((hacher(`prospects-${ligue.saison}-${ligue.jour}`) ^ ligue.graine) >>> 0);
   const tries = [...c.prospects].sort((a, b) => a.rangExperts - b.rangExperts);
-  if (semaine % 4 === 0) mockDraft(ligue, c);
-  else montee(ligue, c);
-  if (!rng.chance(0.65)) return;
+  // On parle des prospects de temps en temps seulement : une mock draft toutes les 6 semaines, une grosse
+  // montée de temps en temps, et un portrait ou une interview environ une fois par mois.
+  if (semaine % 6 === 0) mockDraft(ligue, c);
+  else if (rng.chance(0.3)) montee(ligue, c);
+  if (!rng.chance(0.22)) return;
   // La une : le n°1, une fois vers le milieu de saison (deux fois pour un phénomène).
   const n1 = tries[0];
   const unes = (ligue.actualites ?? []).filter((a) => a.saison === ligue.saison && a.titre.startsWith('Une : ') && a.joueurs.includes(n1.joueur.id)).length;
@@ -261,6 +263,6 @@ export function actusProspects(ligue: Ligue, c: ClasseDraft): void {
   const total = candidats.reduce((s, x) => s + x.b + 5, 0);
   let t = rng.suivant() * total;
   const elu = candidats.find((x) => (t -= x.b + 5) <= 0)?.p ?? candidats[0].p;
-  if (!dejaCouvert(ligue, elu.joueur.id, 'Portrait', 40) && rng.chance(0.5)) portrait(ligue, rng, c, elu);
-  else if (!dejaCouvert(ligue, elu.joueur.id, 'Interview', 40)) interview(ligue, rng, elu);
+  if (!dejaCouvert(ligue, elu.joueur.id, 'Portrait', 90) && rng.chance(0.5)) portrait(ligue, rng, c, elu);
+  else if (!dejaCouvert(ligue, elu.joueur.id, 'Interview', 90)) interview(ligue, rng, elu);
 }

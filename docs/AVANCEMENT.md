@@ -766,3 +766,10 @@ les saisons ; longueur de saison réglable.
 
 ### Tactique : terrain
 - Page Tactique et minutes : carte « Cinq de départ et minutes » avec un demi-terrain (meneur, arrière, ailier, ailier fort, pivot), le banc à côté ; clic sur un poste puis sur un remplaçant (ou l'inverse) pour échanger ; minutes réglables avec − / + (pas de 2, double-clic = automatique). Le tableau de rotation reste en dessous.
+
+### Retours lot A : réalisme
+- Stars de l'IA : demande de transfert seulement après au moins deux saisons perdantes de suite (moins de 40 %), équipe sous 33 %, 27 ans et plus, et rarement. Rumeurs « sur le marché » plus rares, équipes qui coulent depuis au moins une saison (`saisonsRatees`).
+- Coachs de l'IA jugés en proportion de l'objectif (victoires / victoires attendues) : à 80 % presque jamais renvoyés ; un top club (60 % de victoires attendues) qui rate nettement peut virer son coach ; club moyen : seconde chance ; trois saisons ratées de suite comptent ; un nouveau coach a du temps.
+- Confiance du proprio (toi) : sanction proportionnelle à l'écart (`sanctionProportionnelle`) : à 90 % −1, à 80 % −2, puis de plus en plus fort jusqu'à −20. Objectif de playoffs manqué d'un tour : −3.
+- Objectifs combinés : « Développer les jeunes et gagner au moins N matchs » (fixé souvent par le proprio d'une équipe en reconstruction, et proposable dans la négociation), jugé sur les deux.
+- Articles : portrait d'un joueur NBA toutes les 5 semaines (au lieu de 3) ; prospects : mock draft toutes les 6 semaines, portrait ou interview environ une fois par mois, montées seulement si +8 places.

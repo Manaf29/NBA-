@@ -7,6 +7,7 @@ import { MEDIAS } from './recompenses';
 import { villeAllStar } from './allstar';
 import { COMMISSAIRE } from './commissaire';
 import { moyennes } from './stats';
+import { saisonsRatees } from './vestiaire';
 import type { Ligue } from './saison';
 import type { LigneStats, ResultatMatch } from './types';
 
@@ -271,7 +272,9 @@ function playoffs(ligue: Ligue, j: Journee) {
 /** Article hebdomadaire d'un magazine : portrait, reportage ou classement des équipes. */
 function article(ligue: Ligue, rng: Aleatoire, jour: number) {
   const media = MEDIAS[(Math.floor(jour / 7) + ligue.saison) % MEDIAS.length];
-  const genre = Math.floor(jour / 7) % 3;
+  // Portrait toutes les 5 semaines, reportage de temps en temps, power ranking le reste du temps.
+  const semaine = Math.floor(jour / 7) % 5;
+  const genre = semaine === 0 ? 0 : semaine === 2 ? 1 : 2;
   const qualifies = Object.values(ligue.stats.saison).filter((s) => s.mj >= 8 && ligue.joueurs[s.joueurId]);
   if (genre === 0 && qualifies.length) {
     // Portrait : un joueur en grande forme, de préférence pas toujours le même.
@@ -392,10 +395,10 @@ function rumeurs(ligue: Ligue, rng: Aleatoire) {
     });
     return;
   }
-  if (!rng.chance(0.12)) return;
+  if (!rng.chance(0.04)) return;
   const candidats = ligue.equipes
     .map((e) => ({ e, b: bilan(ligue, e.id) }))
-    .filter((x) => x.b.v + x.b.d >= 15 && x.b.v / (x.b.v + x.b.d) < 0.4)
+    .filter((x) => x.b.v + x.b.d >= 20 && x.b.v / (x.b.v + x.b.d) < 0.35 && saisonsRatees(ligue, x.e.id) >= 1)
     .flatMap((x) =>
       Object.values(ligue.joueurs)
         .filter((j) => j.equipeId === x.e.id && j.general >= 76 && j.age >= 25 && !deja(j.id))

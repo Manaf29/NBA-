@@ -21,8 +21,9 @@ describe('les prospects dans les médias', () => {
     expect(b1).toBeLessThanOrEqual(100);
     const ids = new Set(c.prospects.map((p) => p.joueur.id));
     const articles = (l.actualites ?? []).filter((a) => a.joueurs.some((id) => ids.has(id)));
-    expect(articles.length).toBeGreaterThanOrEqual(6);
+    // On en parle de temps en temps, pas toutes les semaines.
+    expect(articles.length).toBeGreaterThanOrEqual(2);
+    expect(articles.length).toBeLessThanOrEqual(8);
     expect(articles.some((a) => a.titre.startsWith('Mock draft'))).toBe(true);
-    expect(articles.some((a) => a.titre.startsWith('Portrait') || a.titre.startsWith('Interview'))).toBe(true);
   }, 120000);
 });

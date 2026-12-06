@@ -87,7 +87,32 @@ const PAR_NIVEAU: Objectif[] = ['developper', 'playin', 'playoffs', 'deuxiemeTou
 
 /** Libellé de l'objectif de ton proprio (avec le nombre de victoires s'il y en a un). */
 export function libelleObjectif(o: { objectif: Objectif; cibleVictoires?: number }): string {
-  return o.objectif === 'victoires' ? `Gagner au moins ${o.cibleVictoires ?? 0} matchs` : LIBELLE_OBJECTIF[o.objectif];
+  if (o.objectif === 'victoires') return `Gagner au moins ${o.cibleVictoires ?? 0} matchs`;
+  if (o.objectif === 'developper' && o.cibleVictoires) return `Développer les jeunes et gagner au moins ${o.cibleVictoires} matchs`;
+  return LIBELLE_OBJECTIF[o.objectif];
+}
+
+/**
+ * Pénalité proportionnelle à l'écart avec l'objectif (taux = réalisé / demandé) : à 90 % presque rien, à 80 %
+ * une petite baisse, puis de plus en plus fort ; il faut être très loin du compte pour une grosse sanction.
+ */
+export function sanctionProportionnelle(taux: number): number {
+  if (taux >= 1) return 0;
+  if (taux >= 0.9) return -1;
+  if (taux >= 0.8) return -2;
+  if (taux >= 0.6) return -Math.round(3 + (0.8 - taux) * 25); // -3 à -8
+  return -Math.round(Math.min(20, 9 + (0.6 - taux) * 30)); // -9 à -20
+}
+
+/** L'objectif fixé par le proprio : pour une équipe en reconstruction, « développer » se combine souvent avec un nombre de victoires. */
+function fixerObjectifAuto(ligue: Ligue, p: Proprio, equipeId: string): void {
+  p.objectif = objectifSaison(ligue, equipeId, p.personnalite, p.vision);
+  p.cibleVictoires = undefined;
+  if (p.objectif === 'developper') {
+    const rng = new Aleatoire((hacher(`cible-${equipeId}-${ligue.saison}`) ^ ligue.graine) >>> 0);
+    const part = p.personnalite === 'patient' ? 0 : p.personnalite === 'gagnant' ? 0.3 : rng.chance(0.75) ? [0.18, 0.22, 0.25][rng.entier(0, 2)] : 0;
+    if (part) p.cibleVictoires = Math.round(matchsSaison(ligue) * part);
+  }
 }
 
 /** Niveau atteint selon le résultat de la saison (même échelle que les objectifs). */
@@ -190,7 +215,7 @@ export function proposerVision(ligue: Ligue, choix: number): { acceptee: boolean
   const memeVision = p.vision.ans === v.ans && p.vision.cible === v.cible;
   if (!memeVision) p.vision = { ans: v.ans, cible: v.cible, depuis: saisonVisee };
   if (v.ambition > attendu) p.confiance = Math.min(100, p.confiance + 4); // l'ambition lui plaît… mais l'objectif monte
-  if (ligue.phase === 'saison' && p.objectifNegocie !== ligue.saison) p.objectif = objectifSaison(ligue, ligue.equipeJoueur, p.personnalite, p.vision);
+  if (ligue.phase === 'saison' && p.objectifNegocie !== ligue.saison) fixerObjectifAuto(ligue, p, ligue.equipeJoueur);
   return { acceptee: true, message: `${p.nom} accepte : « ${v.libelle}. Je te jugerai là-dessus. »` };
 }
 
@@ -210,6 +235,7 @@ function niveauVictoires(cible: number, matchs: number): number {
 }
 
 function niveauOption(o: { objectif: Objectif; cibleVictoires?: number }, matchs: number): number {
+  if (o.objectif === 'developper' && o.cibleVictoires) return Math.min(1.2, 0.3 + niveauVictoires(o.cibleVictoires, matchs) * 0.5);
   return o.objectif === 'victoires' ? niveauVictoires(o.cibleVictoires ?? 0, matchs) : NIVEAU[o.objectif];
 }
 
@@ -217,6 +243,11 @@ function niveauOption(o: { objectif: Objectif; cibleVictoires?: number }, matchs
 export function objectifsProposables(ligue: Ligue): OptionObjectif[] {
   const matchs = matchsSaison(ligue);
   const options: OptionObjectif[] = [{ objectif: 'developper', libelle: LIBELLE_OBJECTIF.developper, niveau: 0 }];
+  for (const part of [0.15, 0.2, 0.25, 0.3]) {
+    const n = Math.round(matchs * part);
+    const o = { objectif: 'developper' as const, cibleVictoires: n };
+    options.push({ ...o, libelle: libelleObjectif(o), niveau: niveauOption(o, matchs) });
+  }
   for (const part of [0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6]) {
     const n = Math.round(matchs * part);
     options.push({ objectif: 'victoires', cibleVictoires: n, libelle: `Gagner au moins ${n} matchs`, niveau: niveauVictoires(n, matchs) });
@@ -254,7 +285,7 @@ export function proposerObjectif(ligue: Ligue, choix: { objectif: Objectif; cibl
   const libelle = libelleObjectif(choix);
   const fixer = (o: { objectif: Objectif; cibleVictoires?: number }) => {
     p.objectif = o.objectif;
-    p.cibleVictoires = o.objectif === 'victoires' ? o.cibleVictoires : undefined;
+    p.cibleVictoires = o.objectif === 'victoires' || o.objectif === 'developper' ? o.cibleVictoires : undefined;
     p.objectifNegocie = ligue.saison;
     p.contreOffre = undefined;
   };
@@ -382,29 +413,40 @@ export function evaluerSaison(ligue: Ligue, resultat: string, v: number): Evalua
   if (p.objectif === 'victoires') {
     const cible = p.cibleVictoires ?? 0;
     reussi = v >= cible;
-    delta = reussi ? 6 + Math.min(10, Math.floor((v - cible) / 3) * 2) : Math.max(-22, -Math.round((cible - v) * 1.2) - 2);
-    commentaires.push(reussi ? `${v} victoires pour ${cible} demandées : contrat rempli.` : `${v} victoires seulement, j’en attendais ${cible}.`);
+    const taux = cible ? v / cible : 1;
+    delta = reussi ? 6 + Math.min(10, Math.floor((v - cible) / 3) * 2) : sanctionProportionnelle(taux);
+    commentaires.push(
+      reussi ? `${v} victoires pour ${cible} demandées : contrat rempli.` : taux >= 0.8 ? `${v} victoires pour ${cible} demandées : pas loin, je ne t’en tiens pas rigueur.` : `${v} victoires seulement, j’en attendais ${cible}.`,
+    );
     if (niveau >= 2) {
       delta += 4;
       commentaires.push('Et en plus, les playoffs : belle surprise.');
     }
   } else if (p.objectif === 'developper') {
     const part = partMinutesJeunes(ligue);
-    const ok = part >= 0.35;
-    reussi = ok;
-    delta = ok ? 8 : -10;
+    const tauxJeunes = Math.min(1.2, part / 0.35);
+    const cible = p.cibleVictoires ?? 0;
+    const tauxV = cible ? Math.min(1.2, v / cible) : 1;
+    // Objectif combiné : jugé sur les deux, en proportion.
+    const taux = cible ? (tauxJeunes + tauxV) / 2 : tauxJeunes;
+    reussi = tauxJeunes >= 1 && tauxV >= 1;
+    delta = reussi ? 8 : taux >= 1 ? 2 : sanctionProportionnelle(taux);
     commentaires.push(
-      ok
+      tauxJeunes >= 1
         ? `Les jeunes ont joué ${Math.round(part * 100)} % des minutes : le projet avance.`
-        : `Seulement ${Math.round(part * 100)} % des minutes pour les jeunes : ce n’était pas le plan.`,
+        : tauxJeunes >= 0.85
+          ? `Les jeunes ont joué ${Math.round(part * 100)} % des minutes, presque les 35 % voulus : c’est correct.`
+          : `Seulement ${Math.round(part * 100)} % des minutes pour les jeunes : ce n’était pas le plan.`,
     );
+    if (cible) commentaires.push(v >= cible ? `${v} victoires pour ${cible} demandées : c’est rempli.` : `${v} victoires pour ${cible} demandées.`);
     if (niveau >= 2) {
       delta += 4;
       commentaires.push('Et en plus, les playoffs : belle surprise.');
     }
   } else {
     const ecart = niveau - NIVEAU[p.objectif];
-    delta = ecart >= 0 ? 6 + ecart * 4 : Math.max(-22, ecart * 8);
+    // Manqué de peu (un tour) : petite baisse ; largement manqué : sanction plus lourde.
+    delta = ecart >= 0 ? 6 + ecart * 4 : ecart === -1 ? -3 : Math.max(-20, ecart * 6 + 2);
     commentaires.push(
       ecart > 0 ? 'Objectif dépassé : bravo.' : ecart === 0 ? 'Objectif atteint.' : ecart === -1 ? 'Objectif manqué de peu.' : 'Objectif largement manqué.',
     );
@@ -502,7 +544,7 @@ export function debutSaisonProprio(ligue: Ligue): void {
   const p = ligue.proprio;
   if (!p || p.objectifNegocie === ligue.saison) return; // objectif déjà discuté avec toi cette saison
   p.contreOffre = undefined;
-  p.objectif = objectifSaison(ligue, ligue.equipeJoueur, p.personnalite, p.vision);
+  fixerObjectifAuto(ligue, p, ligue.equipeJoueur);
 }
 
 export function nouveauBudget(ligue: Ligue): void {
