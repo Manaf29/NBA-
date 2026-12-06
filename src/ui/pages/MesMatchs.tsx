@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { enPreparation, equipeParId, formaterDate, jouerMatchPresaison, jouerMatchsPresaison, nomSaison } from '../../moteur/saison';
 import type { ResultatMatch } from '../../moteur/types';
-import { Carte, Logo, useJeu } from '../commun';
+import { Carte, Logo, useJeu, useEtatVue } from '../commun';
 
 type Phase = 'presaison' | 'saison' | 'playin' | 'playoffs';
 const LIB_PHASE: Record<Phase, string> = { presaison: 'Présaison', saison: '', playin: 'Play-in', playoffs: 'Playoffs' };
@@ -90,7 +90,7 @@ export function MesMatchs({ saison: saisonInitiale }: { saison?: number }) {
   const archives = ligue.archiveMatchs ?? [];
   const saisons = [ligue.saison, ...[...new Set(archives.map((a) => a.saison))].sort((a, b) => b - a)];
   const [saison, setSaison] = useState(saisonInitiale ?? ligue.saison);
-  const [filtre, setFiltre] = useState<'tous' | 'v' | 'd' | 'dom' | 'ext' | Phase>('tous');
+  const [filtre, setFiltre] = useEtatVue<'tous' | 'v' | 'd' | 'dom' | 'ext' | Phase>('filtre', 'tous');
   const [tri, setTri] = useState<'recent' | 'ancien' | 'ecart' | 'points'>('recent');
   const [avenir, setAvenir] = useState(false);
 

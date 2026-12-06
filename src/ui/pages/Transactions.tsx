@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { formaterMillions } from '../../moteur/contrats';
 import type { Transaction, TypeTransaction } from '../../moteur/intersaison';
 import { nomSaison } from '../../moteur/saison';
-import { Carte, Logo, NomEquipe, NomJoueur, dateSaison, useJeu } from '../commun';
+import { Carte, Logo, NomEquipe, NomJoueur, dateSaison, useJeu, useEtatVue } from '../commun';
 
 const LIBELLES: Record<TypeTransaction, string> = {
   signature: 'Signature',
@@ -18,7 +18,7 @@ const COULEURS: Partial<Record<TypeTransaction, string>> = { signature: 'vert', 
 
 export function Transactions() {
   const { ligue } = useJeu();
-  const [filtre, setFiltre] = useState<'toutes' | 'mienne'>('toutes');
+  const [filtre, setFiltre] = useEtatVue<'toutes' | 'mienne'>('filtre', 'toutes');
   const [type, setType] = useState<TypeTransaction | ''>('');
   const moi = ligue.equipeJoueur;
   const concerne = (t: Transaction) => t.equipeId === moi || t.echange?.equipeA === moi || t.echange?.equipeB === moi;

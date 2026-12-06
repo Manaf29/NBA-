@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ICONE_ACTU, LIBELLE_ACTU, filActualites, type Actu, type TypeActu } from '../../moteur/actualites';
 import { LIBELLE_CONTEXTE, LIBELLE_TON, changerReglagePresse, deleguerConference, type ContexteReglable, etatPresse, repondre, type ConferencePresse, type EffetPresse } from '../../moteur/presse';
 import { formaterDate, nomSaison } from '../../moteur/saison';
-import { Carte, Logo, NomEquipe, NomJoueur, useJeu } from '../commun';
+import { Carte, Logo, NomEquipe, NomJoueur, useJeu, useEtatVue } from '../commun';
 import { Lecteur } from '../Lecteur';
 
 /** Résumé lisible d'un effet de réponse (montré une fois la réponse donnée). */
@@ -138,7 +138,7 @@ const FILTRES: [Filtre, string][] = [
 
 export function Actualites() {
   const { ligue } = useJeu();
-  const [filtre, setFiltre] = useState<Filtre>('une');
+  const [filtre, setFiltre] = useEtatVue<Filtre>('filtre', 'une');
   const [nb, setNb] = useState(40);
   const presse = etatPresse(ligue);
   const liste =

@@ -8,6 +8,7 @@ import { multFrustration } from './groupe';
 import { publier } from './actualites';
 import { Aleatoire, hacher } from './rng';
 import { jourDeadline } from './trades';
+import { notifier } from './notifications';
 import type { Ligue } from './saison';
 import type { Joueur, RaisonTransfert } from './types';
 import { valeurMarche } from './contrats';
@@ -226,6 +227,7 @@ function noterJournal(ligue: Ligue, j: Joueur, texte: string) {
   const v = etatVestiaire(ligue);
   v.journal.push({ saison: ligue.saison, jour: ligue.jour, joueurId: j.id, nom: j.nom, texte });
   if (v.journal.length > 60) v.journal.splice(0, v.journal.length - 60);
+  notifier(ligue, { cat: 'vestiaire', titre: `Vestiaire : ${j.nom}`, texte, joueurId: j.id, page: 'vestiaire' });
 }
 
 /** Promesses arrivées à échéance : tenues ou non. */
@@ -255,7 +257,11 @@ export function verifierPromesses(ligue: Ligue): void {
       } else {
         moral(j, -6);
         frustration(j, 15, 'tempsDeJeu');
-        noterJournal(ligue, j, `Promesse non tenue : ${j.nom} attendait ${p.minutes} minutes, il n’en a eu que ${mpm.toFixed(1).replace('.', ',')}. Il est déçu.`);
+        noterJournal(
+          ligue,
+          j,
+          `Promesse non tenue : ${j.nom} attendait ${p.minutes} minutes, il n’en a eu que ${mpm.toFixed(1).replace('.', ',')}. Il est déçu.`,
+        );
       }
     } else {
       // Promesse de transfert non tenue : le joueur est toujours là.
@@ -391,7 +397,16 @@ export function mener(ligue: Ligue, joueurId: string, sujet: SujetEntretien, opt
       const minutes = Math.round(promesseMinutes(attendu, reel));
       const s = ligue.stats.saison[j.id];
       v.promesses = v.promesses.filter((p) => !(p.joueurId === j.id && p.type === 'minutes'));
-      v.promesses.push({ joueurId: j.id, type: 'minutes', saison: ligue.saison, jour: ligue.jour, echeance: ligue.jour + 15, minutes, secAvant: s?.sec ?? 0, mjAvant: s?.mj ?? 0 });
+      v.promesses.push({
+        joueurId: j.id,
+        type: 'minutes',
+        saison: ligue.saison,
+        jour: ligue.jour,
+        echeance: ligue.jour + 15,
+        minutes,
+        secAvant: s?.sec ?? 0,
+        mjAvant: s?.mj ?? 0,
+      });
       moral(j, 8);
       frustration(j, -25);
       texte = `${j.nom} repart rassuré. « ${minutes} minutes par match ? Je vais vous montrer que j’ai mérité ma place. » Tiens ta promesse sur les 15 prochains jours.`;

@@ -783,3 +783,8 @@ les saisons ; longueur de saison réglable.
 - GM : progression, attentes remplies, apport réel des recrues de la saison (échanges, signatures), bilan.
 - MVP : bonus « saison historique » (triple-double de moyenne, 33-9, 35 pts…) si l'équipe est dans le top 4 de sa conférence (moitié en 5-6).
 - La cérémonie reprend là où on l'a quittée (`ceremoniePos`).
+
+### Retours lot C : messages et navigation
+- Boîte de messages (`moteur/notifications.ts`) : blessures et retours (staff médical), rumeurs, transactions, performances, vestiaire, récompenses, bilan du proprio, contrats en fin de saison (rappel à mi-saison et en fin de saison). Carte sur le tableau de bord (non lus d'abord) et page « Messages » avec filtres.
+- Le filtre « Mon équipe » des actualités existe déjà.
+- Navigation : le bouton Retour ramène au même onglet (fiche équipe, fiche joueur, actualités, histoire, transactions, mes matchs) et à la même position dans la page (`useEtatVue`, mémoire attachée à chaque écran de l'historique).

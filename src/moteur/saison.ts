@@ -26,11 +26,20 @@ import {
   type Entrainement,
 } from './entrainement';
 import { intronisations, type Intronise, type Scrutin } from './halloffame';
-import { INFOS_COMPETITION, appliquerEffetsInternationaux, basculerCompetition, disputerTournoi, preparerTournois, type Competition, type EtatInternational } from './international';
+import {
+  INFOS_COMPETITION,
+  appliquerEffetsInternationaux,
+  basculerCompetition,
+  disputerTournoi,
+  preparerTournois,
+  type Competition,
+  type EtatInternational,
+} from './international';
 import { journeeGLeague, type EtatGLeague } from './gleague';
 import { finDeSaisonCoachs, intersaisonCoachs, type RegistreCoachs } from './coachsia';
 import { jourAllStar, jouerAllStar, type AllStar } from './allstar';
-import { archiverSaison, calculerAwards, type LigneCarriere, type ResultatAward } from './awards';
+import { archiverSaison, calculerAwards, INFOS_AWARD, type LigneCarriere, type ResultatAward } from './awards';
+import { notifier, rappelContrats } from './notifications';
 import { activerExpansion, avancerExpansion, equipesExpansion, expansionEnAttente, realigner, type EtatExpansion, type OptionsExpansion } from './expansion';
 import { accepterOffre, budgetStaffPour, creerProprio, debutSaisonProprio, evaluerSaison, nouveauBudget, type Emploi, type Proprio } from './proprio';
 import { genererCalendrier, type FormatSaison, type MatchPrevu } from './calendrier';
@@ -48,8 +57,31 @@ import { attributCoach, bilanSaisonCoach, bonusTactique, coachParDefaut, type Co
 import { ouvrirFreeAgency, signaturesIAEnSaison, terminerFreeAgency, type EtatFreeAgency } from './freeagency';
 import { initialiserChoix, renouvelerChoix, revoirFranchisePlayers, rngTrades, tradesIA, type ChoixFutur } from './trades';
 import { actusProspects } from './prospectsMedias';
-import { agentsLibresDepart, draftAutomatique, draftEnCours, majBigBoard, type ClasseDraft, type DraftArchivee, type EtatDraft, type SystemeLoterie } from './draft';
-import { AGENT_LIBRE, ajusterEffectifs, excedentEffectif, respecterPlancher, avancerContrats, completerTwoWay, departsEtranger, finsDeContrat, retoursEtranger, marcheAgentsLibres, retraites, type Retraite, type Transaction } from './intersaison';
+import {
+  agentsLibresDepart,
+  draftAutomatique,
+  draftEnCours,
+  majBigBoard,
+  type ClasseDraft,
+  type DraftArchivee,
+  type EtatDraft,
+  type SystemeLoterie,
+} from './draft';
+import {
+  AGENT_LIBRE,
+  ajusterEffectifs,
+  excedentEffectif,
+  respecterPlancher,
+  avancerContrats,
+  completerTwoWay,
+  departsEtranger,
+  finsDeContrat,
+  retoursEtranger,
+  marcheAgentsLibres,
+  retraites,
+  type Retraite,
+  type Transaction,
+} from './intersaison';
 import { publierPrevisions, type Previsions } from './previsions';
 import { biaisPerformance, equilibrerNotes, faireEvoluer, niveauLigue, type BilanEvolutions } from './progression';
 import { publierRecompenses, type Ladder, type Recompense } from './recompenses';
@@ -176,7 +208,15 @@ export interface Ligue {
   retraites: Retraite[];
   /** Draft de l'année (gardée jusqu'à la suivante pour consulter les résultats). */
   draft?: EtatDraft;
-  reglages?: { loterie?: SystemeLoterie; format?: FormatSaison; deadline?: number; playin?: boolean; formatPlayoffs?: FormatPlayoffs; blessures?: boolean; difficulte?: Difficulte };
+  reglages?: {
+    loterie?: SystemeLoterie;
+    format?: FormatSaison;
+    deadline?: number;
+    playin?: boolean;
+    formatPlayoffs?: FormatPlayoffs;
+    blessures?: boolean;
+    difficulte?: Difficulte;
+  };
   /** Free agency de l'été (phase « intersaison »). */
   freeAgency?: EtatFreeAgency;
   /** Choix de draft des 4 prochaines années et leur propriétaire (échangeables). */
@@ -207,6 +247,8 @@ export interface Ligue {
   bilansSaisons?: { saison: number; bilans: Record<string, BilanArchive> }[];
   /** Cérémonie des awards déjà vue (saison). */
   ceremonieVue?: number;
+  /** boîte de réception (tout ce qui touche ton équipe) */
+  notifications?: import('./notifications').Notif[];
   /** où tu t'es arrêté dans la cérémonie en cours (pour la reprendre) */
   ceremoniePos?: { saison: number; index: number };
   /** All-Star Weekends (un par saison). */
@@ -444,8 +486,26 @@ export function equipeParId(ligue: Ligue, id: string): Equipe {
 function ajouterStats(table: Record<string, StatsCumul>, l: LigneStats) {
   if (l.sec <= 0) return;
   const s = (table[l.joueurId] ??= {
-    joueurId: l.joueurId, equipeId: l.equipeId, mj: 0, tit: 0, sec: 0, pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0,
-    ftm: 0, fta: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0, pm: 0,
+    joueurId: l.joueurId,
+    equipeId: l.equipeId,
+    mj: 0,
+    tit: 0,
+    sec: 0,
+    pts: 0,
+    fgm: 0,
+    fga: 0,
+    tpm: 0,
+    tpa: 0,
+    ftm: 0,
+    fta: 0,
+    oreb: 0,
+    dreb: 0,
+    ast: 0,
+    stl: 0,
+    blk: 0,
+    tov: 0,
+    pf: 0,
+    pm: 0,
   });
   s.equipeId = l.equipeId;
   s.mj++;
@@ -478,8 +538,16 @@ function apresMatch(ligue: Ligue, r: ResultatMatch, rng: Aleatoire) {
     // Un coach motivateur garde son vestiaire concentré, même dans les mauvaises séries.
     const motivation = attributCoach(ligue, l.equipeId, 'motivation');
     const psy = directiveStaff(ligue, l.equipeId, 'psychologue');
-    const repos = 60 + (motivation - 60) / 3 + (noteStaff(ligue, l.equipeId, 'psychologue') - 60) / 6 + bonusCapitaine(ligue, l.equipeId) + (psy === 'serenite' ? 2 : psy === 'exigence' ? -2 : 0);
-    j.moral = Math.max(20, Math.min(95, j.moral + (victoire ? 1.2 : -1.2 * (1 - (motivation - 60) / 100)) + (repos - j.moral) * (psy === 'serenite' ? 0.05 : 0.04)));
+    const repos =
+      60 +
+      (motivation - 60) / 3 +
+      (noteStaff(ligue, l.equipeId, 'psychologue') - 60) / 6 +
+      bonusCapitaine(ligue, l.equipeId) +
+      (psy === 'serenite' ? 2 : psy === 'exigence' ? -2 : 0);
+    j.moral = Math.max(
+      20,
+      Math.min(95, j.moral + (victoire ? 1.2 : -1.2 * (1 - (motivation - 60) / 100)) + (repos - j.moral) * (psy === 'serenite' ? 0.05 : 0.04)),
+    );
     if (l.sec <= 0) {
       j.forme *= 0.9;
       continue;
@@ -500,7 +568,22 @@ function apresMatch(ligue: Ligue, r: ResultatMatch, rng: Aleatoire) {
     // Fréquence calibrée : un titulaire se blesse ~0,75 fois par saison, pour ~15 jours en moyenne (réglable : sans blessures).
     if (ligue.reglages?.blessures !== false && !j.blessure && rng.chance(pBlessure)) {
       const type = BLESSURES[rng.indexPondere(BLESSURES.map((b) => b.poids))];
-      j.blessure = { nom: type.nom, joursRestants: Math.max(1, Math.round(rng.entier(type.min, type.max) * (1 - (medical - 60) / 150) * (dMed === 'prudent' ? 1.1 : dMed === 'rapide' ? 0.85 : 1))) };
+      j.blessure = {
+        nom: type.nom,
+        joursRestants: Math.max(
+          1,
+          Math.round(rng.entier(type.min, type.max) * (1 - (medical - 60) / 150) * (dMed === 'prudent' ? 1.1 : dMed === 'rapide' ? 0.85 : 1)),
+        ),
+      };
+      if (l.equipeId === ligue.equipeJoueur) {
+        const n = j.blessure.joursRestants;
+        notifier(ligue, {
+          cat: 'blessure',
+          titre: `${j.nom} blessé : ${j.blessure.nom.toLowerCase()}`,
+          texte: `Le staff médical a examiné ${j.nom} après le match : ${j.blessure.nom.toLowerCase()}. Indisponibilité estimée : ${n} jour${n > 1 ? 's' : ''}${n >= 20 ? ', une longue absence : pense à revoir ta rotation' : n <= 3 ? ', rien de grave' : ''}.`,
+          joueurId: j.id,
+        });
+      }
     }
   }
 }
@@ -542,7 +625,10 @@ function contextesMatch(ligue: Ligue, m: MatchCalendrier) {
       (noteStaff(ligue, id, 'assistantAttaque') - 60) * 0.0002 +
       bonusEntrainement(ligue, id).tirs,
     bonusDefense: (noteStaff(ligue, id, 'assistantDefense') - 60) * 0.0002 + bonusEntrainement(ligue, id).defense,
-    fatigueStaff: (1 - (noteStaff(ligue, id, 'preparateur') - 60) / 400) * ({ prevention: 1.03, performance: 0.97 }[directiveStaff(ligue, id, 'preparateur') ?? ''] ?? 1) * (id === ligue.equipeJoueur ? FATIGUE_MATCH[intensiteActuelle(ligue)] : 1),
+    fatigueStaff:
+      (1 - (noteStaff(ligue, id, 'preparateur') - 60) / 400) *
+      ({ prevention: 1.03, performance: 0.97 }[directiveStaff(ligue, id, 'preparateur') ?? ''] ?? 1) *
+      (id === ligue.equipeJoueur ? FATIGUE_MATCH[intensiteActuelle(ligue)] : 1),
   });
   return [contexte(m.domicile), contexte(m.exterieur)] as const;
 }
@@ -616,7 +702,12 @@ export function trouverResultat(ligue: Ligue, id: string): { r: ResultatMatch; l
   const pre = ligue.presaison?.matchs.find((m) => m.resultat?.id === id);
   if (pre?.resultat) return { r: pre.resultat, libelle: 'Présaison' };
   const a = ligue.archiveMatchs?.find((x) => x.cle === id);
-  if (a) return { r: a.r, libelle: `${a.r.id.startsWith('pre') ? 'Présaison' : a.r.phase === 'playoffs' ? 'Playoffs' : a.r.phase === 'playin' ? 'Play-in' : 'Saison régulière'} ${nomSaison(a.saison)}`, date: a.date };
+  if (a)
+    return {
+      r: a.r,
+      libelle: `${a.r.id.startsWith('pre') ? 'Présaison' : a.r.phase === 'playoffs' ? 'Playoffs' : a.r.phase === 'playin' ? 'Play-in' : 'Saison régulière'} ${nomSaison(a.saison)}`,
+      date: a.date,
+    };
   return null;
 }
 
@@ -628,7 +719,8 @@ function archiverMesMatchs(ligue: Ligue): void {
     ...(ligue.presaison?.saison === ligue.saison ? ligue.presaison.matchs.map((m) => m.resultat).filter((r): r is ResultatMatch => !!r) : []),
     ...Object.values(ligue.resultats).filter((r) => r.domicile === moi || r.exterieur === moi),
   ];
-  for (const r of liste) archive.push({ cle: `arch-${ligue.saison}-${r.id}`, saison: ligue.saison, date: formaterDate(ligue, r.jour), r: { ...r, actions: undefined } });
+  for (const r of liste)
+    archive.push({ cle: `arch-${ligue.saison}-${r.id}`, saison: ligue.saison, date: formaterDate(ligue, r.jour), r: { ...r, actions: undefined } });
   if (archive.length > 1200) archive.splice(0, archive.length - 1200);
 }
 
@@ -692,7 +784,11 @@ export function simulerJour(ligue: Ligue, direct?: string, impose?: ResultatMatc
   expirerConferences(ligue);
   appliquerCauserie(ligue);
   const jourJoue = ligue.jour;
-  const blessesAvant = new Set(Object.values(ligue.joueurs).filter((j) => j.blessure).map((j) => j.id));
+  const blessesAvant = new Set(
+    Object.values(ligue.joueurs)
+      .filter((j) => j.blessure)
+      .map((j) => j.id),
+  );
   const transactionsAvant = ligue.transactions.length;
   // All-Star Weekend à la mi-février.
   let allStarJoue = false;
@@ -714,11 +810,12 @@ export function simulerJour(ligue: Ligue, direct?: string, impose?: ResultatMatc
   // Jour sans match pour ton équipe : séance d'entraînement.
   const moi = ligue.equipeJoueur;
   const joue = (jour: number) => ligue.calendrier.some((m) => m.jour === jour && (m.domicile === moi || m.exterieur === moi));
-  if ((ligue.phase === 'saison' || ligue.phase === 'playoffs') && !joue(ligue.jour)) seanceDuJour(ligue, effectif(ligue, moi), joue(ligue.jour - 1), joue(ligue.jour + 1));
+  if ((ligue.phase === 'saison' || ligue.phase === 'playoffs') && !joue(ligue.jour))
+    seanceDuJour(ligue, effectif(ligue, moi), joue(ligue.jour - 1), joue(ligue.jour + 1));
   if (joue(ligue.jour)) humeurApresMatch(ligue);
   if (ligue.phase === 'saison' || ligue.phase === 'playin' || ligue.phase === 'playoffs') {
     const r = resultats.find((x) => x.domicile === moi || x.exterieur === moi);
-    journeeViePerso(ligue, r ? (r.scoreDom > r.scoreExt) === (r.domicile === moi) : null);
+    journeeViePerso(ligue, r ? r.scoreDom > r.scoreExt === (r.domicile === moi) : null);
   }
   if (ligue.phase === 'saison' || ligue.phase === 'playoffs') journeeVestiaire(ligue);
   journeeGLeague(ligue);
@@ -726,8 +823,18 @@ export function simulerJour(ligue: Ligue, direct?: string, impose?: ResultatMatc
   if (majBigBoard(ligue) && ligue.classeDraft) actusProspects(ligue, ligue.classeDraft);
   // Récupération des blessés.
   for (const j of Object.values(ligue.joueurs)) {
-    if (j.blessure && --j.blessure.joursRestants <= 0) j.blessure = null;
+    if (j.blessure && --j.blessure.joursRestants <= 0) {
+      if (j.equipeId === ligue.equipeJoueur && j.blessure.nom !== 'Repos')
+        notifier(ligue, {
+          cat: 'blessure',
+          titre: `${j.nom} est rétabli`,
+          texte: `Le staff médical a donné son feu vert : ${j.nom} est de nouveau disponible.`,
+          joueurId: j.id,
+        });
+      j.blessure = null;
+    }
   }
+  if (ligue.phase === 'saison' && (ligue.jour === 75 || ligue.jour === 150)) rappelContrats(ligue);
   ligue.graine = rng.graine;
   const phaseAvant = ligue.phase;
   avancerPhase(ligue);
@@ -779,7 +886,10 @@ function lancerPlayIn(ligue: Ligue, jour: number) {
     const cl = classementConference(ligue.equipes, Object.values(ligue.resultats), conf);
     cl.forEach((l) => (ligue.seeds[l.equipeId] = l.rang));
     const s = (rang: number) => cl[rang - 1].equipeId;
-    for (const [type, dom, ext] of [['7-8', 7, 8], ['9-10', 9, 10]] as const) {
+    for (const [type, dom, ext] of [
+      ['7-8', 7, 8],
+      ['9-10', 9, 10],
+    ] as const) {
       const m = planifier(ligue, { jour, domicile: s(dom), exterieur: s(ext), phase: 'playin' }, 'P');
       ligue.playin.push({ id: m.id, conference: conf, type, domicile: m.domicile, exterieur: m.exterieur });
     }
@@ -812,7 +922,12 @@ function lancerPlayoffs(ligue: Ligue, jour: number) {
       ? [...top6, pi.find((p) => p.type === '7-8')!.vainqueur!, pi.find((p) => p.type === 'decisif')!.vainqueur!]
       : cl.slice(0, 8).map((l) => l.equipeId);
     tete.forEach((id, i) => (ligue.seeds[id] = i + 1));
-    for (const [a, b] of [[1, 8], [4, 5], [3, 6], [2, 7]]) {
+    for (const [a, b] of [
+      [1, 8],
+      [4, 5],
+      [3, 6],
+      [2, 7],
+    ]) {
       ligue.series.push({
         id: `${conf}-T1-${a}${b}`,
         tour: 1,
@@ -835,11 +950,7 @@ function lancerPlayoffs(ligue: Ligue, jour: number) {
 function planifierMatchSerie(ligue: Ligue, s: Serie, jour: number) {
   const n = s.matchs.length + 1;
   const chezHaut = (aGagner(s) === 3 ? [1, 2, 5] : [1, 2, 5, 7]).includes(n);
-  const m = planifier(
-    ligue,
-    { jour, domicile: chezHaut ? s.haut : s.bas, exterieur: chezHaut ? s.bas : s.haut, phase: 'playoffs', serieId: s.id },
-    'O',
-  );
+  const m = planifier(ligue, { jour, domicile: chezHaut ? s.haut : s.bas, exterieur: chezHaut ? s.bas : s.haut, phase: 'playoffs', serieId: s.id }, 'O');
   s.matchs.push(m.id);
 }
 
@@ -883,6 +994,17 @@ function planifierPlayoffs(ligue: Ligue) {
     });
     // Awards de la saison (dévoilés à la cérémonie), puis archives : stats de carrière, bilans.
     ligue.awards = [...(ligue.awards ?? []), ...calculerAwards(ligue)];
+    for (const a of ligue.awards.filter((x) => x.saison === ligue.saison && !x.equipes)) {
+      const i = a.votes.slice(0, 3).findIndex((v) => v.equipeId === ligue.equipeJoueur);
+      if (i < 0) continue;
+      const v = a.votes[i];
+      notifier(ligue, {
+        cat: 'recompense',
+        titre: i === 0 ? `${v.nom} élu : ${INFOS_AWARD[a.type].nom}` : `${v.nom} ${i + 1}e au vote : ${INFOS_AWARD[a.type].court}`,
+        texte: `${v.nom} termine ${i === 0 ? '1er' : `${i + 1}e`} du vote ${INFOS_AWARD[a.type].nom} (${v.stats}). Les résultats complets sont dévoilés pendant la cérémonie.`,
+        page: 'ceremonie',
+      });
+    }
     archiverSaison(ligue);
     bilanCoach(ligue);
     finDeSaisonCoachs(ligue, (id) => bilanEquipe(ligue, id));
@@ -979,9 +1101,7 @@ export function finSaisonReguliere(ligue: Ligue): boolean {
 /** Prochain jour où l'équipe joue (ou null). */
 export function prochainMatch(ligue: Ligue, equipeId: string): MatchCalendrier | null {
   return (
-    ligue.calendrier
-      .filter((m) => !ligue.resultats[m.id] && (m.domicile === equipeId || m.exterieur === equipeId))
-      .sort((a, b) => a.jour - b.jour)[0] ?? null
+    ligue.calendrier.filter((m) => !ligue.resultats[m.id] && (m.domicile === equipeId || m.exterieur === equipeId)).sort((a, b) => a.jour - b.jour)[0] ?? null
   );
 }
 
@@ -1014,7 +1134,8 @@ export function ouvrirIntersaison(ligue: Ligue): void {
     const s = ligue.stats.saison[j.id];
     const mpm = s && s.mj ? s.sec / 60 / s.mj : 0;
     if (j.gLeague) b += bonusGLeague(ligue, j);
-    else if (j.age <= 23 && mpm < 15) b += (noteStaff(ligue, j.equipeId, 'coachGLeague') - 60 + (noteStaff(ligue, j.equipeId, 'assistantGLeague') - 60) * 0.5) / 25;
+    else if (j.age <= 23 && mpm < 15)
+      b += (noteStaff(ligue, j.equipeId, 'coachGLeague') - 60 + (noteStaff(ligue, j.equipeId, 'assistantGLeague') - 60) * 0.5) / 25;
     return b + bonusCharge(ligue, j);
   };
   const entrees = tous.map((j) => faireEvoluer(j, ligue.stats.saison[j.id], rng, biais, bonusDev(j)));
@@ -1297,7 +1418,7 @@ export function bilanEquipe(ligue: Ligue, id: string): { v: number; d: number; a
   let d = 0;
   for (const r of Object.values(ligue.resultats)) {
     if (r.phase !== 'saison' || (r.domicile !== id && r.exterieur !== id)) continue;
-    const gagne = (r.scoreDom > r.scoreExt) === (r.domicile === id);
+    const gagne = r.scoreDom > r.scoreExt === (r.domicile === id);
     if (gagne) v++;
     else d++;
   }
@@ -1318,19 +1439,17 @@ function bilanCoach(ligue: Ligue): void {
 export function resultatEquipe(ligue: Ligue, moi: string): string {
   const series = ligue.series.filter((s) => s.haut === moi || s.bas === moi);
   const tourMax = Math.max(0, ...series.map((s) => s.tour));
-  return (
-    ligue.champion === moi
-      ? 'Champion'
-      : tourMax === 4
-        ? 'Finale'
-        : tourMax === 3
-          ? 'Finale de conférence'
-          : tourMax === 2
-            ? '2e tour des playoffs'
-            : tourMax === 1
-              ? '1er tour des playoffs'
-              : ligue.playin.some((p) => p.domicile === moi || p.exterieur === moi)
-                ? 'Éliminé au play-in'
-                : 'Pas de playoffs'
-  );
+  return ligue.champion === moi
+    ? 'Champion'
+    : tourMax === 4
+      ? 'Finale'
+      : tourMax === 3
+        ? 'Finale de conférence'
+        : tourMax === 2
+          ? '2e tour des playoffs'
+          : tourMax === 1
+            ? '1er tour des playoffs'
+            : ligue.playin.some((p) => p.domicile === moi || p.exterieur === moi)
+              ? 'Éliminé au play-in'
+              : 'Pas de playoffs';
 }

@@ -1,0 +1,97 @@
+import { useState } from 'react';
+import { INFOS_NOTIF, nonLues, type CatNotif, type Notif } from '../../moteur/notifications';
+import { formaterDate, nomSaison } from '../../moteur/saison';
+import { Carte, useJeu, useEtatVue, type Vue } from '../commun';
+
+function LigneMessage({ n, ouvert, basculer }: { n: Notif; ouvert: boolean; basculer: () => void }) {
+  const { ligue, aller } = useJeu();
+  const i = INFOS_NOTIF[n.cat];
+  return (
+    <div className={`msg ${n.lu ? '' : 'msg-nonlu'}`}>
+      <button className="msg-tete" onClick={basculer}>
+        <span className="msg-icone">{i.emoji}</span>
+        <span className="msg-titre">{n.titre}</span>
+        <span className="sous-titre msg-date">{n.saison === ligue.saison ? formaterDate(ligue, n.jour, true) : nomSaison(n.saison)}</span>
+      </button>
+      {ouvert && (
+        <div className="msg-corps">
+          <p style={{ margin: '4px 0 8px' }}>{n.texte}</p>
+          <div className="ligne-actions">
+            {n.joueurId && ligue.joueurs[n.joueurId] && (
+              <button className="btn" onClick={() => aller({ page: 'joueur', id: n.joueurId! })}>
+                Voir {ligue.joueurs[n.joueurId].nom}
+              </button>
+            )}
+            {n.page && (
+              <button className="btn" onClick={() => aller({ page: n.page } as Vue)}>
+                Ouvrir
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Liste de messages : un clic ouvre le détail et marque comme lu. */
+export function ListeMessages({ liste }: { liste: Notif[] }) {
+  const { ligue, actualiser } = useJeu();
+  const [ouvert, setOuvert] = useState<string | null>(null);
+  if (!liste.length) return <p className="sous-titre">Aucun message.</p>;
+  return (
+    <div className="msgs">
+      {liste.map((n) => (
+        <LigneMessage
+          key={n.id}
+          n={n}
+          ouvert={ouvert === n.id}
+          basculer={() => {
+            setOuvert(ouvert === n.id ? null : n.id);
+            if (!n.lu) {
+              const x = ligue.notifications?.find((y) => y.id === n.id);
+              if (x) x.lu = true;
+              void actualiser();
+            }
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Boîte de réception complète, avec filtres. */
+export function Messages() {
+  const { ligue, actualiser } = useJeu();
+  const [cat, setCat] = useEtatVue<CatNotif | 'tous' | 'nonlus'>('cat', 'tous');
+  const toutes = [...(ligue.notifications ?? [])].reverse();
+  const liste = toutes.filter((n) => (cat === 'tous' ? true : cat === 'nonlus' ? !n.lu : n.cat === cat));
+  const nb = nonLues(ligue).length;
+  return (
+    <Carte
+      titre={`📬 Messages${nb ? ` (${nb} non lu${nb > 1 ? 's' : ''})` : ''}`}
+      actions={
+        nb > 0 && (
+          <button
+            className="btn"
+            onClick={async () => {
+              for (const n of ligue.notifications ?? []) n.lu = true;
+              await actualiser();
+            }}
+          >
+            Tout marquer comme lu
+          </button>
+        )
+      }
+    >
+      <div className="ligne-actions" style={{ flexWrap: 'wrap', marginBottom: 10 }}>
+        {(['tous', 'nonlus', ...(Object.keys(INFOS_NOTIF) as CatNotif[])] as const).map((k) => (
+          <button key={k} className={`btn ${cat === k ? 'btn-principal' : ''}`} onClick={() => setCat(k)}>
+            {k === 'tous' ? 'Tous' : k === 'nonlus' ? 'Non lus' : `${INFOS_NOTIF[k].emoji} ${INFOS_NOTIF[k].nom}`}
+          </button>
+        ))}
+      </div>
+      <ListeMessages liste={liste.slice(0, 120)} />
+    </Carte>
+  );
+}

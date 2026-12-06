@@ -1,5 +1,5 @@
 import { changerNumero, numeroDe, numerosPourJoueur } from '../../moteur/maillots';
-import { EtoileFavori } from '../commun';
+import { EtoileFavori, useEtatVue } from '../commun';
 import { useState } from 'react';
 import { filActualites } from '../../moteur/actualites';
 import { LigneActu } from './Actualites';
@@ -35,7 +35,7 @@ type Onglet = 'apercu' | 'stats' | 'attributs';
 
 export function FicheJoueur({ id }: { id: string }) {
   const { ligue, aller } = useJeu();
-  const [onglet, setOnglet] = useState<Onglet>('apercu');
+  const [onglet, setOnglet] = useEtatVue<Onglet>('onglet', 'apercu');
   const [voirSemaines, setVoirSemaines] = useState(false);
   const [choixNumero, setChoixNumero] = useState(false);
   const j = ligue.joueurs[id];

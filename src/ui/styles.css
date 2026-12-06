@@ -981,3 +981,14 @@ th.cliquable { cursor: pointer; }
 .ter-banc { display: flex; flex-direction: column; gap: 6px; max-height: 520px; overflow: auto; }
 .ter-remplacant { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px; background: var(--carte-2); cursor: pointer; font-size: 13px; }
 .ter-remplacant .ter-min { margin-left: auto; margin-top: 0; }
+
+/* Boîte de messages */
+.msgs { display: grid; gap: 4px; }
+.msg { border-radius: 8px; background: var(--fond-doux, rgba(0,0,0,0.03)); }
+.msg-tete { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; background: none; border: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.msg-icone { font-size: 1.1em; }
+.msg-titre { flex: 1; min-width: 0; }
+.msg-nonlu .msg-titre { font-weight: 700; }
+.msg-nonlu { border-left: 3px solid var(--accent, #c8102e); }
+.msg-date { white-space: nowrap; font-size: 0.85em; }
+.msg-corps { padding: 0 10px 10px 36px; }

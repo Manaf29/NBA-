@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ApercuEquipe, ArmoireTrophees, CalendrierEquipe, CarteVision, HistoriqueEquipe } from '../OngletsEquipe';
 
 type OngletEquipe = 'apercu' | 'effectif' | 'calendrier' | 'historique' | 'trophees' | 'club';
@@ -25,11 +25,11 @@ import { CarteMaillots } from '../Maillots';
 import { numeroDe } from '../../moteur/maillots';
 import { salleDe } from '../../moteur/salles';
 import { PhotoSalle } from '../PhotoSalle';
-import { Carte, Logo, Note, NoteEquipe, NomJoueur, Potentiel, f1, nomComplet, pct, useJeu } from '../commun';
+import { Carte, Logo, Note, NoteEquipe, NomJoueur, Potentiel, f1, nomComplet, pct, useJeu, useEtatVue } from '../commun';
 
 export function FicheEquipe({ id }: { id: string }) {
   const { ligue, version, aller } = useJeu();
-  const [onglet, setOnglet] = useState<OngletEquipe>('apercu');
+  const [onglet, setOnglet] = useEtatVue<OngletEquipe>('onglet', 'apercu');
   const equipe = equipeParId(ligue, id);
   const joueurs = effectif(ligue, id);
   const cinqTactique = ligue.tactiques?.[id]?.cinq?.filter((x) => joueurs.some((j) => j.id === x && !j.blessure));

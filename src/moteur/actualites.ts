@@ -9,18 +9,10 @@ import { COMMISSAIRE } from './commissaire';
 import { moyennes } from './stats';
 import { saisonsRatees } from './vestiaire';
 import type { Ligue } from './saison';
+import { notifier, type CatNotif } from './notifications';
 import type { LigneStats, ResultatMatch } from './types';
 
-export type TypeActu =
-  | 'match'
-  | 'performance'
-  | 'blessure'
-  | 'transaction'
-  | 'serie'
-  | 'rumeur'
-  | 'article'
-  | 'presse'
-  | 'evenement';
+export type TypeActu = 'match' | 'performance' | 'blessure' | 'transaction' | 'serie' | 'rumeur' | 'article' | 'presse' | 'evenement';
 
 export const LIBELLE_ACTU: Record<TypeActu, string> = {
   match: 'Match',
@@ -77,6 +69,25 @@ export function publier(ligue: Ligue, a: Omit<Actu, 'id' | 'saison' | 'jour'> & 
     if (corps.length) actu.corps = corps;
   }
   liste.push(actu);
+  // Ce qui touche ton équipe arrive aussi dans ta boîte de réception.
+  const cat: CatNotif | null =
+    actu.type === 'rumeur'
+      ? 'rumeur'
+      : actu.type === 'transaction'
+        ? 'transaction'
+        : actu.type === 'evenement'
+          ? 'info'
+          : actu.type === 'performance' && actu.importance >= 2
+            ? 'info'
+            : null;
+  if (cat && actu.equipes.includes(ligue.equipeJoueur))
+    notifier(ligue, {
+      cat,
+      titre: actu.titre,
+      texte: actu.corps?.[0] ?? actu.texte,
+      joueurId: actu.joueurs[0],
+      page: cat === 'transaction' ? 'transactions' : undefined,
+    });
   if (liste.length > MAX_ACTUS) {
     // On garde en priorité les gros titres et les actus de ton équipe.
     const moi = ligue.equipeJoueur;
@@ -127,7 +138,8 @@ function performance(ligue: Ligue, r: ResultatMatch): Omit<Actu, 'id' | 'saison'
     else if (l.pts >= 50) c = { poids: 80 + l.pts, titre: `${j.nom} explose la barre des 50 points (${l.pts})`, imp: 3 };
     else if (dix >= 4) c = { poids: 95, titre: `Quadruple-double pour ${j.nom} !`, imp: 3 };
     else if (l.pts >= 40) c = { poids: 40 + l.pts, titre: `Soirée à ${l.pts} points pour ${j.nom}`, imp: l.pts >= 45 ? 2 : 1 };
-    else if (dix >= 3 && l.pts >= 20) c = { poids: 50 + l.pts, titre: `Triple-double de ${j.nom} : ${l.pts} pts, ${reb} rbd, ${l.ast} pd`, imp: l.pts >= 30 ? 2 : 1 };
+    else if (dix >= 3 && l.pts >= 20)
+      c = { poids: 50 + l.pts, titre: `Triple-double de ${j.nom} : ${l.pts} pts, ${reb} rbd, ${l.ast} pd`, imp: l.pts >= 30 ? 2 : 1 };
     else if (reb >= 22) c = { poids: 45 + reb, titre: `${j.nom} domine la raquette : ${reb} rebonds`, imp: 1 };
     else if (l.ast >= 17) c = { poids: 45 + l.ast, titre: `Récital de ${j.nom} : ${l.ast} passes décisives`, imp: 1 };
     else if (l.blk >= 8) c = { poids: 45 + l.blk, titre: `${j.nom} ferme le cercle : ${l.blk} contres`, imp: 1 };
@@ -222,7 +234,10 @@ function transactionsDuJour(ligue: Ligue, depuis: number) {
       const lies = nouvelles.filter((x) => x.texte === t.texte);
       const joueurs = lies.map((x) => x.joueurId).filter(Boolean);
       const equipes = [...new Set(lies.map((x) => x.equipeId))];
-      const star = joueurs.map((id) => ligue.joueurs[id]).filter(Boolean).sort((a, b) => b.general - a.general)[0];
+      const star = joueurs
+        .map((id) => ligue.joueurs[id])
+        .filter(Boolean)
+        .sort((a, b) => b.general - a.general)[0];
       const imp = star && star.general >= 82 ? 3 : star && star.general >= 74 ? 2 : 1;
       publier(ligue, {
         type: 'transaction',
@@ -230,7 +245,7 @@ function transactionsDuJour(ligue: Ligue, depuis: number) {
         texte: t.texte,
         equipes,
         joueurs,
-        importance: equipes.includes(moi) ? Math.max(2, imp) as 2 | 3 : imp,
+        importance: equipes.includes(moi) ? (Math.max(2, imp) as 2 | 3) : imp,
       });
     } else if (t.type === 'signature' && (t.salaire ?? 0) >= 15e6) {
       publier(ligue, {
@@ -254,7 +269,7 @@ function playoffs(ligue: Ligue, j: Journee) {
     const vg = Math.max(s.vHaut, s.vBas);
     const vp = Math.min(s.vHaut, s.vBas);
     const tour = s.tour === 4 ? 'Finales NBA' : s.tour === 3 ? 'finale de conférence' : s.tour === 2 ? 'demi-finale de conférence' : '1er tour';
-    const exploit = (s.vainqueur === s.bas && s.seedBas - s.seedHaut >= 3) ? ' Énorme surprise !' : '';
+    const exploit = s.vainqueur === s.bas && s.seedBas - s.seedHaut >= 3 ? ' Énorme surprise !' : '';
     publier(ligue, {
       type: s.tour === 4 ? 'evenement' : 'match',
       titre:
@@ -312,7 +327,9 @@ function article(ligue: Ligue, rng: Aleatoire, jour: number) {
     const attendu: Record<string, number> = {};
     // Pas deux reportages sur la même équipe à moins d'un mois d'intervalle.
     const recents = new Set(
-      (ligue.actualites ?? []).filter((a) => a.type === 'article' && a.saison === ligue.saison && a.titre.startsWith('Reportage') && jour - a.jour < 30).flatMap((a) => a.equipes),
+      (ligue.actualites ?? [])
+        .filter((a) => a.type === 'article' && a.saison === ligue.saison && a.titre.startsWith('Reportage') && jour - a.jour < 30)
+        .flatMap((a) => a.equipes),
     );
     for (const l of [...prev.classements.Est, ...prev.classements.Ouest]) attendu[l.equipeId] = l.victoires;
     const mpe = Math.max(1, Math.round((ligue.calendrier.filter((m) => m.phase === 'saison').length * 2) / ligue.equipes.length));
@@ -381,7 +398,8 @@ function rumeurs(ligue: Ligue, rng: Aleatoire) {
   const mecontent = Object.values(ligue.joueurs)
     .filter((j) => j.equipeId === moi && j.moral < 35 && j.general >= 70)
     .sort((a, b) => a.moral - b.moral)[0];
-  const deja = (id: string) => (ligue.actualites ?? []).some((a) => a.type === 'rumeur' && a.saison === ligue.saison && a.joueurs.includes(id) && ligue.jour - a.jour < 20);
+  const deja = (id: string) =>
+    (ligue.actualites ?? []).some((a) => a.type === 'rumeur' && a.saison === ligue.saison && a.joueurs.includes(id) && ligue.jour - a.jour < 20);
   if (mecontent && !deja(mecontent.id) && rng.chance(0.25)) {
     publier(ligue, {
       type: 'rumeur',
@@ -408,7 +426,10 @@ function rumeurs(ligue: Ligue, rng: Aleatoire) {
   const c = choisir(rng, candidats);
   const pretendant = choisir(
     rng,
-    ligue.equipes.filter((e) => e.id !== c.e.id).sort((a, b) => bilan(ligue, b.id).v - bilan(ligue, a.id).v).slice(0, 8),
+    ligue.equipes
+      .filter((e) => e.id !== c.e.id)
+      .sort((a, b) => bilan(ligue, b.id).v - bilan(ligue, a.id).v)
+      .slice(0, 8),
   );
   publier(ligue, {
     type: 'rumeur',
@@ -580,11 +601,11 @@ function bilanEquipe(ligue: Ligue, id: string): { v: number; d: number; rang: nu
     .filter((r) => r.phase === 'saison' && (r.domicile === id || r.exterieur === id))
     .sort((a, b) => a.jour - b.jour);
   if (!res.length) return null;
-  const gagne = (r: ResultatMatch) => (r.scoreDom > r.scoreExt) === (r.domicile === id);
+  const gagne = (r: ResultatMatch) => r.scoreDom > r.scoreExt === (r.domicile === id);
   const v = res.filter(gagne).length;
   const pct = (eid: string) => {
     const l = Object.values(ligue.resultats).filter((r) => r.phase === 'saison' && (r.domicile === eid || r.exterieur === eid));
-    return l.length ? l.filter((r) => (r.scoreDom > r.scoreExt) === (r.domicile === eid)).length / l.length : 0;
+    return l.length ? l.filter((r) => r.scoreDom > r.scoreExt === (r.domicile === eid)).length / l.length : 0;
   };
   const rang = ligue.equipes.filter((x) => x.conference === e.conference && pct(x.id) > pct(id)).length + 1;
   let n = 0;
@@ -607,7 +628,9 @@ export function redigerCorps(ligue: Ligue, a: Pick<Actu, 'type' | 'titre' | 'tex
         `${choisir(rng, ['Les chiffres parlent d’eux-mêmes', 'Sur le terrain, c’est limpide', 'Depuis le début de la saison'])} : ${j.nom} (${j.age} ans, ${j.poste}) tourne à ${v1(m.pts)} points, ${v1(m.reb)} rebonds et ${v1(m.ast)} passes en ${m.mj} match${m.mj > 1 ? 's' : ''}, à ${v1(m.fgPct * 100)} % au tir${m.tpPct > 0 ? ` et ${v1(m.tpPct * 100)} % à 3 points` : ''}, en ${v1(m.min)} minutes par soir.`,
       );
     } else if (j.reference?.pts !== undefined) {
-      p.push(`${j.nom} (${j.age} ans, ${j.poste}) sort d’une saison à ${v1(j.reference.pts)} points, ${v1(j.reference.reb)} rebonds et ${v1(j.reference.pas)} passes de moyenne.`);
+      p.push(
+        `${j.nom} (${j.age} ans, ${j.poste}) sort d’une saison à ${v1(j.reference.pts)} points, ${v1(j.reference.reb)} rebonds et ${v1(j.reference.pas)} passes de moyenne.`,
+      );
     }
   }
   // L'équipe : bilan, classement, dynamique.
@@ -615,7 +638,9 @@ export function redigerCorps(ligue: Ligue, a: Pick<Actu, 'type' | 'titre' | 'tex
   const b = eq ? bilanEquipe(ligue, eq) : null;
   if (eq && b) {
     const position = b.rang <= 6 ? 'en position de playoffs directs' : b.rang <= 10 ? 'dans la zone du play-in' : 'loin du compte pour l’instant';
-    p.push(`Côté collectif, les ${nomEq(ligue, eq)} affichent un bilan de ${b.v}-${b.d}, ${b.rang === 1 ? '1ers' : `${b.rang}es`} de la conférence ${b.conf}, ${position}.${b.serie ? ` Ils restent sur ${b.serie}.` : ''}`);
+    p.push(
+      `Côté collectif, les ${nomEq(ligue, eq)} affichent un bilan de ${b.v}-${b.d}, ${b.rang === 1 ? '1ers' : `${b.rang}es`} de la conférence ${b.conf}, ${position}.${b.serie ? ` Ils restent sur ${b.serie}.` : ''}`,
+    );
   }
   // Le ton de l'article selon le sujet.
   const suite: Partial<Record<TypeActu, string[]>> = {
@@ -635,7 +660,10 @@ export function redigerCorps(ligue: Ligue, a: Pick<Actu, 'type' | 'titre' | 'tex
       '« Quand il est dans cette zone, il n’y a pas grand-chose à faire », soufflait un adversaire après la rencontre.',
       'Une soirée de plus qui alimente le débat sur sa place parmi les meilleurs joueurs de la ligue.',
     ],
-    serie: ['La dynamique est là. Reste à la faire durer quand le calendrier se corsera.', 'Dans ce genre de séquence, la confiance fait autant que la tactique.'],
+    serie: [
+      'La dynamique est là. Reste à la faire durer quand le calendrier se corsera.',
+      'Dans ce genre de séquence, la confiance fait autant que la tactique.',
+    ],
     match: ['Une victoire qui compte au classement, et dans les têtes.', 'Le genre de soirée qui peut lancer, ou plomber, une saison.'],
     article: [
       'Au-delà des chiffres, c’est l’impact sur le jeu qui frappe : l’équipe joue différemment quand il est sur le terrain.',

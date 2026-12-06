@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ATTENTE_HOF, SEUIL_HOF } from '../../moteur/halloffame';
 import { bilanCarriere, niveauCoach, registreCoachs, SEUIL_HOF_COACH } from '../../moteur/coachsia';
 import { nomSaison } from '../../moteur/saison';
 import { LIBELLE_VOIE } from '../../moteur/reconversion';
-import { Carte, NomEquipe, NomJoueur, f1, useJeu } from '../commun';
+import { Carte, NomEquipe, NomJoueur, f1, useJeu, useEtatVue } from '../commun';
 
 type Onglet = 'palmares' | 'hof' | 'coachs' | 'records' | 'reconversions';
 
@@ -17,7 +17,7 @@ function Joueur({ id, nom }: { id?: string; nom?: string }) {
 
 export function Histoire() {
   const { ligue } = useJeu();
-  const [onglet, setOnglet] = useState<Onglet>('palmares');
+  const [onglet, setOnglet] = useEtatVue<Onglet>('onglet', 'palmares');
   const gagnant = (saison: number, type: string) => (ligue.awards ?? []).find((a) => a.saison === saison && a.type === type)?.votes[0];
 
   const records = useMemo(() => {

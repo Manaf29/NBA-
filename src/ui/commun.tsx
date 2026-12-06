@@ -45,6 +45,7 @@ export type Vue =
   | { page: 'sauvegardes' }
   | { page: 'salle'; id?: string }
   | { page: 'favoris' }
+  | { page: 'messages' }
   | { page: 'mesmatchs'; saison?: number };
 
 export interface ContexteJeu {
@@ -62,6 +63,22 @@ export interface ContexteJeu {
 }
 
 export const Jeu = createContext<ContexteJeu | null>(null);
+
+/** Mémoire des écrans de l'historique : onglets, filtres et position, pour revenir exactement où on était. */
+export const memoireVues = new WeakMap<object, Record<string, unknown>>();
+export const VueCourante = createContext<object | null>(null);
+
+/** Comme useState, mais retrouvé quand on revient sur cet écran avec le bouton Retour. */
+export function useEtatVue<T>(cle: string, initial: T): [T, (v: T) => void] {
+  const vue = useContext(VueCourante);
+  const memo = vue ? memoireVues.get(vue) : undefined;
+  const [val, setVal] = useState<T>(memo && cle in memo ? (memo[cle] as T) : initial);
+  const maj = (v: T) => {
+    if (vue) memoireVues.set(vue, { ...(memoireVues.get(vue) ?? {}), [cle]: v });
+    setVal(v);
+  };
+  return [val, maj];
+}
 
 export function useJeu(): ContexteJeu {
   const c = useContext(Jeu);
@@ -129,7 +146,14 @@ export function NomEquipe({ id, court = false, lien = true }: { id: string; cour
   );
   if (!lien) return contenu;
   return (
-    <button className="btn-lien" style={{ color: 'inherit' }} onClick={(ev) => { ev.stopPropagation(); aller({ page: 'equipe', id }); }}>
+    <button
+      className="btn-lien"
+      style={{ color: 'inherit' }}
+      onClick={(ev) => {
+        ev.stopPropagation();
+        aller({ page: 'equipe', id });
+      }}
+    >
       {contenu}
     </button>
   );
@@ -139,7 +163,13 @@ export function NomJoueur({ id }: { id: string }) {
   const { ligue, aller } = useJeu();
   const j = ligue.joueurs[id];
   const bouton = (
-    <button className="btn-lien" onClick={(ev) => { ev.stopPropagation(); aller({ page: 'joueur', id }); }}>
+    <button
+      className="btn-lien"
+      onClick={(ev) => {
+        ev.stopPropagation();
+        aller({ page: 'joueur', id });
+      }}
+    >
       {j?.nom ?? id}
     </button>
   );

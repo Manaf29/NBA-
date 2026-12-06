@@ -6,6 +6,7 @@ import { masseSalariale, seuilsCap, taxeDeLuxe } from './contrats';
 import { ORIGINES_US } from './noms';
 import { Aleatoire, hacher } from './rng';
 import { effectif, matchsSaison, type Ligue } from './saison';
+import { notifier } from './notifications';
 import { billetterieSaison, boutique, droitsTV, fraisSalle, sponsorsSaison } from './salles';
 import { directiveStaff, noteStaff, staffInitial } from './staff';
 import { forcesEquipes, statutEquipe, type StatutEquipe } from './trades';
@@ -252,7 +253,8 @@ export function objectifsProposables(ligue: Ligue): OptionObjectif[] {
     const n = Math.round(matchs * part);
     options.push({ objectif: 'victoires', cibleVictoires: n, libelle: `Gagner au moins ${n} matchs`, niveau: niveauVictoires(n, matchs) });
   }
-  for (const o of ['playin', 'playoffs', 'deuxiemeTour', 'finaleConf', 'finale', 'titre'] as const) options.push({ objectif: o, libelle: LIBELLE_OBJECTIF[o], niveau: NIVEAU[o] });
+  for (const o of ['playin', 'playoffs', 'deuxiemeTour', 'finaleConf', 'finale', 'titre'] as const)
+    options.push({ objectif: o, libelle: LIBELLE_OBJECTIF[o], niveau: NIVEAU[o] });
   return options;
 }
 
@@ -278,7 +280,11 @@ export function proposerObjectif(ligue: Ligue, choix: { objectif: Objectif; cibl
   const attendu = niveauOption(p, matchs);
   const propose = niveauOption(choix, matchs);
   const negociation = ligue.coach?.attributs.negociation ?? 60;
-  const tolerance = 0.4 + (negociation >= 75 ? 0.5 : negociation >= 60 ? 0.25 : 0) + (p.personnalite === 'patient' ? 0.4 : p.personnalite === 'gagnant' ? -0.2 : 0) + (p.confiance >= 70 ? 0.3 : 0);
+  const tolerance =
+    0.4 +
+    (negociation >= 75 ? 0.5 : negociation >= 60 ? 0.25 : 0) +
+    (p.personnalite === 'patient' ? 0.4 : p.personnalite === 'gagnant' ? -0.2 : 0) +
+    (p.confiance >= 70 ? 0.3 : 0);
   // Développer les jeunes : il l'accepte volontiers si l'effectif est jeune.
   const jeunes = Object.values(ligue.joueurs).filter((j) => j.equipeId === ligue.equipeJoueur && j.age <= 24).length;
   const bonusJeunes = choix.objectif === 'developper' && jeunes >= 5 ? 0.6 : 0;
@@ -295,7 +301,9 @@ export function proposerObjectif(ligue: Ligue, choix: { objectif: Objectif; cibl
     fixer(choix);
     return {
       issue: 'accepte',
-      message: plusAmbitieux ? `${p.nom} : « J’aime cette ambition. Va pour : ${libelle.toLowerCase()}. »` : `${p.nom} : « D’accord, ça me paraît juste : ${libelle.toLowerCase()}. »`,
+      message: plusAmbitieux
+        ? `${p.nom} : « J’aime cette ambition. Va pour : ${libelle.toLowerCase()}. »`
+        : `${p.nom} : « D’accord, ça me paraît juste : ${libelle.toLowerCase()}. »`,
     };
   }
   if (propose >= attendu - 2.2) {
@@ -416,7 +424,11 @@ export function evaluerSaison(ligue: Ligue, resultat: string, v: number): Evalua
     const taux = cible ? v / cible : 1;
     delta = reussi ? 6 + Math.min(10, Math.floor((v - cible) / 3) * 2) : sanctionProportionnelle(taux);
     commentaires.push(
-      reussi ? `${v} victoires pour ${cible} demandées : contrat rempli.` : taux >= 0.8 ? `${v} victoires pour ${cible} demandées : pas loin, je ne t’en tiens pas rigueur.` : `${v} victoires seulement, j’en attendais ${cible}.`,
+      reussi
+        ? `${v} victoires pour ${cible} demandées : contrat rempli.`
+        : taux >= 0.8
+          ? `${v} victoires pour ${cible} demandées : pas loin, je ne t’en tiens pas rigueur.`
+          : `${v} victoires seulement, j’en attendais ${cible}.`,
     );
     if (niveau >= 2) {
       delta += 4;
@@ -481,8 +493,22 @@ export function evaluerSaison(ligue: Ligue, resultat: string, v: number): Evalua
   }
   delta = Math.round(Math.max(-30, Math.min(25, delta)));
   p.confiance = Math.max(0, Math.min(100, p.confiance + delta));
-  const ev: EvaluationProprio = { saison: ligue.saison, objectif: p.objectif, libelle: libelleObjectif(p), resultat, delta, confianceApres: p.confiance, commentaires };
+  const ev: EvaluationProprio = {
+    saison: ligue.saison,
+    objectif: p.objectif,
+    libelle: libelleObjectif(p),
+    resultat,
+    delta,
+    confianceApres: p.confiance,
+    commentaires,
+  };
   p.evaluations.push(ev);
+  notifier(ligue, {
+    cat: 'proprio',
+    titre: `Bilan de saison du proprio : confiance ${delta >= 0 ? '+' : ''}${delta}`,
+    texte: `Objectif : ${ev.libelle}. ${commentaires.join(' ')} Sa confiance est maintenant de ${p.confiance}/100.`,
+    page: 'proprio',
+  });
   // Vision terminée (réalisée ou échue) : le proprio en fixe une nouvelle.
   if (vis.atteinte || ligue.saison >= echeanceVision(vis)) {
     const a = ambitionAttendue(statutEquipe(ligue, ligue.equipeJoueur), p.personnalite);
