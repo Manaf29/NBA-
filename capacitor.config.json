@@ -1,0 +1,8 @@
+{
+  "appId": "com.manaf.nbagm",
+  "appName": "NBA GM",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#0b1020"
+  }
+}

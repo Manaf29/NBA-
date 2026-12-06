@@ -1,0 +1,59 @@
+# Construit l'appli Android (APK) à chaque mise à jour de main, et la met en téléchargement
+# sur la page « Releases » du dépôt (version « android »). À installer à la main sur le téléphone.
+name: Appli Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Construction du jeu
+        run: npm run build
+      - name: Projet Android (Capacitor)
+        run: |
+          npx cap add android
+          npx cap sync android
+          # Icône et écran de démarrage (depuis assets/icon.png).
+          npx -y @capacitor/assets@3 generate --android --iconBackgroundColor '#0b1020' --splashBackgroundColor '#0b1020'
+          # Numéro de version qui augmente à chaque construction (pour que la mise à jour s'installe par-dessus).
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
+          # Toujours la même signature : les mises à jour s'installent sans désinstaller (la sauvegarde est gardée).
+          mkdir -p ~/.android && cp mobile/debug.keystore ~/.android/debug.keystore
+      - name: Construction de l'APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Renommer
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk nba-gm.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nba-gm-apk
+          path: nba-gm.apk
+      - name: Publier dans les Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view android >/dev/null 2>&1; then
+            gh release create android --title "Appli Android" --notes "Télécharge nba-gm.apk sur ton téléphone Android et ouvre-le pour l'installer (autorise l'installation depuis cette source). Mise à jour automatiquement à chaque nouvelle version du jeu." --target main
+          fi
+          gh release upload android nba-gm.apk --clobber

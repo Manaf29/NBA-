@@ -224,6 +224,27 @@ export function App() {
 
   const retour = () => setHistorique((h) => (h.length > 1 ? h.slice(0, -1) : h));
 
+  // Appli Android : le bouton retour du téléphone ferme une fenêtre ouverte, sinon revient à l'écran précédent.
+  useEffect(() => {
+    let enlever: (() => void) | undefined;
+    void import('@capacitor/core').then(async ({ Capacitor }) => {
+      if (!Capacitor.isNativePlatform()) return;
+      const { App: AppNative } = await import('@capacitor/app');
+      const h = await AppNative.addListener('backButton', () => {
+        const fond = document.querySelector('.lecteur-fond') as HTMLElement | null;
+        if (fond) fond.click();
+        else
+          setHistorique((hist) => {
+            if (hist.length > 1) return hist.slice(0, -1);
+            void AppNative.minimizeApp();
+            return hist;
+          });
+      });
+      enlever = () => void h.remove();
+    });
+    return () => enlever?.();
+  }, []);
+
   /** Un match en direct commencé mais pas fini : son résultat (joué jusqu'au bout) est inscrit avant d'avancer. */
   const directEnAttente = (l: Ligue) =>
     direct && !direct.valide && l.calendrier.some((m) => m.id === direct.resultat.id && m.jour === l.jour && !l.resultats[m.id]) ? direct : null;

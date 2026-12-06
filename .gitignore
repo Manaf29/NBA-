@@ -5,3 +5,6 @@ dist
 .tmp
 *.tsbuildinfo
 .cache-bbref
+
+# Projet Android généré par Capacitor (construit par GitHub Actions)
+android/
