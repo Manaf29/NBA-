@@ -10,7 +10,7 @@ import { prochainMatch, type Ligue } from './saison';
 export interface Arret {
   raison: string;
   /** page à ouvrir pour réagir */
-  page?: 'actualites' | 'vestiaire' | 'echanges' | 'allstar' | 'tableau' | 'equipe' | 'playoffs';
+  page?: 'actualites' | 'vestiaire' | 'echanges' | 'allstar' | 'tableau' | 'equipe' | 'playoffs' | 'commissaire';
 }
 
 /** Prépare une condition d'arrêt à partir de l'état actuel ; `arret` dit pourquoi on s'est arrêté. */

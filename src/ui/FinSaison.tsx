@@ -1,6 +1,7 @@
 import { draftAutomatique, draftEnCours } from '../moteur/draft';
 import { lancerLoterie, type EtapeFin } from '../moteur/finsaison';
 import { useJeu } from './commun';
+import { publierAwards } from '../moteur/actualites';
 
 /** Le bouton du haut en fin de saison : il mène à l'étape suivante (cérémonie, loterie, draft), jamais directement à l'été. */
 export function BoutonsFinSaison({ etape }: { etape: EtapeFin }) {
@@ -16,6 +17,7 @@ export function BoutonsFinSaison({ etape }: { etape: EtapeFin }) {
           title="Passer la cérémonie (les résultats restent dans Récompenses)"
           onClick={async () => {
             ligue.ceremonieVue = ligue.saison;
+            publierAwards(ligue);
             await actualiser();
           }}
         >

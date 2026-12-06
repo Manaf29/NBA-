@@ -62,6 +62,8 @@ import { SalleVue } from './pages/SalleVue';
 import { attribuerNumeros } from '../moteur/maillots';
 import { BoutonsPreparation } from './Preparation';
 import { preparerContinuer, type Arret } from '../moteur/continuer';
+import { actionsRequises, type ActionRequise } from '../moteur/actions';
+import { ActionsRequises } from './ActionsRequises';
 
 const CLE_DERNIERE = 'nba-gm:derniere-partie';
 
@@ -256,9 +258,19 @@ export function App() {
     direct && !direct.valide && l.calendrier.some((m) => m.id === direct.resultat.id && m.jour === l.jour && !l.resultats[m.id]) ? direct : null;
 
   /** Simule jour après jour jusqu'à ce que `stop` soit vrai, en laissant respirer l'interface. */
+  /** Une action importante t'attend : on ne bouge pas, on t'y emmène. */
+  const bloquer = (a: ActionRequise) => {
+    setArret({ raison: `Action requise : ${a.titre}`, page: a.page });
+    aller({ page: a.page } as Vue);
+  };
   const simuler = useCallback(
-    async (stop: (l: Ligue, joues: number) => boolean, libelle: string, anime = false) => {
-      if (!ligue || progression) return;
+    async (stop: (l: Ligue, joues: number) => boolean, libelle: string, anime = false): Promise<boolean> => {
+      if (!ligue || progression) return false;
+      const requise = actionsRequises(ligue)[0];
+      if (requise) {
+        bloquer(requise);
+        return true;
+      }
       setErreur(null);
       setArret(null);
       arretDemande.current = false;
@@ -272,7 +284,7 @@ export function App() {
           setDirect({ ...d, valide: true });
           joues++;
         }
-        while (!stop(ligue, joues) && ligue.phase !== 'terminee' && !arretDemande.current) {
+        while (!stop(ligue, joues) && ligue.phase !== 'terminee' && !arretDemande.current && !actionsRequises(ligue).length) {
           simulerJour(ligue);
           joues++;
           if (anime) {
@@ -293,6 +305,13 @@ export function App() {
         setAnimee(false);
         setVersion((v) => v + 1);
       }
+      // Une action importante vient d'arriver (vote All-Star…) : on s'arrête et on t'y emmène.
+      const nouvelle = actionsRequises(ligue)[0];
+      if (nouvelle) {
+        bloquer(nouvelle);
+        return true;
+      }
+      return false;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ligue, progression, direct],
@@ -392,7 +411,7 @@ export function App() {
     const { stop, etat } = preparerContinuer(ligue);
     setArret(null);
     // Les jours défilent un par un jusqu'au prochain événement.
-    await simuler(stop, 'On avance', true);
+    if (await simuler(stop, 'On avance', true)) return;
     if (etat.matchJoue) {
       const apres: Vue[] = [{ page: 'actualites', depuis: ligue.jour - 1 }, { page: 'tableau' }];
       if (enDirect) {
@@ -575,6 +594,11 @@ export function App() {
                     <button
                       className="btn btn-principal btn-continuer"
                       onClick={async () => {
+                        const requise = actionsRequises(ligue)[0];
+                        if (requise) {
+                          bloquer(requise);
+                          return;
+                        }
                         const trop = excedentEffectif(ligue);
                         if (trop > 0) {
                           const ok = window.confirm(
@@ -611,7 +635,7 @@ export function App() {
                 </button>
               ))}
             </nav>
-            {arret && (
+            {arret && !(arret.raison.startsWith('Action requise') && !actionsRequises(ligue).length) && (
               <div className="bandeau-arret">
                 <span>⏸ {arret.raison}</span>
                 {arret.page && (
@@ -634,6 +658,7 @@ export function App() {
           <main className="contenu">
             <VueCourante.Provider value={vue}>
               {erreur && <div className="erreur">{erreur}</div>}
+              <ActionsRequises />
               {vue.page === 'tableau' && <TableauDeBord />}
               {vue.page === 'calendrier' && <Calendrier jourInitial={vue.jour} />}
               {vue.page === 'classements' && <Classements />}

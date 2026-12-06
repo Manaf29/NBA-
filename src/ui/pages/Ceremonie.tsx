@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { INFOS_AWARD, ORDRE_CEREMONIE, type ResultatAward } from '../../moteur/awards';
 import { nomSaison } from '../../moteur/saison';
+import { publierAward } from '../../moteur/actualites';
 import { Carte, Logo, NomEquipe, NomJoueur, useJeu } from '../commun';
 
 const ESTRADE = ['🥇', '🥈', '🥉'];
@@ -12,12 +13,18 @@ function Candidat({ a, i }: { a: ResultatAward; i: number }) {
   if (a.type === 'coach' || a.type === 'gm')
     return (
       <span>
-        <strong>{v.nom}</strong> <span className="sous-titre">· <NomEquipe id={v.equipeId} court lien={false} /></span>
+        <strong>{v.nom}</strong>{' '}
+        <span className="sous-titre">
+          · <NomEquipe id={v.equipeId} court lien={false} />
+        </span>
       </span>
     );
   return (
     <span>
-      <NomJoueur id={v.id} /> <span className="sous-titre">· <NomEquipe id={v.equipeId} court lien={false} /></span>
+      <NomJoueur id={v.id} />{' '}
+      <span className="sous-titre">
+        · <NomEquipe id={v.equipeId} court lien={false} />
+      </span>
     </span>
   );
 }
@@ -207,6 +214,7 @@ export function Ceremonie() {
     setIndex(index + 1);
     setEtape(0);
     if (!deja) {
+      if (a) publierAward(ligue, a);
       ligue.ceremoniePos = { saison, index: index + 1 };
       if (index + 1 >= awards.length) ligue.ceremonieVue = saison;
       await actualiser();
@@ -237,8 +245,8 @@ export function Ceremonie() {
         }
       >
         <p className="sous-titre">
-          Environ {awards[0]?.votants ?? 100} journalistes ont voté. Les awards récompensent la saison réalisée : stats, minimum de matchs et bilan de
-          l’équipe, jamais la note générale.
+          Environ {awards[0]?.votants ?? 100} journalistes ont voté. Les awards récompensent la saison réalisée : stats, minimum de matchs et bilan de l’équipe,
+          jamais la note générale.
         </p>
         <div className="etapes-ceremonie">
           {awards.map((x, i) => (
@@ -280,7 +288,11 @@ export function Ceremonie() {
       ) : (
         <Carte titre={INFOS_AWARD[a.type].nom} actions={<span className="sous-titre">{INFOS_AWARD[a.type].critere}</span>}>
           <div key={`${a.type}-${etape}`} className="apparition">
-            {a.equipes ? <AwardEquipes a={a} etape={Math.min(etape, (a.equipes?.length ?? 1) - 1)} setEtape={setEtape} /> : <AwardIndividuel a={a} etape={etape} setEtape={setEtape} />}
+            {a.equipes ? (
+              <AwardEquipes a={a} etape={Math.min(etape, (a.equipes?.length ?? 1) - 1)} setEtape={setEtape} />
+            ) : (
+              <AwardIndividuel a={a} etape={etape} setEtape={setEtape} />
+            )}
           </div>
           {(etape >= 2 || (a.equipes && etape >= a.equipes.length - 1)) && (
             <button className="btn btn-principal" style={{ marginTop: 12 }} onClick={suivant}>

@@ -1,5 +1,5 @@
 /** La fin de saison, étape par étape : cérémonie des awards, loterie (et ses news), draft, puis free agency. */
-import { publier } from './actualites';
+import { publier, publierAwards } from './actualites';
 import { draftEnCours, tirerLoterie } from './draft';
 import { notifier } from './notifications';
 import type { Ligue } from './saison';
@@ -22,6 +22,7 @@ const nomComplet = (ligue: Ligue, id: string) => {
 
 /** Tire la loterie et annonce le résultat (news, et message si ton équipe est concernée). */
 export function lancerLoterie(ligue: Ligue, systeme?: SystemeLoterie): void {
+  publierAwards(ligue); // si la cérémonie a été passée
   const deja = draftEnCours(ligue)?.loterie;
   const d = tirerLoterie(ligue, systeme);
   if (deja || !d.loterie) return;

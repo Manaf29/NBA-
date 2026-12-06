@@ -194,6 +194,17 @@ export function interet(ligue: Ligue, cle: CleRegle, valeur: string, statut: Sta
   }
 }
 
+/** Ce que l'intérêt de ton club conseille de voter. */
+export function voteConseille(ligue: Ligue, p: Proposition): boolean {
+  const bilans = ligue.bilansSaisons?.find((b) => b.saison === ligue.saison - 1)?.bilans ?? {};
+  const classement = Object.entries(bilans)
+    .sort((a, b) => b[1].v - a[1].v)
+    .map(([id]) => id);
+  const n = ligue.equipes.length;
+  const rang = classement.indexOf(ligue.equipeJoueur) + 1 || n / 2;
+  return interet(ligue, p.cle, p.valeur, statutEquipe(ligue, ligue.equipeJoueur, forcesEquipes(ligue)), rang, n) > 0;
+}
+
 /** Tient la réunion : chaque propriétaire vote, les règles adoptées changent. */
 export function tenirReunionAnnuelle(ligue: Ligue): ReunionAnnuelle | null {
   const r = preparerReunionAnnuelle(ligue);

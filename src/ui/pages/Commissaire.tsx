@@ -105,7 +105,7 @@ export function Commissaire() {
                       {v ? 'Voter pour' : 'Voter contre'}
                     </button>
                   ))}
-                  {p.monVote === undefined && <span className="sous-titre">Si tu ne votes pas, ton propriétaire votera selon l’intérêt du club.</span>}
+                  {p.monVote === undefined && <span className="sous-titre">Ton vote est attendu avant de lancer la saison.</span>}
                 </div>
               </div>
             ))}
@@ -161,7 +161,7 @@ export function Commissaire() {
           >
             {r.propositions.length ? 'Passer au vote' : 'Clore la réunion'}
           </button>
-          <p className="sous-titre">Si tu lances la saison sans passer au vote, la réunion se tient sans toi.</p>
+          <p className="sous-titre">Si tu lances la saison sans cliquer sur « Passer au vote », la réunion se tient au lancement avec tes votes.</p>
         </Carte>
       )}
 

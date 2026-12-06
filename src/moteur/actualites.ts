@@ -12,6 +12,8 @@ import type { Ligue } from './saison';
 import { notifier, type CatNotif } from './notifications';
 import type { LigneStats, ResultatMatch } from './types';
 import type { Transaction } from './intersaison';
+import type { ResultatAward } from './awards';
+import { corpsAward, corpsChampion, corpsSerie, titreAward } from './redaction';
 
 export type TypeActu = 'match' | 'performance' | 'blessure' | 'transaction' | 'serie' | 'rumeur' | 'article' | 'presse' | 'evenement';
 
@@ -290,6 +292,7 @@ function playoffs(ligue: Ligue, j: Journee) {
           ? `Les ${villeEq(ligue, s.vainqueur)} sont champions NBA !`
           : `Les ${nomEq(ligue, s.vainqueur)} éliminent les ${nomEq(ligue, perdant)} (${vg}-${vp})`,
       texte: `${tour} : victoire ${vg}-${vp} des ${nomEq(ligue, s.vainqueur)} face aux ${nomEq(ligue, perdant)}.${exploit}`,
+      corps: s.tour === 4 ? corpsChampion(ligue, s) : corpsSerie(ligue, s),
       equipes: [s.vainqueur, perdant],
       joueurs: [],
       importance: s.tour >= 3 || s.vainqueur === moi || perdant === moi ? 3 : 2,
@@ -528,18 +531,33 @@ export function genererActualites(ligue: Ligue, j: Journee): void {
   if (ligue.phase === 'saison' && j.jour > 10) rumeurs(ligue, rng);
 }
 
-/** Fin des playoffs : MVP et awards à la une. */
-export function actusFinDeSaison(ligue: Ligue): void {
-  const mvp = (ligue.awards ?? []).find((a) => a.saison === ligue.saison && a.type === 'mvp')?.votes[0];
-  if (mvp)
-    publier(ligue, {
-      type: 'evenement',
-      titre: `${mvp.nom} élu MVP de la saison`,
-      texte: `${mvp.nom} (${nomEq(ligue, mvp.equipeId)}) remporte le trophée avec ${mvp.points} points et ${mvp.premiers} votes de 1re place. ${mvp.stats}.`,
-      equipes: [mvp.equipeId],
-      joueurs: [mvp.id],
-      importance: 3,
-    });
+/** Fin des playoffs : les awards sont annoncés pendant la cérémonie (pas de fuite avant). */
+export function actusFinDeSaison(_ligue: Ligue): void {}
+
+/** Article d'une récompense individuelle, publié quand la cérémonie la dévoile (une seule fois). */
+export function publierAward(ligue: Ligue, a: ResultatAward): void {
+  if (a.equipes || !a.votes[0] || a.saison !== ligue.saison) return;
+  const titre = titreAward(ligue, a);
+  if ((ligue.actualites ?? []).some((x) => x.saison === ligue.saison && x.titre === titre)) return;
+  const v = a.votes[0];
+  publier(ligue, {
+    type: 'evenement',
+    titre,
+    texte: `${v.nom} (${nomEq(ligue, v.equipeId)}) : ${v.stats}.`,
+    corps: corpsAward(ligue, a),
+    equipes: [v.equipeId],
+    joueurs: ['coach', 'gm'].includes(a.type) ? [] : [v.id],
+    importance: a.type === 'mvp' ? 3 : 2,
+  });
+}
+
+/** Toutes les récompenses de la saison (si la cérémonie a été passée). */
+export function publierAwards(ligue: Ligue): void {
+  const ordre = ['sixieme', 'mip', 'roy', 'coach', 'gm', 'dpoy', 'mvp'];
+  for (const t of ordre) {
+    const a = (ligue.awards ?? []).find((x) => x.saison === ligue.saison && x.type === t);
+    if (a) publierAward(ligue, a);
+  }
 }
 
 /** Début de saison : bilan du mercato estival (plus gros contrats et trades de l'été). */

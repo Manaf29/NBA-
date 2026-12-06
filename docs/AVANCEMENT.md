@@ -851,3 +851,13 @@ les saisons ; longueur de saison réglable.
 - Réunion des propriétaires : le commissaire ne propose plus systématiquement deux changements (aucun 3 ans sur 10, un le plus souvent, rarement deux), avec un motif affiché. Les propriétaires tiennent au statu quo : la plupart des propositions sont rejetées (plus de trade deadline déplacée sans raison). Tu y représentes ton propriétaire et tu votes à sa place ; un message t'avertit quand la réunion est convoquée.
 - Salles des clubs de l'IA : chaque nom suit un contrat de sponsor ; à son terme, le sponsor prolonge le plus souvent (7 fois sur 10), sinon un nouveau nom arrive (avec une brève). Plus de changement sans raison.
 - Ta salle : après un refus de toutes les offres, les sponsors reviennent deux saisons plus tard (plus chaque été). Nouveau : « Rendre hommage à une légende » — la salle prend le nom d'une légende du club (maillot retiré, réel ou de la partie, ou Hall of Fame), possible sans contrat en cours ou pendant sa dernière saison ; plus de droits de nom tant que l'hommage dure, +3 de popularité, bouton pour rouvrir aux sponsors.
+
+### Retours lot L : articles, classement, actions obligatoires
+
+- **Articles personnalisés** (`src/moteur/redaction.ts`) :
+  - Titre NBA : adversaire et score de la finale (4-1, 4-2, 4-3…), parcours en playoffs tour par tour, bilan et rang en saison régulière, la star de la finale (ses stats) et son lieutenant, le meilleur adversaire, favori ou surprise (selon les prévisions), premier titre ou disette, doublé.
+  - Séries de playoffs : têtes de série, exploit d'un outsider, meilleurs marqueurs des deux camps.
+  - Récompenses (MVP, DPOY, ROY, 6MOY, MIP, coach, GM) : moyennes de la saison, rang de l'équipe dans sa conférence, 2e et 3e du vote avec leurs stats, vote unanime ou serré, lauréat inattendu signalé.
+  - Les articles d'awards sont publiés au moment de la cérémonie (ou si on la passe) : plus de spoiler du MVP avant.
+- **Classements** : nouvel onglet « Ligue » (tableau complet), et en vue Conférences, le classement de la ligue est affiché à côté (en dessous sur petit écran).
+- **Actions obligatoires (comme FM)** (`src/moteur/actions.ts`) : tant que le vote des coachs pour les remplaçants All-Star ou le vote à la réunion des propriétaires n'est pas fait, « Continuer » ne fait pas avancer le temps et ramène à la page de l'action. Une carte d'alerte s'affiche sur toutes les pages, avec « Y aller » ou « Laisser mon assistant voter ».
