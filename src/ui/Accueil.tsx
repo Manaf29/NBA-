@@ -133,6 +133,15 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
     return (
       <div className="contenu">
         {message && <div className="erreur">{message}</div>}
+      {!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.() && (
+        <p className="sous-titre" style={{ textAlign: 'center' }}>
+          📱 Sur Android :{' '}
+          <a href="https://github.com/Manaf29/NBA-/releases/download/android/nba-gm.apk" style={{ color: 'var(--accent)', fontWeight: 700 }}>
+            télécharger l’appli (APK)
+          </a>{' '}
+          · ta partie navigateur et celle de l’appli sont séparées (exporte / importe une sauvegarde pour la transférer).
+        </p>
+      )}
         <CreationCoach equipe={nomComplet(parId(choix))} occupe={occupe} onValider={commencer} onAnnuler={() => setCreation(false)} />
       </div>
     );

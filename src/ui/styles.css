@@ -1022,3 +1022,59 @@ th.cliquable { cursor: pointer; }
 .as-etoiles span { position: absolute; top: -20px; color: #ffd43b; opacity: 0; animation: as-chute 3s linear infinite; font-size: 18px; }
 @keyframes as-chute { 0% { transform: translateY(0) rotate(0); opacity: 0; } 15% { opacity: 0.9; } 100% { transform: translateY(320px) rotate(200deg); opacity: 0; } }
 @keyframes as-zoom { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* ================= Mobile : simple, aéré, lisible (façon appli) ================= */
+@media (max-width: 640px) {
+  html, body { overflow-x: hidden; }
+  body { font-size: 15px; }
+  .contenu { padding: 12px 12px 20px; }
+  .contenu > *, .grille > *, .deux-colonnes > *, .carte > * { min-width: 0; }
+  .stat-cle { flex-wrap: wrap; }
+  .grille, .deux-colonnes { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .carte { padding: 14px; border-radius: 14px; overflow-wrap: break-word; }
+  .carte h2 { font-size: 17px; }
+  .carte > div:first-child { flex-wrap: wrap; }
+
+  /* En-tête compact : nom de l'équipe et date sur une ligne, gros bouton d'action. */
+  .entete-haut { padding: 8px 12px; gap: 8px; }
+  .titre-jeu { font-size: 15px; width: 100%; margin-right: 0; }
+  .titre-jeu small { display: none; }
+  .date-jeu { font-size: 12px; }
+  .barre-sim { display: flex; gap: 6px; width: 100%; }
+  .barre-sim .btn-continuer { flex: 1; justify-content: center; padding: 11px 14px; font-size: 15px; }
+  .entete .nav { overflow-x: auto; white-space: nowrap; flex-wrap: nowrap; scrollbar-width: none; }
+  .entete .nav::-webkit-scrollbar { display: none; }
+  .entete .nav button { font-size: 14px; padding: 10px 12px; flex-shrink: 0; }
+
+  /* Barre du bas : icônes + petits libellés, au-dessus de tout. */
+  .menu-lateral { z-index: 100; height: calc(62px + env(safe-area-inset-bottom)); padding: 2px 2px env(safe-area-inset-bottom); overflow-x: auto; }
+  .menu-item { flex: 1 0 52px; flex-direction: column; gap: 1px; padding: 6px 0 4px; border-radius: 8px; }
+  .menu-item .menu-libelle { display: block; font-size: 10px; font-weight: 600; white-space: nowrap; }
+  .menu-icone { font-size: 19px; }
+  .cadre { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+
+  /* Onglets des fiches : défilent au doigt au lieu de déborder. */
+  .onglets-fiche { overflow-x: auto; scrollbar-width: none; }
+  .onglets-fiche::-webkit-scrollbar { display: none; }
+  .onglets-fiche button { flex-shrink: 0; padding: 8px 10px; }
+  .ligne-actions { flex-wrap: wrap; }
+
+  /* Boutons plus faciles à toucher. */
+  .btn { min-height: 38px; }
+  .btn-lien { padding: 2px 0; }
+
+  /* Tableau de bord : bandeau plus sobre. */
+  .hero-tdb { padding: 16px; gap: 12px; }
+  .hero-equipe { gap: 12px; }
+  .hero-prochain { width: 100%; }
+  .hero-nom { font-size: 22px; }
+
+  /* Tables : défilement horizontal propre, colonnes serrées. */
+  .table-defile { margin: 0 -14px; padding: 0 14px; }
+  table { font-size: 13px; }
+}
+@media (max-width: 640px) {
+  select, .saisie { max-width: 100%; }
+  .menu-item .menu-libelle { max-width: 58px; overflow: hidden; text-overflow: ellipsis; font-size: 9.5px; }
+  .menu-item { flex: 1 0 44px; }
+}

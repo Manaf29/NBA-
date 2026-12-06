@@ -811,3 +811,10 @@ les saisons ; longueur de saison réglable.
 - Le jour J, « Continuer » ouvre l'écran All-Star (ville, année, animation), même sans joueur sélectionné. On vit le week-end épreuve par épreuve : match des rookies (équipes, puis match et feuille de match), concours à 3 pts (1er tour puis finale), concours de dunk (1er tour puis finale), All-Star Game (équipes, puis match et feuille de match). Reprise là où on s'est arrêté (`etape`), bouton « Tout voir ».
 - Bug corrigé : un rookie ou sophomore déjà All-Star ne joue plus le match des rookies.
 - Score du All-Star Game ramené vers les vraies valeurs (~190-215 points par équipe).
+
+### Retours lot G : appli Android et affichage mobile
+- Appli Android avec Capacitor (`capacitor.config.json`, icône dans `assets/icon.png`). Le projet `android/` n'est pas versionné : GitHub Actions (`.github/workflows/android.yml`) le génère, construit l'APK à chaque mise à jour de main et le publie dans la release « android » : https://github.com/Manaf29/NBA-/releases/download/android/nba-gm.apk (lien aussi sur l'écran d'accueil du jeu).
+- Signature toujours identique (`mobile/debug.keystore`, clé de debug sans valeur secrète) et numéro de version croissant : les mises à jour s'installent par-dessus sans perdre la partie.
+- Bouton retour du téléphone : ferme la fenêtre ouverte, sinon revient à l'écran précédent (appli mise en arrière-plan au premier écran).
+- Affichage mobile revu : en-tête compact avec un gros bouton d'action, sous-onglets qui défilent au doigt, barre du bas avec libellés et au-dessus du contenu (bug : le contenu bloquait les clics), plus aucun débordement horizontal (fiche équipe corrigée), cartes sur une colonne, boutons plus grands.
+- Limite connue : dans l'appli, l'export de sauvegarde en fichier peut ne pas fonctionner (téléchargements de la WebView) ; les parties de l'appli et du navigateur sont séparées.

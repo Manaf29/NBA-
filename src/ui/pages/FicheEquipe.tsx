@@ -62,7 +62,7 @@ export function FicheEquipe({ id }: { id: string }) {
       <Carte>
         <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
           <Logo equipe={equipe} taille={56} />
-          <div style={{ flex: 1 }}>
+          <div style={{ flex: '1 1 220px' }}>
             <h1 style={{ margin: 0 }}>
               {nomComplet(equipe)} <NoteEquipe id={id} taille="grand" />
             </h1>

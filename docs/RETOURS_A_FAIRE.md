@@ -1,6 +1,6 @@
 # Retours de Manaf à traiter (avant la version mobile)
 
-Liste gardée telle quelle en attendant la suite des retours. Rien n'est commencé.
+Tous les lots ci-dessous ont été traités le 6 décembre 2026 (détail dans AVANCEMENT.md). Mis de côté : compétitions internationales quand on n'est pas sélectionneur.
 
 ## Lot 1 (reçu le 6 décembre 2026)
 
