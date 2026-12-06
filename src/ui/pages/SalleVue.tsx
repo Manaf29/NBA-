@@ -19,6 +19,10 @@ import {
   offresNaming,
   projetEnCours,
   refuserNaming,
+  legendesPourSalle,
+  nommerSalleLegende,
+  renommagePossible,
+  rouvrirAuxSponsors,
   signerNaming,
   salleDe,
   soutienPopulaire,
@@ -121,8 +125,8 @@ export function SalleVue({ id: idInitial }: { id?: string }) {
             <div style={{ width: `${s.etat}%`, background: s.etat >= 70 ? 'var(--vert)' : s.etat >= 45 ? 'var(--accent)' : 'var(--rouge)' }} />
           </div>
           <p className="sous-titre">
-            Le confort (loges, écrans, sièges) et l’état de la salle attirent le public et font monter le prix moyen payé. Une vieille salle coûte plus cher
-            à entretenir.
+            Le confort (loges, écrans, sièges) et l’état de la salle attirent le public et font monter le prix moyen payé. Une vieille salle coûte plus cher à
+            entretenir.
           </p>
         </Carte>
 
@@ -146,12 +150,19 @@ export function SalleVue({ id: idInitial }: { id?: string }) {
             </div>
           </div>
           <div className="jauge-avis">
-            <div style={{ width: `${Math.round(b.remplissage * 100)}%`, background: b.remplissage >= 0.95 ? 'var(--vert)' : b.remplissage >= 0.85 ? 'var(--accent)' : 'var(--rouge)' }} />
+            <div
+              style={{
+                width: `${Math.round(b.remplissage * 100)}%`,
+                background: b.remplissage >= 0.95 ? 'var(--vert)' : b.remplissage >= 0.85 ? 'var(--accent)' : 'var(--rouge)',
+              }}
+            />
           </div>
           <div className="sous-titre">
             Billetterie encaissée : <strong>{formaterMillions(b.encaisse)}</strong> · prévue sur la saison : <strong>{formaterMillions(b.prevue)}</strong>
           </div>
-          <p className="sous-titre">Le public vient quand l’équipe gagne, quand il y a des stars, et si les billets ne sont pas trop chers. Les playoffs remplissent tout.</p>
+          <p className="sous-titre">
+            Le public vient quand l’équipe gagne, quand il y a des stars, et si les billets ne sont pas trop chers. Les playoffs remplissent tout.
+          </p>
         </Carte>
       </div>
 
@@ -190,7 +201,8 @@ export function SalleVue({ id: idInitial }: { id?: string }) {
               <div key={p.id} className="projet-ligne">
                 <div>
                   <strong>{LIBELLE_TYPE[p.type]}</strong>
-                  {p.type === 'demenagement' ? ` vers ${p.ville}` : ` · ${p.nom}`} <span className={`badge ${p.statut === 'refuse' ? 'rouge' : ''}`}>{LIBELLE_STATUT[p.statut]}</span>
+                  {p.type === 'demenagement' ? ` vers ${p.ville}` : ` · ${p.nom}`}{' '}
+                  <span className={`badge ${p.statut === 'refuse' ? 'rouge' : ''}`}>{LIBELLE_STATUT[p.statut]}</span>
                 </div>
                 <div className="sous-titre">
                   Lancé en {nomSaison(p.lance)}
@@ -293,14 +305,20 @@ function FinancesClub() {
         Résultat prévu : <strong style={{ color: f.resultat >= 0 ? 'var(--vert)' : 'var(--rouge)' }}>{formaterMillions(f.resultat)}</strong>
       </p>
       <p className="sous-titre">
-        Le directeur marketing fait monter les sponsors et la billetterie ; le directeur financier gère le budget et l’avis du proprio sur tes projets. Donne-leur
-        des consignes depuis la page Staff.
+        Le directeur marketing fait monter les sponsors et la billetterie ; le directeur financier gère le budget et l’avis du proprio sur tes projets.
+        Donne-leur des consignes depuis la page Staff.
       </p>
     </Carte>
   );
 }
 
-function Projets({ onResultat, message }: { onResultat: (r: { ok: boolean; message: string }) => Promise<void>; message: { ok: boolean; texte: string } | null }) {
+function Projets({
+  onResultat,
+  message,
+}: {
+  onResultat: (r: { ok: boolean; message: string }) => Promise<void>;
+  message: { ok: boolean; texte: string } | null;
+}) {
   const { ligue, actualiser } = useJeu();
   const moi = ligue.equipeJoueur;
   const equipe = equipeParId(ligue, moi);
@@ -359,7 +377,10 @@ function Projets({ onResultat, message }: { onResultat: (r: { ok: boolean; messa
             <button className={`btn ${mode === 'nouvelle' ? 'btn-principal' : ''}`} onClick={() => setMode(mode === 'nouvelle' ? null : 'nouvelle')}>
               🏗️ Nouvelle salle
             </button>
-            <button className={`btn ${mode === 'demenagement' ? 'btn-principal' : ''}`} onClick={() => setMode(mode === 'demenagement' ? null : 'demenagement')}>
+            <button
+              className={`btn ${mode === 'demenagement' ? 'btn-principal' : ''}`}
+              onClick={() => setMode(mode === 'demenagement' ? null : 'demenagement')}
+            >
               🚚 Déménager la franchise
             </button>
           </div>
@@ -373,7 +394,8 @@ function Projets({ onResultat, message }: { onResultat: (r: { ok: boolean; messa
                   <div key={String(lourde)} className="projet-option">
                     <strong>{lourde ? 'Grands travaux' : 'Coup de neuf'}</strong> · {formaterMillions(cout)}
                     <div className="sous-titre">
-                      {lourde ? 'Loges, écrans, sièges : état à 100 et un cran de confort en plus.' : 'Peinture, sièges, sono : +40 d’état.'} Travaux pendant l’été.
+                      {lourde ? 'Loges, écrans, sièges : état à 100 et un cran de confort en plus.' : 'Peinture, sièges, sono : +40 d’état.'} Travaux pendant
+                      l’été.
                     </div>
                     <div className="sous-titre">Avis du proprio : {avis.accord ? '👍 favorable' : '👎 réticent'}</div>
                     <button className="btn btn-principal" onClick={() => onResultat(lancerRenovation(ligue, lourde))}>
@@ -402,7 +424,15 @@ function Projets({ onResultat, message }: { onResultat: (r: { ok: boolean; messa
               </div>
               <div className="projet-option">
                 <strong>Capacité : {nb(capacite)} places</strong>
-                <input type="range" min={16000} max={21000} step={250} value={capacite} onChange={(e) => setCapacite(+e.target.value)} style={{ width: '100%' }} />
+                <input
+                  type="range"
+                  min={16000}
+                  max={21000}
+                  step={250}
+                  value={capacite}
+                  onChange={(e) => setCapacite(+e.target.value)}
+                  style={{ width: '100%' }}
+                />
                 <strong>Emplacement</strong>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <button className={`btn ${emplacement === 'centre' ? 'btn-principal' : ''}`} onClick={() => setEmplacement('centre')}>
@@ -425,7 +455,9 @@ function Projets({ onResultat, message }: { onResultat: (r: { ok: boolean; messa
                 <div>
                   Coût : <strong>{milliards(cout)}</strong> · payé par le proprio : {milliards(cout * (1 - partPublique))}
                 </div>
-                <div className="sous-titre">Chantier : 3 saisons. Remboursement pour le club : {formaterMillions((cout * (1 - partPublique) * 0.5) / 30)} par an.</div>
+                <div className="sous-titre">
+                  Chantier : 3 saisons. Remboursement pour le club : {formaterMillions((cout * (1 - partPublique) * 0.5) / 30)} par an.
+                </div>
                 <div className="sous-titre">Avis du proprio : {avisNouvelle.accord ? '👍 favorable' : '👎 réticent'}</div>
                 {partPublique > 0 && (
                   <div className="sous-titre">
@@ -434,7 +466,11 @@ function Projets({ onResultat, message }: { onResultat: (r: { ok: boolean; messa
                 )}
                 <button
                   className="btn btn-principal"
-                  onClick={() => onResultat(lancerNouvelleSalle(ligue, { nom: nomChoisi, capacite, emplacement, partPublique, naming: naming === null ? 0 : offres[naming].montant }))}
+                  onClick={() =>
+                    onResultat(
+                      lancerNouvelleSalle(ligue, { nom: nomChoisi, capacite, emplacement, partPublique, naming: naming === null ? 0 : offres[naming].montant }),
+                    )
+                  }
                 >
                   Lancer le projet « {nomChoisi} »
                 </button>
@@ -456,7 +492,12 @@ function Projets({ onResultat, message }: { onResultat: (r: { ok: boolean; messa
                 </select>
                 {ville && (
                   <>
-                    <PhotoSalle wiki={villes.find((v) => v.ville === ville)?.salle.wiki} nom={villes.find((v) => v.ville === ville)!.salle.nom} couleurs={equipe.couleurs} hauteur={160} />
+                    <PhotoSalle
+                      wiki={villes.find((v) => v.ville === ville)?.salle.wiki}
+                      nom={villes.find((v) => v.ville === ville)!.salle.nom}
+                      couleurs={equipe.couleurs}
+                      hauteur={160}
+                    />
                     <label className="choix-radio">
                       <input type="radio" checked={garderNom} onChange={() => setGarderNom(true)} /> Garder le nom : {ville} {equipe.nom}
                     </label>
@@ -467,7 +508,12 @@ function Projets({ onResultat, message }: { onResultat: (r: { ok: boolean; messa
                     <div className="sous-titre">
                       Avis de la ligue :{' '}
                       {(() => {
-                        const ch = chanceDemenagement(ligue, { id: '', equipeId: moi, ville, marche: villes.find((v) => v.ville === ville)!.marche } as ProjetSalle);
+                        const ch = chanceDemenagement(ligue, {
+                          id: '',
+                          equipeId: moi,
+                          ville,
+                          marche: villes.find((v) => v.ville === ville)!.marche,
+                        } as ProjetSalle);
                         return ch >= 0.6 ? 'plutôt favorable' : ch >= 0.35 ? 'partagé' : 'très réticent';
                       })()}
                       . Les fans de {s.ville} vont mal le prendre (popularité en baisse).
@@ -532,6 +578,42 @@ function SallesLigue({ onChoisir }: { onChoisir: (id: string) => void }) {
   );
 }
 
+/** Donner à la salle le nom d'une légende du club (maillot retiré, Hall of Fame). */
+function HommageLegende({ legendes, possible }: { legendes: string[]; possible: boolean }) {
+  const { ligue, actualiser } = useJeu();
+  const [nom, setNom] = useState(legendes[0]);
+  const [erreur, setErreur] = useState<string | null>(null);
+  return (
+    <div className="question-presse" style={{ marginTop: 12 }}>
+      <strong>Rendre hommage à une légende</strong>
+      <p className="sous-titre" style={{ margin: '4px 0 8px' }}>
+        La salle prend le nom d’une légende du club (maillot retiré ou Hall of Fame). Les fans adorent, mais tu renonces aux droits de nom.
+        {!possible && ' Possible seulement pendant la dernière saison du contrat de sponsor.'}
+      </p>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <select className="btn" value={nom} onChange={(e) => setNom(e.target.value)}>
+          {legendes.map((n) => (
+            <option key={n} value={n}>
+              {n} Arena
+            </option>
+          ))}
+        </select>
+        <button
+          className="btn btn-principal"
+          disabled={!possible}
+          onClick={async () => {
+            setErreur(nommerSalleLegende(ligue, nom));
+            await actualiser();
+          }}
+        >
+          Donner ce nom à la salle
+        </button>
+      </div>
+      {erreur && <div className="erreur">{erreur}</div>}
+    </div>
+  );
+}
+
 /** Droits de nom : le marketing apporte des offres de sponsors au début de la saison et à la fin de chaque contrat. */
 function DroitsDeNom() {
   const { ligue, actualiser } = useJeu();
@@ -539,17 +621,32 @@ function DroitsDeNom() {
   const c = s.contratNaming;
   const offres = offresNaming(ligue);
   const marketing = ligue.staff.find((m) => m.role === 'marketing');
+  const legendes = legendesPourSalle(ligue);
   return (
     <Carte titre="Nom de la salle et sponsor">
-      {c ? (
+      {s.hommage ? (
+        <>
+          <p>
+            La salle porte le nom de <strong>{s.hommage.nom}</strong>, légende du club, depuis {nomSaison(s.hommage.depuis)}. Pas de revenus de droits de nom
+            tant que l’hommage dure.
+          </p>
+          <button
+            className="btn"
+            onClick={async () => {
+              rouvrirAuxSponsors(ligue);
+              await actualiser();
+            }}
+          >
+            Rouvrir aux sponsors (le nom reste jusqu’à la signature d’un contrat)
+          </button>
+        </>
+      ) : c ? (
         <p>
           Contrat avec <strong>{c.sponsor}</strong> : « {c.nom} », <strong>{c.montant} M$ par an</strong> jusqu’en {nomSaison(c.jusqua)}
           {ligue.saison >= c.jusqua ? ' (dernière saison)' : ` (encore ${c.jusqua - ligue.saison + 1} saisons)`}.
         </p>
       ) : (
-        <p>
-          Pas de sponsor pour l’instant : la salle s’appelle « {s.nom} » et ne rapporte rien en droits de nom.
-        </p>
+        <p>Pas de sponsor pour l’instant : la salle s’appelle « {s.nom} » et ne rapporte rien en droits de nom.</p>
       )}
       {offres.length > 0 ? (
         <>
@@ -561,7 +658,11 @@ function DroitsDeNom() {
               <div key={o.sponsor + o.nom} className="projet-option">
                 <strong>{o.nom}</strong>
                 <div className="sous-titre">
-                  {o.renouvellement ? 'Prolongation du sponsor actuel' : o.nom.includes(' by ') ? 'Le nom reste, le sponsor s’ajoute' : `Nouveau nom (${o.sponsor})`}
+                  {o.renouvellement
+                    ? 'Prolongation du sponsor actuel'
+                    : o.nom.includes(' by ')
+                      ? 'Le nom reste, le sponsor s’ajoute'
+                      : `Nouveau nom (${o.sponsor})`}
                 </div>
                 <div>
                   <strong>{o.montant} M$</strong> par an · {o.annees} saisons · total {Math.round(o.montant * o.annees)} M$
@@ -588,13 +689,18 @@ function DroitsDeNom() {
           >
             {c ? 'Refuser (le contrat actuel va jusqu’à son terme)' : 'Tout refuser et garder notre nom'}
           </button>
-          <p className="sous-titre">Si tu refuses, de nouvelles offres arriveront au début de la saison prochaine.</p>
+          <p className="sous-titre">Si tu refuses, les sponsors reviendront dans deux saisons.</p>
         </>
       ) : (
-        <p className="sous-titre">
-          {c ? 'De nouvelles propositions arriveront pendant la dernière saison du contrat.' : 'Nouvelles propositions au début de la saison prochaine.'}
-        </p>
+        !s.hommage && (
+          <p className="sous-titre">
+            {c && ligue.saison < c.jusqua
+              ? 'De nouvelles propositions arriveront pendant la dernière saison du contrat.'
+              : 'Les sponsors reviendront avec de nouvelles offres dans une ou deux saisons.'}
+          </p>
+        )
       )}
+      {!s.hommage && legendes.length > 0 && <HommageLegende legendes={legendes} possible={renommagePossible(ligue)} />}
     </Carte>
   );
 }
