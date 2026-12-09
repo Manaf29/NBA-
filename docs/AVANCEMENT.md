@@ -884,3 +884,8 @@ les saisons ; longueur de saison réglable.
 ### Loterie : vrai tirage
 
 - La loterie de la draft n'est plus fixée d'avance par la graine de la partie : elle est tirée au hasard au moment où elle a lieu. Recharger une sauvegarde d'avant la loterie donne un nouveau tirage (demande de Manaf). Les matchs restent liés à la graine (mêmes conditions = même match), mais la forme, la fatigue, les tactiques et les minutes changent les conditions.
+
+### Appli Android : signature fixe corrigée
+
+- Les APK étaient signés avec une clé générée au hasard à chaque construction (le fichier copié dans ~/.android n'était pas pris par Gradle sur le serveur) : Android refusait d'installer une nouvelle version par-dessus l'ancienne (installation qui tourne sans fin).
+- La clé du dépôt (`mobile/debug.keystore`) est maintenant déclarée explicitement dans Gradle, et le workflow vérifie l'empreinte de la signature de l'APK. Il faut désinstaller une dernière fois l'ancienne appli ; ensuite, les nouvelles versions s'installent par-dessus et la mise à jour automatique prend le relais.
