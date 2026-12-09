@@ -494,7 +494,8 @@ export function tirerLoterie(ligue: Ligue, systeme?: SystemeLoterie): EtatDraft 
   const d = preparerDraft(ligue);
   if (d.loterie) return d;
   if (systeme) d.systeme = systeme;
-  const rng = new Aleatoire((hacher(`loterie${ligue.saison}`) ^ ligue.graine) >>> 0);
+  // Vrai tirage au moment de la loterie : recharger une sauvegarde d'avant la loterie donne un nouveau tirage.
+  const rng = new Aleatoire((Math.random() * 2 ** 32) >>> 0);
   const { loterie, ordre } = ordreDraft(ligue, d.systeme, rng);
   d.loterie = loterie;
   d.ordre = ordre;

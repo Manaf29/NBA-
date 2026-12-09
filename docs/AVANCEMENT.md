@@ -880,3 +880,7 @@ les saisons ; longueur de saison réglable.
 
 - `src/data/ajustements.json` : les notes corrigées par Manaf dans l'éditeur (attributs de 199 joueurs, potentiel de 211), exportées depuis l'éditeur. Elles s'appliquent dans `chargerJoueurs()` à toutes les nouvelles parties ; les retouches personnelles de l'éditeur passent toujours par-dessus. Pour les mettre à jour : exporter depuis l'éditeur et remplacer ce fichier.
 - Tests ajustés à ces notes (Hauser, contre de Wembanyama) ; billetterie max des gros marchés portée à 300 M$.
+
+### Loterie : vrai tirage
+
+- La loterie de la draft n'est plus fixée d'avance par la graine de la partie : elle est tirée au hasard au moment où elle a lieu. Recharger une sauvegarde d'avant la loterie donne un nouveau tirage (demande de Manaf). Les matchs restent liés à la graine (mêmes conditions = même match), mais la forme, la fatigue, les tactiques et les minutes changent les conditions.
