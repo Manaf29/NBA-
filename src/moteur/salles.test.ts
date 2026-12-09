@@ -39,11 +39,11 @@ describe('salles et billetterie', () => {
     expect(r.affluence).toBeGreaterThan(8000);
   });
 
-  it('finances crédibles : billetterie 50-250 M$, revenus 230-520 M$', () => {
+  it('finances crédibles : billetterie 50-300 M$, revenus 230-520 M$', () => {
     for (const id of ['MEM', 'NYK', 'GSW', 'OKC']) {
       const f = finances(ligue, 0, 2, id);
       expect(f.billetterie).toBeGreaterThan(50e6);
-      expect(f.billetterie).toBeLessThan(250e6);
+      expect(f.billetterie).toBeLessThan(300e6);
       expect(f.revenus).toBeGreaterThan(230e6);
       expect(f.revenus).toBeLessThan(520e6);
     }

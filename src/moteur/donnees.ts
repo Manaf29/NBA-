@@ -2,11 +2,26 @@
 
 import equipesJson from '../data/equipes.json';
 import joueursJson from '../data/joueurs.json';
+import ajustementsJson from '../data/ajustements.json';
+import { appliquerAjustement, type Ajustements } from './editeur';
 import { contratInitial } from './contrats';
 import { calculerAttributs, calculerGeneral, calculerPotentiel, calculerTendances, echelle, noteBruteGenerale } from './notes';
 import type { Equipe, Joueur, JoueurSource } from './types';
 
-const ATTRIBUTS_TECHNIQUES = ['tir3', 'miDistance', 'finition', 'lancerFranc', 'passe', 'dribble', 'defExt', 'defInt', 'interception', 'contre', 'rebond', 'qi'] as const;
+const ATTRIBUTS_TECHNIQUES = [
+  'tir3',
+  'miDistance',
+  'finition',
+  'lancerFranc',
+  'passe',
+  'dribble',
+  'defExt',
+  'defInt',
+  'interception',
+  'contre',
+  'rebond',
+  'qi',
+] as const;
 
 export const EQUIPES_SOURCE = equipesJson as Equipe[];
 export const JOUEURS_SOURCE = joueursJson as JoueurSource[];
@@ -47,6 +62,17 @@ export function creerJoueur(src: JoueurSource): Joueur {
   };
 }
 
+/**
+ * Notes revues à la main (attributs, potentiel), appliquées par défaut à toutes les nouvelles parties,
+ * par-dessus les notes calculées depuis les stats. Fichier exporté depuis l'éditeur de notes.
+ */
+export const AJUSTEMENTS_DEFAUT = ajustementsJson as Ajustements;
+
 export function chargerJoueurs(): Joueur[] {
-  return JOUEURS_SOURCE.map(creerJoueur);
+  return JOUEURS_SOURCE.map((s) => {
+    const j = creerJoueur(s);
+    const aj = AJUSTEMENTS_DEFAUT[j.id];
+    if (aj) appliquerAjustement(j, aj);
+    return j;
+  });
 }

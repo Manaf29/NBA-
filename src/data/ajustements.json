@@ -1,0 +1,3875 @@
+{
+ "jalen-johnson": {
+  "attributs": {
+   "tir3": 61,
+   "miDistance": 58,
+   "finition": 53,
+   "lancerFranc": 72,
+   "passe": 66,
+   "dribble": 67,
+   "defExt": 48,
+   "defInt": 48,
+   "interception": 51,
+   "contre": 29,
+   "rebond": 59,
+   "qi": 60,
+   "sangFroid": 56,
+   "regularite": 82
+  }
+ },
+ "nickeil-alexander-walker": {
+  "potentiel": 84
+ },
+ "dyson-daniels": {
+  "attributs": {
+   "tir3": 43,
+   "miDistance": 31,
+   "finition": 52,
+   "lancerFranc": 51,
+   "passe": 65,
+   "dribble": 61,
+   "defExt": 84,
+   "defInt": 57,
+   "interception": 84,
+   "contre": 31,
+   "rebond": 51,
+   "qi": 59,
+   "sangFroid": 32,
+   "regularite": 71
+  },
+  "potentiel": 85
+ },
+ "onyeka-okongwu": {
+  "attributs": {
+   "tir3": 72,
+   "miDistance": 56,
+   "finition": 71,
+   "lancerFranc": 73,
+   "passe": 51,
+   "dribble": 55,
+   "defExt": 55,
+   "defInt": 61,
+   "interception": 58,
+   "contre": 47,
+   "rebond": 57,
+   "qi": 63,
+   "sangFroid": 50,
+   "regularite": 77
+  },
+  "potentiel": 80
+ },
+ "cj-mccollum": {
+  "attributs": {
+   "tir3": 79,
+   "miDistance": 59,
+   "finition": 58,
+   "lancerFranc": 76,
+   "passe": 55,
+   "dribble": 73,
+   "defExt": 55,
+   "defInt": 35,
+   "interception": 57,
+   "contre": 36,
+   "rebond": 37,
+   "qi": 70,
+   "sangFroid": 56,
+   "regularite": 64
+  },
+  "potentiel": 77
+ },
+ "aaron-wiggins": {
+  "attributs": {
+   "tir3": 86,
+   "miDistance": 53,
+   "finition": 63,
+   "lancerFranc": 73,
+   "passe": 52,
+   "dribble": 66,
+   "defExt": 64,
+   "defInt": 45,
+   "interception": 67,
+   "contre": 42,
+   "rebond": 47,
+   "qi": 66,
+   "sangFroid": 52,
+   "regularite": 73
+  },
+  "potentiel": 76
+ },
+ "luguentz-dort": {
+  "attributs": {
+   "tir3": 81,
+   "miDistance": 56,
+   "finition": 53,
+   "lancerFranc": 81,
+   "passe": 51,
+   "dribble": 59,
+   "defExt": 78,
+   "defInt": 60,
+   "interception": 68,
+   "contre": 40,
+   "rebond": 50,
+   "qi": 66,
+   "sangFroid": 63,
+   "regularite": 83
+  },
+  "potentiel": 75
+ },
+ "corey-kispert": {
+  "attributs": {
+   "tir3": 80,
+   "miDistance": 55,
+   "finition": 71,
+   "lancerFranc": 74,
+   "passe": 49,
+   "dribble": 58,
+   "defExt": 53,
+   "defInt": 38,
+   "interception": 47,
+   "contre": 32,
+   "rebond": 41,
+   "qi": 67,
+   "sangFroid": 56,
+   "regularite": 67
+  },
+  "potentiel": 72
+ },
+ "zuby-ejiofor": {
+  "potentiel": 75
+ },
+ "asa-newell": {
+  "attributs": {
+   "tir3": 74,
+   "miDistance": 38,
+   "finition": 82,
+   "lancerFranc": 48,
+   "passe": 47,
+   "dribble": 55,
+   "defExt": 51,
+   "defInt": 55,
+   "interception": 56,
+   "contre": 42,
+   "rebond": 52,
+   "qi": 58,
+   "sangFroid": 39,
+   "regularite": 63
+  }
+ },
+ "jayson-tatum": {
+  "attributs": {
+   "tir3": 70,
+   "miDistance": 68,
+   "finition": 59,
+   "lancerFranc": 81,
+   "passe": 66,
+   "dribble": 77,
+   "defExt": 63,
+   "defInt": 52,
+   "interception": 55,
+   "contre": 35,
+   "rebond": 56,
+   "qi": 72,
+   "sangFroid": 77,
+   "regularite": 85
+  },
+  "potentiel": 92
+ },
+ "paul-george": {
+  "attributs": {
+   "tir3": 91,
+   "miDistance": 68,
+   "finition": 59,
+   "lancerFranc": 82,
+   "passe": 56,
+   "dribble": 62,
+   "defExt": 50,
+   "defInt": 43,
+   "interception": 81,
+   "contre": 38,
+   "rebond": 52,
+   "qi": 78,
+   "sangFroid": 62,
+   "regularite": 81
+  },
+  "potentiel": 82
+ },
+ "neemias-queta": {
+  "attributs": {
+   "tir3": 38,
+   "miDistance": 44,
+   "finition": 72,
+   "lancerFranc": 61,
+   "passe": 48,
+   "dribble": 47,
+   "defExt": 47,
+   "defInt": 68,
+   "interception": 54,
+   "contre": 56,
+   "rebond": 67,
+   "qi": 69,
+   "sangFroid": 46,
+   "regularite": 77
+  },
+  "potentiel": 83
+ },
+ "baylor-scheierman": {
+  "attributs": {
+   "tir3": 79,
+   "miDistance": 70,
+   "finition": 72,
+   "lancerFranc": 98,
+   "passe": 48,
+   "dribble": 53,
+   "defExt": 58,
+   "defInt": 41,
+   "interception": 56,
+   "contre": 30,
+   "rebond": 49,
+   "qi": 69,
+   "sangFroid": 66,
+   "regularite": 71
+  },
+  "potentiel": 74
+ },
+ "sam-hauser": {
+  "attributs": {
+   "tir3": 89,
+   "miDistance": 43,
+   "finition": 82,
+   "lancerFranc": 58,
+   "passe": 50,
+   "dribble": 55,
+   "defExt": 53,
+   "defInt": 47,
+   "interception": 49,
+   "contre": 34,
+   "rebond": 45,
+   "qi": 71,
+   "sangFroid": 42,
+   "regularite": 72
+  },
+  "potentiel": 75
+ },
+ "jordan-walsh": {
+  "attributs": {
+   "tir3": 65,
+   "miDistance": 48,
+   "finition": 65,
+   "lancerFranc": 71,
+   "passe": 43,
+   "dribble": 48,
+   "defExt": 68,
+   "defInt": 60,
+   "interception": 62,
+   "contre": 39,
+   "rebond": 52,
+   "qi": 54,
+   "sangFroid": 45,
+   "regularite": 66
+  },
+  "potentiel": 80
+ },
+ "mike-conley": {
+  "attributs": {
+   "tir3": 76,
+   "miDistance": 56,
+   "finition": 29,
+   "lancerFranc": 89,
+   "passe": 62,
+   "dribble": 65,
+   "defExt": 53,
+   "defInt": 30,
+   "interception": 62,
+   "contre": 39,
+   "rebond": 38,
+   "qi": 73,
+   "sangFroid": 54,
+   "regularite": 60
+  },
+  "potentiel": 69
+ },
+ "hugo-gonzalez": {
+  "attributs": {
+   "tir3": 74,
+   "miDistance": 37,
+   "finition": 77,
+   "lancerFranc": 57,
+   "passe": 51,
+   "dribble": 63,
+   "defExt": 69,
+   "defInt": 55,
+   "interception": 72,
+   "contre": 47,
+   "rebond": 62,
+   "qi": 57,
+   "sangFroid": 37,
+   "regularite": 75
+  },
+  "potentiel": 75
+ },
+ "payton-pritchard": {
+  "attributs": {
+   "tir3": 80,
+   "miDistance": 66,
+   "finition": 59,
+   "lancerFranc": 85,
+   "passe": 60,
+   "dribble": 71,
+   "defExt": 58,
+   "defInt": 29,
+   "interception": 48,
+   "contre": 26,
+   "rebond": 37,
+   "qi": 73,
+   "sangFroid": 59,
+   "regularite": 73
+  },
+  "potentiel": 79
+ },
+ "julius-randle": {
+  "attributs": {
+   "tir3": 66,
+   "miDistance": 60,
+   "finition": 65,
+   "lancerFranc": 77,
+   "passe": 57,
+   "dribble": 64,
+   "defExt": 45,
+   "defInt": 44,
+   "interception": 58,
+   "contre": 29,
+   "rebond": 50,
+   "qi": 71,
+   "sangFroid": 60,
+   "regularite": 81
+  },
+  "potentiel": 80
+ },
+ "day-ron-sharpe": {
+  "potentiel": 77
+ },
+ "noah-clowney": {
+  "attributs": {
+   "tir3": 70,
+   "miDistance": 52,
+   "finition": 52,
+   "lancerFranc": 73,
+   "passe": 41,
+   "dribble": 53,
+   "defExt": 51,
+   "defInt": 54,
+   "interception": 51,
+   "contre": 43,
+   "rebond": 43,
+   "qi": 50,
+   "sangFroid": 45,
+   "regularite": 62
+  }
+ },
+ "egor-demin": {
+  "attributs": {
+   "tir3": 82,
+   "miDistance": 59,
+   "finition": 46,
+   "lancerFranc": 82,
+   "passe": 57,
+   "dribble": 72,
+   "defExt": 67,
+   "defInt": 48,
+   "interception": 63,
+   "contre": 37,
+   "rebond": 42,
+   "qi": 54,
+   "sangFroid": 58,
+   "regularite": 66
+  }
+ },
+ "nolan-traore": {
+  "attributs": {
+   "tir3": 70,
+   "miDistance": 50,
+   "finition": 49,
+   "lancerFranc": 72,
+   "passe": 59,
+   "dribble": 71,
+   "defExt": 65,
+   "defInt": 40,
+   "interception": 62,
+   "contre": 39,
+   "rebond": 36,
+   "qi": 53,
+   "sangFroid": 48,
+   "regularite": 66
+  }
+ },
+ "keon-ellis": {
+  "attributs": {
+   "tir3": 72,
+   "miDistance": 39,
+   "finition": 53,
+   "lancerFranc": 64,
+   "passe": 45,
+   "dribble": 54,
+   "defExt": 76,
+   "defInt": 56,
+   "interception": 70,
+   "contre": 42,
+   "rebond": 36,
+   "qi": 62,
+   "sangFroid": 45,
+   "regularite": 67
+  },
+  "potentiel": 70
+ },
+ "moritz-wagner": {
+  "attributs": {
+   "tir3": 85,
+   "miDistance": 59,
+   "finition": 64,
+   "lancerFranc": 74,
+   "passe": 51,
+   "dribble": 57,
+   "defExt": 54,
+   "defInt": 55,
+   "interception": 61,
+   "contre": 34,
+   "rebond": 55,
+   "qi": 63,
+   "sangFroid": 53,
+   "regularite": 69
+  },
+  "potentiel": 70
+ },
+ "danny-wolf": {
+  "attributs": {
+   "tir3": 82,
+   "miDistance": 55,
+   "finition": 52,
+   "lancerFranc": 79,
+   "passe": 58,
+   "dribble": 56,
+   "defExt": 52,
+   "defInt": 60,
+   "interception": 52,
+   "contre": 46,
+   "rebond": 60,
+   "qi": 58,
+   "sangFroid": 50,
+   "regularite": 74
+  },
+  "potentiel": 75
+ },
+ "drake-powell": {
+  "potentiel": 75
+ },
+ "ben-saraf": {
+  "attributs": {
+   "tir3": 45,
+   "miDistance": 54,
+   "finition": 49,
+   "lancerFranc": 87,
+   "passe": 61,
+   "dribble": 66,
+   "defExt": 62,
+   "defInt": 42,
+   "interception": 65,
+   "contre": 36,
+   "rebond": 44,
+   "qi": 49,
+   "sangFroid": 54,
+   "regularite": 69
+  }
+ },
+ "kon-knueppel": {
+  "attributs": {
+   "tir3": 96,
+   "miDistance": 68,
+   "finition": 59,
+   "lancerFranc": 85,
+   "passe": 51,
+   "dribble": 63,
+   "defExt": 56,
+   "defInt": 40,
+   "interception": 50,
+   "contre": 33,
+   "rebond": 45,
+   "qi": 59,
+   "sangFroid": 53,
+   "regularite": 67
+  },
+  "potentiel": 87
+ },
+ "brandon-miller": {
+  "attributs": {
+   "tir3": 80,
+   "miDistance": 71,
+   "finition": 60,
+   "lancerFranc": 92,
+   "passe": 52,
+   "dribble": 67,
+   "defExt": 60,
+   "defInt": 48,
+   "interception": 61,
+   "contre": 41,
+   "rebond": 49,
+   "qi": 64,
+   "sangFroid": 66,
+   "regularite": 80
+  },
+  "potentiel": 87
+ },
+ "moussa-diabate": {
+  "potentiel": 78
+ },
+ "coby-white": {
+  "attributs": {
+   "tir3": 75,
+   "miDistance": 67,
+   "finition": 57,
+   "lancerFranc": 80,
+   "passe": 58,
+   "dribble": 79,
+   "defExt": 61,
+   "defInt": 40,
+   "interception": 51,
+   "contre": 31,
+   "rebond": 42,
+   "qi": 59,
+   "sangFroid": 61,
+   "regularite": 75
+  },
+  "potentiel": 80
+ },
+ "naz-reid": {
+  "attributs": {
+   "tir3": 80,
+   "miDistance": 54,
+   "finition": 65,
+   "lancerFranc": 74,
+   "passe": 54,
+   "dribble": 58,
+   "defExt": 55,
+   "defInt": 61,
+   "interception": 66,
+   "contre": 51,
+   "rebond": 59,
+   "qi": 69,
+   "sangFroid": 59,
+   "regularite": 75
+  },
+  "potentiel": 80
+ },
+ "tidjane-salaun": {
+  "attributs": {
+   "tir3": 79,
+   "miDistance": 43,
+   "finition": 66,
+   "lancerFranc": 59,
+   "passe": 43,
+   "dribble": 53,
+   "defExt": 51,
+   "defInt": 54,
+   "interception": 53,
+   "contre": 34,
+   "rebond": 57,
+   "qi": 58,
+   "sangFroid": 44,
+   "regularite": 64
+  }
+ },
+ "sion-james": {
+  "potentiel": 68
+ },
+ "josh-giddey": {
+  "potentiel": 84
+ },
+ "norman-powell": {
+  "attributs": {
+   "tir3": 79,
+   "miDistance": 67,
+   "finition": 61,
+   "lancerFranc": 76,
+   "passe": 49,
+   "dribble": 73,
+   "defExt": 54,
+   "defInt": 35,
+   "interception": 63,
+   "contre": 30,
+   "rebond": 36,
+   "qi": 73,
+   "sangFroid": 64,
+   "regularite": 69
+  },
+  "potentiel": 81
+ },
+ "caleb-wilson": {
+  "potentiel": 88
+ },
+ "noa-essengue": {
+  "attributs": {
+   "tir3": 67,
+   "miDistance": 46,
+   "finition": 59,
+   "lancerFranc": 66,
+   "passe": 51,
+   "dribble": 57,
+   "defExt": 56,
+   "defInt": 53,
+   "interception": 67,
+   "contre": 42,
+   "rebond": 60,
+   "qi": 47,
+   "sangFroid": 43,
+   "regularite": 68
+  }
+ },
+ "isaac-okoro": {
+  "attributs": {
+   "tir3": 63,
+   "miDistance": 45,
+   "finition": 51,
+   "lancerFranc": 72,
+   "passe": 45,
+   "dribble": 56,
+   "defExt": 72,
+   "defInt": 49,
+   "interception": 49,
+   "contre": 37,
+   "rebond": 36,
+   "qi": 60,
+   "sangFroid": 47,
+   "regularite": 72
+  },
+  "potentiel": 70
+ },
+ "donovan-mitchell": {
+  "attributs": {
+   "tir3": 75,
+   "miDistance": 71,
+   "finition": 69,
+   "lancerFranc": 79,
+   "passe": 56,
+   "dribble": 78,
+   "defExt": 63,
+   "defInt": 35,
+   "interception": 62,
+   "contre": 31,
+   "rebond": 40,
+   "qi": 71,
+   "sangFroid": 69,
+   "regularite": 82
+  },
+  "potentiel": 88
+ },
+ "evan-mobley": {
+  "attributs": {
+   "tir3": 66,
+   "miDistance": 38,
+   "finition": 71,
+   "lancerFranc": 50,
+   "passe": 49,
+   "dribble": 55,
+   "defExt": 57,
+   "defInt": 78,
+   "interception": 45,
+   "contre": 54,
+   "rebond": 58,
+   "qi": 67,
+   "sangFroid": 49,
+   "regularite": 81
+  },
+  "potentiel": 88
+ },
+ "jarrett-allen": {
+  "attributs": {
+   "tir3": 38,
+   "miDistance": 54,
+   "finition": 76,
+   "lancerFranc": 65,
+   "passe": 43,
+   "dribble": 51,
+   "defExt": 50,
+   "defInt": 58,
+   "interception": 54,
+   "contre": 45,
+   "rebond": 62,
+   "qi": 70,
+   "sangFroid": 50,
+   "regularite": 70
+  },
+  "potentiel": 79
+ },
+ "peyton-watson": {
+  "attributs": {
+   "tir3": 72,
+   "miDistance": 48,
+   "finition": 55,
+   "lancerFranc": 64,
+   "passe": 45,
+   "dribble": 60,
+   "defExt": 77,
+   "defInt": 68,
+   "interception": 51,
+   "contre": 53,
+   "rebond": 44,
+   "qi": 58,
+   "sangFroid": 43,
+   "regularite": 68
+  },
+  "potentiel": 80
+ },
+ "meleek-thomas": {
+  "potentiel": 85
+ },
+ "cooper-flagg": {
+  "potentiel": 95
+ },
+ "dereck-lively-ii": {
+  "potentiel": 85
+ },
+ "daniel-gafford": {
+  "attributs": {
+   "tir3": 31,
+   "miDistance": 45,
+   "finition": 72,
+   "lancerFranc": 61,
+   "passe": 46,
+   "dribble": 46,
+   "defExt": 48,
+   "defInt": 65,
+   "interception": 58,
+   "contre": 62,
+   "rebond": 60,
+   "qi": 67,
+   "sangFroid": 43,
+   "regularite": 71
+  },
+  "potentiel": 77
+ },
+ "p-j-washington": {
+  "attributs": {
+   "tir3": 69,
+   "miDistance": 46,
+   "finition": 54,
+   "lancerFranc": 65,
+   "passe": 46,
+   "dribble": 53,
+   "defExt": 50,
+   "defInt": 54,
+   "interception": 54,
+   "contre": 48,
+   "rebond": 53,
+   "qi": 62,
+   "sangFroid": 48,
+   "regularite": 72
+  },
+  "potentiel": 76
+ },
+ "naji-marshall": {
+  "attributs": {
+   "tir3": 53,
+   "miDistance": 50,
+   "finition": 62,
+   "lancerFranc": 70,
+   "passe": 53,
+   "dribble": 60,
+   "defExt": 60,
+   "defInt": 37,
+   "interception": 61,
+   "contre": 29,
+   "rebond": 42,
+   "qi": 66,
+   "sangFroid": 50,
+   "regularite": 72
+  },
+  "potentiel": 75
+ },
+ "max-christie": {
+  "attributs": {
+   "tir3": 83,
+   "miDistance": 62,
+   "finition": 60,
+   "lancerFranc": 90,
+   "passe": 46,
+   "dribble": 58,
+   "defExt": 54,
+   "defInt": 43,
+   "interception": 49,
+   "contre": 36,
+   "rebond": 39,
+   "qi": 63,
+   "sangFroid": 58,
+   "regularite": 65
+  },
+  "potentiel": 78
+ },
+ "zaccharie-risacher": {
+  "attributs": {
+   "tir3": 69,
+   "miDistance": 42,
+   "finition": 56,
+   "lancerFranc": 60,
+   "passe": 43,
+   "dribble": 55,
+   "defExt": 63,
+   "defInt": 51,
+   "interception": 63,
+   "contre": 42,
+   "rebond": 48,
+   "qi": 57,
+   "sangFroid": 46,
+   "regularite": 63
+  }
+ },
+ "walter-clayton": {
+  "potentiel": 75
+ },
+ "marcus-sasser": {
+  "attributs": {
+   "tir3": 84,
+   "miDistance": 61,
+   "finition": 43,
+   "lancerFranc": 82,
+   "passe": 61,
+   "dribble": 73,
+   "defExt": 60,
+   "defInt": 34,
+   "interception": 59,
+   "contre": 36,
+   "rebond": 43,
+   "qi": 67,
+   "sangFroid": 61,
+   "regularite": 69
+  },
+  "potentiel": 70
+ },
+ "nikola-jokic": {
+  "attributs": {
+   "tir3": 71,
+   "miDistance": 68,
+   "finition": 80,
+   "lancerFranc": 81,
+   "passe": 77,
+   "dribble": 70,
+   "defExt": 47,
+   "defInt": 57,
+   "interception": 65,
+   "contre": 38,
+   "rebond": 70,
+   "qi": 82,
+   "sangFroid": 74,
+   "regularite": 84
+  },
+  "potentiel": 95
+ },
+ "jamal-murray": {
+  "attributs": {
+   "tir3": 94,
+   "miDistance": 68,
+   "finition": 56,
+   "lancerFranc": 84,
+   "passe": 62,
+   "dribble": 74,
+   "defExt": 52,
+   "defInt": 32,
+   "interception": 49,
+   "contre": 29,
+   "rebond": 37,
+   "qi": 76,
+   "sangFroid": 73,
+   "regularite": 80
+  },
+  "potentiel": 87
+ },
+ "christian-braun": {
+  "attributs": {
+   "tir3": 66,
+   "miDistance": 55,
+   "finition": 67,
+   "lancerFranc": 79,
+   "passe": 49,
+   "dribble": 60,
+   "defExt": 75,
+   "defInt": 51,
+   "interception": 62,
+   "contre": 33,
+   "rebond": 43,
+   "qi": 67,
+   "sangFroid": 47,
+   "regularite": 77
+  },
+  "potentiel": 79
+ },
+ "aaron-gordon": {
+  "attributs": {
+   "tir3": 72,
+   "miDistance": 62,
+   "finition": 66,
+   "lancerFranc": 81,
+   "passe": 57,
+   "dribble": 65,
+   "defExt": 57,
+   "defInt": 55,
+   "interception": 56,
+   "contre": 40,
+   "rebond": 55,
+   "qi": 80,
+   "sangFroid": 64,
+   "regularite": 79
+  },
+  "potentiel": 80
+ },
+ "demar-derozan": {
+  "attributs": {
+   "tir3": 54,
+   "miDistance": 65,
+   "finition": 56,
+   "lancerFranc": 85,
+   "passe": 55,
+   "dribble": 66,
+   "defExt": 53,
+   "defInt": 35,
+   "interception": 55,
+   "contre": 29,
+   "rebond": 36,
+   "qi": 68,
+   "sangFroid": 54,
+   "regularite": 70
+  },
+  "potentiel": 75
+ },
+ "cameron-johnson": {
+  "attributs": {
+   "tir3": 81,
+   "miDistance": 51,
+   "finition": 56,
+   "lancerFranc": 75,
+   "passe": 49,
+   "dribble": 54,
+   "defExt": 50,
+   "defInt": 44,
+   "interception": 54,
+   "contre": 33,
+   "rebond": 39,
+   "qi": 71,
+   "sangFroid": 53,
+   "regularite": 76
+  },
+  "potentiel": 74
+ },
+ "ryan-nembhard": {
+  "attributs": {
+   "tir3": 64,
+   "miDistance": 51,
+   "finition": 43,
+   "lancerFranc": 80,
+   "passe": 74,
+   "dribble": 70,
+   "defExt": 57,
+   "defInt": 27,
+   "interception": 50,
+   "contre": 27,
+   "rebond": 40,
+   "qi": 53,
+   "sangFroid": 47,
+   "regularite": 65
+  }
+ },
+ "zeke-nnaji": {
+  "attributs": {
+   "tir3": 58,
+   "miDistance": 59,
+   "finition": 58,
+   "lancerFranc": 85,
+   "passe": 45,
+   "dribble": 50,
+   "defExt": 50,
+   "defInt": 57,
+   "interception": 52,
+   "contre": 45,
+   "rebond": 50,
+   "qi": 60,
+   "sangFroid": 60,
+   "regularite": 63
+  },
+  "potentiel": 70
+ },
+ "cade-cunningham": {
+  "potentiel": 93
+ },
+ "ausar-thompson": {
+  "attributs": {
+   "tir3": 43,
+   "miDistance": 35,
+   "finition": 54,
+   "lancerFranc": 55,
+   "passe": 58,
+   "dribble": 59,
+   "defExt": 91,
+   "defInt": 71,
+   "interception": 84,
+   "contre": 48,
+   "rebond": 56,
+   "qi": 66,
+   "sangFroid": 43,
+   "regularite": 68
+  },
+  "potentiel": 85
+ },
+ "paul-reed": {
+  "attributs": {
+   "tir3": 64,
+   "miDistance": 45,
+   "finition": 68,
+   "lancerFranc": 61,
+   "passe": 48,
+   "dribble": 53,
+   "defExt": 58,
+   "defInt": 58,
+   "interception": 71,
+   "contre": 52,
+   "rebond": 58,
+   "qi": 62,
+   "sangFroid": 46,
+   "regularite": 60
+  },
+  "potentiel": 75
+ },
+ "kevin-huerter": {
+  "attributs": {
+   "tir3": 60,
+   "miDistance": 53,
+   "finition": 69,
+   "lancerFranc": 73,
+   "passe": 52,
+   "dribble": 65,
+   "defExt": 62,
+   "defInt": 46,
+   "interception": 60,
+   "contre": 42,
+   "rebond": 40,
+   "qi": 66,
+   "sangFroid": 54,
+   "regularite": 68
+  },
+  "potentiel": 74
+ },
+ "daniss-jenkins": {
+  "attributs": {
+   "tir3": 74,
+   "miDistance": 57,
+   "finition": 44,
+   "lancerFranc": 87,
+   "passe": 60,
+   "dribble": 71,
+   "defExt": 63,
+   "defInt": 37,
+   "interception": 63,
+   "contre": 30,
+   "rebond": 38,
+   "qi": 60,
+   "sangFroid": 56,
+   "regularite": 69
+  },
+  "potentiel": 74
+ },
+ "ron-holland": {
+  "attributs": {
+   "tir3": 55,
+   "miDistance": 48,
+   "finition": 51,
+   "lancerFranc": 74,
+   "passe": 48,
+   "dribble": 58,
+   "defExt": 66,
+   "defInt": 52,
+   "interception": 74,
+   "contre": 41,
+   "rebond": 52,
+   "qi": 52,
+   "sangFroid": 49,
+   "regularite": 60
+  }
+ },
+ "stephen-curry": {
+  "attributs": {
+   "tir3": 96,
+   "miDistance": 86,
+   "finition": 72,
+   "lancerFranc": 94,
+   "passe": 58,
+   "dribble": 83,
+   "defExt": 51,
+   "defInt": 30,
+   "interception": 56,
+   "contre": 33,
+   "rebond": 38,
+   "qi": 83,
+   "sangFroid": 74,
+   "regularite": 68
+  },
+  "potentiel": 88
+ },
+ "jimmy-butler": {
+  "attributs": {
+   "tir3": 66,
+   "miDistance": 67,
+   "finition": 62,
+   "lancerFranc": 83,
+   "passe": 61,
+   "dribble": 68,
+   "defExt": 54,
+   "defInt": 37,
+   "interception": 65,
+   "contre": 32,
+   "rebond": 47,
+   "qi": 75,
+   "sangFroid": 62,
+   "regularite": 73
+  },
+  "potentiel": 84
+ },
+ "yaxel-lendeborg": {
+  "potentiel": 85
+ },
+ "brandin-podziemski": {
+  "attributs": {
+   "tir3": 78,
+   "miDistance": 54,
+   "finition": 52,
+   "lancerFranc": 72,
+   "passe": 56,
+   "dribble": 67,
+   "defExt": 63,
+   "defInt": 39,
+   "interception": 61,
+   "contre": 33,
+   "rebond": 43,
+   "qi": 64,
+   "sangFroid": 52,
+   "regularite": 63
+  }
+ },
+ "kristaps-porzingis": {
+  "attributs": {
+   "tir3": 72,
+   "miDistance": 71,
+   "finition": 67,
+   "lancerFranc": 85,
+   "passe": 53,
+   "dribble": 58,
+   "defExt": 45,
+   "defInt": 64,
+   "interception": 54,
+   "contre": 54,
+   "rebond": 53,
+   "qi": 66,
+   "sangFroid": 60,
+   "regularite": 73
+  },
+  "potentiel": 79
+ },
+ "draymond-green": {
+  "attributs": {
+   "tir3": 66,
+   "miDistance": 41,
+   "finition": 57,
+   "lancerFranc": 67,
+   "passe": 66,
+   "dribble": 58,
+   "defExt": 59,
+   "defInt": 56,
+   "interception": 57,
+   "contre": 44,
+   "rebond": 50,
+   "qi": 72,
+   "sangFroid": 48,
+   "regularite": 70
+  },
+  "potentiel": 77
+ },
+ "moses-moody": {
+  "attributs": {
+   "tir3": 88,
+   "miDistance": 56,
+   "finition": 57,
+   "lancerFranc": 77,
+   "passe": 47,
+   "dribble": 61,
+   "defExt": 60,
+   "defInt": 42,
+   "interception": 62,
+   "contre": 40,
+   "rebond": 43,
+   "qi": 65,
+   "sangFroid": 53,
+   "regularite": 71
+  },
+  "potentiel": 81
+ },
+ "gary-payton-ii": {
+  "attributs": {
+   "tir3": 54,
+   "miDistance": 58,
+   "finition": 78,
+   "lancerFranc": 81,
+   "passe": 47,
+   "dribble": 60,
+   "defExt": 73,
+   "defInt": 45,
+   "interception": 72,
+   "contre": 34,
+   "rebond": 48,
+   "qi": 71,
+   "sangFroid": 59,
+   "regularite": 56
+  },
+  "potentiel": 74
+ },
+ "brandon-williams": {
+  "attributs": {
+   "tir3": 47,
+   "miDistance": 62,
+   "finition": 60,
+   "lancerFranc": 79,
+   "passe": 60,
+   "dribble": 76,
+   "defExt": 65,
+   "defInt": 37,
+   "interception": 61,
+   "contre": 37,
+   "rebond": 42,
+   "qi": 61,
+   "sangFroid": 61,
+   "regularite": 67
+  },
+  "potentiel": 74
+ },
+ "de-anthony-melton": {
+  "attributs": {
+   "tir3": 70,
+   "miDistance": 54,
+   "finition": 46,
+   "lancerFranc": 77,
+   "passe": 52,
+   "dribble": 63,
+   "defExt": 80,
+   "defInt": 46,
+   "interception": 78,
+   "contre": 36,
+   "rebond": 44,
+   "qi": 56,
+   "sangFroid": 50,
+   "regularite": 74
+  },
+  "potentiel": 75
+ },
+ "will-richard": {
+  "attributs": {
+   "tir3": 67,
+   "miDistance": 61,
+   "finition": 71,
+   "lancerFranc": 87,
+   "passe": 48,
+   "dribble": 60,
+   "defExt": 66,
+   "defInt": 38,
+   "interception": 71,
+   "contre": 31,
+   "rebond": 42,
+   "qi": 58,
+   "sangFroid": 49,
+   "regularite": 66
+  },
+  "potentiel": 77
+ },
+ "gui-santos": {
+  "attributs": {
+   "tir3": 64,
+   "miDistance": 48,
+   "finition": 65,
+   "lancerFranc": 66,
+   "passe": 50,
+   "dribble": 56,
+   "defExt": 53,
+   "defInt": 47,
+   "interception": 59,
+   "contre": 36,
+   "rebond": 48,
+   "qi": 60,
+   "sangFroid": 45,
+   "regularite": 63
+  },
+  "potentiel": 78
+ },
+ "lj-cryer": {
+  "attributs": {
+   "tir3": 88,
+   "miDistance": 66,
+   "finition": 42,
+   "lancerFranc": 88,
+   "passe": 52,
+   "dribble": 69,
+   "defExt": 57,
+   "defInt": 31,
+   "interception": 41,
+   "contre": 28,
+   "rebond": 36,
+   "qi": 65,
+   "sangFroid": 60,
+   "regularite": 65
+  },
+  "potentiel": 70
+ },
+ "alperen-sengun": {
+  "attributs": {
+   "tir3": 67,
+   "miDistance": 51,
+   "finition": 70,
+   "lancerFranc": 65,
+   "passe": 64,
+   "dribble": 62,
+   "defExt": 47,
+   "defInt": 58,
+   "interception": 57,
+   "contre": 45,
+   "rebond": 57,
+   "qi": 64,
+   "sangFroid": 54,
+   "regularite": 68
+  },
+  "potentiel": 88
+ },
+ "amen-thompson": {
+  "attributs": {
+   "tir3": 48,
+   "miDistance": 52,
+   "finition": 65,
+   "lancerFranc": 71,
+   "passe": 57,
+   "dribble": 62,
+   "defExt": 75,
+   "defInt": 57,
+   "interception": 62,
+   "contre": 38,
+   "rebond": 51,
+   "qi": 68,
+   "sangFroid": 52,
+   "regularite": 75
+  },
+  "potentiel": 87
+ },
+ "clint-capela": {
+  "attributs": {
+   "tir3": 33,
+   "miDistance": 34,
+   "finition": 60,
+   "lancerFranc": 50,
+   "passe": 47,
+   "dribble": 46,
+   "defExt": 50,
+   "defInt": 67,
+   "interception": 60,
+   "contre": 59,
+   "rebond": 67,
+   "qi": 63,
+   "sangFroid": 37,
+   "regularite": 66
+  },
+  "potentiel": 72
+ },
+ "marcus-smart": {
+  "attributs": {
+   "tir3": 67,
+   "miDistance": 49,
+   "finition": 42,
+   "lancerFranc": 76,
+   "passe": 50,
+   "dribble": 60,
+   "defExt": 74,
+   "defInt": 46,
+   "interception": 63,
+   "contre": 35,
+   "rebond": 35,
+   "qi": 66,
+   "sangFroid": 51,
+   "regularite": 68
+  },
+  "potentiel": 70
+ },
+ "steven-adams": {
+  "attributs": {
+   "tir3": 32,
+   "miDistance": 33,
+   "finition": 49,
+   "lancerFranc": 53,
+   "passe": 47,
+   "dribble": 43,
+   "defExt": 43,
+   "defInt": 56,
+   "interception": 55,
+   "contre": 39,
+   "rebond": 69,
+   "qi": 63,
+   "sangFroid": 38,
+   "regularite": 68
+  },
+  "potentiel": 69
+ },
+ "tyrese-haliburton": {
+  "attributs": {
+   "tir3": 79,
+   "miDistance": 60,
+   "finition": 56,
+   "lancerFranc": 79,
+   "passe": 79,
+   "dribble": 74,
+   "defExt": 53,
+   "defInt": 34,
+   "interception": 54,
+   "contre": 33,
+   "rebond": 33,
+   "qi": 74,
+   "sangFroid": 64,
+   "regularite": 76
+  }
+ },
+ "pascal-siakam": {
+  "attributs": {
+   "tir3": 74,
+   "miDistance": 56,
+   "finition": 62,
+   "lancerFranc": 67,
+   "passe": 55,
+   "dribble": 70,
+   "defExt": 53,
+   "defInt": 48,
+   "interception": 59,
+   "contre": 36,
+   "rebond": 51,
+   "qi": 77,
+   "sangFroid": 67,
+   "regularite": 82
+  },
+  "potentiel": 84
+ },
+ "jay-huff": {
+  "potentiel": 78
+ },
+ "ivica-zubac": {
+  "attributs": {
+   "tir3": 31,
+   "miDistance": 44,
+   "finition": 63,
+   "lancerFranc": 63,
+   "passe": 44,
+   "dribble": 47,
+   "defExt": 41,
+   "defInt": 59,
+   "interception": 39,
+   "contre": 38,
+   "rebond": 70,
+   "qi": 71,
+   "sangFroid": 52,
+   "regularite": 74
+  },
+  "potentiel": 76
+ },
+ "aaron-nesmith": {
+  "attributs": {
+   "tir3": 71,
+   "miDistance": 59,
+   "finition": 51,
+   "lancerFranc": 82,
+   "passe": 51,
+   "dribble": 57,
+   "defExt": 74,
+   "defInt": 54,
+   "interception": 54,
+   "contre": 38,
+   "rebond": 46,
+   "qi": 64,
+   "sangFroid": 57,
+   "regularite": 84
+  },
+  "potentiel": 75
+ },
+ "ben-sheppard": {
+  "attributs": {
+   "tir3": 72,
+   "miDistance": 46,
+   "finition": 57,
+   "lancerFranc": 70,
+   "passe": 50,
+   "dribble": 58,
+   "defExt": 59,
+   "defInt": 39,
+   "interception": 52,
+   "contre": 28,
+   "rebond": 42,
+   "qi": 64,
+   "sangFroid": 45,
+   "regularite": 71
+  },
+  "potentiel": 73
+ },
+ "andrew-nembhard": {
+  "potentiel": 81
+ },
+ "rui-hachimura": {
+  "attributs": {
+   "tir3": 91,
+   "miDistance": 46,
+   "finition": 58,
+   "lancerFranc": 61,
+   "passe": 45,
+   "dribble": 54,
+   "defExt": 50,
+   "defInt": 46,
+   "interception": 54,
+   "contre": 36,
+   "rebond": 47,
+   "qi": 69,
+   "sangFroid": 46,
+   "regularite": 82
+  },
+  "potentiel": 74
+ },
+ "max-strus": {
+  "attributs": {
+   "tir3": 87,
+   "miDistance": 56,
+   "finition": 30,
+   "lancerFranc": 85,
+   "passe": 55,
+   "dribble": 57,
+   "defExt": 58,
+   "defInt": 38,
+   "interception": 55,
+   "contre": 31,
+   "rebond": 48,
+   "qi": 69,
+   "sangFroid": 62,
+   "regularite": 68
+  },
+  "potentiel": 73
+ },
+ "isaiah-jackson": {
+  "attributs": {
+   "tir3": 40,
+   "miDistance": 40,
+   "finition": 65,
+   "lancerFranc": 53,
+   "passe": 45,
+   "dribble": 46,
+   "defExt": 51,
+   "defInt": 58,
+   "interception": 66,
+   "contre": 53,
+   "rebond": 62,
+   "qi": 62,
+   "sangFroid": 40,
+   "regularite": 72
+  }
+ },
+ "brook-lopez": {
+  "attributs": {
+   "tir3": 76,
+   "miDistance": 45,
+   "finition": 63,
+   "lancerFranc": 65,
+   "passe": 45,
+   "dribble": 46,
+   "defExt": 35,
+   "defInt": 56,
+   "interception": 53,
+   "contre": 52,
+   "rebond": 47,
+   "qi": 65,
+   "sangFroid": 39,
+   "regularite": 67
+  },
+  "potentiel": 71
+ },
+ "nicolas-batum": {
+  "attributs": {
+   "tir3": 80,
+   "miDistance": 72,
+   "finition": 30,
+   "lancerFranc": 99,
+   "passe": 49,
+   "dribble": 52,
+   "defExt": 52,
+   "defInt": 43,
+   "interception": 60,
+   "contre": 40,
+   "rebond": 48,
+   "qi": 76,
+   "sangFroid": 58,
+   "regularite": 70
+  },
+  "potentiel": 69
+ },
+ "gradey-dick": {
+  "attributs": {
+   "tir3": 68,
+   "miDistance": 57,
+   "finition": 58,
+   "lancerFranc": 84,
+   "passe": 48,
+   "dribble": 62,
+   "defExt": 62,
+   "defInt": 44,
+   "interception": 65,
+   "contre": 37,
+   "rebond": 47,
+   "qi": 59,
+   "sangFroid": 60,
+   "regularite": 60
+  },
+  "potentiel": 74
+ },
+ "luka-doncic": {
+  "attributs": {
+   "tir3": 83,
+   "miDistance": 73,
+   "finition": 70,
+   "lancerFranc": 78,
+   "passe": 68,
+   "dribble": 88,
+   "defExt": 63,
+   "defInt": 47,
+   "interception": 70,
+   "contre": 34,
+   "rebond": 49,
+   "qi": 76,
+   "sangFroid": 80,
+   "regularite": 77
+  },
+  "potentiel": 96
+ },
+ "austin-reaves": {
+  "attributs": {
+   "tir3": 78,
+   "miDistance": 70,
+   "finition": 62,
+   "lancerFranc": 86,
+   "passe": 57,
+   "dribble": 73,
+   "defExt": 57,
+   "defInt": 38,
+   "interception": 56,
+   "contre": 31,
+   "rebond": 38,
+   "qi": 69,
+   "sangFroid": 65,
+   "regularite": 76
+  },
+  "potentiel": 87
+ },
+ "ziaire-williams": {
+  "attributs": {
+   "tir3": 71,
+   "miDistance": 54,
+   "finition": 59,
+   "lancerFranc": 79,
+   "passe": 45,
+   "dribble": 54,
+   "defExt": 63,
+   "defInt": 44,
+   "interception": 72,
+   "contre": 32,
+   "rebond": 39,
+   "qi": 63,
+   "sangFroid": 53,
+   "regularite": 73
+  }
+ },
+ "sandro-mamukelashvili": {
+  "attributs": {
+   "tir3": 76,
+   "miDistance": 56,
+   "finition": 74,
+   "lancerFranc": 73,
+   "passe": 50,
+   "dribble": 54,
+   "defExt": 54,
+   "defInt": 55,
+   "interception": 59,
+   "contre": 39,
+   "rebond": 53,
+   "qi": 67,
+   "sangFroid": 53,
+   "regularite": 72
+  },
+  "potentiel": 75
+ },
+ "jake-laravia": {
+  "attributs": {
+   "tir3": 68,
+   "miDistance": 42,
+   "finition": 50,
+   "lancerFranc": 65,
+   "passe": 49,
+   "dribble": 49,
+   "defExt": 54,
+   "defInt": 46,
+   "interception": 71,
+   "contre": 37,
+   "rebond": 46,
+   "qi": 57,
+   "sangFroid": 38,
+   "regularite": 76
+  }
+ },
+ "cameron-carr": {
+  "attributs": {
+   "tir3": 63,
+   "miDistance": 68,
+   "finition": 75,
+   "lancerFranc": 94,
+   "passe": 47,
+   "dribble": 66,
+   "defExt": 64,
+   "defInt": 47,
+   "interception": 55,
+   "contre": 39,
+   "rebond": 48,
+   "qi": 52,
+   "sangFroid": 59,
+   "regularite": 57
+  },
+  "potentiel": 75
+ },
+ "kevon-looney": {
+  "attributs": {
+   "tir3": 52,
+   "miDistance": 44,
+   "finition": 58,
+   "lancerFranc": 70,
+   "passe": 57,
+   "dribble": 47,
+   "defExt": 58,
+   "defInt": 59,
+   "interception": 56,
+   "contre": 47,
+   "rebond": 73,
+   "qi": 63,
+   "sangFroid": 47,
+   "regularite": 72
+  },
+  "potentiel": 70
+ },
+ "bronny-james": {
+  "attributs": {
+   "tir3": 75,
+   "miDistance": 57,
+   "finition": 63,
+   "lancerFranc": 78,
+   "passe": 62,
+   "dribble": 69,
+   "defExt": 70,
+   "defInt": 44,
+   "interception": 73,
+   "contre": 48,
+   "rebond": 48,
+   "qi": 60,
+   "sangFroid": 54,
+   "regularite": 63
+  },
+  "potentiel": 77
+ },
+ "ty-jerome": {
+  "potentiel": 84
+ },
+ "cam-spencer": {
+  "attributs": {
+   "tir3": 88,
+   "miDistance": 65,
+   "finition": 51,
+   "lancerFranc": 88,
+   "passe": 68,
+   "dribble": 66,
+   "defExt": 52,
+   "defInt": 28,
+   "interception": 46,
+   "contre": 27,
+   "rebond": 33,
+   "qi": 70,
+   "sangFroid": 62,
+   "regularite": 69
+  }
+ },
+ "cameron-boozer": {
+  "potentiel": 90
+ },
+ "zach-edey": {
+  "attributs": {
+   "tir3": 33,
+   "miDistance": 59,
+   "finition": 68,
+   "lancerFranc": 79,
+   "passe": 35,
+   "dribble": 45,
+   "defExt": 43,
+   "defInt": 73,
+   "interception": 43,
+   "contre": 54,
+   "rebond": 66,
+   "qi": 56,
+   "sangFroid": 47,
+   "regularite": 58
+  },
+  "potentiel": 82
+ },
+ "cedric-coward": {
+  "attributs": {
+   "tir3": 78,
+   "miDistance": 61,
+   "finition": 60,
+   "lancerFranc": 84,
+   "passe": 55,
+   "dribble": 66,
+   "defExt": 59,
+   "defInt": 45,
+   "interception": 59,
+   "contre": 36,
+   "rebond": 58,
+   "qi": 61,
+   "sangFroid": 53,
+   "regularite": 72
+  },
+  "potentiel": 84
+ },
+ "isaiah-stewart": {
+  "attributs": {
+   "tir3": 64,
+   "miDistance": 58,
+   "finition": 73,
+   "lancerFranc": 74,
+   "passe": 42,
+   "dribble": 46,
+   "defExt": 64,
+   "defInt": 76,
+   "interception": 41,
+   "contre": 63,
+   "rebond": 51,
+   "qi": 66,
+   "sangFroid": 54,
+   "regularite": 67
+  },
+  "potentiel": 76
+ },
+ "scotty-pippen-jr": {
+  "potentiel": 76
+ },
+ "jaylen-wells": {
+  "attributs": {
+   "tir3": 78,
+   "miDistance": 54,
+   "finition": 55,
+   "lancerFranc": 75,
+   "passe": 44,
+   "dribble": 60,
+   "defExt": 58,
+   "defInt": 38,
+   "interception": 57,
+   "contre": 28,
+   "rebond": 40,
+   "qi": 59,
+   "sangFroid": 48,
+   "regularite": 70
+  },
+  "potentiel": 77
+ },
+ "olivier-maxence-prosper": {
+  "potentiel": 74
+ },
+ "quinten-post": {
+  "attributs": {
+   "tir3": 67,
+   "miDistance": 51,
+   "finition": 83,
+   "lancerFranc": 76,
+   "passe": 48,
+   "dribble": 51,
+   "defExt": 50,
+   "defInt": 59,
+   "interception": 50,
+   "contre": 41,
+   "rebond": 53,
+   "qi": 56,
+   "sangFroid": 50,
+   "regularite": 68
+  },
+  "potentiel": 71
+ },
+ "giannis-antetokounmpo": {
+  "attributs": {
+   "tir3": 52,
+   "miDistance": 61,
+   "finition": 87,
+   "lancerFranc": 59,
+   "passe": 60,
+   "dribble": 76,
+   "defExt": 48,
+   "defInt": 62,
+   "interception": 54,
+   "contre": 45,
+   "rebond": 74,
+   "qi": 82,
+   "sangFroid": 70,
+   "regularite": 83
+  },
+  "potentiel": 95
+ },
+ "bam-adebayo": {
+  "attributs": {
+   "tir3": 63,
+   "miDistance": 59,
+   "finition": 66,
+   "lancerFranc": 76,
+   "passe": 58,
+   "dribble": 60,
+   "defExt": 71,
+   "defInt": 70,
+   "interception": 67,
+   "contre": 43,
+   "rebond": 67,
+   "qi": 78,
+   "sangFroid": 75,
+   "regularite": 85
+  },
+  "potentiel": 85
+ },
+ "andrew-wiggins": {
+  "attributs": {
+   "tir3": 78,
+   "miDistance": 58,
+   "finition": 54,
+   "lancerFranc": 78,
+   "passe": 49,
+   "dribble": 59,
+   "defExt": 60,
+   "defInt": 48,
+   "interception": 55,
+   "contre": 45,
+   "rebond": 43,
+   "qi": 69,
+   "sangFroid": 53,
+   "regularite": 76
+  },
+  "potentiel": 77
+ },
+ "davion-mitchell": {
+  "potentiel": 80
+ },
+ "pelle-larsson": {
+  "attributs": {
+   "tir3": 69,
+   "miDistance": 58,
+   "finition": 56,
+   "lancerFranc": 78,
+   "passe": 54,
+   "dribble": 66,
+   "defExt": 60,
+   "defInt": 39,
+   "interception": 55,
+   "contre": 33,
+   "rebond": 39,
+   "qi": 60,
+   "sangFroid": 46,
+   "regularite": 69
+  },
+  "potentiel": 74
+ },
+ "tim-hardaway-jr": {
+  "attributs": {
+   "tir3": 85,
+   "miDistance": 55,
+   "finition": 56,
+   "lancerFranc": 75,
+   "passe": 46,
+   "dribble": 60,
+   "defExt": 49,
+   "defInt": 32,
+   "interception": 45,
+   "contre": 29,
+   "rebond": 37,
+   "qi": 74,
+   "sangFroid": 56,
+   "regularite": 66
+  },
+  "potentiel": 72
+ },
+ "klay-thompson": {
+  "attributs": {
+   "tir3": 99,
+   "miDistance": 69,
+   "finition": 56,
+   "lancerFranc": 87,
+   "passe": 58,
+   "dribble": 72,
+   "defExt": 62,
+   "defInt": 48,
+   "interception": 59,
+   "contre": 48,
+   "rebond": 47,
+   "qi": 81,
+   "sangFroid": 60,
+   "regularite": 73
+  },
+  "potentiel": 78
+ },
+ "nikola-jovic": {
+  "attributs": {
+   "tir3": 59,
+   "miDistance": 46,
+   "finition": 51,
+   "lancerFranc": 69,
+   "passe": 55,
+   "dribble": 55,
+   "defExt": 48,
+   "defInt": 52,
+   "interception": 58,
+   "contre": 41,
+   "rebond": 50,
+   "qi": 51,
+   "sangFroid": 49,
+   "regularite": 59
+  },
+  "potentiel": 75
+ },
+ "kel-el-ware": {
+  "potentiel": 85
+ },
+ "ryan-rollins": {
+  "attributs": {
+   "tir3": 83,
+   "miDistance": 59,
+   "finition": 53,
+   "lancerFranc": 75,
+   "passe": 61,
+   "dribble": 72,
+   "defExt": 64,
+   "defInt": 39,
+   "interception": 66,
+   "contre": 34,
+   "rebond": 43,
+   "qi": 61,
+   "sangFroid": 49,
+   "regularite": 70
+  },
+  "potentiel": 82
+ },
+ "jaime-jaquez-jr": {
+  "attributs": {
+   "tir3": 72,
+   "miDistance": 55,
+   "finition": 63,
+   "lancerFranc": 75,
+   "passe": 62,
+   "dribble": 66,
+   "defExt": 57,
+   "defInt": 47,
+   "interception": 54,
+   "contre": 35,
+   "rebond": 49,
+   "qi": 68,
+   "sangFroid": 56,
+   "regularite": 76
+  },
+  "potentiel": 82
+ },
+ "brayden-burries": {
+  "potentiel": 80
+ },
+ "ousmane-dieng": {
+  "attributs": {
+   "tir3": 80,
+   "miDistance": 55,
+   "finition": 59,
+   "lancerFranc": 75,
+   "passe": 62,
+   "dribble": 56,
+   "defExt": 59,
+   "defInt": 54,
+   "interception": 56,
+   "contre": 46,
+   "rebond": 55,
+   "qi": 62,
+   "sangFroid": 50,
+   "regularite": 73
+  },
+  "potentiel": 75
+ },
+ "anthony-edwards": {
+  "attributs": {
+   "tir3": 90,
+   "miDistance": 71,
+   "finition": 70,
+   "lancerFranc": 75,
+   "passe": 48,
+   "dribble": 78,
+   "defExt": 66,
+   "defInt": 38,
+   "interception": 63,
+   "contre": 40,
+   "rebond": 44,
+   "qi": 71,
+   "sangFroid": 70,
+   "regularite": 87
+  },
+  "potentiel": 95
+ },
+ "jaden-mcdaniels": {
+  "attributs": {
+   "tir3": 78,
+   "miDistance": 59,
+   "finition": 69,
+   "lancerFranc": 81,
+   "passe": 48,
+   "dribble": 58,
+   "defExt": 69,
+   "defInt": 65,
+   "interception": 59,
+   "contre": 45,
+   "rebond": 43,
+   "qi": 70,
+   "sangFroid": 61,
+   "regularite": 77
+  },
+  "potentiel": 84
+ },
+ "ayo-dosunmu": {
+  "potentiel": 84
+ },
+ "rudy-gobert": {
+  "attributs": {
+   "tir3": 32,
+   "miDistance": 28,
+   "finition": 69,
+   "lancerFranc": 38,
+   "passe": 44,
+   "dribble": 48,
+   "defExt": 62,
+   "defInt": 82,
+   "interception": 48,
+   "contre": 53,
+   "rebond": 71,
+   "qi": 73,
+   "sangFroid": 34,
+   "regularite": 70
+  },
+  "potentiel": 81
+ },
+ "donte-divincenzo": {
+  "attributs": {
+   "tir3": 83,
+   "miDistance": 51,
+   "finition": 55,
+   "lancerFranc": 72,
+   "passe": 54,
+   "dribble": 64,
+   "defExt": 63,
+   "defInt": 39,
+   "interception": 65,
+   "contre": 34,
+   "rebond": 40,
+   "qi": 76,
+   "sangFroid": 55,
+   "regularite": 75
+  },
+  "potentiel": 78
+ },
+ "jonathan-kuminga": {
+  "attributs": {
+   "tir3": 72,
+   "miDistance": 43,
+   "finition": 50,
+   "lancerFranc": 64,
+   "passe": 50,
+   "dribble": 64,
+   "defExt": 64,
+   "defInt": 46,
+   "interception": 56,
+   "contre": 38,
+   "rebond": 52,
+   "qi": 56,
+   "sangFroid": 41,
+   "regularite": 71
+  },
+  "potentiel": 78
+ },
+ "joan-beringer": {
+  "potentiel": 81
+ },
+ "trey-murphy-iii": {
+  "potentiel": 84
+ },
+ "zion-williamson": {
+  "attributs": {
+   "tir3": 36,
+   "miDistance": 57,
+   "finition": 67,
+   "lancerFranc": 67,
+   "passe": 49,
+   "dribble": 62,
+   "defExt": 49,
+   "defInt": 43,
+   "interception": 60,
+   "contre": 37,
+   "rebond": 46,
+   "qi": 70,
+   "sangFroid": 66,
+   "regularite": 73
+  },
+  "potentiel": 84
+ },
+ "jordan-poole": {
+  "attributs": {
+   "tir3": 79,
+   "miDistance": 69,
+   "finition": 47,
+   "lancerFranc": 90,
+   "passe": 55,
+   "dribble": 73,
+   "defExt": 63,
+   "defInt": 41,
+   "interception": 55,
+   "contre": 38,
+   "rebond": 35,
+   "qi": 65,
+   "sangFroid": 69,
+   "regularite": 68
+  },
+  "potentiel": 80
+ },
+ "derik-queen": {
+  "attributs": {
+   "tir3": 57,
+   "miDistance": 55,
+   "finition": 60,
+   "lancerFranc": 74,
+   "passe": 53,
+   "dribble": 51,
+   "defExt": 47,
+   "defInt": 55,
+   "interception": 61,
+   "contre": 47,
+   "rebond": 60,
+   "qi": 54,
+   "sangFroid": 51,
+   "regularite": 65
+  },
+  "potentiel": 82
+ },
+ "jeremiah-fears": {
+  "attributs": {
+   "tir3": 62,
+   "miDistance": 60,
+   "finition": 55,
+   "lancerFranc": 79,
+   "passe": 59,
+   "dribble": 76,
+   "defExt": 62,
+   "defInt": 38,
+   "interception": 68,
+   "contre": 38,
+   "rebond": 45,
+   "qi": 51,
+   "sangFroid": 51,
+   "regularite": 70
+  }
+ },
+ "bennedict-mathurin": {
+  "attributs": {
+   "tir3": 59,
+   "miDistance": 64,
+   "finition": 52,
+   "lancerFranc": 87,
+   "passe": 46,
+   "dribble": 63,
+   "defExt": 61,
+   "defInt": 40,
+   "interception": 53,
+   "contre": 31,
+   "rebond": 44,
+   "qi": 56,
+   "sangFroid": 57,
+   "regularite": 63
+  },
+  "potentiel": 76
+ },
+ "yves-missi": {
+  "attributs": {
+   "tir3": 33,
+   "miDistance": 31,
+   "finition": 52,
+   "lancerFranc": 51,
+   "passe": 47,
+   "dribble": 45,
+   "defExt": 48,
+   "defInt": 73,
+   "interception": 48,
+   "contre": 67,
+   "rebond": 63,
+   "qi": 56,
+   "sangFroid": 30,
+   "regularite": 59
+  },
+  "potentiel": 78
+ },
+ "julian-reese": {
+  "attributs": {
+   "tir3": 33,
+   "miDistance": 40,
+   "finition": 57,
+   "lancerFranc": 62,
+   "passe": 42,
+   "dribble": 48,
+   "defExt": 54,
+   "defInt": 58,
+   "interception": 66,
+   "contre": 42,
+   "rebond": 64,
+   "qi": 51,
+   "sangFroid": 39,
+   "regularite": 62
+  },
+  "potentiel": 74
+ },
+ "karlo-matkovic": {
+  "potentiel": 75
+ },
+ "jalen-brunson": {
+  "attributs": {
+   "tir3": 82,
+   "miDistance": 69,
+   "finition": 65,
+   "lancerFranc": 85,
+   "passe": 70,
+   "dribble": 82,
+   "defExt": 65,
+   "defInt": 38,
+   "interception": 53,
+   "contre": 35,
+   "rebond": 39,
+   "qi": 83,
+   "sangFroid": 82,
+   "regularite": 81
+  },
+  "potentiel": 88
+ },
+ "karl-anthony-towns": {
+  "attributs": {
+   "tir3": 74,
+   "miDistance": 63,
+   "finition": 67,
+   "lancerFranc": 81,
+   "passe": 49,
+   "dribble": 55,
+   "defExt": 44,
+   "defInt": 59,
+   "interception": 53,
+   "contre": 38,
+   "rebond": 73,
+   "qi": 74,
+   "sangFroid": 68,
+   "regularite": 73
+  },
+  "potentiel": 85
+ },
+ "og-anunoby": {
+  "attributs": {
+   "tir3": 76,
+   "miDistance": 60,
+   "finition": 63,
+   "lancerFranc": 84,
+   "passe": 45,
+   "dribble": 58,
+   "defExt": 73,
+   "defInt": 62,
+   "interception": 67,
+   "contre": 43,
+   "rebond": 45,
+   "qi": 73,
+   "sangFroid": 64,
+   "regularite": 80
+  },
+  "potentiel": 82
+ },
+ "miles-mcbride": {
+  "attributs": {
+   "tir3": 90,
+   "miDistance": 61,
+   "finition": 49,
+   "lancerFranc": 80,
+   "passe": 53,
+   "dribble": 65,
+   "defExt": 64,
+   "defInt": 36,
+   "interception": 60,
+   "contre": 35,
+   "rebond": 37,
+   "qi": 65,
+   "sangFroid": 54,
+   "regularite": 72
+  },
+  "potentiel": 75
+ },
+ "landry-shamet": {
+  "attributs": {
+   "tir3": 91,
+   "miDistance": 56,
+   "finition": 69,
+   "lancerFranc": 77,
+   "passe": 50,
+   "dribble": 65,
+   "defExt": 56,
+   "defInt": 37,
+   "interception": 54,
+   "contre": 33,
+   "rebond": 38,
+   "qi": 72,
+   "sangFroid": 52,
+   "regularite": 79
+  },
+  "potentiel": 75
+ },
+ "andre-drummond": {
+  "attributs": {
+   "tir3": 62,
+   "miDistance": 34,
+   "finition": 52,
+   "lancerFranc": 52,
+   "passe": 45,
+   "dribble": 48,
+   "defExt": 40,
+   "defInt": 63,
+   "interception": 51,
+   "contre": 50,
+   "rebond": 77,
+   "qi": 64,
+   "sangFroid": 43,
+   "regularite": 65
+  },
+  "potentiel": 73
+ },
+ "jose-alvarado": {
+  "attributs": {
+   "tir3": 77,
+   "miDistance": 49,
+   "finition": 56,
+   "lancerFranc": 67,
+   "passe": 60,
+   "dribble": 70,
+   "defExt": 76,
+   "defInt": 40,
+   "interception": 66,
+   "contre": 29,
+   "rebond": 40,
+   "qi": 65,
+   "sangFroid": 50,
+   "regularite": 66
+  },
+  "potentiel": 73
+ },
+ "tyler-kolek": {
+  "attributs": {
+   "tir3": 66,
+   "miDistance": 54,
+   "finition": 49,
+   "lancerFranc": 80,
+   "passe": 68,
+   "dribble": 71,
+   "defExt": 62,
+   "defInt": 37,
+   "interception": 56,
+   "contre": 32,
+   "rebond": 44,
+   "qi": 60,
+   "sangFroid": 53,
+   "regularite": 62
+  },
+  "potentiel": 70
+ },
+ "james-wiseman": {
+  "attributs": {
+   "tir3": 31,
+   "miDistance": 39,
+   "finition": 65,
+   "lancerFranc": 57,
+   "passe": 41,
+   "dribble": 43,
+   "defExt": 45,
+   "defInt": 69,
+   "interception": 46,
+   "contre": 64,
+   "rebond": 57,
+   "qi": 58,
+   "sangFroid": 33,
+   "regularite": 54
+  },
+  "potentiel": 72
+ },
+ "mohamed-diawara": {
+  "attributs": {
+   "tir3": 75,
+   "miDistance": 70,
+   "finition": 56,
+   "lancerFranc": 99,
+   "passe": 57,
+   "dribble": 61,
+   "defExt": 61,
+   "defInt": 59,
+   "interception": 58,
+   "contre": 45,
+   "rebond": 53,
+   "qi": 55,
+   "sangFroid": 59,
+   "regularite": 63
+  },
+  "potentiel": 77
+ },
+ "shai-gilgeous-alexander": {
+  "attributs": {
+   "tir3": 83,
+   "miDistance": 80,
+   "finition": 77,
+   "lancerFranc": 89,
+   "passe": 70,
+   "dribble": 90,
+   "defExt": 63,
+   "defInt": 47,
+   "interception": 63,
+   "contre": 43,
+   "rebond": 46,
+   "qi": 80,
+   "sangFroid": 83,
+   "regularite": 91
+  },
+  "potentiel": 95
+ },
+ "chet-holmgren": {
+  "attributs": {
+   "tir3": 63,
+   "miDistance": 54,
+   "finition": 66,
+   "lancerFranc": 69,
+   "passe": 33,
+   "dribble": 48,
+   "defExt": 54,
+   "defInt": 78,
+   "interception": 37,
+   "contre": 54,
+   "rebond": 53,
+   "qi": 58,
+   "sangFroid": 40,
+   "regularite": 58
+  }
+ },
+ "jalen-williams": {
+  "attributs": {
+   "tir3": 61,
+   "miDistance": 64,
+   "finition": 60,
+   "lancerFranc": 85,
+   "passe": 68,
+   "dribble": 70,
+   "defExt": 62,
+   "defInt": 42,
+   "interception": 68,
+   "contre": 37,
+   "rebond": 48,
+   "qi": 68,
+   "sangFroid": 67,
+   "regularite": 80
+  },
+  "potentiel": 87
+ },
+ "ajay-mitchell": {
+  "attributs": {
+   "tir3": 67,
+   "miDistance": 65,
+   "finition": 58,
+   "lancerFranc": 83,
+   "passe": 58,
+   "dribble": 70,
+   "defExt": 65,
+   "defInt": 39,
+   "interception": 65,
+   "contre": 34,
+   "rebond": 41,
+   "qi": 62,
+   "sangFroid": 56,
+   "regularite": 69
+  },
+  "potentiel": 85
+ },
+ "aday-mara": {
+  "potentiel": 85
+ },
+ "cason-wallace": {
+  "attributs": {
+   "tir3": 68,
+   "miDistance": 50,
+   "finition": 49,
+   "lancerFranc": 73,
+   "passe": 50,
+   "dribble": 61,
+   "defExt": 88,
+   "defInt": 46,
+   "interception": 83,
+   "contre": 36,
+   "rebond": 38,
+   "qi": 63,
+   "sangFroid": 41,
+   "regularite": 63
+  },
+  "potentiel": 78
+ },
+ "alex-caruso": {
+  "attributs": {
+   "tir3": 67,
+   "miDistance": 56,
+   "finition": 60,
+   "lancerFranc": 79,
+   "passe": 51,
+   "dribble": 58,
+   "defExt": 76,
+   "defInt": 51,
+   "interception": 77,
+   "contre": 38,
+   "rebond": 46,
+   "qi": 64,
+   "sangFroid": 49,
+   "regularite": 74
+  },
+  "potentiel": 74
+ },
+ "bennett-stirtz": {
+  "potentiel": 75
+ },
+ "jared-mccain": {
+  "attributs": {
+   "tir3": 84,
+   "miDistance": 64,
+   "finition": 61,
+   "lancerFranc": 89,
+   "passe": 58,
+   "dribble": 71,
+   "defExt": 66,
+   "defInt": 42,
+   "interception": 65,
+   "contre": 40,
+   "rebond": 49,
+   "qi": 66,
+   "sangFroid": 64,
+   "regularite": 69
+  },
+  "potentiel": 81
+ },
+ "nikola-topic": {
+  "attributs": {
+   "tir3": 68,
+   "miDistance": 38,
+   "finition": 55,
+   "lancerFranc": 38,
+   "passe": 76,
+   "dribble": 77,
+   "defExt": 72,
+   "defInt": 50,
+   "interception": 73,
+   "contre": 39,
+   "rebond": 52,
+   "qi": 59,
+   "sangFroid": 38,
+   "regularite": 70
+  },
+  "potentiel": 75
+ },
+ "isaiah-hartenstein": {
+  "attributs": {
+   "tir3": 28,
+   "miDistance": 40,
+   "finition": 58,
+   "lancerFranc": 57,
+   "passe": 55,
+   "dribble": 50,
+   "defExt": 51,
+   "defInt": 61,
+   "interception": 56,
+   "contre": 37,
+   "rebond": 72,
+   "qi": 62,
+   "sangFroid": 40,
+   "regularite": 72
+  },
+  "potentiel": 77
+ },
+ "kevin-porter-jr": {
+  "attributs": {
+   "tir3": 54,
+   "miDistance": 56,
+   "finition": 46,
+   "lancerFranc": 80,
+   "passe": 65,
+   "dribble": 66,
+   "defExt": 60,
+   "defInt": 33,
+   "interception": 76,
+   "contre": 27,
+   "rebond": 38,
+   "qi": 58,
+   "sangFroid": 54,
+   "regularite": 76
+  },
+  "potentiel": 80
+ },
+ "paolo-banchero": {
+  "attributs": {
+   "tir3": 65,
+   "miDistance": 63,
+   "finition": 66,
+   "lancerFranc": 76,
+   "passe": 60,
+   "dribble": 66,
+   "defExt": 46,
+   "defInt": 53,
+   "interception": 49,
+   "contre": 40,
+   "rebond": 60,
+   "qi": 65,
+   "sangFroid": 63,
+   "regularite": 84
+  },
+  "potentiel": 90
+ },
+ "desmond-bane": {
+  "attributs": {
+   "tir3": 85,
+   "miDistance": 67,
+   "finition": 55,
+   "lancerFranc": 90,
+   "passe": 54,
+   "dribble": 68,
+   "defExt": 57,
+   "defInt": 39,
+   "interception": 57,
+   "contre": 35,
+   "rebond": 40,
+   "qi": 69,
+   "sangFroid": 61,
+   "regularite": 82
+  },
+  "potentiel": 82
+ },
+ "tristan-da-silva": {
+  "attributs": {
+   "tir3": 86,
+   "miDistance": 66,
+   "finition": 62,
+   "lancerFranc": 90,
+   "passe": 48,
+   "dribble": 59,
+   "defExt": 61,
+   "defInt": 46,
+   "interception": 58,
+   "contre": 36,
+   "rebond": 46,
+   "qi": 70,
+   "sangFroid": 60,
+   "regularite": 80
+  },
+  "potentiel": 80
+ },
+ "wendell-carter-jr": {
+  "attributs": {
+   "tir3": 66,
+   "miDistance": 55,
+   "finition": 69,
+   "lancerFranc": 76,
+   "passe": 50,
+   "dribble": 51,
+   "defExt": 52,
+   "defInt": 58,
+   "interception": 59,
+   "contre": 46,
+   "rebond": 62,
+   "qi": 69,
+   "sangFroid": 54,
+   "regularite": 82
+  },
+  "potentiel": 78
+ },
+ "goga-bitadze": {
+  "potentiel": 75
+ },
+ "jonathan-isaac": {
+  "attributs": {
+   "tir3": 46,
+   "miDistance": 33,
+   "finition": 59,
+   "lancerFranc": 60,
+   "passe": 45,
+   "dribble": 48,
+   "defExt": 67,
+   "defInt": 73,
+   "interception": 63,
+   "contre": 57,
+   "rebond": 55,
+   "qi": 56,
+   "sangFroid": 43,
+   "regularite": 60
+  },
+  "potentiel": 70
+ },
+ "noah-penda": {
+  "attributs": {
+   "tir3": 62,
+   "miDistance": 46,
+   "finition": 49,
+   "lancerFranc": 73,
+   "passe": 50,
+   "dribble": 55,
+   "defExt": 61,
+   "defInt": 50,
+   "interception": 59,
+   "contre": 42,
+   "rebond": 55,
+   "qi": 51,
+   "sangFroid": 45,
+   "regularite": 57
+  },
+  "potentiel": 73
+ },
+ "jase-richardson": {
+  "potentiel": 72
+ },
+ "jamal-cain": {
+  "attributs": {
+   "tir3": 70,
+   "miDistance": 57,
+   "finition": 65,
+   "lancerFranc": 84,
+   "passe": 45,
+   "dribble": 56,
+   "defExt": 60,
+   "defInt": 46,
+   "interception": 52,
+   "contre": 38,
+   "rebond": 50,
+   "qi": 61,
+   "sangFroid": 56,
+   "regularite": 65
+  },
+  "potentiel": 69
+ },
+ "franz-wagner": {
+  "potentiel": 86
+ },
+ "tyrese-maxey": {
+  "attributs": {
+   "tir3": 73,
+   "miDistance": 71,
+   "finition": 61,
+   "lancerFranc": 83,
+   "passe": 58,
+   "dribble": 76,
+   "defExt": 59,
+   "defInt": 32,
+   "interception": 60,
+   "contre": 34,
+   "rebond": 31,
+   "qi": 71,
+   "sangFroid": 76,
+   "regularite": 75
+  },
+  "potentiel": 90
+ },
+ "joel-embiid": {
+  "attributs": {
+   "tir3": 56,
+   "miDistance": 73,
+   "finition": 66,
+   "lancerFranc": 89,
+   "passe": 60,
+   "dribble": 67,
+   "defExt": 47,
+   "defInt": 64,
+   "interception": 52,
+   "contre": 53,
+   "rebond": 63,
+   "qi": 75,
+   "sangFroid": 79,
+   "regularite": 86
+  },
+  "potentiel": 85
+ },
+ "vj-edgecombe": {
+  "attributs": {
+   "tir3": 72,
+   "miDistance": 55,
+   "finition": 52,
+   "lancerFranc": 81,
+   "passe": 59,
+   "dribble": 66,
+   "defExt": 63,
+   "defInt": 40,
+   "interception": 64,
+   "contre": 36,
+   "rebond": 48,
+   "qi": 59,
+   "sangFroid": 50,
+   "regularite": 79
+  },
+  "potentiel": 87
+ },
+ "anfernee-simons": {
+  "attributs": {
+   "tir3": 87,
+   "miDistance": 68,
+   "finition": 60,
+   "lancerFranc": 88,
+   "passe": 48,
+   "dribble": 66,
+   "defExt": 60,
+   "defInt": 35,
+   "interception": 47,
+   "contre": 30,
+   "rebond": 36,
+   "qi": 66,
+   "sangFroid": 61,
+   "regularite": 69
+  },
+  "potentiel": 76
+ },
+ "dean-wade": {
+  "attributs": {
+   "tir3": 68,
+   "miDistance": 43,
+   "finition": 71,
+   "lancerFranc": 67,
+   "passe": 50,
+   "dribble": 48,
+   "defExt": 68,
+   "defInt": 62,
+   "interception": 56,
+   "contre": 37,
+   "rebond": 47,
+   "qi": 71,
+   "sangFroid": 42,
+   "regularite": 72
+  },
+  "potentiel": 75
+ },
+ "kentavious-caldwell-pope": {
+  "attributs": {
+   "tir3": 73,
+   "miDistance": 61,
+   "finition": 46,
+   "lancerFranc": 88,
+   "passe": 51,
+   "dribble": 57,
+   "defExt": 58,
+   "defInt": 38,
+   "interception": 58,
+   "contre": 36,
+   "rebond": 38,
+   "qi": 72,
+   "sangFroid": 60,
+   "regularite": 66
+  },
+  "potentiel": 72
+ },
+ "dominick-barlow": {
+  "attributs": {
+   "tir3": 56,
+   "miDistance": 49,
+   "finition": 72,
+   "lancerFranc": 72,
+   "passe": 48,
+   "dribble": 48,
+   "defExt": 54,
+   "defInt": 59,
+   "interception": 65,
+   "contre": 49,
+   "rebond": 56,
+   "qi": 61,
+   "sangFroid": 46,
+   "regularite": 70
+  },
+  "potentiel": 76
+ },
+ "adem-bona": {
+  "attributs": {
+   "tir3": 31,
+   "miDistance": 38,
+   "finition": 57,
+   "lancerFranc": 59,
+   "passe": 39,
+   "dribble": 44,
+   "defExt": 50,
+   "defInt": 67,
+   "interception": 50,
+   "contre": 63,
+   "rebond": 54,
+   "qi": 55,
+   "sangFroid": 40,
+   "regularite": 55
+  }
+ },
+ "dillon-brooks": {
+  "attributs": {
+   "tir3": 78,
+   "miDistance": 60,
+   "finition": 55,
+   "lancerFranc": 77,
+   "passe": 44,
+   "dribble": 64,
+   "defExt": 75,
+   "defInt": 53,
+   "interception": 54,
+   "contre": 29,
+   "rebond": 39,
+   "qi": 66,
+   "sangFroid": 58,
+   "regularite": 75
+  },
+  "potentiel": 78
+ },
+ "luke-kennard": {
+  "attributs": {
+   "tir3": 92,
+   "miDistance": 60,
+   "finition": 64,
+   "lancerFranc": 81,
+   "passe": 53,
+   "dribble": 60,
+   "defExt": 57,
+   "defInt": 36,
+   "interception": 54,
+   "contre": 29,
+   "rebond": 39,
+   "qi": 73,
+   "sangFroid": 52,
+   "regularite": 74
+  },
+  "potentiel": 75
+ },
+ "jalen-green": {
+  "attributs": {
+   "tir3": 67,
+   "miDistance": 56,
+   "finition": 58,
+   "lancerFranc": 70,
+   "passe": 55,
+   "dribble": 70,
+   "defExt": 62,
+   "defInt": 41,
+   "interception": 63,
+   "contre": 42,
+   "rebond": 47,
+   "qi": 58,
+   "sangFroid": 50,
+   "regularite": 77
+  },
+  "potentiel": 77
+ },
+ "ryan-dunn": {
+  "attributs": {
+   "tir3": 67,
+   "miDistance": 26,
+   "finition": 50,
+   "lancerFranc": 36,
+   "passe": 48,
+   "dribble": 52,
+   "defExt": 76,
+   "defInt": 59,
+   "interception": 59,
+   "contre": 37,
+   "rebond": 52,
+   "qi": 53,
+   "sangFroid": 26,
+   "regularite": 62
+  },
+  "potentiel": 74
+ },
+ "pat-spencer": {
+  "attributs": {
+   "tir3": 68,
+   "miDistance": 46,
+   "finition": 42,
+   "lancerFranc": 73,
+   "passe": 60,
+   "dribble": 65,
+   "defExt": 58,
+   "defInt": 31,
+   "interception": 59,
+   "contre": 28,
+   "rebond": 41,
+   "qi": 65,
+   "sangFroid": 54,
+   "regularite": 64
+  },
+  "potentiel": 69
+ },
+ "donovan-clingan": {
+  "attributs": {
+   "tir3": 55,
+   "miDistance": 31,
+   "finition": 57,
+   "lancerFranc": 46,
+   "passe": 33,
+   "dribble": 37,
+   "defExt": 51,
+   "defInt": 80,
+   "interception": 37,
+   "contre": 51,
+   "rebond": 63,
+   "qi": 48,
+   "sangFroid": 31,
+   "regularite": 50
+  },
+  "potentiel": 83
+ },
+ "deni-avdija": {
+  "potentiel": 88
+ },
+ "ja-morant": {
+  "attributs": {
+   "tir3": 54,
+   "miDistance": 66,
+   "finition": 58,
+   "lancerFranc": 90,
+   "passe": 73,
+   "dribble": 79,
+   "defExt": 57,
+   "defInt": 31,
+   "interception": 56,
+   "contre": 34,
+   "rebond": 41,
+   "qi": 68,
+   "sangFroid": 78,
+   "regularite": 82
+  },
+  "potentiel": 85
+ },
+ "damian-lillard": {
+  "attributs": {
+   "tir3": 80,
+   "miDistance": 70,
+   "finition": 54,
+   "lancerFranc": 90,
+   "passe": 60,
+   "dribble": 75,
+   "defExt": 47,
+   "defInt": 26,
+   "interception": 54,
+   "contre": 28,
+   "rebond": 38,
+   "qi": 75,
+   "sangFroid": 71,
+   "regularite": 71
+  },
+  "potentiel": 82
+ },
+ "robert-williams": {
+  "attributs": {
+   "tir3": 35,
+   "miDistance": 48,
+   "finition": 78,
+   "lancerFranc": 59,
+   "passe": 40,
+   "dribble": 44,
+   "defExt": 48,
+   "defInt": 70,
+   "interception": 53,
+   "contre": 65,
+   "rebond": 67,
+   "qi": 71,
+   "sangFroid": 45,
+   "regularite": 59
+  }
+ },
+ "toumani-camara": {
+  "potentiel": 79
+ },
+ "scoot-henderson": {
+  "attributs": {
+   "tir3": 71,
+   "miDistance": 66,
+   "finition": 58,
+   "lancerFranc": 88,
+   "passe": 62,
+   "dribble": 79,
+   "defExt": 70,
+   "defInt": 47,
+   "interception": 61,
+   "contre": 43,
+   "rebond": 48,
+   "qi": 62,
+   "sangFroid": 63,
+   "regularite": 78
+  },
+  "potentiel": 80
+ },
+ "sidy-cissoko": {
+  "attributs": {
+   "tir3": 69,
+   "miDistance": 48,
+   "finition": 62,
+   "lancerFranc": 71,
+   "passe": 55,
+   "dribble": 61,
+   "defExt": 67,
+   "defInt": 49,
+   "interception": 64,
+   "contre": 42,
+   "rebond": 49,
+   "qi": 61,
+   "sangFroid": 47,
+   "regularite": 77
+  },
+  "potentiel": 77
+ },
+ "chris-youngblood": {
+  "attributs": {
+   "tir3": 79,
+   "miDistance": 66,
+   "finition": 52,
+   "lancerFranc": 94,
+   "passe": 58,
+   "dribble": 71,
+   "defExt": 69,
+   "defInt": 51,
+   "interception": 64,
+   "contre": 45,
+   "rebond": 53,
+   "qi": 56,
+   "sangFroid": 58,
+   "regularite": 63
+  },
+  "potentiel": 70
+ },
+ "darius-acuff-jr": {
+  "potentiel": 88
+ },
+ "maxime-raynaud": {
+  "attributs": {
+   "tir3": 54,
+   "miDistance": 53,
+   "finition": 70,
+   "lancerFranc": 74,
+   "passe": 41,
+   "dribble": 47,
+   "defExt": 43,
+   "defInt": 57,
+   "interception": 45,
+   "contre": 38,
+   "rebond": 58,
+   "qi": 57,
+   "sangFroid": 46,
+   "regularite": 62
+  },
+  "potentiel": 79
+ },
+ "malik-monk": {
+  "attributs": {
+   "tir3": 81,
+   "miDistance": 66,
+   "finition": 50,
+   "lancerFranc": 92,
+   "passe": 58,
+   "dribble": 68,
+   "defExt": 58,
+   "defInt": 36,
+   "interception": 56,
+   "contre": 39,
+   "rebond": 37,
+   "qi": 64,
+   "sangFroid": 61,
+   "regularite": 66
+  },
+  "potentiel": 75
+ },
+ "keegan-murray": {
+  "attributs": {
+   "tir3": 51,
+   "miDistance": 48,
+   "finition": 56,
+   "lancerFranc": 75,
+   "passe": 46,
+   "dribble": 52,
+   "defExt": 50,
+   "defInt": 53,
+   "interception": 55,
+   "contre": 47,
+   "rebond": 45,
+   "qi": 64,
+   "sangFroid": 56,
+   "regularite": 76
+  },
+  "potentiel": 77
+ },
+ "gabe-vincent": {
+  "attributs": {
+   "tir3": 77,
+   "miDistance": 74,
+   "finition": 35,
+   "lancerFranc": 99,
+   "passe": 58,
+   "dribble": 68,
+   "defExt": 68,
+   "defInt": 40,
+   "interception": 62,
+   "contre": 38,
+   "rebond": 43,
+   "qi": 73,
+   "sangFroid": 71,
+   "regularite": 75
+  },
+  "potentiel": 70
+ },
+ "mason-plumlee": {
+  "attributs": {
+   "tir3": 31,
+   "miDistance": 42,
+   "finition": 66,
+   "lancerFranc": 60,
+   "passe": 52,
+   "dribble": 45,
+   "defExt": 40,
+   "defInt": 56,
+   "interception": 51,
+   "contre": 41,
+   "rebond": 64,
+   "qi": 71,
+   "sangFroid": 37,
+   "regularite": 64
+  },
+  "potentiel": 70
+ },
+ "de-andre-hunter": {
+  "attributs": {
+   "tir3": 68,
+   "miDistance": 58,
+   "finition": 51,
+   "lancerFranc": 80,
+   "passe": 46,
+   "dribble": 59,
+   "defExt": 58,
+   "defInt": 41,
+   "interception": 49,
+   "contre": 28,
+   "rebond": 43,
+   "qi": 67,
+   "sangFroid": 61,
+   "regularite": 75
+  },
+  "potentiel": 73
+ },
+ "victor-wembanyama": {
+  "attributs": {
+   "tir3": 57,
+   "miDistance": 61,
+   "finition": 65,
+   "lancerFranc": 65,
+   "passe": 39,
+   "dribble": 56,
+   "defExt": 58,
+   "defInt": 88,
+   "interception": 50,
+   "contre": 78,
+   "rebond": 65,
+   "qi": 50,
+   "sangFroid": 56,
+   "regularite": 64
+  },
+  "potentiel": 97
+ },
+ "stephon-castle": {
+  "attributs": {
+   "tir3": 74,
+   "miDistance": 56,
+   "finition": 56,
+   "lancerFranc": 72,
+   "passe": 71,
+   "dribble": 78,
+   "defExt": 63,
+   "defInt": 44,
+   "interception": 63,
+   "contre": 33,
+   "rebond": 50,
+   "qi": 57,
+   "sangFroid": 48,
+   "regularite": 78
+  },
+  "potentiel": 85
+ },
+ "dylan-harper": {
+  "attributs": {
+   "tir3": 70,
+   "miDistance": 63,
+   "finition": 64,
+   "lancerFranc": 83,
+   "passe": 66,
+   "dribble": 72,
+   "defExt": 60,
+   "defInt": 47,
+   "interception": 62,
+   "contre": 36,
+   "rebond": 49,
+   "qi": 60,
+   "sangFroid": 53,
+   "regularite": 73
+  },
+  "potentiel": 87
+ },
+ "de-aaron-fox": {
+  "attributs": {
+   "tir3": 61,
+   "miDistance": 56,
+   "finition": 62,
+   "lancerFranc": 76,
+   "passe": 66,
+   "dribble": 72,
+   "defExt": 58,
+   "defInt": 39,
+   "interception": 63,
+   "contre": 32,
+   "rebond": 41,
+   "qi": 72,
+   "sangFroid": 58,
+   "regularite": 78
+  },
+  "potentiel": 79
+ },
+ "devin-vassell": {
+  "attributs": {
+   "tir3": 81,
+   "miDistance": 58,
+   "finition": 45,
+   "lancerFranc": 86,
+   "passe": 52,
+   "dribble": 60,
+   "defExt": 59,
+   "defInt": 39,
+   "interception": 61,
+   "contre": 36,
+   "rebond": 41,
+   "qi": 69,
+   "sangFroid": 61,
+   "regularite": 78
+  },
+  "potentiel": 77
+ },
+ "tobias-harris": {
+  "attributs": {
+   "tir3": 73,
+   "miDistance": 62,
+   "finition": 51,
+   "lancerFranc": 87,
+   "passe": 52,
+   "dribble": 55,
+   "defExt": 44,
+   "defInt": 43,
+   "interception": 57,
+   "contre": 37,
+   "rebond": 48,
+   "qi": 69,
+   "sangFroid": 57,
+   "regularite": 70
+  },
+  "potentiel": 75
+ },
+ "keldon-johnson": {
+  "attributs": {
+   "tir3": 66,
+   "miDistance": 57,
+   "finition": 61,
+   "lancerFranc": 75,
+   "passe": 49,
+   "dribble": 55,
+   "defExt": 47,
+   "defInt": 42,
+   "interception": 51,
+   "contre": 31,
+   "rebond": 55,
+   "qi": 65,
+   "sangFroid": 57,
+   "regularite": 78
+  },
+  "potentiel": 74
+ },
+ "jayden-quaintance": {
+  "potentiel": 85
+ },
+ "julian-champagnie": {
+  "attributs": {
+   "tir3": 86,
+   "miDistance": 58,
+   "finition": 75,
+   "lancerFranc": 82,
+   "passe": 43,
+   "dribble": 53,
+   "defExt": 55,
+   "defInt": 44,
+   "interception": 53,
+   "contre": 35,
+   "rebond": 48,
+   "qi": 70,
+   "sangFroid": 54,
+   "regularite": 73
+  }
+ },
+ "kawhi-leonard": {
+  "attributs": {
+   "tir3": 75,
+   "miDistance": 73,
+   "finition": 65,
+   "lancerFranc": 82,
+   "passe": 45,
+   "dribble": 69,
+   "defExt": 74,
+   "defInt": 48,
+   "interception": 71,
+   "contre": 27,
+   "rebond": 43,
+   "qi": 73,
+   "sangFroid": 76,
+   "regularite": 63
+  },
+  "potentiel": 89
+ },
+ "rj-barrett": {
+  "attributs": {
+   "tir3": 65,
+   "miDistance": 52,
+   "finition": 63,
+   "lancerFranc": 62,
+   "passe": 55,
+   "dribble": 68,
+   "defExt": 59,
+   "defInt": 44,
+   "interception": 49,
+   "contre": 34,
+   "rebond": 48,
+   "qi": 67,
+   "sangFroid": 56,
+   "regularite": 80
+  },
+  "potentiel": 82
+ },
+ "ja-kobe-walter": {
+  "attributs": {
+   "tir3": 80,
+   "miDistance": 48,
+   "finition": 54,
+   "lancerFranc": 72,
+   "passe": 47,
+   "dribble": 64,
+   "defExt": 68,
+   "defInt": 42,
+   "interception": 67,
+   "contre": 35,
+   "rebond": 44,
+   "qi": 57,
+   "sangFroid": 44,
+   "regularite": 73
+  },
+  "potentiel": 77
+ },
+ "jamison-battle": {
+  "attributs": {
+   "tir3": 86,
+   "miDistance": 57,
+   "finition": 71,
+   "lancerFranc": 76,
+   "passe": 49,
+   "dribble": 59,
+   "defExt": 61,
+   "defInt": 45,
+   "interception": 50,
+   "contre": 34,
+   "rebond": 50,
+   "qi": 62,
+   "sangFroid": 47,
+   "regularite": 70
+  },
+  "potentiel": 75
+ },
+ "jamal-shead": {
+  "potentiel": 75
+ },
+ "jaren-jackson-jr": {
+  "attributs": {
+   "tir3": 77,
+   "miDistance": 62,
+   "finition": 68,
+   "lancerFranc": 79,
+   "passe": 48,
+   "dribble": 60,
+   "defExt": 72,
+   "defInt": 71,
+   "interception": 61,
+   "contre": 54,
+   "rebond": 51,
+   "qi": 69,
+   "sangFroid": 57,
+   "regularite": 81
+  },
+  "potentiel": 81
+ },
+ "ace-bailey": {
+  "attributs": {
+   "tir3": 68,
+   "miDistance": 52,
+   "finition": 59,
+   "lancerFranc": 72,
+   "passe": 46,
+   "dribble": 58,
+   "defExt": 58,
+   "defInt": 50,
+   "interception": 56,
+   "contre": 42,
+   "rebond": 48,
+   "qi": 57,
+   "sangFroid": 52,
+   "regularite": 75
+  },
+  "potentiel": 86
+ },
+ "mo-bamba": {
+  "attributs": {
+   "tir3": 59,
+   "miDistance": 36,
+   "finition": 71,
+   "lancerFranc": 50,
+   "passe": 38,
+   "dribble": 43,
+   "defExt": 44,
+   "defInt": 71,
+   "interception": 44,
+   "contre": 61,
+   "rebond": 60,
+   "qi": 61,
+   "sangFroid": 37,
+   "regularite": 62
+  }
+ },
+ "cam-thomas": {
+  "attributs": {
+   "tir3": 66,
+   "miDistance": 64,
+   "finition": 53,
+   "lancerFranc": 85,
+   "passe": 59,
+   "dribble": 74,
+   "defExt": 58,
+   "defInt": 37,
+   "interception": 46,
+   "contre": 37,
+   "rebond": 41,
+   "qi": 63,
+   "sangFroid": 56,
+   "regularite": 75
+  },
+  "potentiel": 75
+ },
+ "anthony-davis": {
+  "attributs": {
+   "tir3": 55,
+   "miDistance": 60,
+   "finition": 64,
+   "lancerFranc": 73,
+   "passe": 42,
+   "dribble": 57,
+   "defExt": 58,
+   "defInt": 69,
+   "interception": 54,
+   "contre": 47,
+   "rebond": 60,
+   "qi": 70,
+   "sangFroid": 67,
+   "regularite": 69
+  },
+  "potentiel": 87
+ },
+ "trae-young": {
+  "attributs": {
+   "tir3": 74,
+   "miDistance": 59,
+   "finition": 49,
+   "lancerFranc": 83,
+   "passe": 79,
+   "dribble": 82,
+   "defExt": 64,
+   "defInt": 33,
+   "interception": 62,
+   "contre": 31,
+   "rebond": 34,
+   "qi": 73,
+   "sangFroid": 72,
+   "regularite": 79
+  },
+  "potentiel": 85
+ },
+ "aj-dybantsa": {
+  "potentiel": 90
+ },
+ "kyshawn-george": {
+  "attributs": {
+   "tir3": 82,
+   "miDistance": 59,
+   "finition": 56,
+   "lancerFranc": 77,
+   "passe": 57,
+   "dribble": 69,
+   "defExt": 59,
+   "defInt": 52,
+   "interception": 54,
+   "contre": 47,
+   "rebond": 45,
+   "qi": 63,
+   "sangFroid": 54,
+   "regularite": 73
+  },
+  "potentiel": 85
+ },
+ "alex-sarr": {
+  "potentiel": 87
+ },
+ "bilal-coulibaly": {
+  "attributs": {
+   "tir3": 61,
+   "miDistance": 47,
+   "finition": 47,
+   "lancerFranc": 70,
+   "passe": 48,
+   "dribble": 55,
+   "defExt": 78,
+   "defInt": 62,
+   "interception": 67,
+   "contre": 47,
+   "rebond": 47,
+   "qi": 51,
+   "sangFroid": 42,
+   "regularite": 72
+  }
+ },
+ "tre-johnson": {
+  "attributs": {
+   "tir3": 72,
+   "miDistance": 64,
+   "finition": 55,
+   "lancerFranc": 87,
+   "passe": 48,
+   "dribble": 66,
+   "defExt": 63,
+   "defInt": 42,
+   "interception": 54,
+   "contre": 35,
+   "rebond": 41,
+   "qi": 52,
+   "sangFroid": 56,
+   "regularite": 62
+  },
+  "potentiel": 78
+ },
+ "bub-carrington": {
+  "attributs": {
+   "tir3": 87,
+   "miDistance": 43,
+   "finition": 35,
+   "lancerFranc": 67,
+   "passe": 60,
+   "dribble": 65,
+   "defExt": 55,
+   "defInt": 35,
+   "interception": 48,
+   "contre": 34,
+   "rebond": 40,
+   "qi": 59,
+   "sangFroid": 47,
+   "regularite": 68
+  }
+ },
+ "will-riley": {
+  "attributs": {
+   "tir3": 65,
+   "miDistance": 52,
+   "finition": 55,
+   "lancerFranc": 76,
+   "passe": 47,
+   "dribble": 60,
+   "defExt": 59,
+   "defInt": 46,
+   "interception": 52,
+   "contre": 33,
+   "rebond": 41,
+   "qi": 53,
+   "sangFroid": 52,
+   "regularite": 59
+  }
+ },
+ "tre-mann": {
+  "attributs": {
+   "tir3": 71,
+   "miDistance": 58,
+   "finition": 51,
+   "lancerFranc": 84,
+   "passe": 58,
+   "dribble": 73,
+   "defExt": 70,
+   "defInt": 46,
+   "interception": 72,
+   "contre": 40,
+   "rebond": 52,
+   "qi": 61,
+   "sangFroid": 60,
+   "regularite": 74
+  },
+  "potentiel": 70
+ },
+ "cormac-ryan": {
+  "attributs": {
+   "tir3": 97,
+   "miDistance": 68,
+   "finition": 63,
+   "lancerFranc": 88,
+   "passe": 42,
+   "dribble": 59,
+   "defExt": 54,
+   "defInt": 32,
+   "interception": 58,
+   "contre": 31,
+   "rebond": 33,
+   "qi": 68,
+   "sangFroid": 62,
+   "regularite": 66
+  }
+ },
+ "kingston-flemings": {
+  "potentiel": 79
+ },
+ "mouhamed-gueye": {
+  "attributs": {
+   "tir3": 57,
+   "miDistance": 31,
+   "finition": 59,
+   "lancerFranc": 55,
+   "passe": 47,
+   "dribble": 48,
+   "defExt": 52,
+   "defInt": 56,
+   "interception": 69,
+   "contre": 43,
+   "rebond": 53,
+   "qi": 54,
+   "sangFroid": 36,
+   "regularite": 60
+  }
+ }
+}
