@@ -937,3 +937,4 @@ les saisons ; longueur de saison réglable.
 - Le rapport de présaison réutilise le même composant (`BilanPresaisonVue` avec une `periode`).
 - Statistiques de la ligue : chaque catégorie montre le top 5, avec « Voir le top 20 » par carte et un bouton « Voir le top 20 partout ».
 - Vote All-Star des coachs : bouton 📊 à côté de chaque candidat. Il ouvre en bas de l'écran une fiche rapide (stats de la saison, bilan et rang de son équipe, attributs) sans quitter la page ; pratique sur téléphone où le survol n'existe pas. L'aperçu au survol affiche aussi le bilan de l'équipe.
+- Aperçu au survol : il réagit à la souris elle-même (événements pointeur) au lieu de `(hover: hover)`, qui était faux sur un Chromebook à écran tactile et coupait l'aperçu sur PC.

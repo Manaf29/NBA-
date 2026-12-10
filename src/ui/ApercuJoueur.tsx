@@ -1,3 +1,4 @@
+import type React from 'react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ATTRIBUTS } from '../moteur/notes';
@@ -99,8 +100,8 @@ export function SurvolJoueur({ id, children }: { id: string; children: ReactNode
   const minuteur = useRef<number | undefined>(undefined);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
-  // Pas d'aperçu au toucher (téléphone, tablette) : un appui ouvre directement la fiche.
-  const survolPossible = typeof window !== 'undefined' && window.matchMedia?.('(hover: hover)').matches;
+  // L'aperçu suit la souris (pointerType 'mouse') : au toucher, un appui ouvre directement la fiche.
+  // (On ne se fie pas à « (hover: hover) » : un Chromebook à écran tactile le déclare faux même avec une souris.)
   useEffect(() => () => window.clearTimeout(minuteur.current), []);
   useLayoutEffect(() => {
     if (!pos || !bulle.current) return setPlace(null);
@@ -112,8 +113,8 @@ export function SurvolJoueur({ id, children }: { id: string; children: ReactNode
     if (top + r.height > window.innerHeight - marge) top = Math.max(marge, pos.y - r.height - 30);
     setPlace({ left: Math.max(marge, left), top });
   }, [pos]);
-  if (!survolPossible) return <>{children}</>;
-  const ouvrir = () => {
+  const ouvrir = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
     window.clearTimeout(minuteur.current);
     minuteur.current = window.setTimeout(() => {
       const r = ref.current?.getBoundingClientRect();
@@ -125,7 +126,7 @@ export function SurvolJoueur({ id, children }: { id: string; children: ReactNode
     setPos(null);
   };
   return (
-    <span ref={ref} onMouseEnter={ouvrir} onMouseLeave={fermer} onMouseDown={fermer} className="survol-joueur">
+    <span ref={ref} onPointerEnter={ouvrir} onPointerLeave={fermer} onPointerDown={fermer} className="survol-joueur">
       {children}
       {pos &&
         createPortal(
