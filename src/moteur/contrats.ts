@@ -10,6 +10,8 @@ export interface Contrat {
   type: 'rookie' | 'standard' | 'max' | 'minimum' | 'twoWay';
   /** dernière saison du contrat : option du joueur ou de l'équipe */
   option?: 'joueur' | 'equipe';
+  /** prolongation signée en cours de contrat : nouveau contrat qui démarre à la fin de celui-ci */
+  prolongation?: { salaire: number; annees: number; signeeSaison: number };
 }
 
 export interface SeuilsCap {

@@ -954,3 +954,10 @@ les saisons ; longueur de saison réglable.
 - Palmarès joueur (fiche, aperçu, fiche de retraité) : « Rising Stars (match des rookies) » avec l'année et le camp (rookies/sophomores), « MVP du Rising Stars », participants aux concours à 3 points et de dunk (en plus des vainqueurs). Les remplaçants des blessés comptent comme All-Stars. Testé (`palmaresJoueur.test.ts`).
 - Statistiques de la ligue : la catégorie 3 pts devient « Paniers à 3 pts inscrits », classée au total de la saison (pas à la moyenne, sans minimum de matchs), avec la moyenne entre parenthèses. Fonction `totalSaison`, option `total` dans `CATEGORIES`.
 - Play-in et playoffs : têtes de série affichées en badge (composant `Seed`) dans le tableau des séries, au play-in, en Finales (« 1 Est ») et sur chaque ligne de match de play-in / playoffs de la saison en cours.
+
+### Prolongations de contrat
+- Mes joueurs peuvent être prolongés à partir de 2 saisons de la fin de leur contrat (pas les two-way). La négociation se fait dans la carte « Contrat » de la fiche joueur : demande de l'agent, salaire, 1 à 5 ans, réaction probable en direct, bouton Proposer.
+- Logique de valeur : la même que la free agency (`demandeInitiale` sur la saison où démarre le nouveau contrat, `evaluerOffre`), avec la fidélité et le moral en plus. Un joueur mécontent demande plus cher. La demande est plafonnée au contrat max. Un joueur qui a demandé son transfert refuse. Après 3 refus, il coupe la discussion pendant 30 jours.
+- Une fois signée, la prolongation est enregistrée sur le contrat (`contrat.prolongation`) et devient le nouveau contrat à la fin de l'ancien (`finsDeContrat`) : le joueur ne passe pas par la free agency. Elle suit le joueur s'il est échangé.
+- Page équipe (onglets Aperçu et Effectif) : carte « ✍️ Contrats à prolonger » avec la fin de contrat, la demande et un bouton Négocier.
+- Moteur : `src/moteur/prolongations.ts` (testé).

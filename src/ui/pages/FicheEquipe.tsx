@@ -25,6 +25,7 @@ import { CarteMaillots } from '../Maillots';
 import { numeroDe } from '../../moteur/maillots';
 import { salleDe } from '../../moteur/salles';
 import { PhotoSalle } from '../PhotoSalle';
+import { ContratsAProlonger } from '../ContratsAProlonger';
 import { Carte, Logo, Note, NoteEquipe, NomJoueur, Potentiel, f1, nomComplet, pct, useJeu, useEtatVue } from '../commun';
 
 export function FicheEquipe({ id }: { id: string }) {
@@ -114,6 +115,7 @@ export function FicheEquipe({ id }: { id: string }) {
       {onglet === 'apercu' && (
         <>
           <ApercuEquipe id={id} />
+          {id === ligue.equipeJoueur && <ContratsAProlonger />}
           {id === ligue.equipeJoueur && <ChoixFranchise />}
         </>
       )}
@@ -160,6 +162,7 @@ export function FicheEquipe({ id }: { id: string }) {
       </Carte>
         </>
       )}
+      {onglet === 'effectif' && id === ligue.equipeJoueur && <ContratsAProlonger />}
       {onglet === 'effectif' && (
       <Carte titre="Effectif">
         <div className="table-defile">

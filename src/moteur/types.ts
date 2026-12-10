@@ -139,6 +139,8 @@ export interface Joueur {
   frustration?: number;
   /** a demandé son transfert (saison, jour) */
   demandeTransfert?: { saison: number; jour: number; raison?: RaisonTransfert };
+  /** négociation de prolongation en cours (refus successifs ; fermée un moment après trop de refus) */
+  discussionProlongation?: { saison: number; jour: number; refus: number; ferme?: boolean };
   /** ce qui nourrit sa frustration (temps de jeu, ambiance, ambitions, salaire) */
   griefs?: Partial<Record<RaisonTransfert, number>>;
 }

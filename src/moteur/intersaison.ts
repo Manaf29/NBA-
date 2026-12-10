@@ -147,6 +147,13 @@ export function finsDeContrat(ligue: Ligue, rng: Aleatoire): void {
   for (const j of Object.values(ligue.joueurs)) {
     if (!j.contrat || j.contrat.annees > 0 || j.equipeId === AGENT_LIBRE) continue;
     const equipe = j.equipeId;
+    // Prolongation signée pendant le contrat : le nouveau contrat démarre, le joueur reste.
+    const prol = j.contrat.prolongation;
+    if (prol) {
+      j.contrat = nouveauContrat(j, prol.salaire, prol.annees, ligue.saison);
+      delete j.discussionProlongation;
+      continue;
+    }
     if (j.contrat.type === 'twoWay' && j.general >= 70) j.contrat = { ...j.contrat, type: 'standard' }; // devenu un vrai joueur NBA
     if (equipe === ligue.equipeJoueur && j.contrat.type !== 'twoWay') {
       // Ton joueur en fin de contrat : c'est toi qui décides pendant la free agency (avec ses Bird rights).
