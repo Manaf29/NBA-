@@ -25,6 +25,7 @@ export type Vue =
   | { page: 'freeagency' }
   | { page: 'echanges'; offre?: import('../moteur/trades').OffreTrade }
   | { page: 'tactique' }
+  | { page: 'rapportequipe' }
   | { page: 'coach' }
   | { page: 'staff' }
   | { page: 'proprio' }

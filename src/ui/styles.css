@@ -3666,3 +3666,15 @@ th.cliquable {
 .mise-a-jour span {
   flex: 1 1 200px;
 }
+
+/* Rapport d'équipe : barre de niveau d'un domaine. */
+.rapport-barre-fond {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--fond-2);
+  overflow: hidden;
+}
+.rapport-barre-fond > div {
+  height: 100%;
+  border-radius: 4px;
+}

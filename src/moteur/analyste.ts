@@ -17,7 +17,7 @@ export interface RapportAdverse {
   conseil: string;
 }
 
-interface StatsEq {
+export interface StatsEq {
   mj: number;
   pts: number;
   contre: number;
@@ -29,7 +29,7 @@ interface StatsEq {
   ast: number;
 }
 
-function statsEquipes(ligue: Ligue): Record<string, StatsEq> {
+export function statsEquipes(ligue: Ligue): Record<string, StatsEq> {
   const t: Record<
     string,
     { mj: number; pts: number; contre: number; tpm: number; tpa: number; fgm: number; fga: number; reb: number; tov: number; ast: number }

@@ -899,3 +899,8 @@ les saisons ; longueur de saison réglable.
 ### Corrections de postes
 
 - Ousmane Dieng : ailier (SF) au lieu de pivot. `CORRECTIONS_POSTE` (saison.ts) applique aussi la correction aux parties déjà commencées au chargement (note générale recalculée pour le nouveau poste). Pour corriger un autre joueur : changer son poste dans `joueurs.json` et l'ajouter à `CORRECTIONS_POSTE`.
+
+### Rapport d'équipe
+- Nouvelle page « Rapport d’équipe » dans Mon équipe, juste après Tactique et minutes (`src/moteur/rapportEquipe.ts`, `RapportEquipeVue.tsx`).
+- 15 domaines (tir à 3, mi-distance, finition, lancers francs, passe, dribble, défense extérieure, protection du cercle, interceptions, rebond, athlétisme, force, endurance, QI, mental) : moyenne de la rotation (9 meilleurs joueurs valides, le cinq pèse plus), classée parmi les 30 équipes.
+- Points forts / points faibles (haut et bas du classement), profondeur du banc, meilleurs joueurs par domaine, stats en match avec rang après 3 matchs, conseils tactiques simples et choix que ferait le staff.

@@ -29,6 +29,7 @@ import { etapeFinSaison } from '../moteur/finsaison';
 import { Favoris } from './pages/Favoris';
 import { MesMatchs } from './pages/MesMatchs';
 import { TactiqueVue } from './pages/TactiqueVue';
+import { RapportEquipeVue } from './pages/RapportEquipeVue';
 import { MonCoach } from './pages/MonCoach';
 import { StaffVue } from './pages/StaffVue';
 import { Ceremonie } from './pages/Ceremonie';
@@ -97,6 +98,7 @@ const RUBRIQUES: { id: IdRubrique; nom: string; icone: string; pages: { page: Vu
     pages: [
       { page: 'equipe', nom: 'Effectif' },
       { page: 'tactique', nom: 'Tactique et minutes' },
+      { page: 'rapportequipe', nom: 'Rapport d’équipe' },
       { page: 'vestiaire', nom: 'Vestiaire' },
       { page: 'entrainement', nom: 'Entraînement' },
       { page: 'trainingcamp', nom: 'Training camp' },
@@ -689,6 +691,7 @@ export function App() {
               {vue.page === 'messages' && <Messages />}
               {vue.page === 'mesmatchs' && <MesMatchs saison={vue.saison} />}
               {vue.page === 'tactique' && <TactiqueVue />}
+              {vue.page === 'rapportequipe' && <RapportEquipeVue />}
               {vue.page === 'coach' && <MonCoach />}
               {vue.page === 'staff' && <StaffVue />}
               {vue.page === 'ceremonie' && <Ceremonie />}
