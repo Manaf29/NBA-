@@ -972,3 +972,6 @@ les saisons ; longueur de saison réglable.
   - Interceptions, contres, paniers à 3 pts (au total) : seulement le 1er.
   - L'archive de saison garde désormais le total de paniers à 3 pts (`LigneCarriere.tpm`), donc le titre à 3 pts compte à partir des saisons archivées maintenant.
 - Cérémonie des awards : nouvel ordre 6e homme, MIP, ROY, Coach, GM, DPOY, **MVP**, puis All-Rookie, All-Defensive et All-NBA (les équipes All-NBA suivent le classement du MVP).
+- Draft :
+  - Correction des rangs. `majBigBoard` recalculait `rangExperts` chaque semaine sans retrier la liste, donc la draft affichait les prospects dans l'ordre du premier classement, avec les numéros du dernier. La liste est maintenant triée à chaque mise à jour, et `prospectsDisponibles` trie par rang, ce qui corrige aussi les anciennes sauvegardes. Le « Big board des experts » prend les 30 vrais premiers.
+  - Tri par note ou par potentiel. Pendant la draft, on clique sur les en-têtes « Rang / Note est. / Pot. est. » (estimations de mes recruteurs). Sur le Big Board, des boutons « Rang du big board / Meilleures notes / Meilleurs potentiels » permettent de trier selon mes recruteurs ou selon les experts.

@@ -1,5 +1,5 @@
 import { lancerLoterie } from '../../moteur/finsaison';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   LIBELLE_LOTERIE,
   avancerDraft,
@@ -184,22 +184,66 @@ export function Draft() {
   );
 }
 
-function TableProspects({ liste, onDrafter }: { liste: Prospect[]; onDrafter?: (id: string) => void }) {
+type TriProspects = 'rang' | 'note' | 'pot';
+
+/** En-tête cliquable pour trier (▼ sur la colonne active). */
+function EnteteTri({
+  cle,
+  tri,
+  setTri,
+  children,
+  titre,
+}: {
+  cle: TriProspects;
+  tri: TriProspects;
+  setTri: (t: TriProspects) => void;
+  children: ReactNode;
+  titre?: string;
+}) {
+  return (
+    <th
+      className="triable"
+      title={titre ?? 'Cliquer pour trier'}
+      onClick={() => setTri(cle)}
+      style={{ cursor: 'pointer', textDecoration: tri === cle ? 'underline' : undefined }}
+    >
+      {children}
+      {tri === cle ? ' ▼' : ''}
+    </th>
+  );
+}
+
+function TableProspects({ liste: brute, onDrafter }: { liste: Prospect[]; onDrafter?: (id: string) => void }) {
   const { ligue } = useJeu();
+  const [tri, setTri] = useState<TriProspects>('rang');
   const vue = (p: Prospect) => vueRecruteurs(p, detectionEffective(ligue, 'recruteur'));
+  // Rang des experts par défaut ; note ou potentiel estimés par tes recruteurs en cliquant sur l'en-tête.
+  const liste = [...brute].sort((a, b) =>
+    tri === 'note'
+      ? vue(b).note - vue(a).note || a.rangExperts - b.rangExperts
+      : tri === 'pot'
+        ? vue(b).pot - vue(a).pot || a.rangExperts - b.rangExperts
+        : a.rangExperts - b.rangExperts,
+  );
   return (
     <div className="table-defile">
       <table>
         <thead>
           <tr>
-            <th>Rang</th>
+            <EnteteTri cle="rang" tri={tri} setTri={setTri} titre="Rang du dernier big board">
+              Rang
+            </EnteteTri>
             <th className="gauche">Prospect</th>
             <th>Poste</th>
             <th>Âge</th>
             <th className="masque-mobile">Taille</th>
             <th className="gauche masque-mobile">Origine</th>
-            <th>Note est.</th>
-            <th>Pot. est.</th>
+            <EnteteTri cle="note" tri={tri} setTri={setTri} titre="Trier par note estimée (tes recruteurs)">
+              Note est.
+            </EnteteTri>
+            <EnteteTri cle="pot" tri={tri} setTri={setTri} titre="Trier par potentiel estimé (tes recruteurs)">
+              Pot. est.
+            </EnteteTri>
             {onDrafter && <th />}
           </tr>
         </thead>
@@ -246,7 +290,7 @@ function TableProspects({ liste, onDrafter }: { liste: Prospect[]; onDrafter?: (
 function GrandTableau({ d }: { d: EtatDraft }) {
   return (
     <Carte titre="Big board des experts">
-      <TableProspects liste={d.prospects.slice(0, 30)} />
+      <TableProspects liste={[...d.prospects].sort((a, b) => a.rangExperts - b.rangExperts).slice(0, 30)} />
     </Carte>
   );
 }
@@ -359,7 +403,16 @@ function BigBoard() {
   const c = classeDraft(ligue);
   const detection = detectionEffective(ligue, 'recruteur');
   const revelee = classeRevelee(ligue);
-  const liste = [...c.prospects].sort((a, b) => a.rangExperts - b.rangExperts);
+  const [tri, setTri] = useState<TriProspects>('rang');
+  const [source, setSource] = useState<'recruteurs' | 'experts'>('recruteurs');
+  const est = (p: Prospect) => (source === 'experts' ? { note: p.noteVue, pot: p.potVue } : vueRecruteurs(p, detection));
+  const liste = [...c.prospects].sort((a, b) =>
+    tri === 'note'
+      ? est(b).note - est(a).note || a.rangExperts - b.rangExperts
+      : tri === 'pot'
+        ? est(b).pot - est(a).pot || a.rangExperts - b.rangExperts
+        : a.rangExperts - b.rangExperts,
+  );
   const ids = new Set(c.prospects.map((p) => p.joueur.id));
   const unes = (ligue.actualites ?? [])
     .filter((a) => a.saison === ligue.saison && a.joueurs.some((id) => ids.has(id)))
@@ -383,6 +436,26 @@ function BigBoard() {
             : `Toute la classe : ${c.prospects.length} candidats sérieux suivis par ${MEDIA_DRAFT}, pour ${ligue.equipes.length * 2} choix. Ce classement est celui du média, pas une vérité : il bouge chaque semaine selon les matchs des prospects (▲▼), et la classe ne devient officielle qu'à la fin de la saison régulière.`}{' '}
           Les notes et potentiels sont des estimations : celles des experts, et celles de tes recruteurs (plus précises si ton staff est bon).
         </p>
+        <div className="ligne-actions" style={{ marginBottom: 8 }}>
+          <span className="sous-titre">Trier :</span>
+          {(
+            [
+              ['rang', 'Rang du big board'],
+              ['note', 'Meilleures notes'],
+              ['pot', 'Meilleurs potentiels'],
+            ] as [TriProspects, string][]
+          ).map(([k, n]) => (
+            <button key={k} className={`btn ${tri === k ? 'btn-principal' : ''}`} onClick={() => setTri(k)}>
+              {n}
+            </button>
+          ))}
+          {tri !== 'rang' && (
+            <select className="btn" value={source} onChange={(e) => setSource(e.target.value as 'recruteurs' | 'experts')}>
+              <option value="recruteurs">selon tes recruteurs</option>
+              <option value="experts">selon les experts</option>
+            </select>
+          )}
+        </div>
         <div className="table-defile">
           <table>
             <thead>

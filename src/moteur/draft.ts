@@ -16,7 +16,7 @@ export type SystemeLoterie = 'nba2019' | 'ancien' | '321';
 
 export const LIBELLE_LOTERIE: Record<SystemeLoterie, string> = {
   nba2019: 'Système 2019 (14 % pour les 3 pires, 4 choix tirés)',
-  ancien: "Ancien système (avant 2019, 25 % pour le pire, 3 choix tirés)",
+  ancien: 'Ancien système (avant 2019, 25 % pour le pire, 3 choix tirés)',
   '321': '« 3-2-1 Lottery » à 16 équipes (version du jeu)',
 };
 
@@ -57,7 +57,18 @@ export interface LigneLoterie {
 /** Une draft passée, telle qu'elle s'est déroulée. */
 export interface DraftArchivee {
   saison: number;
-  choix: { numero: number; tour: number; equipeId: string; joueurId: string; nom: string; poste: Poste; age: number; note: number; rangExperts: number; formation?: string }[];
+  choix: {
+    numero: number;
+    tour: number;
+    equipeId: string;
+    joueurId: string;
+    nom: string;
+    poste: Poste;
+    age: number;
+    note: number;
+    rangExperts: number;
+    formation?: string;
+  }[];
 }
 
 export interface EtatDraft {
@@ -90,9 +101,7 @@ function bilans(ligue: Ligue): Record<string, { v: number; d: number }> {
 function ordreBilans(ligue: Ligue): string[] {
   const b = bilans(ligue);
   const pct = (id: string) => b[id].v / Math.max(1, b[id].v + b[id].d);
-  return ligue.equipes
-    .map((e) => e.id)
-    .sort((x, y) => pct(x) - pct(y) || bruitStable(x, String(ligue.saison)) - bruitStable(y, String(ligue.saison)));
+  return ligue.equipes.map((e) => e.id).sort((x, y) => pct(x) - pct(y) || bruitStable(x, String(ligue.saison)) - bruitStable(y, String(ligue.saison)));
 }
 
 function equipesEnPlayoffs(ligue: Ligue): Set<string> {
@@ -466,7 +475,8 @@ export function majBigBoard(ligue: Ligue): boolean {
     p.potVue = lim(p.potVue + (p.joueur.potentiel - p.potVue) * 0.035 + rng.normale(0, 0.7), 50, 99);
   }
   const valeur = (p: Prospect) => p.noteVue * 0.55 + p.potVue * 0.45;
-  [...c.prospects].sort((a, b) => valeur(b) - valeur(a)).forEach((p, i) => (p.rangExperts = i + 1));
+  // La liste elle-même suit le dernier classement (la draft l'affiche dans cet ordre).
+  c.prospects.sort((a, b) => valeur(b) - valeur(a)).forEach((p, i) => (p.rangExperts = i + 1));
   c.majJour = ligue.jour;
   const h = (c.historique ??= {});
   for (const p of c.prospects) (h[p.joueur.id] ??= []).push(p.rangExperts);
@@ -508,7 +518,8 @@ export function choixCourant(d: EtatDraft): ChoixDraft | undefined {
 
 export function prospectsDisponibles(d: EtatDraft): Prospect[] {
   const pris = new Set(d.ordre.map((c) => c.joueurId).filter(Boolean));
-  return d.prospects.filter((p) => !pris.has(p.joueur.id));
+  // Toujours dans l'ordre du dernier big board (rang 1, 2, 3…), même pour les anciennes sauvegardes.
+  return d.prospects.filter((p) => !pris.has(p.joueur.id)).sort((a, b) => a.rangExperts - b.rangExperts);
 }
 
 /** Salaire de l'échelle rookie (1er tour) en part du cap, selon le rang du choix. */
@@ -573,7 +584,14 @@ export function choixIA(ligue: Ligue, equipeId: string): Prospect {
   const dispo = prospectsDisponibles(d);
   const effectif = Object.values(ligue.joueurs).filter((j) => j.equipeId === equipeId);
   const forces = ligue.equipes
-    .map((e) => ({ id: e.id, r: noteEquipe(Object.values(ligue.joueurs).filter((j) => j.equipeId === e.id).map((j) => j.general)) }))
+    .map((e) => ({
+      id: e.id,
+      r: noteEquipe(
+        Object.values(ligue.joueurs)
+          .filter((j) => j.equipeId === e.id)
+          .map((j) => j.general),
+      ),
+    }))
     .sort((a, b) => b.r - a.r);
   const rangForce = forces.findIndex((f) => f.id === equipeId);
   const poidsPotentiel = rangForce < 10 ? 0.32 : rangForce < 20 ? 0.45 : 0.58;
@@ -656,7 +674,18 @@ export function terminerDraft(ligue: Ligue): void {
       .filter((c) => c.joueurId)
       .map((c) => {
         const p = d.prospects.find((x) => x.joueur.id === c.joueurId)!;
-        return { numero: c.numero, tour: c.tour, equipeId: c.equipeId, joueurId: c.joueurId!, nom: p.joueur.nom, poste: p.joueur.poste, age: p.joueur.age, note: p.joueur.general, rangExperts: p.rangExperts, formation: p.joueur.formation };
+        return {
+          numero: c.numero,
+          tour: c.tour,
+          equipeId: c.equipeId,
+          joueurId: c.joueurId!,
+          nom: p.joueur.nom,
+          poste: p.joueur.poste,
+          age: p.joueur.age,
+          note: p.joueur.general,
+          rangExperts: p.rangExperts,
+          formation: p.joueur.formation,
+        };
       }),
   });
   d.termine = true;
