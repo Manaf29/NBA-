@@ -26,7 +26,14 @@ export interface PalmaresJoueur {
 
 type Reel = Partial<Record<'mvp' | 'titres' | 'allNba' | 'allStar' | 'dpoy' | 'roy', number>>;
 const REELS = palmaresJson as unknown as Record<string, Reel>;
-const LIBELLE_REEL: Record<keyof Reel, string> = { titres: 'champion NBA', mvp: 'MVP', dpoy: 'DPOY', roy: 'Rookie de l’année', allNba: 'All-NBA', allStar: 'All-Star' };
+const LIBELLE_REEL: Record<keyof Reel, string> = {
+  titres: 'champion NBA',
+  mvp: 'MVP',
+  dpoy: 'DPOY',
+  roy: 'Rookie de l’année',
+  allNba: 'All-NBA',
+  allStar: 'All-Star',
+};
 
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
@@ -77,7 +84,13 @@ export function palmaresJoueur(ligue: Ligue, id: string): PalmaresJoueur {
       const e = a.equipes.find((x) => x.ids.includes(id));
       if (!e) continue;
       const base = a.type === 'allNba' ? 4 : a.type === 'allDefense' ? 6 : 11;
-      ajouter(`${a.type}-${e.rang}`, a.type === 'allDefense' ? '🛡️' : '⭐', `${INFOS_AWARD[a.type].nom} · ${e.rang === 1 ? '1re' : `${e.rang}e`} équipe`, base + e.rang / 10, annee(a.saison));
+      ajouter(
+        `${a.type}-${e.rang}`,
+        a.type === 'allDefense' ? '🛡️' : '⭐',
+        `${INFOS_AWARD[a.type].nom} · ${e.rang === 1 ? '1re' : `${e.rang}e`} équipe`,
+        base + e.rang / 10,
+        annee(a.saison),
+      );
       continue;
     }
     const info = ORDRE_AWARD[a.type];
@@ -86,11 +99,19 @@ export function palmaresJoueur(ligue: Ligue, id: string): PalmaresJoueur {
 
   // All-Star et week-end.
   for (const a of [...(ligue.allStar ?? [])].sort((x, y) => y.saison - x.saison)) {
-    const selec = (['Est', 'Ouest'] as Conference[]).some((c) => a.selections[c].titulaires.includes(id) || a.selections[c].remplacants.includes(id));
+    const selec = (['Est', 'Ouest'] as Conference[]).some(
+      (c) => a.selections[c].titulaires.includes(id) || a.selections[c].remplacants.includes(id) || a.selections[c].remplacesBlesses.includes(id),
+    );
     if (selec) ajouter('allStar', '⭐', 'All-Star', 4.5, annee(a.saison));
     if (a.match.mvp === id) ajouter('mvpAsg', '⭐', 'MVP du All-Star Game', 7, annee(a.saison));
-    if (a.troisPoints.vainqueur === id) ajouter('3pts', '🎯', 'Concours à 3 points', 12, annee(a.saison));
-    if (a.dunk.vainqueur === id) ajouter('dunk', '🚀', 'Concours de dunk', 12, annee(a.saison));
+    if (a.troisPoints.vainqueur === id) ajouter('3pts', '🎯', 'Vainqueur du concours à 3 points', 12, annee(a.saison));
+    else if (a.troisPoints.tours[0]?.some((x) => x.id === id)) ajouter('3ptsPart', '🎯', 'Participant au concours à 3 points', 14.5, annee(a.saison));
+    if (a.dunk.vainqueur === id) ajouter('dunk', '🚀', 'Vainqueur du concours de dunk', 12, annee(a.saison));
+    else if (a.dunk.tours[0]?.some((x) => x.id === id)) ajouter('dunkPart', '🚀', 'Participant au concours de dunk', 14.5, annee(a.saison));
+    // Rising Stars : le match des rookies contre les sophomores.
+    if (a.rookies.mvp === id) ajouter('mvpRising', '🌟', 'MVP du Rising Stars', 7.5, annee(a.saison));
+    const rising = a.rookies.boxA.some((l) => l.id === id) ? a.rookies.nomA : a.rookies.boxB.some((l) => l.id === id) ? a.rookies.nomB : null;
+    if (rising) ajouter('rising', '🌟', 'Rising Stars (match des rookies)', 12.5, `${annee(a.saison)} (${rising.toLowerCase()})`);
   }
 
   // Récompenses mensuelles (affichées) et hebdomadaires (discrètes).
