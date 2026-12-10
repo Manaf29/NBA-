@@ -971,3 +971,4 @@ les saisons ; longueur de saison réglable.
   - Points, rebonds, passes : « Meilleur marqueur / rebondeur / passeur de la saison » pour le 1er, et « Top 5 au scoring / au rebond / aux passes » avec le rang et la moyenne pour les 2e à 5e.
   - Interceptions, contres, paniers à 3 pts (au total) : seulement le 1er.
   - L'archive de saison garde désormais le total de paniers à 3 pts (`LigneCarriere.tpm`), donc le titre à 3 pts compte à partir des saisons archivées maintenant.
+- Cérémonie des awards : nouvel ordre 6e homme, MIP, ROY, Coach, GM, DPOY, **MVP**, puis All-Rookie, All-Defensive et All-NBA (les équipes All-NBA suivent le classement du MVP).

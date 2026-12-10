@@ -31,7 +31,8 @@ export const INFOS_AWARD: Record<TypeAward, { nom: string; court: string; criter
 };
 
 /** Ordre de la cérémonie : du plus petit award jusqu'au MVP. */
-export const ORDRE_CEREMONIE: TypeAward[] = ['sixieme', 'mip', 'roy', 'coach', 'gm', 'dpoy', 'allRookie', 'allDefense', 'allNba', 'mvp'];
+// Le MVP juste après le DPOY : les équipes All-NBA suivent son classement, on le révèle donc avant les équipes.
+export const ORDRE_CEREMONIE: TypeAward[] = ['sixieme', 'mip', 'roy', 'coach', 'gm', 'dpoy', 'mvp', 'allRookie', 'allDefense', 'allNba'];
 
 export interface VoteAward {
   /** joueur (ou équipe pour coach et GM) */
