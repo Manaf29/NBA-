@@ -3678,3 +3678,35 @@ th.cliquable {
   height: 100%;
   border-radius: 4px;
 }
+
+/* Vote All-Star : bouton stats + fiche ouverte en bas de l'écran */
+.vote-candidat {
+  display: inline-flex;
+  gap: 2px;
+}
+.btn-info {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.fiche-en-bas {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.fiche-en-bas-boite {
+  width: 100%;
+  max-width: 440px;
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 8px;
+}
+.fiche-en-bas-boite .apercu-joueur {
+  width: auto;
+  max-width: none;
+}

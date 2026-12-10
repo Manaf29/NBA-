@@ -14,7 +14,7 @@ import { COMMISSAIRE } from '../../moteur/commissaire';
 import { formaterDate, nomSaison } from '../../moteur/saison';
 import type { Conference } from '../../moteur/types';
 import { Carte, NomEquipe, NomJoueur, useJeu } from '../commun';
-import { SurvolJoueur } from '../ApercuJoueur';
+import { FicheEnBas, SurvolJoueur } from '../ApercuJoueur';
 import { annee } from './allstarOutils';
 
 const voix = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(2).replace('.', ',')} M` : `${Math.round(n / 1000)} k`);
@@ -415,6 +415,7 @@ function Weekend({ a }: { a: AllStar }) {
 /** Avant le week-end : annonces (titulaires, remplaçants), ton vote de coach, ou le vote des fans provisoire. */
 function AvantWeekend() {
   const { ligue, actualiser } = useJeu();
+  const [fiche, setFiche] = useState<string | null>(null);
   const prep = ligue.allStarPrep?.saison === ligue.saison ? ligue.allStarPrep : undefined;
   const jourJ = jourAllStar(ligue);
   const ville = ligue.equipes.find((e) => e.id === villeAllStar(ligue, ligue.saison))?.ville;
@@ -483,15 +484,19 @@ function AvantWeekend() {
                     </p>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                       {candidatsVoteCoach(ligue, c).map((id) => (
-                        <SurvolJoueur key={id} id={id}>
-                          <button
-                            key={id}
-                            className={`btn ${mesVotes.includes(id) ? 'btn-principal' : ''} ${ligue.joueurs[id].equipeId === ligue.equipeJoueur ? 'btn-mien' : ''}`}
-                            onClick={() => voter(c, id)}
-                          >
-                            {ligue.joueurs[id].nom} <span className="sous-titre">{ligue.joueurs[id].poste}</span>
+                        <span key={id} className="vote-candidat">
+                          <SurvolJoueur id={id}>
+                            <button
+                              className={`btn ${mesVotes.includes(id) ? 'btn-principal' : ''} ${ligue.joueurs[id].equipeId === ligue.equipeJoueur ? 'btn-mien' : ''}`}
+                              onClick={() => voter(c, id)}
+                            >
+                              {ligue.joueurs[id].nom} <span className="sous-titre">{ligue.joueurs[id].poste}</span>
+                            </button>
+                          </SurvolJoueur>
+                          <button className="btn btn-info" title="Voir ses stats" aria-label="Voir ses stats" onClick={() => setFiche(id)}>
+                            📊
                           </button>
-                        </SurvolJoueur>
+                        </span>
                       ))}
                     </div>
                   </>
@@ -514,6 +519,7 @@ function AvantWeekend() {
           </Carte>
         );
       })}
+      <FicheEnBas id={fiche} onFermer={() => setFiche(null)} />
     </div>
   );
 }

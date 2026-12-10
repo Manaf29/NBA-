@@ -6,6 +6,7 @@ import { palmaresJoueur } from '../moteur/palmaresJoueur';
 import { profilJoueur } from '../moteur/profils';
 import { nomSaison } from '../moteur/saison';
 import { moyennes } from '../moteur/stats';
+import { classementConference } from '../moteur/classement';
 import { formaterMillions } from '../moteur/contrats';
 import { libelleContrat } from './contrat';
 import { Logo, Note, Potentiel, couleurNote, useJeu } from './commun';
@@ -13,7 +14,7 @@ import { Logo, Note, Potentiel, couleurNote, useJeu } from './commun';
 const f1 = (x: number) => x.toFixed(1).replace('.', ',');
 
 /** Fiche express d'un joueur (survol de son nom, façon Football Manager). */
-function CarteApercu({ id }: { id: string }) {
+function CarteApercu({ id, pied = 'Clique pour ouvrir sa fiche complète' }: { id: string; pied?: string }) {
   const { ligue } = useJeu();
   const j = ligue.joueurs[id];
   if (!j) return null;
@@ -26,6 +27,9 @@ function CarteApercu({ id }: { id: string }) {
     ...pal.avantPartie.map((x) => `${x.n > 1 ? `${x.n}× ` : ''}${x.libelle}`),
   ].slice(0, 4);
   const profil = profilJoueur(j);
+  const bilan = equipe
+    ? classementConference(ligue.equipes, Object.values(ligue.resultats), equipe.conference).find((l) => l.equipeId === equipe.id)
+    : undefined;
   return (
     <div className="apercu-joueur" style={{ borderTopColor: equipe?.couleurs[0] ?? 'var(--accent)' }}>
       <div className="apercu-tete">
@@ -57,12 +61,18 @@ function CarteApercu({ id }: { id: string }) {
         <div className="apercu-stats">
           <span className="sous-titre">{s ? `Saison ${nomSaison(ligue.saison)} · ${s.mj} m.` : 'Moyennes réelles'}</span>
           <strong>{f1(s ? s.pts : ref!.pts)}</strong> pts <strong>{f1(s ? s.reb : ref!.reb)}</strong> reb <strong>{f1(s ? s.ast : ref!.pas)}</strong> pd
-          {s && (
-            <>
-              {' '}
-              · {Math.round(s.fgPct * 100)} % au tir
-            </>
-          )}
+          {s && <> · {Math.round(s.fgPct * 100)} % au tir</>}
+        </div>
+      )}
+      {equipe && bilan && bilan.v + bilan.d > 0 && (
+        <div className="apercu-stats">
+          <span className="sous-titre">Équipe</span>
+          <strong>
+            {bilan.v}-{bilan.d}
+          </strong>{' '}
+          · {bilan.rang}
+          {bilan.rang === 1 ? 'er' : 'e'} à l’{equipe.conference === 'Est' ? 'Est' : 'Ouest'}
+          {bilan.serie ? ` · série ${bilan.serie}` : ''}
         </div>
       )}
       {recompenses.length > 0 && <div className="apercu-recomp">🏅 {recompenses.join(' · ')}</div>}
@@ -77,7 +87,7 @@ function CarteApercu({ id }: { id: string }) {
           );
         })}
       </div>
-      <div className="sous-titre apercu-pied">Clique pour ouvrir sa fiche complète</div>
+      {pied && <div className="sous-titre apercu-pied">{pied}</div>}
     </div>
   );
 }
@@ -125,5 +135,27 @@ export function SurvolJoueur({ id, children }: { id: string; children: ReactNode
           document.body,
         )}
     </span>
+  );
+}
+
+/** Fiche express ouverte en bas de l'écran (au toucher, sans quitter la page). */
+export function FicheEnBas({ id, onFermer }: { id: string | null; onFermer: () => void }) {
+  const { aller } = useJeu();
+  if (!id) return null;
+  return createPortal(
+    <div className="fiche-en-bas" onClick={onFermer}>
+      <div className="fiche-en-bas-boite" onClick={(e) => e.stopPropagation()}>
+        <CarteApercu id={id} pied="" />
+        <div className="ligne-actions">
+          <button className="btn" onClick={() => aller({ page: 'joueur', id })}>
+            Fiche complète
+          </button>
+          <button className="btn btn-principal" onClick={onFermer}>
+            Fermer
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
