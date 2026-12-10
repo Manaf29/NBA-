@@ -55,6 +55,15 @@ export function preparerContinuer(ligue: Ligue, maxJours = 60) {
  * veille de la trade deadline, début de l'All-Star break, jour du All-Star Game.
  */
 export function arretCalendrier(l: Ligue): Arret | null {
+  if (l.phase === 'playoffs') {
+    const fini = tourTermineHier(l);
+    return fini
+      ? {
+          raison: `Fin ${NOMS_TOURS_DE[fini]} : place ${NOMS_TOURS_DE[fini + 1].replace(/^d(u|es) /, (m) => (m === 'du ' ? 'au ' : 'aux '))}`,
+          page: 'playoffs',
+        }
+      : null;
+  }
   if (l.phase !== 'saison') return null;
   const dl = jourDeadline(l);
   if (l.jour === dl - 1) return { raison: 'Trade deadline demain : dernier jour pour les échanges', page: 'echanges' };
@@ -63,5 +72,33 @@ export function arretCalendrier(l: Ligue): Arret | null {
   if (pauseDebut !== undefined && l.jour === pauseDebut && pauseDebut < as)
     return { raison: 'All-Star break : pas de match pendant quelques jours, tes joueurs soufflent', page: 'allstar' };
   if (l.jour === as) return { raison: 'C’est le week-end du All-Star', page: 'allstar' };
+  return null;
+}
+
+/** Noms des tours de playoffs, avec l'article (« du 1er tour », « des Finales NBA »). */
+export const NOMS_TOURS_DE: Record<number, string> = {
+  1: 'du 1er tour',
+  2: 'des demi-finales de conférence',
+  3: 'des finales de conférence',
+  4: 'des Finales NBA',
+};
+const NB_SERIES: Record<number, number> = { 1: 8, 2: 4, 3: 2 };
+
+/** Premier tour de playoffs pas encore terminé (5 si tout est joué). */
+export function tourEnCours(l: Ligue): number {
+  const ouverts = l.series.filter((s) => !s.vainqueur).map((s) => s.tour);
+  if (ouverts.length) return Math.min(...ouverts);
+  const max = Math.max(0, ...l.series.map((s) => s.tour));
+  return max >= 4 ? 5 : max + 1;
+}
+
+/** Tour (1 à 3) dont la dernière série s'est terminée la veille, sinon null. */
+function tourTermineHier(l: Ligue): number | null {
+  for (const t of [1, 2, 3]) {
+    const series = l.series.filter((s) => s.tour === t);
+    if (series.length !== NB_SERIES[t] || series.some((s) => !s.vainqueur)) continue;
+    const dernier = Math.max(...series.flatMap((s) => s.matchs.map((m) => l.resultats[m]?.jour ?? -1)));
+    if (dernier === l.jour - 1) return t;
+  }
   return null;
 }

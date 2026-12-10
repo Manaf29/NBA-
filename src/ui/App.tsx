@@ -62,7 +62,7 @@ import { Sauvegardes } from './pages/Sauvegardes';
 import { SalleVue } from './pages/SalleVue';
 import { attribuerNumeros } from '../moteur/maillots';
 import { BoutonsPreparation } from './Preparation';
-import { arretCalendrier, preparerContinuer, type Arret } from '../moteur/continuer';
+import { NOMS_TOURS_DE, arretCalendrier, preparerContinuer, tourEnCours, type Arret } from '../moteur/continuer';
 import { actionsRequises, type ActionRequise } from '../moteur/actions';
 import { ActionsRequises } from './ActionsRequises';
 
@@ -337,7 +337,7 @@ export function App() {
       }
       if (cleArret) {
         setArret(cleArret);
-        if (cleArret.page === 'allstar') aller({ page: 'allstar' });
+        if (cleArret.page === 'allstar' || cleArret.page === 'playoffs') aller({ page: cleArret.page });
         return true;
       }
       return false;
@@ -412,8 +412,11 @@ export function App() {
   const phase = ligue.phase;
   const monProchain = prochainMatch(ligue, ligue.equipeJoueur);
 
-  const finDePhase = (l: Ligue) => l.phase !== phase;
-  const libelleFin = phase === 'saison' ? 'Fin de saison régulière' : phase === 'playin' ? 'Fin du play-in' : 'Fin des playoffs';
+  // En playoffs : on simule tour par tour (fin du 1er tour, des demi-finales…), jamais tout d'un coup.
+  const tourActuel = phase === 'playoffs' ? tourEnCours(ligue) : 0;
+  const finDePhase = (l: Ligue) => l.phase !== phase || (phase === 'playoffs' && tourEnCours(l) > tourActuel);
+  const libelleFin =
+    phase === 'saison' ? 'Fin de saison régulière' : phase === 'playin' ? 'Fin du play-in' : `Fin ${NOMS_TOURS_DE[Math.min(4, tourActuel)] ?? 'des playoffs'}`;
 
   const idRubrique =
     [...historique]
@@ -457,6 +460,12 @@ export function App() {
     // Le week-end All-Star s'ouvre directement.
     if (etat.arret?.page === 'allstar') {
       aller({ page: 'allstar' });
+      return;
+    }
+    // Fin d'un tour de playoffs : le tableau des séries, avec le bandeau du tour suivant.
+    if (etat.arret?.page === 'playoffs' && etat.arret.raison.startsWith('Fin ')) {
+      setArret(etat.arret);
+      aller({ page: 'playoffs' });
       return;
     }
     setArret(etat.arret?.raison === 'Jour de match' ? null : etat.arret);
