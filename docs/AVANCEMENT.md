@@ -945,3 +945,4 @@ les saisons ; longueur de saison réglable.
 - Avant-match : le rapport de l'analyste propose « Plan de jeu pour ce match » pour charger un plan sans changer de page.
 - Moteur : `src/moteur/plansTactiques.ts` (testé), stocké dans `ligue.plansTactiques` / `ligue.planActif`.
 - G-League : un joueur envoyé en G-League disparaît de la page Tactique (terrain, rotation, minutes, fin de match) et sort de ma tactique ; il revient dès qu'il est rappelé. Les plans de jeu le comptent comme indisponible et le retirent au chargement.
+- Tactique : le banc (« Cinq de départ et minutes ») et le tableau Rotation sont classés par minutes jouées (titulaires d'abord dans le tableau) ; sans minutes réglées, par note.

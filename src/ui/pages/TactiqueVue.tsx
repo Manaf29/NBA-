@@ -42,6 +42,9 @@ export function TactiqueVue() {
   const minutes = Object.fromEntries(Object.entries(t.minutes ?? {}).filter(([id]) => present(id)));
   const totalMinutes = sommeMinutes(minutes);
   const fin = (t.finDeMatch ?? []).filter(present);
+  // Titulaires d'abord, puis les remplaçants par minutes jouées (sans réglage : par note, comme la rotation du staff).
+  const parMinutes = (a: (typeof joueurs)[number], b: (typeof joueurs)[number]) => (minutes[b.id] ?? -1) - (minutes[a.id] ?? -1) || b.general - a.general;
+  const ordreRotation = [...joueurs.filter((j) => cinq.includes(j.id)).sort(parMinutes), ...joueurs.filter((j) => !cinq.includes(j.id)).sort(parMinutes)];
 
   const basculer = (liste: string[], id: string, max: number) =>
     liste.includes(id) ? liste.filter((x) => x !== id) : liste.length < max ? [...liste, id] : liste;
@@ -144,7 +147,7 @@ export function TactiqueVue() {
               </tr>
             </thead>
             <tbody>
-              {joueurs.map((j) => (
+              {ordreRotation.map((j) => (
                 <tr key={j.id}>
                   <td className="gauche">
                     <NomJoueur id={j.id} /> {j.blessure && <span className="badge rouge">Blessé</span>}
@@ -240,7 +243,8 @@ function Terrain({
 }) {
   const [sel, setSel] = useState<{ slot?: number; banc?: string } | null>(null);
   const parId = Object.fromEntries(joueurs.map((j) => [j.id, j]));
-  const banc = joueurs.filter((j) => !cinq.includes(j.id));
+  // Remplaçants classés par minutes (les plus utilisés d'abord) ; sans minutes réglées : l'ordre de rotation du staff (note).
+  const banc = joueurs.filter((j) => !cinq.includes(j.id)).sort((a, b) => (minutes[b.id] ?? -1) - (minutes[a.id] ?? -1) || b.general - a.general);
   const placer = (slot: number, id: string) => {
     const c = [...cinq];
     const ancien = c.indexOf(id);
