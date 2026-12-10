@@ -938,3 +938,9 @@ les saisons ; longueur de saison réglable.
 - Statistiques de la ligue : chaque catégorie montre le top 5, avec « Voir le top 20 » par carte et un bouton « Voir le top 20 partout ».
 - Vote All-Star des coachs : bouton 📊 à côté de chaque candidat. Il ouvre en bas de l'écran une fiche rapide (stats de la saison, bilan et rang de son équipe, attributs) sans quitter la page ; pratique sur téléphone où le survol n'existe pas. L'aperçu au survol affiche aussi le bilan de l'équipe.
 - Aperçu au survol : il réagit à la souris elle-même (événements pointeur) au lieu de `(hover: hover)`, qui était faux sur un Chromebook à écran tactile et coupait l'aperçu sur PC.
+
+### Plans de jeu enregistrés
+- Page Tactique : carte « 💾 Mes plans de jeu ». On enregistre la tactique actuelle sous un nom (réglages, cinq de départ, minutes, fin de match), on la recharge en un clic, on la met à jour ou on la supprime (12 plans max). Le plan en cours est affiché, avec « modifié depuis » si on a retouché.
+- Un joueur parti depuis l'enregistrement est retiré au chargement ; le moteur complète le cinq automatiquement. Le plan enregistré n'est pas modifié.
+- Avant-match : le rapport de l'analyste propose « Plan de jeu pour ce match » pour charger un plan sans changer de page.
+- Moteur : `src/moteur/plansTactiques.ts` (testé), stocké dans `ligue.plansTactiques` / `ligue.planActif`.

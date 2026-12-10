@@ -14,6 +14,7 @@ import {
 } from '../../moteur/tactiques';
 import { choisirCinq } from '../../moteur/match';
 import { Carte, NomJoueur, Note, useJeu } from '../commun';
+import { PlansTactiques } from '../PlansTactiques';
 
 export function TactiqueVue() {
   const { ligue, actualiser } = useJeu();
@@ -39,9 +40,20 @@ export function TactiqueVue() {
   const totalMinutes = sommeMinutes(t.minutes);
   const fin = t.finDeMatch ?? [];
 
-  const basculer = (liste: string[], id: string, max: number) => (liste.includes(id) ? liste.filter((x) => x !== id) : liste.length < max ? [...liste, id] : liste);
+  const basculer = (liste: string[], id: string, max: number) =>
+    liste.includes(id) ? liste.filter((x) => x !== id) : liste.length < max ? [...liste, id] : liste;
 
-  const Choix = <K extends string>({ titre, valeur, options, onChange }: { titre: string; valeur: K; options: Record<K, string>; onChange: (v: K) => void }) => (
+  const Choix = <K extends string>({
+    titre,
+    valeur,
+    options,
+    onChange,
+  }: {
+    titre: string;
+    valeur: K;
+    options: Record<K, string>;
+    onChange: (v: K) => void;
+  }) => (
     <label className="champ-tactique">
       <span>{titre}</span>
       <select className="btn" value={valeur} onChange={(e) => onChange(e.target.value as K)}>
@@ -57,6 +69,7 @@ export function TactiqueVue() {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
+      <PlansTactiques tactique={t} />
       <Carte titre="Tactique de l'équipe">
         <p className="sous-titre">
           {perso
@@ -105,13 +118,15 @@ export function TactiqueVue() {
           setCinq={(c) => changer({ cinq: c, cinqOrdonne: true })}
           setMinutes={(m) => changer({ minutes: Object.keys(m).length ? m : undefined })}
         />
-        <p className="sous-titre">Total des minutes saisies : {totalMinutes} / 240 {totalMinutes && totalMinutes !== 240 ? '(ramené à 240 en match)' : ''}</p>
+        <p className="sous-titre">
+          Total des minutes saisies : {totalMinutes} / 240 {totalMinutes && totalMinutes !== 240 ? '(ramené à 240 en match)' : ''}
+        </p>
       </Carte>
 
       <Carte titre="Rotation">
         <p className="sous-titre">
-          Coche ton cinq de départ (5 joueurs) et tes joueurs de fin de match serrée (5 joueurs). Les minutes sont optionnelles : vide = automatique ;
-          le total est ramené à 240 minutes. Un joueur blessé est remplacé automatiquement.
+          Coche ton cinq de départ (5 joueurs) et tes joueurs de fin de match serrée (5 joueurs). Les minutes sont optionnelles : vide = automatique ; le total
+          est ramené à 240 minutes. Un joueur blessé est remplacé automatiquement.
         </p>
         <div className="table-defile">
           <table>
@@ -237,7 +252,9 @@ function Terrain({
   const Minutes = ({ id }: { id: string }) => (
     <div className="ter-min" onClick={(e) => e.stopPropagation()}>
       <button onClick={() => regler(id, -2)}>−</button>
-      <span title="Double-clic : automatique" onDoubleClick={() => auto(id)}>{minutes[id] !== undefined ? `${minutes[id]}′` : 'auto'}</span>
+      <span title="Double-clic : automatique" onDoubleClick={() => auto(id)}>
+        {minutes[id] !== undefined ? `${minutes[id]}′` : 'auto'}
+      </span>
       <button onClick={() => regler(id, 2)}>+</button>
     </div>
   );

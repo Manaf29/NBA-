@@ -1,3 +1,4 @@
+import { ChoixPlanRapide } from './PlansTactiques';
 import { rapportAdversaire } from '../moteur/analyste';
 import { rapportEquipe, tactiqueProbable, type LigneDomaine } from '../moteur/rapportEquipe';
 import { equipeParId } from '../moteur/saison';
@@ -109,6 +110,7 @@ export function RapportAnalyste({ advId }: { advId: string }) {
           {r.fiabilite < 55 ? ' (rapport sommaire : un meilleur analyste en verrait plus)' : ''}
         </span>
       </p>
+      <ChoixPlanRapide />
     </Carte>
   );
 }

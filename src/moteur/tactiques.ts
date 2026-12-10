@@ -26,6 +26,15 @@ export interface Tactique {
   finDeMatch?: string[];
 }
 
+/** Un plan de jeu enregistré par le joueur (ex. « Contre les gros », « Small ball »). */
+export interface PlanTactique {
+  nom: string;
+  tactique: Tactique;
+  /** saison et jour de la dernière sauvegarde */
+  saison: number;
+  jour: number;
+}
+
 export const TACTIQUE_DEFAUT: Tactique = { rythme: 'normal', attaque: 'equilibre', volume3: 'normal', defense: 'individuelle', priseADeux: false };
 
 export const LIBELLES = {
@@ -125,7 +134,19 @@ export interface EffetsTactiques {
 }
 
 export function effets(att: Tactique, def: Tactique, attaquants: Joueur[], defenseurs: Joueur[]): EffetsTactiques {
-  const e: EffetsTactiques = { duree: 1, pertes: 1, part3: 1, partCercle: 0, p3: 0, pMi: 0, pCercle: 0, concentration: 1.25, passes: 1, fatigueAtt: 1, fatigueDef: 1 };
+  const e: EffetsTactiques = {
+    duree: 1,
+    pertes: 1,
+    part3: 1,
+    partCercle: 0,
+    p3: 0,
+    pMi: 0,
+    pCercle: 0,
+    concentration: 1.25,
+    passes: 1,
+    fatigueAtt: 1,
+    fatigueDef: 1,
+  };
   const tir3 = moyenne(attaquants.map((j) => j.attributs.tir3));
   const passe = moyenne(attaquants.map((j) => j.attributs.passe));
   // Rythme

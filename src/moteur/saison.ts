@@ -91,7 +91,7 @@ import { publierPrevisions, type Previsions } from './previsions';
 import { biaisPerformance, equilibrerNotes, faireEvoluer, niveauLigue, type BilanEvolutions } from './progression';
 import { publierRecompenses, type Ladder, type Recompense } from './recompenses';
 import { Aleatoire, hacher } from './rng';
-import { ajusterContre, tactiqueAuto, type Tactique } from './tactiques';
+import { ajusterContre, tactiqueAuto, type PlanTactique, type Tactique } from './tactiques';
 import type { Conference, Equipe, Joueur, LigneStats, PhaseMatch, Poste, ResultatMatch, StatsCumul } from './types';
 
 export const VERSION_SAUVEGARDE = 11;
@@ -232,6 +232,10 @@ export interface Ligue {
   niveauReference: number;
   /** Tactiques choisies par toi (les équipes de l'IA choisissent la leur à chaque match). */
   tactiques?: Record<string, Tactique>;
+  /** mes plans de jeu enregistrés (tactique + cinq + minutes), à recharger selon l'adversaire */
+  plansTactiques?: PlanTactique[];
+  /** nom du dernier plan chargé ou enregistré */
+  planActif?: string;
   /** Ton personnage (GM et head coach). */
   coach: Coach;
   /** Staff de ton club. */
