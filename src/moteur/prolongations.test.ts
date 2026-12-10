@@ -43,3 +43,35 @@ describe('prolongations de contrat', () => {
     expect(prolongationImpossible(l, j)).toBeNull();
   });
 });
+
+describe('options de contrat', () => {
+  it('prolongation avec option, option joueur refusée par un joueur sous-payé, option équipe refusée par moi', async () => {
+    const { optionsDeContrat } = await import('./intersaison');
+    const { deciderOptionEquipe } = await import('./prolongations');
+    const l = nouvellePartie('BOS', 13);
+    const mes = Object.values(l.joueurs).filter((x) => x.equipeId === 'BOS' && x.contrat && x.contrat.type !== 'twoWay' && x.age < 33);
+    // 1) prolongation de 3 ans avec option joueur : l'option est posée sur le nouveau contrat
+    const a = mes[0];
+    a.contrat!.annees = 1;
+    delete a.demandeTransfert;
+    const d = demandeProlongation(l, a);
+    expect(proposerProlongation(l, a.id, d.salaire, 1, 'joueur').ok).toBe(false); // option : 2 ans minimum
+    const r = proposerProlongation(l, a.id, Math.min(d.salaire * 1.1, maxProlongation(l, a)), 3, 'joueur');
+    expect(r.ok).toBe(true);
+    // 2) option joueur : il est très sous-payé, il la refuse
+    const b = mes[1];
+    b.contrat = { salaire: 2e6, annees: 2, type: 'standard', option: 'joueur' };
+    // 3) option équipe : je la refuse
+    const c = mes[2];
+    c.contrat = { salaire: 5e6, annees: 2, type: 'standard', option: 'equipe' };
+    deciderOptionEquipe(l, c.id, 'refusee');
+    avancerContrats(l);
+    optionsDeContrat(l);
+    finsDeContrat(l, new Aleatoire(2));
+    expect(a.contrat?.option).toBe('joueur');
+    expect(a.contrat?.annees).toBe(3);
+    expect(b.equipeId).toBe('FA');
+    expect(b.droitsBird).toBe('BOS');
+    expect(c.equipeId).toBe('FA');
+  });
+});

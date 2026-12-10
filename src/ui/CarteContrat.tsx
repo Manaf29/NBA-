@@ -1,4 +1,4 @@
-import { formaterMillions, seuilsCap } from '../moteur/contrats';
+import { formaterMillions, seuilsCap, valeurMarche } from '../moteur/contrats';
 import { nomSaison } from '../moteur/saison';
 import type { Joueur } from '../moteur/types';
 import { Carte, NomEquipe, useJeu } from './commun';
@@ -7,6 +7,8 @@ import {
   demandeProlongation,
   evaluerProlongation,
   maxProlongation,
+  deciderOptionEquipe,
+  optionEquipeADecider,
   prolongationImpossible,
   proposerProlongation,
   saisonDebutProlongation,
@@ -115,11 +117,21 @@ export function CarteContrat({ j }: { j: Joueur }) {
       {c.prolongation ? (
         <p style={{ marginBottom: 0 }}>
           ✍️ <strong>Prolongation signée</strong> : {formaterMillions(c.prolongation.salaire)} par saison sur {c.prolongation.annees} an
-          {c.prolongation.annees > 1 ? 's' : ''}, de {nomSaison(fin + 1)} à {nomSaison(fin + c.prolongation.annees)}.
+          {c.prolongation.annees > 1 ? 's' : ''}, de {nomSaison(fin + 1)} à {nomSaison(fin + c.prolongation.annees)}
+          {c.prolongation.option ? ` (dernière année en option ${c.prolongation.option === 'joueur' ? 'joueur' : 'équipe'})` : ''}.
         </p>
       ) : (
         <p className="sous-titre" style={{ marginBottom: 0 }}>
           Fin de contrat : <strong>{statutFin.sigle}</strong>. {statutFin.texte}
+        </p>
+      )}
+      {optionEquipeADecider(ligue, j) && <DecisionOptionEquipe j={j} />}
+      {c.option === 'joueur' && c.annees === 2 && (
+        <p className="sous-titre">
+          🔓 Option joueur sur {nomSaison(ligue.saison + 1)} : c’est lui qui décidera cet été.{' '}
+          {valeurMarche(j, ligue.saison + 1) > c.salaire * 1.05 * 1.1
+            ? 'Il vaut plus cher sur le marché : il risque de la refuser et de partir. Prolonge-le pour le garder.'
+            : 'Son salaire est au niveau de sa valeur : il devrait la lever.'}
         </p>
       )}
       {j.equipeId === ligue.equipeJoueur && !c.prolongation && <NegociationProlongation j={j} />}
@@ -134,11 +146,13 @@ function NegociationProlongation({ j }: { j: Joueur }) {
   const demande = demandeProlongation(ligue, j);
   const [salaireM, setSalaireM] = useState(() => Math.round(demande.salaire / 1e5) / 10);
   const [annees, setAnnees] = useState(demande.annees);
+  const [option, setOption] = useState<'' | 'joueur' | 'equipe'>('');
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
   if (raison && !message) return <p className="sous-titre">✍️ {raison}</p>;
   const salaire = Math.round(salaireM * 1e6);
   const max = maxProlongation(ligue, j);
-  const avis = avisJoueur(evaluerProlongation(ligue, j, salaire, annees));
+  const opt = annees >= 2 && option ? option : undefined;
+  const avis = avisJoueur(evaluerProlongation(ligue, j, salaire, annees, opt));
   const debut = saisonDebutProlongation(ligue, j);
   return (
     <div className="prolongation">
@@ -173,10 +187,21 @@ function NegociationProlongation({ j }: { j: Joueur }) {
                 ))}
               </select>
             </label>
+            <label
+              className="sous-titre"
+              title="Option sur la dernière année : le joueur (option joueur) ou le club (option équipe) choisit de la jouer ou non"
+            >
+              Dernière année{' '}
+              <select className="btn" value={option} disabled={annees < 2} onChange={(e) => setOption(e.target.value as '' | 'joueur' | 'equipe')}>
+                <option value="">Garantie</option>
+                <option value="joueur">Option joueur (il aime)</option>
+                <option value="equipe">Option équipe (il aime moins)</option>
+              </select>
+            </label>
             <button
               className="btn btn-principal"
               onClick={async () => {
-                const r = proposerProlongation(ligue, j.id, salaire, annees);
+                const r = proposerProlongation(ligue, j.id, salaire, annees, opt);
                 setMessage({ ok: r.ok, texte: r.message });
                 await actualiser();
               }}
@@ -191,6 +216,34 @@ function NegociationProlongation({ j }: { j: Joueur }) {
       )}
       {message && <p style={{ marginBottom: 0, color: message.ok ? 'var(--vert)' : 'var(--rouge)' }}>{message.texte}</p>}
       {raison && <p className="sous-titre">{raison}</p>}
+    </div>
+  );
+}
+
+/** Option d'équipe sur la saison prochaine : je la lève (il reste) ou je la refuse (il devient libre cet été). */
+function DecisionOptionEquipe({ j }: { j: Joueur }) {
+  const { ligue, actualiser } = useJeu();
+  const c = j.contrat!;
+  const refusee = c.decisionOption === 'refusee';
+  const choisir = async (d: 'exercee' | 'refusee') => {
+    deciderOptionEquipe(ligue, j.id, d);
+    await actualiser();
+  };
+  return (
+    <div style={{ marginTop: 10 }}>
+      <h3 style={{ margin: '0 0 4px' }}>🔒 Option équipe {nomSaison(ligue.saison + 1)}</h3>
+      <p className="sous-titre" style={{ marginTop: 0 }}>
+        À toi de décider avant l’été : lever l’option ({formaterMillions(Math.round(c.salaire * 1.05))} la saison prochaine) ou la refuser (il devient agent
+        libre, tu gardes ses Bird rights). Décision actuelle : <strong>{refusee ? 'refusée' : 'levée'}</strong>.
+      </p>
+      <div className="ligne-actions">
+        <button className={`btn ${!refusee ? 'btn-principal' : ''}`} onClick={() => choisir('exercee')}>
+          Lever l’option (il reste)
+        </button>
+        <button className={`btn ${refusee ? 'btn-principal' : ''}`} onClick={() => choisir('refusee')}>
+          Refuser l’option (il part)
+        </button>
+      </div>
     </div>
   );
 }

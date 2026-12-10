@@ -4,6 +4,7 @@
 import { masseSalariale, seuilsCap, valeurMarche, type Contrat } from './contrats';
 import { bruitStable, type Aleatoire } from './rng';
 import { publier } from './actualites';
+import { notifier } from './notifications';
 import { resumeCarriere } from './reconversion';
 import type { Ligue } from './saison';
 import type { Joueur } from './types';
@@ -140,6 +141,34 @@ export function nouveauContrat(_j: Joueur, salaire: number, annees: number, sais
 }
 
 /**
+ * Options de contrat (appelée après le décompte des contrats, avant les fins de contrat) : la dernière année
+ * d'un contrat avec option est décidée maintenant.
+ * - Option joueur : il la refuse (et devient agent libre) s'il vaut nettement plus sur le marché.
+ * - Option équipe : ton choix pour ton club (exercée par défaut) ; l'IA la lève si le joueur vaut son salaire.
+ */
+export function optionsDeContrat(ligue: Ligue): void {
+  for (const j of Object.values(ligue.joueurs)) {
+    const c = j.contrat;
+    if (!c?.option || c.annees !== 1 || j.equipeId === AGENT_LIBRE) continue;
+    const valeur = valeurMarche(j, ligue.saison);
+    const mien = j.equipeId === ligue.equipeJoueur;
+    let reste: boolean;
+    if (c.option === 'joueur') reste = valeur <= c.salaire * 1.1 || j.age >= 34;
+    else reste = mien ? c.decisionOption !== 'refusee' : valeur >= c.salaire * 0.85;
+    const qui = c.option === 'joueur' ? 'option joueur' : 'option équipe';
+    const texte = reste
+      ? `${j.nom} : ${qui} levée, il reste une saison de plus (${(c.salaire / 1e6).toFixed(1).replace('.', ',')} M$).`
+      : c.option === 'joueur'
+        ? `${j.nom} refuse son option joueur et teste le marché.`
+        : `${j.nom} : option équipe refusée, il devient libre.`;
+    if (!reste) c.annees = 0;
+    delete c.option;
+    delete c.decisionOption;
+    if (mien) notifier(ligue, { cat: 'contrat', titre: reste ? `Option levée : ${j.nom}` : `${j.nom} devient libre`, texte, joueurId: j.id });
+  }
+}
+
+/**
  * Fins de contrat (appelée quand la nouvelle saison commence, contrats déjà décomptés) :
  * l'équipe prolonge si le joueur vaut son prix et qu'elle a besoin de lui ; sinon il devient agent libre.
  */
@@ -151,6 +180,7 @@ export function finsDeContrat(ligue: Ligue, rng: Aleatoire): void {
     const prol = j.contrat.prolongation;
     if (prol) {
       j.contrat = nouveauContrat(j, prol.salaire, prol.annees, ligue.saison);
+      if (prol.option && prol.annees >= 2) j.contrat.option = prol.option;
       delete j.discussionProlongation;
       continue;
     }

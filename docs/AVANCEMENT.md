@@ -961,3 +961,7 @@ les saisons ; longueur de saison réglable.
 - Une fois signée, la prolongation est enregistrée sur le contrat (`contrat.prolongation`) et devient le nouveau contrat à la fin de l'ancien (`finsDeContrat`) : le joueur ne passe pas par la free agency. Elle suit le joueur s'il est échangé.
 - Page équipe (onglets Aperçu et Effectif) : carte « ✍️ Contrats à prolonger » avec la fin de contrat, la demande et un bouton Négocier.
 - Moteur : `src/moteur/prolongations.ts` (testé).
+- Options de contrat :
+  - La prolongation peut mettre la dernière année en option joueur (le joueur aime) ou en option équipe (il aime moins), même effet que dans `evaluerOffre`. Il faut au moins 2 ans pour une option.
+  - Les options sont maintenant vraiment traitées à l'intersaison (`optionsDeContrat`, avant `finsDeContrat`). Option joueur : il la refuse s'il vaut plus de 110 % de son salaire sur le marché (sauf à 34 ans et plus). Option équipe : je décide sur la fiche (« Lever » / « Refuser », levée par défaut) ; l'IA la lève si le joueur vaut au moins 85 % de son salaire. Si l'option est refusée, il devient agent libre (Bird rights conservés).
+  - La fiche prévient quand une option joueur risque d'être refusée.

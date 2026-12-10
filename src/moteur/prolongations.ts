@@ -46,18 +46,39 @@ export function maxProlongation(ligue: Ligue, j: Joueur): number {
 }
 
 /** Avis du joueur (1 = ce qu'il attend). Même calcul que la free agency, avec un bonus de fidélité et de moral. */
-export function evaluerProlongation(ligue: Ligue, j: Joueur, salaire: number, annees: number): number {
+export type OptionContrat = 'joueur' | 'equipe' | undefined;
+
+export function evaluerProlongation(ligue: Ligue, j: Joueur, salaire: number, annees: number, option?: OptionContrat): number {
   const moi = ligue.equipeJoueur;
-  const base = evaluerOffre(ligue, j, { equipeId: moi, salaire, annees, role: roleProbable(ligue, moi, j) }, undefined, demandeProlongation(ligue, j));
+  const opt = annees >= 2 && option ? { option } : {};
+  const base = evaluerOffre(ligue, j, { equipeId: moi, salaire, annees, role: roleProbable(ligue, moi, j), ...opt }, undefined, demandeProlongation(ligue, j));
   return Math.round((base + 0.05 * personnalite(j).fidelite + (j.moral - 60) / 500) * 1000) / 1000;
 }
 
-export function avisProlongation(ligue: Ligue, j: Joueur, salaire: number, annees: number) {
-  return avisJoueur(evaluerProlongation(ligue, j, salaire, annees));
+export function avisProlongation(ligue: Ligue, j: Joueur, salaire: number, annees: number, option?: OptionContrat) {
+  return avisJoueur(evaluerProlongation(ligue, j, salaire, annees, option));
+}
+
+/** Option d'équipe sur la saison prochaine : tu décides avant l'été (exercée = il reste ; refusée = il devient libre). */
+export function optionEquipeADecider(ligue: Ligue, j: Joueur): boolean {
+  const c = j.contrat;
+  return j.equipeId === ligue.equipeJoueur && c?.option === 'equipe' && c.annees === 2;
+}
+
+export function deciderOptionEquipe(ligue: Ligue, joueurId: string, decision: 'exercee' | 'refusee'): void {
+  const j = ligue.joueurs[joueurId];
+  if (!j || !optionEquipeADecider(ligue, j)) return;
+  j.contrat!.decisionOption = decision;
 }
 
 /** Tu proposes une prolongation. Le joueur accepte si l'offre lui convient ; trop de refus et il coupe la discussion un mois. */
-export function proposerProlongation(ligue: Ligue, joueurId: string, salaire: number, annees: number): { ok: boolean; message: string } {
+export function proposerProlongation(
+  ligue: Ligue,
+  joueurId: string,
+  salaire: number,
+  annees: number,
+  option?: OptionContrat,
+): { ok: boolean; message: string } {
   const j = ligue.joueurs[joueurId];
   if (!j) return { ok: false, message: 'Joueur introuvable.' };
   const raison = prolongationImpossible(ligue, j);
@@ -69,7 +90,8 @@ export function proposerProlongation(ligue: Ligue, joueurId: string, salaire: nu
   if (salaire < s.minimum) return { ok: false, message: `Le salaire minimum est de ${formaterMillions(s.minimum)}.` };
   const max = maxProlongation(ligue, j);
   if (salaire > max + 1) return { ok: false, message: `Au-dessus du contrat max autorisé (${formaterMillions(max)}).` };
-  const score = evaluerProlongation(ligue, j, salaire, annees);
+  if (option && annees < 2) return { ok: false, message: 'Une option porte sur la dernière année : il faut au moins 2 ans.' };
+  const score = evaluerProlongation(ligue, j, salaire, annees, option);
   if (score < 0.97) {
     const d = j.discussionProlongation?.saison === ligue.saison ? j.discussionProlongation : { saison: ligue.saison, jour: ligue.jour, refus: 0 };
     d.refus++;
@@ -85,10 +107,11 @@ export function proposerProlongation(ligue: Ligue, joueurId: string, salaire: nu
         : `${j.nom} refuse (${avisJoueur(score).texte.toLowerCase().replace(/\.$/, '')}). Son agent parle d’environ ${formaterMillions(dem.salaire)} sur ${dem.annees} ans.`,
     };
   }
-  j.contrat!.prolongation = { salaire: Math.round(salaire), annees, signeeSaison: ligue.saison };
+  j.contrat!.prolongation = { salaire: Math.round(salaire), annees, signeeSaison: ligue.saison, ...(option ? { option } : {}) };
   delete j.discussionProlongation;
   j.moral = Math.min(95, j.moral + 6);
-  const texte = `${j.nom} prolonge de ${annees} an${annees > 1 ? 's' : ''} (${formaterMillions(salaire)} par saison à partir de ${nomSaison(debut)}).`;
+  const clause = option === 'joueur' ? ', dernière année en option joueur' : option === 'equipe' ? ', dernière année en option équipe' : '';
+  const texte = `${j.nom} prolonge de ${annees} an${annees > 1 ? 's' : ''} (${formaterMillions(salaire)} par saison à partir de ${nomSaison(debut)}${clause}).`;
   noter(ligue, { type: 'prolongation', joueurId: j.id, nom: j.nom, equipeId: j.equipeId, salaire: Math.round(salaire), annees, texte });
   notifier(ligue, { cat: 'contrat', titre: `✍️ ${j.nom} prolonge`, texte, joueurId: j.id });
   return { ok: true, message: texte };

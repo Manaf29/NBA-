@@ -81,6 +81,7 @@ import {
   completerTwoWay,
   departsEtranger,
   finsDeContrat,
+  optionsDeContrat,
   retoursEtranger,
   marcheAgentsLibres,
   retraites,
@@ -1217,6 +1218,7 @@ export function ouvrirIntersaison(ligue: Ligue): void {
     j.forme = 0;
     j.moral = 60;
   }
+  optionsDeContrat(ligue);
   finsDeContrat(ligue, rng);
   // Ceux qui jouaient à l'étranger : progression d'une saison là-bas, et retour en NBA pour certains.
   retoursEtranger(ligue, rng, (j) => {

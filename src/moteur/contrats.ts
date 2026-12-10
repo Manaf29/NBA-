@@ -11,7 +11,9 @@ export interface Contrat {
   /** dernière saison du contrat : option du joueur ou de l'équipe */
   option?: 'joueur' | 'equipe';
   /** prolongation signée en cours de contrat : nouveau contrat qui démarre à la fin de celui-ci */
-  prolongation?: { salaire: number; annees: number; signeeSaison: number };
+  prolongation?: { salaire: number; annees: number; signeeSaison: number; option?: 'joueur' | 'equipe' };
+  /** ta décision sur une option d'équipe (par défaut : exercée, le joueur reste) */
+  decisionOption?: 'exercee' | 'refusee';
 }
 
 export interface SeuilsCap {
