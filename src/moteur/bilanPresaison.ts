@@ -1,4 +1,4 @@
-import type { Joueur, ResultatMatch } from "./types";
+import type { Joueur, ResultatMatch } from './types';
 
 /** Stats cumulées d'un joueur sur les matchs de présaison. */
 export interface StatsPresaison {
@@ -47,18 +47,12 @@ export interface BilanPresaison {
 
 /** Évaluation simple d'un joueur par match (sert à désigner le meilleur joueur de la présaison). */
 export const evalPresaison = (s: StatsPresaison) =>
-  (s.pts +
-    s.reb * 0.9 +
-    s.ast * 1.2 +
-    (s.stl + s.blk) * 1.5 -
-    s.tov -
-    (s.fga - s.fgm) * 0.4) /
-  Math.max(1, s.mj);
+  (s.pts + s.reb * 0.9 + s.ast * 1.2 + (s.stl + s.blk) * 1.5 - s.tov - (s.fga - s.fgm) * 0.4) / Math.max(1, s.mj);
 
 const pct = (m: number, a: number) => (a > 0 ? (100 * m) / a : 0);
-const v1 = (x: number) => x.toFixed(1).replace(".", ",");
+const v1 = (x: number) => x.toFixed(1).replace('.', ',');
 
-function moyennes(lignes: ResultatMatch["box"], n: number): MoyennesEquipe {
+function moyennes(lignes: ResultatMatch['box'], n: number): MoyennesEquipe {
   const t = {
     pts: 0,
     fgm: 0,
@@ -103,11 +97,7 @@ function moyennes(lignes: ResultatMatch["box"], n: number): MoyennesEquipe {
 }
 
 /** Bilan des matchs de présaison de ton équipe : stats des joueurs, de l'équipe, et ce qu'en retient le staff. */
-export function bilanPresaison(
-  resultats: ResultatMatch[],
-  moi: string,
-  joueurs: Record<string, Joueur>,
-): BilanPresaison | null {
+export function bilanPresaison(resultats: ResultatMatch[], moi: string, joueurs: Record<string, Joueur>): BilanPresaison | null {
   if (!resultats.length) return null;
   const parJoueur = new Map<string, StatsPresaison>();
   let victoires = 0;
@@ -160,9 +150,7 @@ export function bilanPresaison(
   }
   const n = resultats.length;
   const liste = [...parJoueur.values()];
-  const meilleur = [...liste].sort(
-    (a, b) => evalPresaison(b) - evalPresaison(a),
-  )[0];
+  const meilleur = [...liste].sort((a, b) => evalPresaison(b) - evalPresaison(a))[0];
   const nous = moyennes(
     resultats.flatMap((r) => r.box.filter((l) => l.equipeId === moi)),
     n,
@@ -172,66 +160,38 @@ export function bilanPresaison(
     n,
   );
 
-  const nom = (id: string) => joueurs[id]?.nom ?? "Un joueur";
+  const nom = (id: string) => joueurs[id]?.nom ?? 'Un joueur';
   const notes: string[] = [];
   const d = n - victoires;
   notes.push(
-    `Bilan : ${victoires} victoire${victoires > 1 ? "s" : ""}, ${d} défaite${d > 1 ? "s" : ""} (écart moyen ${ecart >= 0 ? "+" : ""}${v1(ecart / n)}).`,
+    `Bilan : ${victoires} victoire${victoires > 1 ? 's' : ''}, ${d} défaite${d > 1 ? 's' : ''} (écart moyen ${ecart >= 0 ? '+' : ''}${v1(ecart / n)}).`,
   );
   const marqueur = [...liste].sort((a, b) => b.pts / b.mj - a.pts / a.mj)[0];
-  if (marqueur)
-    notes.push(
-      `Meilleur marqueur : ${nom(marqueur.joueurId)}, ${v1(marqueur.pts / marqueur.mj)} pts par match.`,
-    );
+  if (marqueur) notes.push(`Meilleur marqueur : ${nom(marqueur.joueurId)}, ${v1(marqueur.pts / marqueur.mj)} pts par match.`);
 
   // Bonne surprise : un joueur du fond du banc (hors des 7 meilleures notes) qui a beaucoup apporté.
-  const parNote = [...liste].sort(
-    (a, b) =>
-      (joueurs[b.joueurId]?.general ?? 0) - (joueurs[a.joueurId]?.general ?? 0),
-  );
+  const parNote = [...liste].sort((a, b) => (joueurs[b.joueurId]?.general ?? 0) - (joueurs[a.joueurId]?.general ?? 0));
   const cinq = new Set(parNote.slice(0, 7).map((s) => s.joueurId));
-  const surprise = parNote
-    .filter((s) => !cinq.has(s.joueurId) && s.mj >= Math.min(2, n))
-    .sort((a, b) => evalPresaison(b) - evalPresaison(a))[0];
+  const surprise = parNote.filter((s) => !cinq.has(s.joueurId) && s.mj >= Math.min(2, n)).sort((a, b) => evalPresaison(b) - evalPresaison(a))[0];
   if (surprise && evalPresaison(surprise) >= 10)
     notes.push(
-      `Bonne surprise : ${nom(surprise.joueurId)} (note ${joueurs[surprise.joueurId]?.general ?? "?"}) tourne à ${v1(surprise.pts / surprise.mj)} pts en ${Math.round(surprise.min / surprise.mj)} min.`,
+      `Bonne surprise : ${nom(surprise.joueurId)} (note ${joueurs[surprise.joueurId]?.general ?? '?'}) tourne à ${v1(surprise.pts / surprise.mj)} pts en ${Math.round(surprise.min / surprise.mj)} min.`,
     );
   // Une star en manque d'adresse.
-  const maladroit = parNote
-    .slice(0, 3)
-    .find((s) => s.fga >= 8 * s.mj * 0.75 && pct(s.fgm, s.fga) < 40);
+  const maladroit = parNote.slice(0, 3).find((s) => s.fga >= 8 * s.mj * 0.75 && pct(s.fgm, s.fga) < 40);
   if (maladroit)
     notes.push(
       `${nom(maladroit.joueurId)} a manqué d’adresse (${Math.round(pct(maladroit.fgm, maladroit.fga))} % aux tirs) : rien d’inquiétant en présaison, mais à surveiller.`,
     );
 
-  if (nous.tp >= 38)
-    notes.push(
-      `Adresse à 3 pts au rendez-vous : ${Math.round(nous.tp)} % de réussite.`,
-    );
-  else if (nous.tp <= 32)
-    notes.push(
-      `Le tir à 3 pts n’est pas encore réglé : ${Math.round(nous.tp)} % de réussite.`,
-    );
-  if (eux.pts <= 106)
-    notes.push(
-      `Défense solide : ${Math.round(eux.pts)} pts encaissés par match.`,
-    );
-  else if (eux.pts >= 118)
-    notes.push(
-      `Défense à revoir : ${Math.round(eux.pts)} pts encaissés par match.`,
-    );
-  if (nous.reb - eux.reb >= 5)
-    notes.push(`Domination au rebond (+${v1(nous.reb - eux.reb)} par match).`);
-  else if (eux.reb - nous.reb >= 5)
-    notes.push(`Bousculés au rebond (−${v1(eux.reb - nous.reb)} par match).`);
-  if (nous.tov >= 16)
-    notes.push(`Trop de pertes de balle (${v1(nous.tov)} par match).`);
-  else if (nous.ast >= 28)
-    notes.push(
-      `Le ballon circule bien : ${v1(nous.ast)} passes décisives par match.`,
-    );
+  if (nous.tp >= 38) notes.push(`Adresse à 3 pts au rendez-vous : ${Math.round(nous.tp)} % de réussite.`);
+  else if (nous.tp <= 32) notes.push(`Le tir à 3 pts n’est pas encore réglé : ${Math.round(nous.tp)} % de réussite.`);
+  if (eux.pts <= 106) notes.push(`Défense solide : ${Math.round(eux.pts)} pts encaissés par match.`);
+  else if (eux.pts >= 118) notes.push(`Défense à revoir : ${Math.round(eux.pts)} pts encaissés par match.`);
+  if (nous.reb - eux.reb >= 5) notes.push(`Domination au rebond (+${v1(nous.reb - eux.reb)} par match).`);
+  else if (eux.reb - nous.reb >= 5) notes.push(`Bousculés au rebond (−${v1(eux.reb - nous.reb)} par match).`);
+  if (nous.tov >= 16) notes.push(`Trop de pertes de balle (${v1(nous.tov)} par match).`);
+  else if (nous.ast >= 28) notes.push(`Le ballon circule bien : ${v1(nous.ast)} passes décisives par match.`);
 
   return { matchs: n, victoires, joueurs: liste, meilleur, nous, eux, notes };
 }

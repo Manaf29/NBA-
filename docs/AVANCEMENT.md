@@ -909,3 +909,7 @@ les saisons ; longueur de saison réglable.
 - Après les matchs de présaison, un « Rapport de la présaison » apparaît dans Mes matchs (déjà visible match après match, avec « après X matchs ») : `src/moteur/bilanPresaison.ts`, `src/ui/BilanPresaisonVue.tsx`.
 - Comme au training camp : meilleur joueur, top 5 marqueurs / rebondeurs / passeurs, stats de tous les joueurs (triables), stats d’équipe comparées aux adversaires, et ce que retient le staff (bilan, bonne surprise du banc, star maladroite, adresse à 3 pts, défense, rebond, pertes).
 - Le rapport reste consultable pour les présaisons passées (archives) et un bouton y mène depuis la carte Présaison du tableau de bord.
+
+### Appli Android : export de fichiers et mise à jour
+- Mise à jour automatique : le module exige l’empreinte SHA-256 du paquet ; `version.json` la publie (`checksum`) et l’appli la transmet.
+- Export de partie / des notes dans l’appli : le lien « télécharger » ne marche pas dans la WebView. Nouveau `src/ui/fichier.ts` : fichier écrit dans Documents › NBA-GM (plugin @capacitor/filesystem) + bouton « Partager » (plugin @capacitor/share). Navigateur : téléchargement classique inchangé. Nouveaux plugins natifs = APK à réinstaller une fois.

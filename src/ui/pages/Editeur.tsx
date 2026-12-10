@@ -11,6 +11,7 @@ import { chargerAjustements, sauvegarderAjustements } from '../../sauvegarde/db'
 import { ChampNote } from '../ChampNote';
 import { Logo } from '../commun';
 import { lireJson, memoriser, origine, reinitialiser, telechargerJson } from '../edition';
+import { partagerFichier } from '../fichier';
 
 const TOUTE_LA_LIGUE = '*';
 const sansAccents = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -18,12 +19,7 @@ const sansAccents = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀
 function estModifie(j: Joueur): boolean {
   const o = origine(j.id);
   if (!o) return false;
-  return (
-    !!j.archetype ||
-    j.general !== o.general ||
-    j.potentiel !== o.potentiel ||
-    ATTRIBUTS.some(({ cle }) => o.attributs[cle] !== j.attributs[cle])
-  );
+  return !!j.archetype || j.general !== o.general || j.potentiel !== o.potentiel || ATTRIBUTS.some(({ cle }) => o.attributs[cle] !== j.attributs[cle]);
 }
 
 function SelectArchetype({ joueur, onChange }: { joueur: Joueur; onChange: (a: string | undefined) => void }) {
@@ -48,9 +44,7 @@ function DetailJoueur({ j, changer }: { j: Joueur; changer: (action: () => void)
   return (
     <div style={{ display: 'grid', gap: 10, padding: '6px 0 12px' }}>
       <div className="carte" style={{ background: 'var(--carte-2)' }}>
-        <h3 style={{ marginTop: 0 }}>
-          Attributs clés pour un {j.poste} : ce sont eux qui font la note générale
-        </h3>
+        <h3 style={{ marginTop: 0 }}>Attributs clés pour un {j.poste} : ce sont eux qui font la note générale</h3>
         <div className="attributs">
           {cles.map((c) => (
             <div key={c} className="attribut-edit">
@@ -63,9 +57,9 @@ function DetailJoueur({ j, changer }: { j: Joueur; changer: (action: () => void)
         </div>
         <p className="sous-titre" style={{ marginBottom: 0 }}>
           Note calculée depuis les attributs : <strong style={{ color: 'var(--texte)' }}>{calculee}</strong>
-          {j.generalManuel && calculee !== j.general && ` (note affichée fixée à la main : ${j.general})`}. Monte ou baisse un
-          attribut et la note générale bouge avec. Le % indique combien l'attribut compte dans la note à ce poste. La note
-          tient aussi compte des vraies stats du joueur (production, minutes).
+          {j.generalManuel && calculee !== j.general && ` (note affichée fixée à la main : ${j.general})`}. Monte ou baisse un attribut et la note générale
+          bouge avec. Le % indique combien l'attribut compte dans la note à ce poste. La note tient aussi compte des vraies stats du joueur (production,
+          minutes).
         </p>
       </div>
       <div className="sous-titre">
@@ -185,9 +179,9 @@ export function Editeur({ onRetour }: { onRetour: () => void }) {
       <section className="carte" style={{ marginBottom: 16 }}>
         <h2>Éditeur de notes</h2>
         <p className="sous-titre" style={{ marginTop: 0 }}>
-          Pas d'accord avec une note ? Change-la ici avant de lancer ta partie. Tes retouches sont enregistrées tout de suite
-          et s'appliquent à <strong>toutes tes nouvelles parties</strong> (une partie déjà commencée garde ses notes). Clique
-          sur un joueur pour régler ses attributs un par un (tir à 3 pts, défense, rebond…).
+          Pas d'accord avec une note ? Change-la ici avant de lancer ta partie. Tes retouches sont enregistrées tout de suite et s'appliquent à{' '}
+          <strong>toutes tes nouvelles parties</strong> (une partie déjà commencée garde ses notes). Clique sur un joueur pour régler ses attributs un par un
+          (tir à 3 pts, défense, rebond…).
         </p>
         <div className="ligne-actions" style={{ flexWrap: 'wrap' }}>
           <select className="btn" value={equipe} onChange={(e) => setEquipe(e.target.value)}>
@@ -207,11 +201,20 @@ export function Editeur({ onRetour }: { onRetour: () => void }) {
           </label>
         </div>
         <p className="sous-titre">
-          Case cochée : quand tu montes la note générale, les attributs de jeu montent aussi, donc le joueur joue vraiment mieux en
-          match. Décochée : seule la note affichée change.
+          Case cochée : quand tu montes la note générale, les attributs de jeu montent aussi, donc le joueur joue vraiment mieux en match. Décochée : seule la
+          note affichée change.
         </p>
         <div className="ligne-actions" style={{ flexWrap: 'wrap' }}>
-          <button className="btn" onClick={async () => telechargerJson('notes-nba-gm.json', await chargerAjustements())}>
+          <button
+            className="btn"
+            onClick={async () => {
+              const r = await telechargerJson('notes-nba-gm.json', await chargerAjustements());
+              if (r.partage) {
+                if (confirm(`${r.message}\n\nLe partager maintenant (Drive, WhatsApp…) ?`))
+                  await partagerFichier(r.partage, 'notes-nba-gm.json').catch(() => undefined);
+              } else if (!r.ok) alert(r.message);
+            }}
+          >
             Exporter mes notes
           </button>
           <button className="btn" onClick={() => fichier.current?.click()}>

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { COPIES_MAX, creerCopie, exporterFichier, listerCopies, restaurerCopie, supprimerCopie, type ResumeCopie } from '../../sauvegarde/db';
 import { formaterDate, nomSaison } from '../../moteur/saison';
 import { Carte, useJeu } from '../commun';
+import { enregistrerFichier, partagerFichier, type FichierEnregistre } from '../fichier';
 
 const PHASES: Record<string, string> = {
   saison: 'saison régulière',
@@ -18,6 +19,7 @@ export function Sauvegardes() {
   const [copies, setCopies] = useState<ResumeCopie[]>([]);
   const [nom, setNom] = useState('');
   const [message, setMessage] = useState<{ texte: string; ok: boolean } | null>(null);
+  const [fichier, setFichier] = useState<(FichierEnregistre & { nom: string }) | null>(null);
   const [occupe, setOccupe] = useState(false);
 
   const moment = `${nomSaison(ligue.saison)} · ${ligue.phase === 'saison' || ligue.phase === 'playoffs' || ligue.phase === 'playin' ? formaterDate(ligue, ligue.jour) : PHASES[ligue.phase]}`;
@@ -55,15 +57,20 @@ export function Sauvegardes() {
     rafraichir();
   };
 
-  const exporter = () => {
+  const exporter = async () => {
     const f = exporterFichier(ligue);
-    const url = URL.createObjectURL(new Blob([f.contenu], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = f.nom;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-    setMessage({ texte: `Fichier « ${f.nom} » téléchargé (dossier Téléchargements).`, ok: true });
+    try {
+      setFichier({
+        ...(await enregistrerFichier(f.nom, f.contenu)),
+        nom: f.nom,
+      });
+    } catch (e) {
+      setFichier({
+        message: `Export impossible : ${(e as Error)?.message ?? e}`,
+        ok: false,
+        nom: f.nom,
+      });
+    }
   };
 
   return (
@@ -130,6 +137,18 @@ export function Sauvegardes() {
         <button className="btn" onClick={exporter}>
           ⬇ Exporter la partie
         </button>
+        {fichier && (
+          <>
+            <p className={fichier.ok ? '' : 'erreur'} style={fichier.ok ? { color: 'var(--vert)' } : undefined}>
+              {fichier.message}
+            </p>
+            {fichier.partage && (
+              <button className="btn btn-principal" onClick={() => partagerFichier(fichier.partage!, fichier.nom).catch(() => undefined)}>
+                📤 Partager le fichier (Drive, WhatsApp, Fichiers…)
+              </button>
+            )}
+          </>
+        )}
       </Carte>
     </div>
   );

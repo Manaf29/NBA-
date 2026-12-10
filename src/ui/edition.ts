@@ -1,3 +1,4 @@
+import { enregistrerFichier, type FichierEnregistre } from './fichier';
 // Pont entre l'éditeur de notes et la sauvegarde : tes corrections sont gardées pour toutes tes parties.
 
 import { chargerJoueurs } from '../moteur/donnees';
@@ -37,14 +38,8 @@ export function reinitialiser(j: Joueur): void {
   delete j.generalManuel;
 }
 
-export function telechargerJson(nom: string, donnees: unknown): void {
-  const blob = new Blob([JSON.stringify(donnees, null, 1)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nom;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+export function telechargerJson(nom: string, donnees: unknown): Promise<FichierEnregistre> {
+  return enregistrerFichier(nom, JSON.stringify(donnees, null, 1));
 }
 
 export function lireJson(fichier: File): Promise<Ajustements> {

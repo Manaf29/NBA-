@@ -14,6 +14,8 @@
   },
   "dependencies": {
     "@capacitor/app": "^7.1.2",
+    "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/share": "^7.0.4",
     "@capgo/capacitor-updater": "^7.53.0",
     "idb": "^8.0.4",
     "react": "^19.3.1",
