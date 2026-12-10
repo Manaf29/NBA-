@@ -904,3 +904,8 @@ les saisons ; longueur de saison réglable.
 - Nouvelle page « Rapport d’équipe » dans Mon équipe, juste après Tactique et minutes (`src/moteur/rapportEquipe.ts`, `RapportEquipeVue.tsx`).
 - 15 domaines (tir à 3, mi-distance, finition, lancers francs, passe, dribble, défense extérieure, protection du cercle, interceptions, rebond, athlétisme, force, endurance, QI, mental) : moyenne de la rotation (9 meilleurs joueurs valides, le cinq pèse plus), classée parmi les 30 équipes.
 - Points forts / points faibles (haut et bas du classement), profondeur du banc, meilleurs joueurs par domaine, stats en match avec rang après 3 matchs, conseils tactiques simples et choix que ferait le staff.
+
+### Rapport de présaison
+- Après les matchs de présaison, un « Rapport de la présaison » apparaît dans Mes matchs (déjà visible match après match, avec « après X matchs ») : `src/moteur/bilanPresaison.ts`, `src/ui/BilanPresaisonVue.tsx`.
+- Comme au training camp : meilleur joueur, top 5 marqueurs / rebondeurs / passeurs, stats de tous les joueurs (triables), stats d’équipe comparées aux adversaires, et ce que retient le staff (bilan, bonne surprise du banc, star maladroite, adresse à 3 pts, défense, rebond, pertes).
+- Le rapport reste consultable pour les présaisons passées (archives) et un bouton y mène depuis la carte Présaison du tableau de bord.
