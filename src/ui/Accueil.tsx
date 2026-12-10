@@ -1,3 +1,4 @@
+import { VersionJeu } from './MiseAJour';
 import { useEffect, useMemo, useState } from 'react';
 import { chargerJoueurs, EQUIPES_SOURCE } from '../moteur/donnees';
 import { appliquerAjustement, type Ajustements } from '../moteur/editeur';
@@ -49,12 +50,18 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
   }, [modeExpansion, versEst, vegas]);
   const nbMatchs = useMemo(() => matchsParEquipe(equipesDepart, format), [equipesDepart, format]);
 
-  const rafraichir = () => listerParties().then(setParties).catch((e) => setMessage(String(e.message ?? e)));
+  const rafraichir = () =>
+    listerParties()
+      .then(setParties)
+      .catch((e) => setMessage(String(e.message ?? e)));
   useEffect(() => {
     rafraichir();
   }, []);
   useEffect(() => {
-    if (!editeur) chargerAjustements().then(setAjustements).catch(() => undefined);
+    if (!editeur)
+      chargerAjustements()
+        .then(setAjustements)
+        .catch(() => undefined);
   }, [editeur]);
 
   // Force de chaque équipe : tout l'effectif, titulaires pondérés plus fort.
@@ -68,14 +75,24 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
     return res;
   }, [ajustements]);
 
-  const parId = (id: string) => equipesDepart.find((e) => e.id === id) ?? EQUIPES_SOURCE.find((e) => e.id === id) ?? equipesExpansion(VEGAS_PAR_DEFAUT).find((e) => e.id === id)!;
+  const parId = (id: string) =>
+    equipesDepart.find((e) => e.id === id) ?? EQUIPES_SOURCE.find((e) => e.id === id) ?? equipesExpansion(VEGAS_PAR_DEFAUT).find((e) => e.id === id)!;
 
   const commencer = async (coach: Coach) => {
     if (!choix) return;
     setOccupe(true);
     try {
       const expansion = modeExpansion === 'aucune' ? undefined : { annee: modeExpansion === '2027' ? (2027 as const) : (2028 as const), versEst, vegas };
-      const l = nouvellePartie(choix, undefined, await chargerAjustements(), coach, { format, expansion, formatPlayoffs, playin, blessures, international, deadline, difficulte });
+      const l = nouvellePartie(choix, undefined, await chargerAjustements(), coach, {
+        format,
+        expansion,
+        formatPlayoffs,
+        playin,
+        blessures,
+        international,
+        deadline,
+        difficulte,
+      });
       await sauvegarder(l);
       onOuvrir(l);
     } catch (e) {
@@ -112,7 +129,8 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
     <div>
       <h3>Conférence {conf}</h3>
       <div className="choix-equipes">
-        {equipesDepart.filter((e) => e.conference === conf)
+        {equipesDepart
+          .filter((e) => e.conference === conf)
           .sort((a, b) => a.ville.localeCompare(b.ville))
           .map((e: Equipe) => (
             <button key={e.id} className={`choix-equipe ${choix === e.id ? 'selection' : ''}`} onClick={() => setChoix(e.id)}>
@@ -133,15 +151,15 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
     return (
       <div className="contenu">
         {message && <div className="erreur">{message}</div>}
-      {!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.() && (
-        <p className="sous-titre" style={{ textAlign: 'center' }}>
-          📱 Sur Android :{' '}
-          <a href="https://github.com/Manaf29/NBA-/releases/download/android/nba-gm.apk" style={{ color: 'var(--accent)', fontWeight: 700 }}>
-            télécharger l’appli (APK)
-          </a>{' '}
-          · ta partie navigateur et celle de l’appli sont séparées (exporte / importe une sauvegarde pour la transférer).
-        </p>
-      )}
+        {!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.() && (
+          <p className="sous-titre" style={{ textAlign: 'center' }}>
+            📱 Sur Android :{' '}
+            <a href="https://github.com/Manaf29/NBA-/releases/download/android/nba-gm.apk" style={{ color: 'var(--accent)', fontWeight: 700 }}>
+              télécharger l’appli (APK)
+            </a>{' '}
+            · ta partie navigateur et celle de l’appli sont séparées (exporte / importe une sauvegarde pour la transférer).
+          </p>
+        )}
         <CreationCoach equipe={nomComplet(parId(choix))} occupe={occupe} onValider={commencer} onAnnuler={() => setCreation(false)} />
       </div>
     );
@@ -169,7 +187,9 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
 
       <section className="carte" style={{ marginBottom: 20 }}>
         <h2>Importer une partie</h2>
-        <p className="sous-titre" style={{ marginTop: 0 }}>Recharge une partie exportée en fichier (menu « Sauvegardes » dans le jeu).</p>
+        <p className="sous-titre" style={{ marginTop: 0 }}>
+          Recharge une partie exportée en fichier (menu « Sauvegardes » dans le jeu).
+        </p>
         <label className="btn">
           ⬆ Choisir un fichier
           <input type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={(e) => importer(e.target.files?.[0])} />
@@ -301,7 +321,10 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
               </select>
             </label>
           </div>
-          <small className="sous-titre">Ensuite, le play-in et la date limite évoluent par les votes des propriétaires ; blessures, format des playoffs et difficulté se changent dans « Règles de la ligue ».</small>
+          <small className="sous-titre">
+            Ensuite, le play-in et la date limite évoluent par les votes des propriétaires ; blessures, format des playoffs et difficulté se changent dans «
+            Règles de la ligue ».
+          </small>
         </details>
         {modeExpansion !== 'aucune' && (
           <div className="carte" style={{ marginBottom: 12 }}>
@@ -323,7 +346,12 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
                 <span>Logo</span>
                 <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                   {SYMBOLES.map((x) => (
-                    <button key={x} className={`btn ${vegas.symbole === x ? 'btn-principal' : ''}`} style={{ padding: '2px 8px' }} onClick={() => setVegas({ ...vegas, symbole: x })}>
+                    <button
+                      key={x}
+                      className={`btn ${vegas.symbole === x ? 'btn-principal' : ''}`}
+                      style={{ padding: '2px 8px' }}
+                      onClick={() => setVegas({ ...vegas, symbole: x })}
+                    >
                       {x}
                     </button>
                   ))}
@@ -340,9 +368,12 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
           <button className="btn btn-principal" disabled={!choix || occupe} onClick={() => setCreation(true)}>
             {choix ? `Diriger les ${parId(choix).nom}` : 'Choisis une équipe'}
           </button>
-          <span className="sous-titre">La partie est sauvegardée automatiquement dans ce navigateur. Tu peux aussi garder des sauvegardes à des moments précis (menu « Sauvegardes »).</span>
+          <span className="sous-titre">
+            La partie est sauvegardée automatiquement dans ce navigateur. Tu peux aussi garder des sauvegardes à des moments précis (menu « Sauvegardes »).
+          </span>
         </div>
       </section>
+      <VersionJeu />
     </div>
   );
 }

@@ -2,63 +2,142 @@
 // Au lancement (et au retour dans l'appli), on regarde la version publiée sur le site. Si elle est plus récente,
 // l'appli la télécharge en arrière-plan ; elle s'installe au prochain lancement, ou tout de suite avec le bouton.
 // La partie est gardée : le jeu reste à la même adresse dans l'appli, donc la sauvegarde ne bouge pas.
+// La carte « Version du jeu » (page Partie et accueil) affiche la version et permet de vérifier à la main.
 
 import { useEffect, useState } from 'react';
 
 const SITE = 'https://manaf29.github.io/NBA-/';
 
+/** Version du jeu affichée (le début du numéro de commit publié). */
+export const VERSION_COURTE = __VERSION_JEU__ === 'dev' ? 'dev' : __VERSION_JEU__.slice(0, 7);
+
+type Etat =
+  | { etape: 'inactif' }
+  | { etape: 'verification' }
+  | { etape: 'ajour' }
+  | { etape: 'telechargement'; version: string }
+  | { etape: 'prete'; id: string; version: string }
+  | { etape: 'erreur'; message: string };
+
+let etat: Etat = { etape: 'inactif' };
+const abonnes = new Set<(e: Etat) => void>();
+const changer = (e: Etat) => {
+  etat = e;
+  abonnes.forEach((f) => f(e));
+};
+
+function useEtat(): Etat {
+  const [e, setE] = useState(etat);
+  useEffect(() => {
+    abonnes.add(setE);
+    return () => void abonnes.delete(setE);
+  }, []);
+  return e;
+}
+
+async function estNatif(): Promise<boolean> {
+  const { Capacitor } = await import('@capacitor/core');
+  return Capacitor.isNativePlatform();
+}
+
+/** Regarde la version publiée et télécharge la nouvelle si besoin. */
+export async function verifierMiseAJour(): Promise<void> {
+  if (etat.etape === 'verification' || etat.etape === 'telechargement') return;
+  if (!(await estNatif())) return;
+  if (etat.etape === 'prete') return changer(etat);
+  changer({ etape: 'verification' });
+  try {
+    const { CapacitorUpdater } = await import('@capgo/capacitor-updater');
+    const r = await fetch(`${SITE}version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) throw new Error(`le site répond ${r.status}`);
+    const { version } = (await r.json()) as { version?: string };
+    if (!version || version === 'dev' || version === __VERSION_JEU__) return changer({ etape: 'ajour' });
+    changer({ etape: 'telechargement', version });
+    const { bundles } = await CapacitorUpdater.list();
+    let b = bundles.find((x) => x.version === version && x.status === 'success');
+    if (!b) b = await CapacitorUpdater.download({ url: `${SITE}app.zip?v=${version}`, version });
+    await CapacitorUpdater.next({ id: b.id });
+    changer({ etape: 'prete', id: b.id, version });
+  } catch (e) {
+    changer({ etape: 'erreur', message: (e as Error)?.message ?? String(e) });
+  }
+}
+
+async function installer(id: string): Promise<void> {
+  const { CapacitorUpdater } = await import('@capgo/capacitor-updater');
+  await CapacitorUpdater.set({ id });
+}
+
+/** Vérification au lancement et au retour dans l'appli, et bandeau quand la nouvelle version est prête. */
 export function MiseAJour() {
-  const [prete, setPrete] = useState<{ id: string } | null>(null);
+  const e = useEtat();
   const [ferme, setFerme] = useState(false);
 
   useEffect(() => {
-    let enCours = false;
     let enlever: (() => void) | undefined;
-    void import('@capacitor/core').then(async ({ Capacitor }) => {
-      if (!Capacitor.isNativePlatform()) return;
+    void (async () => {
+      if (!(await estNatif())) return;
       const { CapacitorUpdater } = await import('@capgo/capacitor-updater');
       // Indique que cette version démarre bien (sinon l'appli reviendrait à la précédente).
       await CapacitorUpdater.notifyAppReady().catch(() => {});
-      const verifier = async () => {
-        if (enCours) return;
-        enCours = true;
-        try {
-          const r = await fetch(`${SITE}version.json?t=${Date.now()}`, { cache: 'no-store' });
-          if (!r.ok) return;
-          const { version } = (await r.json()) as { version?: string };
-          if (!version || version === 'dev' || version === __VERSION_JEU__) return;
-          const { bundles } = await CapacitorUpdater.list();
-          let b = bundles.find((x) => x.version === version && x.status === 'success');
-          if (!b) b = await CapacitorUpdater.download({ url: `${SITE}app.zip?v=${version}`, version });
-          await CapacitorUpdater.next({ id: b.id });
-          setPrete({ id: b.id });
-        } catch {
-          // Pas de réseau ou téléchargement raté : on réessaiera au prochain lancement.
-        } finally {
-          enCours = false;
-        }
-      };
-      void verifier();
+      void verifierMiseAJour();
       const { App: AppNative } = await import('@capacitor/app');
-      const h = await AppNative.addListener('resume', () => void verifier());
+      const h = await AppNative.addListener('resume', () => void verifierMiseAJour());
       enlever = () => void h.remove();
-    });
+    })();
     return () => enlever?.();
   }, []);
 
-  if (!prete || ferme) return null;
+  if (e.etape !== 'prete' || ferme) return null;
   return (
     <div className="mise-a-jour">
       <span>🔄 Nouvelle version du jeu téléchargée. Ta partie est gardée.</span>
-      <button
-        className="btn btn-principal"
-        onClick={() => void import('@capgo/capacitor-updater').then(({ CapacitorUpdater }) => CapacitorUpdater.set({ id: prete.id }))}
-      >
+      <button className="btn btn-principal" onClick={() => void installer(e.id)}>
         Mettre à jour
       </button>
       <button className="btn" onClick={() => setFerme(true)}>
         Plus tard
       </button>
     </div>
+  );
+}
+
+/** Version du jeu, et dans l'appli : bouton pour vérifier les mises à jour (avec le détail en cas de souci). */
+export function VersionJeu() {
+  const e = useEtat();
+  const [natif, setNatif] = useState(false);
+  useEffect(() => void estNatif().then(setNatif), []);
+  const texte: Record<Etat['etape'], string> = {
+    inactif: '',
+    verification: 'Vérification…',
+    ajour: '✅ Tu as la dernière version.',
+    telechargement: 'Téléchargement de la nouvelle version…',
+    prete: '🔄 Nouvelle version prête.',
+    erreur: `⚠️ Mise à jour impossible : ${e.etape === 'erreur' ? e.message : ''}`,
+  };
+  return (
+    <p className="sous-titre" style={{ textAlign: 'center' }}>
+      Version du jeu : {VERSION_COURTE}
+      {natif && (
+        <>
+          {' · '}
+          {e.etape === 'prete' ? (
+            <button className="btn-lien" onClick={() => void installer(e.id)}>
+              Installer maintenant
+            </button>
+          ) : (
+            <button className="btn-lien" onClick={() => void verifierMiseAJour()}>
+              Rechercher une mise à jour
+            </button>
+          )}
+          {texte[e.etape] && (
+            <>
+              <br />
+              {texte[e.etape]}
+            </>
+          )}
+        </>
+      )}
+    </p>
   );
 }
