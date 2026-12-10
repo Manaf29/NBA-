@@ -51,12 +51,17 @@ export interface Proprio {
   /** contre-proposition du proprio en attente de ta réponse */
   contreOffre?: { objectif: Objectif; cibleVictoires?: number };
   evaluations: EvaluationProprio[];
+  /** budgets discutés pour la saison suivante (staff, feu vert pour la taxe de luxe) */
+  budgets?: import('./carriereGM').DiscussionBudget;
 }
 
 export interface OffreEmploi {
   equipeId: string;
   objectif: Objectif;
   budgetStaff: number;
+  /** salaire annuel proposé et durée (anciennes sauvegardes : absents) */
+  salaire?: number;
+  ans?: number;
 }
 
 export interface Emploi {
@@ -476,7 +481,10 @@ export function evaluerSaison(ligue: Ligue, resultat: string, v: number): Evalua
   }
   // Finances.
   const f = finances(ligue, v, niveau);
-  if (f.taxe > 0 && p.personnalite === 'econome') {
+  const feuVert = p.budgets?.saison === ligue.saison && !!p.budgets.taxe;
+  if (f.taxe > 0 && feuVert) {
+    commentaires.push('La taxe de luxe était prévue entre nous : pas de reproche.');
+  } else if (f.taxe > 0 && p.personnalite === 'econome') {
     delta -= 10;
     commentaires.push('Tu as fait payer la taxe de luxe au club : inacceptable.');
   } else if (f.resultat < -40e6) {
@@ -524,10 +532,20 @@ function preparerEmploi(ligue: Ligue, licencie: boolean, reussite: boolean): voi
   const c = ligue.coach;
   if (!c) return;
   const rng = new Aleatoire((hacher('emploi' + ligue.saison) ^ ligue.graine) >>> 0);
+  // Tes places dans les votes de GM / Coach de l'année cette saison (les autres clubs regardent).
+  const rangs = (ligue.awards ?? [])
+    .filter((a) => a.saison === ligue.saison && (a.type === 'gm' || a.type === 'coach'))
+    .map((a) => a.votes.findIndex((x) => x.equipeId === ligue.equipeJoueur) + 1)
+    .filter((r) => r > 0 && r <= 5);
+  const finContrat = (ligue.contratGM?.fin ?? Infinity) <= ligue.saison;
   if (licencie) c.reputation = Math.max(0, c.reputation - 6);
-  else if (!(c.reputation >= 60 && reussite && rng.chance(0.4))) {
-    ligue.emploi = undefined;
-    return;
+  else {
+    // Plus tu performes (réputation, saison réussie, distinctions), plus les franchises t'appellent.
+    const chance = (c.reputation - 52) / 60 + (reussite ? 0.2 : 0) + (rangs.length ? 0.2 + (rangs.includes(1) ? 0.15 : 0) : 0) + (finContrat ? 0.25 : 0);
+    if (c.reputation < 50 || !rng.chance(Math.max(0, Math.min(0.9, chance)))) {
+      ligue.emploi = undefined;
+      return;
+    }
   }
   // Plus ta réputation est haute, plus les clubs qui t'appellent sont forts.
   const forces = forcesEquipes(ligue).filter((f) => f.id !== ligue.equipeJoueur);
@@ -541,9 +559,21 @@ function preparerEmploi(ligue: Ligue, licencie: boolean, reussite: boolean): voi
     licencie,
     offres: pool.slice(0, n).map((f) => {
       const pr = creerProprio(ligue, f.id);
-      return { equipeId: f.id, objectif: pr.objectif, budgetStaff: budgetStaffPour(ligue, pr, f.id) };
+      // Salaire : au moins ta valeur de marché, et de quoi te faire bouger si tu es sous contrat.
+      const marche = 1_500_000 + c.reputation * 85_000;
+      const actuel = ligue.contratGM?.salaire ?? marche;
+      const salaire =
+        Math.round((Math.max(marche, licencie ? marche * 0.9 : actuel * (1.1 + rng.suivant() * 0.25)) * (1 + rangs.length * 0.05)) / 10_000) * 10_000;
+      return { equipeId: f.id, objectif: pr.objectif, budgetStaff: budgetStaffPour(ligue, pr, f.id), salaire, ans: rng.entier(2, 4) };
     }),
   };
+  if (!licencie && ligue.emploi.offres.length)
+    notifier(ligue, {
+      cat: 'direction',
+      titre: `📞 ${ligue.emploi.offres.length > 1 ? `${ligue.emploi.offres.length} franchises te veulent` : 'Une franchise te veut'}`,
+      texte: `Ta saison a tapé dans l’œil : ${ligue.emploi.offres.map((o) => ligue.equipes.find((e) => e.id === o.equipeId)?.nom ?? o.equipeId).join(', ')} ${ligue.emploi.offres.length > 1 ? 'te proposent' : 'te propose'} un contrat. Tu peux accepter, rester, ou t’en servir pour renégocier.`,
+      page: 'proprio',
+    });
 }
 
 /** Tu acceptes l'offre d'un autre club : nouveau proprio, nouveau staff. */
@@ -557,6 +587,14 @@ export function accepterOffre(ligue: Ligue, equipeId: string): void {
   if (ligue.phase === 'terminee') ligue.proprio.vision.depuis = ligue.saison + 1;
   ligue.budgetStaff = o.budgetStaff;
   ligue.emploi = undefined;
+  const debut = ligue.phase === 'terminee' ? ligue.saison + 1 : ligue.saison;
+  const ans = o.ans ?? 3;
+  ligue.contratGM = {
+    salaire: o.salaire ?? ligue.contratGM?.salaire ?? 1_500_000 + ligue.coach.reputation * 85_000,
+    debut,
+    fin: debut + ans - 1,
+    signeLe: debut,
+  };
 }
 
 /** Tu refuses les offres (impossible si tu as été renvoyé). */
@@ -574,5 +612,9 @@ export function debutSaisonProprio(ligue: Ligue): void {
 }
 
 export function nouveauBudget(ligue: Ligue): void {
-  if (ligue.proprio) ligue.budgetStaff = budgetStaffPour(ligue, ligue.proprio);
+  const p = ligue.proprio;
+  if (!p) return;
+  // Hausse obtenue en discutant les budgets avec le proprio en fin de saison.
+  const f = p.budgets?.saison === ligue.saison && p.budgets.facteurStaff ? p.budgets.facteurStaff : 1;
+  ligue.budgetStaff = Math.round((budgetStaffPour(ligue, p) * f) / 1e5) * 1e5;
 }

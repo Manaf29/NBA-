@@ -1,3 +1,4 @@
+import { renegociationOuverte } from '../../moteur/carriereGM';
 import { RapportAnalyste } from '../RapportAnalyste';
 import { ListeMessages } from './Messages';
 import { nonLues } from '../../moteur/notifications';
@@ -302,6 +303,14 @@ export function TableauDeBord() {
             </p>
             <button className="btn btn-principal" onClick={() => aller({ page: 'proprio' })}>
               Voir les offres
+            </button>
+          </Carte>
+        )}
+        {renegociationOuverte(ligue) && (
+          <Carte titre="📝 Ton contrat est à renégocier">
+            <p>Ton contrat de GM arrive à échéance : discute ton salaire et ta durée avec {ligue.proprio?.nom ?? 'le proprio'}.</p>
+            <button className="btn btn-principal" onClick={() => aller({ page: 'proprio' })}>
+              Renégocier
             </button>
           </Carte>
         )}

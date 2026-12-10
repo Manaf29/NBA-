@@ -59,7 +59,15 @@ export const DESTINATIONS: Destination[] = [
   { id: 'hawai', nom: 'Hawaï', emoji: '🌺', prix: 90_000, bienEtre: 14, popularite: 0, description: 'Le grand dépaysement.' },
   { id: 'maldives', nom: 'Maldives', emoji: '🐠', prix: 200_000, bienEtre: 16, popularite: 0, description: 'Villa sur pilotis, déconnexion totale.' },
   { id: 'safari', nom: 'Safari en Afrique', emoji: '🦁', prix: 120_000, bienEtre: 14, popularite: 0, description: 'Kenya et Tanzanie.' },
-  { id: 'camp', nom: 'Camp de basket humanitaire', emoji: '🤝', prix: 20_000, bienEtre: 9, popularite: 3, description: 'Tu entraînes des jeunes au Sénégal : les fans adorent.' },
+  {
+    id: 'camp',
+    nom: 'Camp de basket humanitaire',
+    emoji: '🤝',
+    prix: 20_000,
+    bienEtre: 9,
+    popularite: 3,
+    description: 'Tu entraînes des jeunes au Sénégal : les fans adorent.',
+  },
 ];
 
 /** Petits plaisirs : une fois par mois environ, un peu de bien-être. */
@@ -76,7 +84,12 @@ export type TypePlacement = 'livret' | 'bourse' | 'restaurant' | 'startup';
 export const PLACEMENTS: Record<TypePlacement, { nom: string; description: string; moyenne: number; ecart: number }> = {
   livret: { nom: 'Placement sans risque', description: '3 % par an, garanti.', moyenne: 0.03, ecart: 0 },
   bourse: { nom: 'Portefeuille en bourse', description: 'Environ 7 % par an, avec des hauts et des bas.', moyenne: 0.07, ecart: 0.12 },
-  restaurant: { nom: 'Restaurant en ville', description: 'Environ 6 % par an ; les fans aiment te croiser (popularité +1 à l’ouverture).', moyenne: 0.06, ecart: 0.15 },
+  restaurant: {
+    nom: 'Restaurant en ville',
+    description: 'Environ 6 % par an ; les fans aiment te croiser (popularité +1 à l’ouverture).',
+    moyenne: 0.06,
+    ecart: 0.15,
+  },
   startup: { nom: 'Start-up', description: 'Environ 12 % par an en moyenne, mais tu peux beaucoup perdre.', moyenne: 0.12, ecart: 0.4 },
 };
 
@@ -255,7 +268,7 @@ export function partirEnVacances(ligue: Ligue, jours: 4 | 7, entrainementConsign
     .filter((r) => r.phase === 'saison' && (r.domicile === ligue.equipeJoueur || r.exterieur === ligue.equipeJoueur))
     .sort((a, b) => b.jour - a.jour)
     .slice(0, 5);
-  const defaites = derniers.filter((r) => (r.scoreDom > r.scoreExt) !== (r.domicile === ligue.equipeJoueur)).length;
+  const defaites = derniers.filter((r) => r.scoreDom > r.scoreExt !== (r.domicile === ligue.equipeJoueur)).length;
   if (defaites >= 4 && ligue.proprio) {
     ligue.proprio.confiance = borne(ligue.proprio.confiance - 3, 0, 100);
     publier(ligue, {
@@ -349,11 +362,13 @@ export function eteViePerso(ligue: Ligue): void {
 export function paieFinDeSaison(ligue: Ligue, resultat: string): LigneFinance[] {
   const v = viePerso(ligue);
   const lignes: LigneFinance[] = [];
-  const salaire = salaireCoach(ligue.coach.reputation);
+  // Le salaire de ton contrat (anciennes parties sans contrat : selon ta réputation).
+  const salaire = ligue.contratGM?.salaire ?? salaireCoach(ligue.coach.reputation);
   lignes.push({ saison: ligue.saison, libelle: 'Salaire de la saison', montant: salaire });
   const ev = ligue.proprio?.evaluations.find((e) => e.saison === ligue.saison);
   if (ev && ev.delta > 0) lignes.push({ saison: ligue.saison, libelle: 'Prime : objectif du proprio atteint', montant: Math.round(salaire * 0.15) });
-  if (resultat !== 'Pas de playoffs' && resultat !== 'Éliminé au play-in') lignes.push({ saison: ligue.saison, libelle: 'Prime : qualification en playoffs', montant: 250_000 });
+  if (resultat !== 'Pas de playoffs' && resultat !== 'Éliminé au play-in')
+    lignes.push({ saison: ligue.saison, libelle: 'Prime : qualification en playoffs', montant: 250_000 });
   if (resultat === 'Champion') lignes.push({ saison: ligue.saison, libelle: 'Prime : titre NBA', montant: 1_000_000 });
   for (const type of ['coach', 'gm'] as const) {
     const a = (ligue.awards ?? []).find((x) => x.saison === ligue.saison && x.type === type);

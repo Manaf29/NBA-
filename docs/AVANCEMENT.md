@@ -913,3 +913,11 @@ les saisons ; longueur de saison réglable.
 ### Appli Android : export de fichiers et mise à jour
 - Mise à jour automatique : le module exige l’empreinte SHA-256 du paquet ; `version.json` la publie (`checksum`) et l’appli la transmet.
 - Export de partie / des notes dans l’appli : le lien « télécharger » ne marche pas dans la WebView. Nouveau `src/ui/fichier.ts` : fichier écrit dans Documents › NBA-GM (plugin @capacitor/filesystem) + bouton « Partager » (plugin @capacitor/share). Navigateur : téléchargement classique inchangé. Nouveaux plugins natifs = APK à réinstaller une fois.
+
+### Lot N : carrière du GM
+- `src/moteur/carriereGM.ts` (+ tests) et `src/ui/pages/CarriereGM.tsx`.
+- **Contrat de GM** (`ligue.contratGM`) : salaire et durée (3 saisons au départ, au salaire du marché). Le salaire de fin de saison vient du contrat. À l’échéance (fin de la dernière saison, été, avant le 1er match) : renégociation avec le proprio (hausse 0 à +50 %, 1 à 5 ans). Il accepte selon sa confiance, ta négociation, ta saison, tes distinctions et les offres d’autres clubs ; sinon contre-proposition (3 essais, chaque refus −1 de confiance). Sans accord : prolongation d’un an aux mêmes conditions au coup d’envoi. Rappel en fin de saison et carte sur le tableau de bord.
+- **Offres des autres franchises** : la chance dépend de la réputation, de la saison réussie, des places dans les votes GM/Coach de l’année et de la fin de contrat. Les offres donnent un salaire (souvent plus haut) et une durée, avec une notification ; elles servent aussi de levier pour renégocier.
+- **Budgets** (fin de saison et été) : hausse du budget staff (+10/20/30 %, contre-proposition possible) appliquée à la saison suivante, et feu vert pour la taxe de luxe (le proprio ne la reproche plus à son bilan). Une demande de chaque par été.
+- **Distinctions** sur la fiche Moi : places dans le top 5 des votes de GM et de Coach de l’année, même sans victoire.
+- Sauvegarde de Manaf (LVG) : proprio remplacé par Reggie Knox (ancien proprio de Seattle, « Flambeur »), confiance 100 ; Caleb Reed passe à Seattle.

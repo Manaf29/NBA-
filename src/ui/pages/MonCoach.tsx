@@ -2,6 +2,8 @@ import { ATTRIBUTS_COACH, LIBELLE_PASSE, libelleReputation } from '../../moteur/
 import { nomSaison } from '../../moteur/saison';
 import { INFOS_AWARD, palmaresDe } from '../../moteur/awards';
 import { Carte, NomEquipe, couleurNote, useJeu } from '../commun';
+import { DistinctionsCarte } from './CarriereGM';
+import { contratGM } from '../../moteur/carriereGM';
 
 function Barre({ valeur }: { valeur: number }) {
   return (
@@ -33,6 +35,11 @@ export function MonCoach() {
             <div className="sous-titre">
               GM et head coach · {pays} · {c.age} ans · {LIBELLE_PASSE[c.passe]}
             </div>
+            {ligue.proprio && (
+              <div className="sous-titre">
+                Contrat : {(contratGM(ligue).salaire / 1e6).toFixed(2).replace('.', ',')} M$ par an, jusqu’en {nomSaison(contratGM(ligue).fin)}
+              </div>
+            )}
           </div>
           <div className="stat-cle">
             <div>
@@ -77,6 +84,7 @@ export function MonCoach() {
           ))}
         </Carte>
       </div>
+      <DistinctionsCarte />
       <Carte titre="Historique">
         {c.historique.length === 0 ? (
           <div className="vide">Ta première saison est en cours.</div>

@@ -20,6 +20,7 @@ import {
 import { equipeParId, nomSaison } from '../../moteur/saison';
 import { Carte, NomEquipe, couleurNote, useJeu } from '../commun';
 import { RachatFranchise } from './RachatVue';
+import { BudgetsCarte, ContratGMCarte } from './CarriereGM';
 
 export function ProprioVue() {
   const { ligue, actualiser, aller } = useJeu();
@@ -30,7 +31,7 @@ export function ProprioVue() {
   let v = 0;
   for (const r of Object.values(ligue.resultats)) {
     if (r.phase !== 'saison' || (r.domicile !== moi && r.exterieur !== moi)) continue;
-    if ((r.scoreDom > r.scoreExt) === (r.domicile === moi)) v++;
+    if (r.scoreDom > r.scoreExt === (r.domicile === moi)) v++;
   }
   const f = finances(ligue, v, 0);
   const emploi = ligue.emploi;
@@ -49,7 +50,8 @@ export function ProprioVue() {
               <div key={o.equipeId} style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', padding: '6px 0' }}>
                 <NomEquipe id={o.equipeId} />
                 <span className="sous-titre">
-                  Objectif : {LIBELLE_OBJECTIF[o.objectif].toLowerCase()} · budget staff {formaterMillions(o.budgetStaff)}
+                  {o.salaire ? `Salaire ${formaterMillions(o.salaire)} par an sur ${o.ans ?? 3} ans · ` : ''}Objectif :{' '}
+                  {LIBELLE_OBJECTIF[o.objectif].toLowerCase()} · budget staff {formaterMillions(o.budgetStaff)}
                 </span>
                 <button
                   className="btn btn-principal"
@@ -91,7 +93,15 @@ export function ProprioVue() {
             <div className="jauge-avis">
               <div style={{ width: `${p.confiance}%`, background: couleurNote(50 + p.confiance * 0.45) }} />
             </div>
-            <div className="sous-titre">{p.confiance < 25 ? 'Ton poste est menacé.' : p.confiance < 45 ? 'Il commence à douter.' : p.confiance < 75 ? 'Il te fait confiance.' : 'Il ne jure que par toi.'}</div>
+            <div className="sous-titre">
+              {p.confiance < 25
+                ? 'Ton poste est menacé.'
+                : p.confiance < 45
+                  ? 'Il commence à douter.'
+                  : p.confiance < 75
+                    ? 'Il te fait confiance.'
+                    : 'Il ne jure que par toi.'}
+            </div>
           </div>
         </div>
       </Carte>
@@ -101,8 +111,8 @@ export function ProprioVue() {
             <strong>{libelleObjectif(p)}</strong>
           </p>
           <p className="sous-titre">
-            Fixé d’après ton effectif et la vision. Tu es jugé à la fin des playoffs : objectif, vision et finances.
-            En dessous de 25 de confiance, tu es renvoyé.
+            Fixé d’après ton effectif et la vision. Tu es jugé à la fin des playoffs : objectif, vision et finances. En dessous de 25 de confiance, tu es
+            renvoyé.
           </p>
           <NegociationObjectif />
         </Carte>
@@ -140,6 +150,10 @@ export function ProprioVue() {
           {message && <div className={message.ok ? 'succes' : 'erreur'}>{message.texte}</div>}
         </Carte>
       </div>
+      <div className="deux-colonnes">
+        <ContratGMCarte />
+        <BudgetsCarte />
+      </div>
       <Carte titre="Finances (estimation de la saison)">
         <div className="stat-cle">
           <div>
@@ -168,8 +182,8 @@ export function ProprioVue() {
           </div>
         </div>
         <p className="sous-titre">
-          Revenus : billetterie {formaterMillions(f.billetterie)} (salle remplie à {Math.round(f.remplissage * 100)} %), sponsors {formaterMillions(f.sponsors)},
-          TV {formaterMillions(f.tv)}, boutique {formaterMillions(f.boutique)}. Le budget staff de l’an prochain dépend du proprio, de sa confiance et de ton
+          Revenus : billetterie {formaterMillions(f.billetterie)} (salle remplie à {Math.round(f.remplissage * 100)} %), sponsors {formaterMillions(f.sponsors)}
+          , TV {formaterMillions(f.tv)}, boutique {formaterMillions(f.boutique)}. Le budget staff de l’an prochain dépend du proprio, de sa confiance et de ton
           directeur financier.
         </p>
         <button className="btn" onClick={() => aller({ page: 'salle' })}>
@@ -255,7 +269,9 @@ function NegociationObjectif() {
       <>
         {reponse && <div className={reponse.ok ? 'succes' : 'erreur'}>{reponse.texte}</div>}
         <p className="sous-titre">
-          {p.objectifNegocie === ligue.saison ? 'Vous en avez déjà discuté cette saison.' : 'On ne discute de l’objectif qu’avant ton premier match de la saison.'}
+          {p.objectifNegocie === ligue.saison
+            ? 'Vous en avez déjà discuté cette saison.'
+            : 'On ne discute de l’objectif qu’avant ton premier match de la saison.'}
         </p>
       </>
     );

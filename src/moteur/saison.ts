@@ -6,6 +6,7 @@ import { conclureVentes, ouvrirVentes, prendreEquipeExpansion, type EtatRachats 
 import { actusDebutSaison, actusFinDeSaison, genererActualites, publier, type Actu } from './actualites';
 import { appliquerCauserie, bonusCapitaine, etatGroupe, type EtatGroupe } from './groupe';
 import type { TrainingCamp } from './trainingcamp';
+import { prolongationAutomatique, rappelEcheance } from './carriereGM';
 import { eteViePerso, journeeViePerso, paieFinDeSaison, type ViePerso } from './vieperso';
 import { preparerReunionAnnuelle, tenirReunionAnnuelle, type ReunionAnnuelle } from './commissaire';
 import { humeurApresMatch, journeeVestiaire, type EtatVestiaire } from './vestiaire';
@@ -241,6 +242,8 @@ export interface Ligue {
   proprio?: Proprio;
   /** Offres d'emploi d'autres clubs (après un renvoi ou une saison réussie). */
   emploi?: Emploi;
+  /** Ton contrat de GM (salaire, durée), renégocié à l'échéance. */
+  contratGM?: import('./carriereGM').ContratGM;
   /** Entraînement, délégation des matchs. */
   entrainement?: Entrainement;
   /** Expansion à 32 équipes (Las Vegas et Seattle). */
@@ -1421,6 +1424,7 @@ export function coupEnvoi(ligue: Ligue): void {
   if (!enPreparation(ligue)) return;
   if (!ligue.preparation?.proprioVu) rencontrerProprio(ligue);
   jouerMatchsPresaison(ligue);
+  prolongationAutomatique(ligue);
   eviterMatchJourJ(ligue);
   ligue.preparation = undefined;
   attribuerNumeros(ligue);
@@ -1474,6 +1478,7 @@ function bilanCoach(ligue: Ligue): void {
   const { v, d, attendu, resultat } = bilanEquipe(ligue, ligue.equipeJoueur);
   bilanSaisonCoach(ligue, resultat, v, d, attendu);
   evaluerSaison(ligue, resultat, v);
+  rappelEcheance(ligue);
   paieFinDeSaison(ligue, resultat);
 }
 
