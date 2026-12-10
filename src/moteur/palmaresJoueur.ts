@@ -94,7 +94,12 @@ export function palmaresJoueur(ligue: Ligue, id: string): PalmaresJoueur {
       continue;
     }
     const info = ORDRE_AWARD[a.type];
-    if (info && a.votes[0]?.id === id) ajouter(a.type, info.icone, INFOS_AWARD[a.type].nom, info.ordre, annee(a.saison));
+    if (!info) continue;
+    const rang = a.votes.findIndex((v) => v.id === id) + 1;
+    if (rang === 1) ajouter(a.type, info.icone, INFOS_AWARD[a.type].nom, info.ordre, annee(a.saison));
+    // Top 5 des votes (sans le titre) : « 3e » de l'année, comme dans un vrai palmarès.
+    else if (rang >= 2 && rang <= 5)
+      ajouter(`${a.type}-top5`, info.icone, `Top 5 ${INFOS_AWARD[a.type].court}`, 15 + info.ordre / 100, `${annee(a.saison)} (${rang}e)`);
   }
 
   // All-Star et week-end.
