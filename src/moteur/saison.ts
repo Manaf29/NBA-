@@ -49,7 +49,7 @@ import { accepterOffre, budgetStaffPour, creerProprio, debutSaisonProprio, evalu
 import { genererCalendrier, type FormatSaison, type MatchPrevu } from './calendrier';
 import { classementConference, classementLigue } from './classement';
 import { chargerJoueurs, EQUIPES_SOURCE } from './donnees';
-import { appliquerAjustement, type Ajustements } from './editeur';
+import { appliquerAjustement, generalCalcule, type Ajustements } from './editeur';
 import { simulerMatch, type Intervention } from './match';
 import type { Difficulte } from './trades';
 import { contratInitial } from './contrats';
@@ -91,7 +91,7 @@ import { biaisPerformance, equilibrerNotes, faireEvoluer, niveauLigue, type Bila
 import { publierRecompenses, type Ladder, type Recompense } from './recompenses';
 import { Aleatoire, hacher } from './rng';
 import { ajusterContre, tactiqueAuto, type Tactique } from './tactiques';
-import type { Conference, Equipe, Joueur, LigneStats, PhaseMatch, ResultatMatch, StatsCumul } from './types';
+import type { Conference, Equipe, Joueur, LigneStats, PhaseMatch, Poste, ResultatMatch, StatsCumul } from './types';
 
 export const VERSION_SAUVEGARDE = 11;
 
@@ -380,7 +380,25 @@ export function migrerLigue(l: Ligue): Ligue {
     if (l.expansion?.options.vegas.nom === 'Jackpots') l.expansion.options.vegas = { ...l.expansion.options.vegas, nom: 'Scorpions', symbole: '🦂' };
   }
   if (Object.values(l.joueurs).some((j) => !j.numero)) attribuerNumeros(l);
+  corrigerPostes(l);
   return l;
+}
+
+/** Postes corrigés dans les données : appliqués aussi aux parties déjà commencées (ancien poste → nouveau). */
+const CORRECTIONS_POSTE: Record<string, { avant: Poste; apres: Poste }> = {
+  'ousmane-dieng': { avant: 'C', apres: 'SF' },
+};
+
+function corrigerPostes(l: Ligue): void {
+  for (const [id, c] of Object.entries(CORRECTIONS_POSTE)) {
+    const j = l.joueurs[id];
+    if (!j || j.poste !== c.avant) continue;
+    j.poste = c.apres;
+    if (!j.generalManuel) {
+      j.general = generalCalcule(j);
+      j.potentiel = Math.max(j.potentiel, j.general);
+    }
+  }
 }
 
 /** Crée une nouvelle partie à partir des données réelles (et des ajustements de notes du joueur). */

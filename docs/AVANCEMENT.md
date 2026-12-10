@@ -895,3 +895,7 @@ les saisons ; longueur de saison réglable.
 - Jour off (`jourDeRepos`) : le lendemain d'un match quand au moins deux jours sans match suivent. Pas de séance ; forme et moral remontent un peu, et les joueurs arrivent frais au match suivant (fatigue et risque de blessure d'une séance légère). Assez rare en pleine saison, la coupure du All-Star en donne un.
 - Vacances (`saisonFinie`) : dès que la saison de mon équipe est finie (pas qualifiée, éliminée au play-in ou en playoffs), plus d'entraînement ; les blessés guérissent deux fois plus vite, le moral remonte, un mauvais passage de forme s'efface. À l'intersaison, tout le monde repart guéri et à zéro.
 - Mon calendrier affiche « Entraînement », « Repos » ou « Vacances » (sans détail d'intensité). Menu Accueil : « Mon calendrier » avant « Mes matchs ».
+
+### Corrections de postes
+
+- Ousmane Dieng : ailier (SF) au lieu de pivot. `CORRECTIONS_POSTE` (saison.ts) applique aussi la correction aux parties déjà commencées au chargement (note générale recalculée pour le nouveau poste). Pour corriger un autre joueur : changer son poste dans `joueurs.json` et l'ajouter à `CORRECTIONS_POSTE`.
