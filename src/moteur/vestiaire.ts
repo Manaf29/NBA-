@@ -47,8 +47,17 @@ export function etatVestiaire(ligue: Ligue): EtatVestiaire {
 const cle = (saison: number, jour: number) => saison * 1000 + jour;
 export const DELAI_ENTRETIEN = 21;
 /** Frustration à partir de laquelle le joueur demande à te voir, puis son transfert. */
-export const SEUIL_ENTRETIEN = 50;
-export const SEUIL_TRANSFERT = 75;
+export const SEUIL_ENTRETIEN = 60;
+export const SEUIL_TRANSFERT = 85;
+/** Après un entretien, un joueur patiente avant de redemander à te voir (jours), et avant de réclamer son transfert. */
+export const PATIENCE_DEMANDE = 45;
+export const PATIENCE_TRANSFERT = 30;
+
+/** Jours depuis ton dernier entretien avec ce joueur (Infinity s'il n'y en a pas eu). */
+function joursDepuisEntretien(ligue: Ligue, j: Joueur): number {
+  const d = etatVestiaire(ligue).derniersEntretiens[j.id];
+  return d === undefined ? Infinity : cle(ligue.saison, ligue.jour) - d;
+}
 
 function borne(x: number, min: number, max: number) {
   return Math.max(min, Math.min(max, x));
@@ -113,8 +122,9 @@ export function humeurApresMatch(ligue: Ligue): void {
     if (reel === null) continue;
     const ecart = minutesAttendues(ligue, j) - reel;
     let griefs = 0;
-    if (ecart > 4) {
-      frustration(j, ecart * 0.25 * k, 'tempsDeJeu');
+    // Patience : on ne juge son temps de jeu qu'après une douzaine de matchs, et un petit écart passe.
+    if (ecart > 5 && (ligue.stats.saison[j.id]?.mj ?? 0) >= 12) {
+      frustration(j, ecart * 0.15 * k, 'tempsDeJeu');
       moral(j, -Math.min(0.5, ecart * 0.03));
       griefs++;
     }
@@ -144,7 +154,11 @@ export function humeurApresMatch(ligue: Ligue): void {
 
 /** Joueurs de ton équipe qui demandent un entretien. */
 export function demandesEntretien(ligue: Ligue): Joueur[] {
-  return rotation(ligue, ligue.equipeJoueur).filter((j) => (j.frustration ?? 0) >= SEUIL_ENTRETIEN || j.demandeTransfert);
+  return rotation(ligue, ligue.equipeJoueur).filter((j) => {
+    if (j.demandeTransfert) return true;
+    // Déjà reçu récemment : il laisse le temps aux choses de changer avant de revenir frapper à ta porte.
+    return (j.frustration ?? 0) >= SEUIL_ENTRETIEN && joursDepuisEntretien(ligue, j) >= PATIENCE_DEMANDE;
+  });
 }
 
 /** Chaque jour : demandes de transfert (ton équipe et stars de l'IA en perdition), promesses échues. */
@@ -153,7 +167,8 @@ export function journeeVestiaire(ligue: Ligue): void {
   const rng = new Aleatoire(hacher(`vestiaire-${ligue.id}-${ligue.saison}-${ligue.jour}`));
   for (const j of rotation(ligue, moi)) {
     if (j.demandeTransfert || (j.frustration ?? 0) < SEUIL_TRANSFERT || j.general < 72) continue;
-    if (!rng.chance(0.25)) continue;
+    if (joursDepuisEntretien(ligue, j) < PATIENCE_TRANSFERT) continue;
+    if (!rng.chance(0.1)) continue;
     const raison = raisonPrincipale(j);
     j.demandeTransfert = { saison: ligue.saison, jour: ligue.jour, raison };
     for (const c of rotation(ligue, moi)) if (c.id !== j.id) moral(c, -1);

@@ -1,3 +1,4 @@
+import type { LigneCarriere } from '../../moteur/awards';
 import { changerNumero, numeroDe, numerosPourJoueur } from '../../moteur/maillots';
 import { EtoileFavori, useEtatVue } from '../commun';
 import { useState } from 'react';
@@ -340,6 +341,52 @@ function StatsCarriere({ j, saison, po }: { j: Joueur; saison: ReturnType<typeof
   const { ligue } = useJeu();
   const carriere = ligue.carrieres?.[j.id] ?? [];
   const r = j.reference;
+  // La saison en cours (pas encore archivée) s'ajoute à l'historique, avec ses playoffs.
+  const enCours = !carriere.some((l) => l.saison === ligue.saison) && !!saison;
+  const lignesCarriere: LigneCarriere[] = enCours
+    ? [
+        ...carriere,
+        {
+          saison: ligue.saison,
+          equipeId: ligue.stats.saison[j.id]?.equipeId ?? j.equipeId,
+          mj: saison!.mj,
+          tit: saison!.tit,
+          min: saison!.min,
+          pts: saison!.pts,
+          reb: saison!.reb,
+          ast: saison!.ast,
+          stl: saison!.stl,
+          blk: saison!.blk,
+          tov: saison!.tov,
+          fgPct: saison!.fgPct,
+          tpPct: saison!.tpPct,
+          ftPct: saison!.ftPct,
+          po: po ? { mj: po.mj, pts: po.pts, reb: po.reb, ast: po.ast } : undefined,
+        },
+      ]
+    : carriere;
+  // Moyennes de carrière, pondérées par les matchs joués.
+  const total = (() => {
+    const mj = lignesCarriere.reduce((t, l) => t + l.mj, 0);
+    if (!mj) return null;
+    const m = (f: (l: LigneCarriere) => number) => lignesCarriere.reduce((t, l) => t + f(l) * l.mj, 0) / mj;
+    const pmj = lignesCarriere.reduce((t, l) => t + (l.po?.mj ?? 0), 0);
+    return {
+      mj,
+      tit: lignesCarriere.reduce((t, l) => t + (l.tit ?? 0), 0),
+      min: m((l) => l.min),
+      pts: m((l) => l.pts),
+      reb: m((l) => l.reb),
+      ast: m((l) => l.ast),
+      stl: m((l) => l.stl),
+      blk: m((l) => l.blk),
+      tov: m((l) => l.tov ?? 0),
+      fgPct: m((l) => l.fgPct),
+      tpPct: m((l) => l.tpPct),
+      ftPct: m((l) => l.ftPct ?? 0),
+      po: pmj ? { mj: pmj, pts: lignesCarriere.reduce((t, l) => t + (l.po?.pts ?? 0) * (l.po?.mj ?? 0), 0) / pmj } : undefined,
+    };
+  })();
   const ligne = (titre: React.ReactNode, m: ReturnType<typeof moyennes> | null, cle: string) =>
     m && (
       <tr key={cle}>
@@ -429,8 +476,8 @@ function StatsCarriere({ j, saison, po }: { j: Joueur; saison: ReturnType<typeof
         </div>
         <p className="sous-titre">« Référence réelle » : ses moyennes des dernières vraies saisons, qui ont servi à calculer ses notes.</p>
       </Carte>
-      {carriere.length > 0 && (
-        <Carte titre="Carrière dans la partie">
+      {lignesCarriere.length > 0 && (
+        <Carte titre="Carrière dans la partie (moyennes par match)">
           <div className="table-defile">
             <table>
               <thead>
@@ -438,39 +485,72 @@ function StatsCarriere({ j, saison, po }: { j: Joueur; saison: ReturnType<typeof
                   <th className="gauche">Saison</th>
                   <th className="gauche">Équipe</th>
                   <th>MJ</th>
+                  <th>Tit.</th>
                   <th>Min</th>
                   <th>Pts</th>
                   <th>Rbd</th>
                   <th>Pd</th>
                   <th>Int</th>
                   <th>Ctr</th>
+                  <th>BP</th>
                   <th>TR%</th>
                   <th>3P%</th>
+                  <th>LF%</th>
                   <th className="masque-mobile">Playoffs</th>
                 </tr>
               </thead>
               <tbody>
-                {[...carriere].reverse().map((l) => (
-                  <tr key={l.saison + l.equipeId}>
-                    <td className="gauche">{nomSaison(l.saison)}</td>
+                {[...lignesCarriere].reverse().map((l) => (
+                  <tr key={l.saison + l.equipeId} style={l.saison === ligue.saison ? { fontWeight: 600 } : undefined}>
+                    <td className="gauche">
+                      {nomSaison(l.saison)}
+                      {l.saison === ligue.saison && enCours && (
+                        <span className="badge orange" style={{ marginLeft: 6 }}>
+                          en cours
+                        </span>
+                      )}
+                    </td>
                     <td className="gauche">
                       <NomEquipe id={l.equipeId} court />
                     </td>
                     <td>{l.mj}</td>
+                    <td>{l.tit}</td>
                     <td>{f1(l.min)}</td>
                     <td>{f1(l.pts)}</td>
                     <td>{f1(l.reb)}</td>
                     <td>{f1(l.ast)}</td>
                     <td>{f1(l.stl)}</td>
                     <td>{f1(l.blk)}</td>
+                    <td>{f1(l.tov)}</td>
                     <td>{pct(l.fgPct)}</td>
                     <td>{pct(l.tpPct)}</td>
+                    <td>{pct(l.ftPct)}</td>
                     <td className="masque-mobile sous-titre">{l.po ? `${l.po.mj} m · ${f1(l.po.pts)} pts` : '–'}</td>
                   </tr>
                 ))}
+                {lignesCarriere.length > 1 && total && (
+                  <tr style={{ fontWeight: 700, borderTop: '2px solid var(--bordure, #444)' }}>
+                    <td className="gauche">Total</td>
+                    <td className="gauche sous-titre">{lignesCarriere.length} saisons</td>
+                    <td>{total.mj}</td>
+                    <td>{total.tit}</td>
+                    <td>{f1(total.min)}</td>
+                    <td>{f1(total.pts)}</td>
+                    <td>{f1(total.reb)}</td>
+                    <td>{f1(total.ast)}</td>
+                    <td>{f1(total.stl)}</td>
+                    <td>{f1(total.blk)}</td>
+                    <td>{f1(total.tov)}</td>
+                    <td>{pct(total.fgPct)}</td>
+                    <td>{pct(total.tpPct)}</td>
+                    <td>{pct(total.ftPct)}</td>
+                    <td className="masque-mobile sous-titre">{total.po ? `${total.po.mj} m · ${f1(total.po.pts)} pts` : '–'}</td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
+          <p className="sous-titre">La saison en cours est mise à jour après chaque match ; elle rejoint l’historique à la fin de la saison.</p>
         </Carte>
       )}
     </div>

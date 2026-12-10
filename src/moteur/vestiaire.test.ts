@@ -30,7 +30,7 @@ describe('vestiaire et entretiens', () => {
     const s = star(l, 'BOS');
     const avant = valeurJoueur(l, s, 'contender');
     s.frustration = SEUIL_TRANSFERT + 10;
-    for (let i = 0; i < 40 && !s.demandeTransfert; i++) {
+    for (let i = 0; i < 120 && !s.demandeTransfert; i++) {
       journeeVestiaire(l);
       l.jour++;
     }
@@ -54,12 +54,35 @@ describe('vestiaire et entretiens', () => {
     expect(peutParler(l, j)).not.toBeNull(); // pas deux entretiens d'affilée
     const moral = j.moral;
     // Il ne joue pas une minute pendant 15 jours (on simule 4 matchs sans lui).
-    l.stats.saison[j.id] = { ...(l.stats.saison[j.id] ?? { joueurId: j.id, equipeId: 'BOS', tit: 0, sec: 0, pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0, pm: 0, mj: 0 }) };
+    l.stats.saison[j.id] = {
+      ...(l.stats.saison[j.id] ?? {
+        joueurId: j.id,
+        equipeId: 'BOS',
+        tit: 0,
+        sec: 0,
+        pts: 0,
+        fgm: 0,
+        fga: 0,
+        tpm: 0,
+        tpa: 0,
+        ftm: 0,
+        fta: 0,
+        oreb: 0,
+        dreb: 0,
+        ast: 0,
+        stl: 0,
+        blk: 0,
+        tov: 0,
+        pf: 0,
+        pm: 0,
+        mj: 0,
+      }),
+    };
     l.stats.saison[j.id].mj += 4;
     l.jour = 36;
     verifierPromesses(l);
     expect(j.moral).toBeLessThan(moral);
-    expect((j.frustration ?? 0)).toBeGreaterThanOrEqual(20);
+    expect(j.frustration ?? 0).toBeGreaterThanOrEqual(20);
     expect(etatVestiaire(l).promesses).toHaveLength(0);
     expect(etatVestiaire(l).journal.at(-1)!.texte).toMatch(/non tenue/);
   });

@@ -926,3 +926,8 @@ les saisons ; longueur de saison réglable.
 - Ordre : rapport de l'analyste (pleine largeur, dès qu'un match est programmé), causerie d'avant-match, prochains matchs, prévisions des médias, à la une, puis les cartes d'action (conférence, offres, contrat…), l'équipe, derniers résultats, classement, récompenses, leaders, et le proprio en bas.
 - La carte Présaison n'apparaît plus qu'avant le coup d'envoi ; la boîte Messages est retirée (page Messages).
 - Rapport de l'analyste : points forts / faibles de l'effectif adverse par domaine (rang dans la ligue, joueur clé) + ceux vus en match, banc, et tactique probable de leur coach (rythme, attaque, volume à 3 pts, défense, style en clair, ajustements attendus contre toi). Le nombre de points vus dépend de la note de l'analyste.
+
+### Vote All-Star, patience du vestiaire, carrière à jour
+- Vote de coach All-Star : aperçu du joueur au survol sur chaque candidat.
+- Vestiaire plus patient : temps de jeu jugé après 12 matchs et au-delà de 5 min d'écart (frustration plus lente), seuils 60 (entretien) et 85 (transfert), pas de nouvelle demande d'entretien dans les 45 jours après un entretien ni de demande de transfert dans les 30 jours, chance quotidienne de demande de transfert 10 % (au lieu de 25 %).
+- Fiche joueur, « Carrière dans la partie » : la saison en cours apparaît (badge « en cours », mise à jour après chaque match), colonnes Tit., BP, LF% ajoutées, ligne Total (moyennes de carrière pondérées).

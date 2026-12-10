@@ -14,6 +14,7 @@ import { COMMISSAIRE } from '../../moteur/commissaire';
 import { formaterDate, nomSaison } from '../../moteur/saison';
 import type { Conference } from '../../moteur/types';
 import { Carte, NomEquipe, NomJoueur, useJeu } from '../commun';
+import { SurvolJoueur } from '../ApercuJoueur';
 import { annee } from './allstarOutils';
 
 const voix = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(2).replace('.', ',')} M` : `${Math.round(n / 1000)} k`);
@@ -482,13 +483,15 @@ function AvantWeekend() {
                     </p>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                       {candidatsVoteCoach(ligue, c).map((id) => (
-                        <button
-                          key={id}
-                          className={`btn ${mesVotes.includes(id) ? 'btn-principal' : ''} ${ligue.joueurs[id].equipeId === ligue.equipeJoueur ? 'btn-mien' : ''}`}
-                          onClick={() => voter(c, id)}
-                        >
-                          {ligue.joueurs[id].nom} <span className="sous-titre">{ligue.joueurs[id].poste}</span>
-                        </button>
+                        <SurvolJoueur key={id} id={id}>
+                          <button
+                            key={id}
+                            className={`btn ${mesVotes.includes(id) ? 'btn-principal' : ''} ${ligue.joueurs[id].equipeId === ligue.equipeJoueur ? 'btn-mien' : ''}`}
+                            onClick={() => voter(c, id)}
+                          >
+                            {ligue.joueurs[id].nom} <span className="sous-titre">{ligue.joueurs[id].poste}</span>
+                          </button>
+                        </SurvolJoueur>
                       ))}
                     </div>
                   </>
