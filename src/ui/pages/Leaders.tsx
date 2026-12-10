@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { matchsJouesMax } from '../../moteur/saison';
-import { CATEGORIES, leaders, minimumMatchs, moyennes, type Moyennes } from '../../moteur/stats';
+import { CATEGORIES, leaders, minimumMatchs, moyennes, totalSaison, type Moyennes } from '../../moteur/stats';
 import { Carte, NomJoueur, f1, pct, useJeu } from '../commun';
 
 type Colonne = { cle: keyof Moyennes; nom: string; fmt?: (x: number) => string };
@@ -85,7 +85,8 @@ export function Leaders() {
                           <NomJoueur id={m.joueurId} /> <span className="sous-titre">{m.equipeId}</span>
                         </td>
                         <td>
-                          <strong>{c.pourcentage ? pct(m[c.cle]) : f1(m[c.cle])}</strong>
+                          <strong>{c.total ? totalSaison(m, c.cle) : c.pourcentage ? pct(m[c.cle]) : f1(m[c.cle])}</strong>
+                          {c.total && <span className="sous-titre"> ({f1(m[c.cle])}/m)</span>}
                         </td>
                       </tr>
                     ))}

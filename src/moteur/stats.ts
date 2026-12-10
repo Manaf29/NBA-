@@ -63,13 +63,14 @@ export function moyennes(s: StatsCumul): Moyennes {
 
 export type CategorieLeader = 'pts' | 'reb' | 'ast' | 'stl' | 'blk' | 'min' | 'fgPct' | 'tpPct' | 'ftPct' | 'tpm';
 
-export const CATEGORIES: { cle: CategorieLeader; nom: string; pourcentage?: boolean }[] = [
+/** `total` : classement au cumul de la saison (ex. paniers à 3 pts inscrits), pas à la moyenne. */
+export const CATEGORIES: { cle: CategorieLeader; nom: string; pourcentage?: boolean; total?: boolean }[] = [
   { cle: 'pts', nom: 'Points' },
   { cle: 'reb', nom: 'Rebonds' },
   { cle: 'ast', nom: 'Passes décisives' },
   { cle: 'stl', nom: 'Interceptions' },
   { cle: 'blk', nom: 'Contres' },
-  { cle: 'tpm', nom: 'Tirs à 3 pts réussis' },
+  { cle: 'tpm', nom: 'Paniers à 3 pts inscrits', total: true },
   { cle: 'fgPct', nom: '% aux tirs', pourcentage: true },
   { cle: 'tpPct', nom: '% à 3 pts', pourcentage: true },
   { cle: 'ftPct', nom: '% aux lancers francs', pourcentage: true },
@@ -93,16 +94,23 @@ function eligible(m: Moyennes, cat: CategorieLeader, matchsParEquipe: number): b
   return true;
 }
 
-export function leaders(
-  stats: Record<string, StatsCumul>,
-  cat: CategorieLeader,
-  matchsParEquipe: number,
-  n = 10,
-): Moyennes[] {
+export function leaders(stats: Record<string, StatsCumul>, cat: CategorieLeader, matchsParEquipe: number, n = 10): Moyennes[] {
+  // Catégorie au total (3 pts inscrits) : tout le monde compte, on classe au cumul de la saison.
+  if (CATEGORIES.find((c) => c.cle === cat)?.total)
+    return Object.values(stats)
+      .map(moyennes)
+      .filter((m) => m.mj > 0)
+      .sort((a, b) => totalSaison(b, cat) - totalSaison(a, cat) || b[cat] - a[cat])
+      .slice(0, n);
   const min = minimumMatchs(matchsParEquipe);
   return Object.values(stats)
     .map(moyennes)
     .filter((m) => m.mj >= min && eligible(m, cat, matchsParEquipe))
     .sort((a, b) => b[cat] - a[cat])
     .slice(0, n);
+}
+
+/** Total sur la saison d'une stat moyenne (ex. 3 pts inscrits = moyenne × matchs joués). */
+export function totalSaison(m: Moyennes, cat: CategorieLeader): number {
+  return Math.round(m[cat] * m.mj);
 }

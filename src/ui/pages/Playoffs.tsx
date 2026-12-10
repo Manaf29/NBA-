@@ -1,6 +1,6 @@
 import { LIBELLE_FORMAT_PLAYOFFS, nomSaison, type Serie } from '../../moteur/saison';
 import type { Conference } from '../../moteur/types';
-import { Carte, LigneMatch, NomEquipe, useJeu } from '../commun';
+import { Carte, LigneMatch, NomEquipe, Seed, useJeu } from '../commun';
 
 const NOMS_TOURS: Record<number, string> = {
   1: '1er tour',
@@ -22,9 +22,13 @@ function BlocSerie({ s }: { s: Serie }) {
         [s.haut, s.seedHaut, s.vHaut],
         [s.bas, s.seedBas, s.vBas],
       ].map(([id, seed, v]) => (
-        <div key={id as string} className="ligne-eq" style={{ fontWeight: s.vainqueur === id ? 700 : 400, opacity: s.vainqueur && s.vainqueur !== id ? 0.55 : 1 }}>
+        <div
+          key={id as string}
+          className="ligne-eq"
+          style={{ fontWeight: s.vainqueur === id ? 700 : 400, opacity: s.vainqueur && s.vainqueur !== id ? 0.55 : 1 }}
+        >
           <span>
-            <span className="sous-titre">{s.conference === 'Finale' ? '' : seed}</span> <NomEquipe id={id as string} court />
+            {s.conference === 'Finale' ? <Seed id={id as string} conference /> : <span className="seed">{seed}</span>} <NomEquipe id={id as string} court />
           </span>
           <strong>{v}</strong>
         </div>
@@ -51,8 +55,8 @@ export function Playoffs() {
     return (
       <Carte titre="Play-in et playoffs">
         <p>
-          La saison régulière est en cours. À la fin des 82 matchs, les 7e à 10e de chaque conférence disputent le play-in
-          (7e contre 8e, 9e contre 10e, puis un match décisif), et les 6 premiers sont directement qualifiés pour les playoffs.
+          La saison régulière est en cours. À la fin des 82 matchs, les 7e à 10e de chaque conférence disputent le play-in (7e contre 8e, 9e contre 10e, puis un
+          match décisif), et les 6 premiers sont directement qualifiés pour les playoffs.
         </p>
         <p className="sous-titre">{LIBELLE_FORMAT_PLAYOFFS[ligue.reglages?.formatPlayoffs ?? '5577']} (domicile : 2-2-1 en 5 matchs, 2-2-1-1-1 en 7).</p>
       </Carte>
@@ -103,6 +107,7 @@ export function Playoffs() {
                     dom={p.domicile}
                     ext={p.exterieur}
                     resultat={ligue.resultats[p.id]}
+                    seeds
                     etiquette={p.type === '7-8' ? '7e vs 8e' : p.type === '9-10' ? '9e vs 10e' : 'Pour la 8e place'}
                   />
                 ))}

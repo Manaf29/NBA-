@@ -952,3 +952,5 @@ les saisons ; longueur de saison réglable.
 - `jourAllStar` trouve le milieu de la pause dans le calendrier. Nouvelle fonction `pendantPauseAllStar`.
 - Toute simulation (Continuer, un jour, une semaine, un mois, jusqu'à la fin de la phase, jusqu'à une date) s'arrête aux dates clés (`arretCalendrier`) : veille de la trade deadline, début de l'All-Star break, jour du All-Star Game.
 - Palmarès joueur (fiche, aperçu, fiche de retraité) : « Rising Stars (match des rookies) » avec l'année et le camp (rookies/sophomores), « MVP du Rising Stars », participants aux concours à 3 points et de dunk (en plus des vainqueurs). Les remplaçants des blessés comptent comme All-Stars. Testé (`palmaresJoueur.test.ts`).
+- Statistiques de la ligue : la catégorie 3 pts devient « Paniers à 3 pts inscrits », classée au total de la saison (pas à la moyenne, sans minimum de matchs), avec la moyenne entre parenthèses. Fonction `totalSaison`, option `total` dans `CATEGORIES`.
+- Play-in et playoffs : têtes de série affichées en badge (composant `Seed`) dans le tableau des séries, au play-in, en Finales (« 1 Est ») et sur chaque ligne de match de play-in / playoffs de la saison en cours.

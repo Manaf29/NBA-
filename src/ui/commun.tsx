@@ -235,19 +235,51 @@ export function Carte({ titre, children, actions, classe }: { titre?: ReactNode;
 const LIBELLE_PHASE: Record<string, string> = { saison: '', playin: 'Play-in', playoffs: 'Playoffs' };
 
 /** Ligne de score cliquable (ou affiche à venir). */
-export function LigneMatch({ dom, ext, resultat, etiquette }: { dom: string; ext: string; resultat?: ResultatMatch; etiquette?: string }) {
-  const { aller } = useJeu();
+/** Tête de série (classement en saison régulière dans sa conférence) : « 3 », ou « 3 Est » en Finales. */
+export function Seed({ id, conference = false }: { id: string; conference?: boolean }) {
+  const { ligue } = useJeu();
+  const n = ligue.seeds?.[id];
+  if (!n) return null;
+  const conf = conference ? ligue.equipes.find((e) => e.id === id)?.conference : undefined;
+  return (
+    <span className="seed" title={`${n}${n === 1 ? 'er' : 'e'} de la conférence ${conf ?? ''} en saison régulière`.trim()}>
+      {n}
+      {conf ? ` ${conf}` : ''}
+    </span>
+  );
+}
+
+export function LigneMatch({
+  dom,
+  ext,
+  resultat,
+  etiquette,
+  seeds,
+}: {
+  dom: string;
+  ext: string;
+  resultat?: ResultatMatch;
+  etiquette?: string;
+  /** affiche les têtes de série (par défaut : matchs de play-in et de playoffs de la saison en cours) */
+  seeds?: boolean;
+}) {
+  const { aller, ligue } = useJeu();
+  const avecSeeds = seeds ?? (!!resultat && (resultat.phase === 'playin' || resultat.phase === 'playoffs') && ligue.resultats[resultat.id] === resultat);
   const gDom = resultat ? resultat.scoreDom > resultat.scoreExt : false;
   const prol = resultat ? resultat.quartsDom.length - 4 : 0;
   return (
     <div className={`score-match ${resultat ? 'cliquable' : ''}`} onClick={() => resultat && aller({ page: 'match', id: resultat.id })}>
       <div className="equipes">
         <div className={`ligne-eq ${resultat ? (gDom ? 'perdant' : 'gagnant') : ''}`}>
-          <NomEquipe id={ext} court lien={false} />
+          <span>
+            {avecSeeds && <Seed id={ext} />} <NomEquipe id={ext} court lien={false} />
+          </span>
           <span>{resultat?.scoreExt ?? ''}</span>
         </div>
         <div className={`ligne-eq ${resultat ? (gDom ? 'gagnant' : 'perdant') : ''}`}>
-          <NomEquipe id={dom} court lien={false} />
+          <span>
+            {avecSeeds && <Seed id={dom} />} <NomEquipe id={dom} court lien={false} />
+          </span>
           <span>{resultat?.scoreDom ?? ''}</span>
         </div>
       </div>
