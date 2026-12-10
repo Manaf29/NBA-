@@ -944,3 +944,4 @@ les saisons ; longueur de saison réglable.
 - Un joueur parti depuis l'enregistrement est retiré au chargement ; le moteur complète le cinq automatiquement. Le plan enregistré n'est pas modifié.
 - Avant-match : le rapport de l'analyste propose « Plan de jeu pour ce match » pour charger un plan sans changer de page.
 - Moteur : `src/moteur/plansTactiques.ts` (testé), stocké dans `ligue.plansTactiques` / `ligue.planActif`.
+- G-League : un joueur envoyé en G-League disparaît de la page Tactique (terrain, rotation, minutes, fin de match) et sort de ma tactique ; il revient dès qu'il est rappelé. Les plans de jeu le comptent comme indisponible et le retirent au chargement.

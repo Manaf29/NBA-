@@ -83,7 +83,7 @@ export function PlansTactiques({ tactique }: { tactique: Tactique }) {
                       <strong>{p.nom}</strong>
                       {absents.length > 0 && (
                         <div className="sous-titre">
-                          ⚠ {absents.length} joueur{absents.length > 1 ? 's' : ''} plus dans l’effectif
+                          ⚠ {absents.length} joueur{absents.length > 1 ? 's' : ''} indisponible(s) (parti ou en G-League)
                         </div>
                       )}
                     </td>
@@ -116,7 +116,7 @@ export function PlansTactiques({ tactique }: { tactique: Tactique }) {
         <p className="sous-titre">Aucun plan pour l’instant.</p>
       )}
       <p className="sous-titre">
-        {plans.length}/{PLANS_MAX} plans. Un joueur parti depuis est retiré au chargement et le staff complète automatiquement.
+        {plans.length}/{PLANS_MAX} plans. Un joueur parti ou envoyé en G-League est retiré au chargement et le staff complète automatiquement.
       </p>
     </Carte>
   );

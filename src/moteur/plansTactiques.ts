@@ -23,11 +23,11 @@ export function enregistrerPlan(ligue: Ligue, nom: string, tactique: Tactique): 
   return { ok: true, message: i >= 0 ? `Plan « ${n} » mis à jour.` : `Plan « ${n} » enregistré.` };
 }
 
-/** Joueurs du plan qui ne sont plus dans l'effectif (transférés, coupés…). */
+/** Joueurs du plan qui ne sont plus disponibles (transférés, coupés, envoyés en G-League…). */
 export function absentsDuPlan(ligue: Ligue, plan: PlanTactique): string[] {
   const t = plan.tactique;
   const ids = new Set([...(t.cinq ?? []), ...(t.finDeMatch ?? []), ...Object.keys(t.minutes ?? {})]);
-  return [...ids].filter((id) => ligue.joueurs[id]?.equipeId !== ligue.equipeJoueur);
+  return [...ids].filter((id) => ligue.joueurs[id]?.equipeId !== ligue.equipeJoueur || !!ligue.joueurs[id]?.gLeague);
 }
 
 /** Applique le plan à mon équipe ; les joueurs partis sont retirés (le staff complète automatiquement). */
@@ -53,7 +53,7 @@ export function chargerPlan(ligue: Ligue, nom: string): { ok: boolean; message: 
   const noms = [...partis].map((id) => ligue.joueurs[id]?.nom ?? 'un joueur parti').join(', ');
   return {
     ok: true,
-    message: partis.size ? `Plan « ${plan.nom} » chargé. Plus dans l’effectif : ${noms} (le staff complète).` : `Plan « ${plan.nom} » chargé.`,
+    message: partis.size ? `Plan « ${plan.nom} » chargé. Indisponibles (partis ou en G-League) : ${noms} (le staff complète).` : `Plan « ${plan.nom} » chargé.`,
   };
 }
 

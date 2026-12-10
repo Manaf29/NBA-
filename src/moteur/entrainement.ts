@@ -237,6 +237,20 @@ export function basculerGLeague(ligue: Ligue, joueurId: string): void {
   const j = ligue.joueurs[joueurId];
   if (!j || !eligibleGLeague(ligue, j)) return;
   j.gLeague = !j.gLeague;
+  // Envoyé en G-League : il sort de ta tactique (cinq, minutes, fin de match) jusqu'à son rappel.
+  const t = j.gLeague ? ligue.tactiques?.[ligue.equipeJoueur] : undefined;
+  if (t) {
+    if (t.cinq?.includes(j.id)) {
+      t.cinq = t.cinq.filter((id) => id !== j.id);
+      t.cinqOrdonne = false;
+      if (!t.cinq.length) delete t.cinq;
+    }
+    if (t.finDeMatch) t.finDeMatch = t.finDeMatch.filter((id) => id !== j.id);
+    if (t.minutes && j.id in t.minutes) {
+      delete t.minutes[j.id];
+      if (!Object.keys(t.minutes).length) delete t.minutes;
+    }
+  }
 }
 
 /** Bonus de progression pour une saison en G-League (vrai temps de jeu + staff G-League). */

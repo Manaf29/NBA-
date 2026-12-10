@@ -19,9 +19,10 @@ import { PlansTactiques } from '../PlansTactiques';
 export function TactiqueVue() {
   const { ligue, actualiser } = useJeu();
   const moi = ligue.equipeJoueur;
-  const joueurs = Object.values(ligue.joueurs)
-    .filter((j) => j.equipeId === moi)
-    .sort((a, b) => b.general - a.general);
+  const effectifComplet = Object.values(ligue.joueurs).filter((j) => j.equipeId === moi);
+  // Les joueurs envoyés en G-League jouent avec l'équipe affiliée : ils n'apparaissent plus ici jusqu'à leur rappel.
+  const enGLeague = effectifComplet.filter((j) => j.gLeague);
+  const joueurs = effectifComplet.filter((j) => !j.gLeague).sort((a, b) => b.general - a.general);
   const dispo = joueursDisponibles(ligue, moi);
   const conseil = tactiqueAuto(dispo);
   const t: Tactique = ligue.tactiques?.[moi] ?? { ...conseil };
@@ -35,10 +36,12 @@ export function TactiqueVue() {
   };
   const changer = (p: Partial<Tactique>) => enregistrer({ ...t, ...p });
 
-  const cinq = t.cinq ?? choisirCinq(dispo).map((j) => j.id);
-  const minutes = t.minutes ?? {};
-  const totalMinutes = sommeMinutes(t.minutes);
-  const fin = t.finDeMatch ?? [];
+  const present = (id: string) => joueurs.some((j) => j.id === id);
+  const cinqChoisi = t.cinq?.filter(present);
+  const cinq = cinqChoisi?.length ? cinqChoisi : choisirCinq(dispo).map((j) => j.id);
+  const minutes = Object.fromEntries(Object.entries(t.minutes ?? {}).filter(([id]) => present(id)));
+  const totalMinutes = sommeMinutes(minutes);
+  const fin = (t.finDeMatch ?? []).filter(present);
 
   const basculer = (liste: string[], id: string, max: number) =>
     liste.includes(id) ? liste.filter((x) => x !== id) : liste.length < max ? [...liste, id] : liste;
@@ -180,6 +183,12 @@ export function TactiqueVue() {
           </table>
         </div>
         <p className="sous-titre">
+          {enGLeague.length > 0 && (
+            <>
+              En G-League (non disponibles jusqu’à leur rappel) : {enGLeague.map((j) => j.nom).join(', ')}.
+              <br />
+            </>
+          )}
           Titulaires : {cinq.length}/5 · Fin de match : {fin.length}/5{t.minutes ? ` · Minutes saisies : ${totalMinutes} (ramenées à 240)` : ''}
         </p>
         {t.minutes && (

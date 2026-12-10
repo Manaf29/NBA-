@@ -31,3 +31,28 @@ describe('plans tactiques', () => {
     expect(plansTactiques(l).map((p) => p.nom)).toEqual(['Défense']);
   });
 });
+
+describe('G-League et tactique', () => {
+  it('un joueur envoyé en G-League sort de la tactique et des plans', async () => {
+    const { basculerGLeague, eligibleGLeague } = await import('./entrainement');
+    const l = nouvellePartie('BOS', 3);
+    const mes = Object.values(l.joueurs).filter((j) => j.equipeId === 'BOS');
+    const jeune = mes.find((j) => eligibleGLeague(l, j))!;
+    const autres = mes
+      .filter((j) => j !== jeune)
+      .slice(0, 4)
+      .map((j) => j.id);
+    const cinq = [jeune.id, ...autres];
+    l.tactiques = { BOS: { ...TACTIQUE_DEFAUT, cinq, minutes: { [jeune.id]: 20, [autres[0]]: 30 }, finDeMatch: cinq } };
+    enregistrerPlan(l, 'Jeunes', l.tactiques.BOS);
+    basculerGLeague(l, jeune.id);
+    const t = l.tactiques.BOS;
+    expect(t.cinq).not.toContain(jeune.id);
+    expect(t.finDeMatch).not.toContain(jeune.id);
+    expect(t.minutes).toEqual({ [autres[0]]: 30 });
+    expect(absentsDuPlan(l, plansTactiques(l)[0])).toEqual([jeune.id]);
+    // rappelé : il redevient disponible
+    basculerGLeague(l, jeune.id);
+    expect(absentsDuPlan(l, plansTactiques(l)[0])).toEqual([]);
+  });
+});
