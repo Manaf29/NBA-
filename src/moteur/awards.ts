@@ -439,6 +439,8 @@ export interface LigneCarriere {
   fgPct: number;
   tpPct: number;
   ftPct: number;
+  /** paniers à 3 pts inscrits sur la saison (total) */
+  tpm?: number;
   /** playoffs */
   po?: { mj: number; pts: number; reb: number; ast: number };
 }
@@ -469,6 +471,7 @@ export function archiverSaison(ligue: Ligue): void {
       fgPct: r3(m.fgPct),
       tpPct: r3(m.tpPct),
       ftPct: r3(m.ftPct),
+      tpm: s.tpm,
       ...(pm ? { po: { mj: pm.mj, pts: r1(pm.pts), reb: r1(pm.reb), ast: r1(pm.ast) } } : {}),
     };
     const liste = (ligue.carrieres[s.joueurId] ??= []);

@@ -967,3 +967,7 @@ les saisons ; longueur de saison réglable.
   - La fiche prévient quand une option joueur risque d'être refusée.
 - Playoffs tour par tour : le bouton de fin de phase devient « Fin du 1er tour », « Fin des demi-finales de conférence », etc., et simule seulement le tour en cours. Toute simulation (Continuer, une semaine…) s'arrête à la fin de chaque tour, même quand je suis éliminé, et ouvre le tableau des playoffs (`tourEnCours`, arrêts dans `arretCalendrier`, testé dans `playoffsTours.test.ts`).
 - Palmarès joueur : un joueur classé 2e à 5e d'un award individuel (MVP, DPOY, ROY, 6e homme, MIP) voit une ligne « Top 5 MVP » (etc.) avec l'année et son rang, par exemple « 2026-27 (3e) ». Le vainqueur garde sa ligne de titre.
+- Palmarès joueur, leaders statistiques des saisons terminées (calculés à partir de `ligue.carrieres`, avec au moins 79 % des matchs) :
+  - Points, rebonds, passes : « Meilleur marqueur / rebondeur / passeur de la saison » pour le 1er, et « Top 5 au scoring / au rebond / aux passes » avec le rang et la moyenne pour les 2e à 5e.
+  - Interceptions, contres, paniers à 3 pts (au total) : seulement le 1er.
+  - L'archive de saison garde désormais le total de paniers à 3 pts (`LigneCarriere.tpm`), donc le titre à 3 pts compte à partir des saisons archivées maintenant.
