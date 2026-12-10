@@ -27,6 +27,10 @@ export function Leaders() {
   const [tri, setTri] = useState<keyof Moyennes>('pts');
   const [equipe, setEquipe] = useState<string>('');
   const [tous, setTous] = useState(false);
+  // Top 5 par défaut, top 20 en cliquant sur « Voir le top 20 » (par catégorie ou partout).
+  const [ouverts, setOuverts] = useState<string[]>([]);
+  const basculer = (c: string) => setOuverts((o) => (o.includes(c) ? o.filter((x) => x !== c) : [...o, c]));
+  const toutOuvert = ouverts.length >= 9;
 
   const stats = source === 'saison' ? ligue.stats.saison : ligue.stats.playoffs;
   const mj = source === 'saison' ? matchsJouesMax(ligue) : Math.max(0, ...Object.values(stats).map((s) => s.mj));
@@ -50,11 +54,27 @@ export function Leaders() {
         </button>
       </div>
       {source === 'saison' && (
+        <div className="ligne-actions">
+          <button className="btn" onClick={() => setOuverts(toutOuvert ? [] : CATEGORIES.slice(0, 9).map((c) => c.cle))}>
+            {toutOuvert ? 'Revenir au top 5 partout' : 'Voir le top 20 partout'}
+          </button>
+        </div>
+      )}
+      {source === 'saison' && (
         <div className="grille">
           {CATEGORIES.slice(0, 9).map((c) => {
-            const top = leaders(stats, c.cle, mj, 5);
+            const ouvert = ouverts.includes(c.cle);
+            const top = leaders(stats, c.cle, mj, ouvert ? 20 : 5);
             return (
-              <Carte key={c.cle} titre={c.nom}>
+              <Carte
+                key={c.cle}
+                titre={c.nom}
+                actions={
+                  <button className="btn-lien" onClick={() => basculer(c.cle)}>
+                    {ouvert ? 'Top 5' : 'Voir le top 20'}
+                  </button>
+                }
+              >
                 {top.length === 0 && <div className="vide">Pas encore assez de matchs.</div>}
                 <table>
                   <tbody>
@@ -90,8 +110,8 @@ export function Leaders() {
           </select>
           {source === 'saison' && (
             <label className="sous-titre">
-              <input type="checkbox" checked={tous} onChange={(e) => setTous(e.target.checked)} /> Inclure les joueurs sous le
-              minimum ({minimumMatchs(mj)} matchs)
+              <input type="checkbox" checked={tous} onChange={(e) => setTous(e.target.checked)} /> Inclure les joueurs sous le minimum ({minimumMatchs(mj)}{' '}
+              matchs)
             </label>
           )}
         </div>

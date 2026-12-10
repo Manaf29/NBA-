@@ -931,3 +931,8 @@ les saisons ; longueur de saison réglable.
 - Vote de coach All-Star : aperçu du joueur au survol sur chaque candidat.
 - Vestiaire plus patient : temps de jeu jugé après 12 matchs et au-delà de 5 min d'écart (frustration plus lente), seuils 60 (entretien) et 85 (transfert), pas de nouvelle demande d'entretien dans les 45 jours après un entretien ni de demande de transfert dans les 30 jours, chance quotidienne de demande de transfert 10 % (au lieu de 25 %).
 - Fiche joueur, « Carrière dans la partie » : la saison en cours apparaît (badge « en cours », mise à jour après chaque match), colonnes Tit., BP, LF% ajoutées, ligne Total (moyennes de carrière pondérées).
+
+### Mes matchs : stats de la saison + statistiques de la ligue en top 20
+- « Mes matchs » affiche en premier les stats de **mes joueurs sur la saison régulière**, recalculées après chaque match : meilleur joueur, top 5 marqueurs / rebondeurs / passeurs, stats d'équipe contre adversaires, tableau complet de l'effectif (triable). Onglets Saison régulière / Playoffs / Présaison quand plusieurs existent ; marche aussi pour les saisons passées.
+- Le rapport de présaison réutilise le même composant (`BilanPresaisonVue` avec une `periode`).
+- Statistiques de la ligue : chaque catégorie montre le top 5, avec « Voir le top 20 » par carte et un bouton « Voir le top 20 partout ».

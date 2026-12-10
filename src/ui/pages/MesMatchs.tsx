@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { enPreparation, equipeParId, formaterDate, jouerMatchPresaison, jouerMatchsPresaison, nomSaison } from '../../moteur/saison';
 import type { ResultatMatch } from '../../moteur/types';
 import { Carte, Logo, useJeu, useEtatVue } from '../commun';
-import { BilanPresaisonVue } from '../BilanPresaisonVue';
+import { BilanPresaisonVue, type Periode } from '../BilanPresaisonVue';
 
 type Phase = 'presaison' | 'saison' | 'playin' | 'playoffs';
 const LIB_PHASE: Record<Phase, string> = {
@@ -182,15 +182,7 @@ export function MesMatchs({ saison: saisonInitiale }: { saison?: number }) {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       {saison === ligue.saison && <CartePresaison />}
-      {(() => {
-        const courante = ligue.presaison?.saison === ligue.saison ? ligue.presaison : null;
-        const res =
-          saison === ligue.saison
-            ? (courante?.matchs ?? []).map((m) => m.resultat).filter((r): r is ResultatMatch => !!r)
-            : archives.filter((a) => a.saison === saison && a.r.id.startsWith('pre')).map((a) => a.r);
-        const termine = saison !== ligue.saison || !!courante?.matchs.every((m) => m.pour !== undefined);
-        return res.length > 0 && <BilanPresaisonVue key={saison} resultats={res} termine={termine} />;
-      })()}
+      <StatsDeMesMatchs saison={saison} />
       <Carte
         titre={`📜 Mes matchs · ${nomSaison(saison)}`}
         actions={
@@ -280,5 +272,57 @@ export function MesMatchs({ saison: saisonInitiale }: { saison?: number }) {
         <p className="sous-titre">Clique sur un match pour revoir sa feuille de match complète.</p>
       </Carte>
     </div>
+  );
+}
+
+/** Stats de tes joueurs sur tes matchs : saison régulière (à jour après chaque match), playoffs, présaison. */
+function StatsDeMesMatchs({ saison }: { saison: number }) {
+  const { ligue } = useJeu();
+  const moi = ligue.equipeJoueur;
+  const archives = ligue.archiveMatchs ?? [];
+  const courante = saison === ligue.saison;
+  const pre = ligue.presaison?.saison === ligue.saison ? ligue.presaison : null;
+  const mien = (r: ResultatMatch) => r.domicile === moi || r.exterieur === moi;
+  const liste: Record<Periode, ResultatMatch[]> = courante
+    ? {
+        saison: Object.values(ligue.resultats).filter((r) => mien(r) && r.phase === 'saison'),
+        playoffs: Object.values(ligue.resultats).filter((r) => mien(r) && r.phase !== 'saison'),
+        presaison: (pre?.matchs ?? []).map((m) => m.resultat).filter((r): r is ResultatMatch => !!r),
+      }
+    : {
+        saison: archives.filter((a) => a.saison === saison && !a.r.id.startsWith('pre') && a.r.phase === 'saison').map((a) => a.r),
+        playoffs: archives.filter((a) => a.saison === saison && !a.r.id.startsWith('pre') && a.r.phase !== 'saison').map((a) => a.r),
+        presaison: archives.filter((a) => a.saison === saison && a.r.id.startsWith('pre')).map((a) => a.r),
+      };
+  const dispo = (['saison', 'playoffs', 'presaison'] as Periode[]).filter((p) => liste[p].length > 0);
+  const [choix, setChoix] = useState<Periode | null>(null);
+  if (!dispo.length) return null;
+  const periode = choix && dispo.includes(choix) ? choix : dispo[0];
+  const termine =
+    !courante ||
+    (periode === 'presaison'
+      ? !!pre?.matchs.every((m) => m.pour !== undefined)
+      : periode === 'saison'
+        ? ligue.phase !== 'saison'
+        : ligue.phase === 'terminee' || ligue.phase === 'intersaison');
+  const noms: Record<Periode, string> = { saison: 'Saison régulière', playoffs: 'Playoffs', presaison: 'Présaison' };
+  return (
+    <BilanPresaisonVue
+      key={`${saison}-${periode}`}
+      resultats={liste[periode]}
+      termine={termine}
+      periode={periode}
+      entete={
+        dispo.length > 1 && (
+          <div className="ligne-actions" style={{ marginBottom: 8 }}>
+            {dispo.map((p) => (
+              <button key={p} className={`btn ${p === periode ? 'btn-principal' : ''}`} onClick={() => setChoix(p)}>
+                {noms[p]} ({liste[p].length})
+              </button>
+            ))}
+          </div>
+        )
+      }
+    />
   );
 }

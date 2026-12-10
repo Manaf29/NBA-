@@ -1,3 +1,4 @@
+import type React from 'react';
 import { useState } from 'react';
 import { bilanPresaison, evalPresaison, type MoyennesEquipe, type StatsPresaison } from '../moteur/bilanPresaison';
 import type { ResultatMatch } from '../moteur/types';
@@ -34,10 +35,28 @@ function cellule(s: StatsPresaison, c: Cle) {
 }
 
 /** Rapport de la présaison : comme au training camp, meilleur joueur, tops, stats d'équipe et de chaque joueur. */
-export function BilanPresaisonVue({ resultats, termine }: { resultats: ResultatMatch[]; termine: boolean }) {
+export type Periode = 'presaison' | 'saison' | 'playoffs';
+const NOMS: Record<Periode, { titre: string; meilleur: string; contexte: string }> = {
+  presaison: { titre: 'Rapport de la présaison', meilleur: 'Meilleur joueur de la présaison', contexte: 'en présaison' },
+  saison: { titre: 'Stats de la saison régulière', meilleur: 'Meilleur joueur de la saison', contexte: 'en saison' },
+  playoffs: { titre: 'Stats des playoffs', meilleur: 'Meilleur joueur des playoffs', contexte: 'en playoffs' },
+};
+
+export function BilanPresaisonVue({
+  resultats,
+  termine,
+  periode = 'presaison',
+  entete,
+}: {
+  resultats: ResultatMatch[];
+  termine: boolean;
+  periode?: Periode;
+  /** contenu affiché sous le titre (choix de la période) */
+  entete?: React.ReactNode;
+}) {
   const { ligue } = useJeu();
   const [tri, setTri] = useState<Cle>('pts');
-  const b = bilanPresaison(resultats, ligue.equipeJoueur, ligue.joueurs);
+  const b = bilanPresaison(resultats, ligue.equipeJoueur, ligue.joueurs, NOMS[periode].contexte);
   if (!b) return null;
   const nom = (id: string) => <NomJoueur id={id} />;
   const top = (cle: 'pts' | 'reb' | 'ast') => [...b.joueurs].sort((x, y) => y[cle] / y.mj - x[cle] / x.mj).slice(0, 5);
@@ -56,7 +75,8 @@ export function BilanPresaisonVue({ resultats, termine }: { resultats: ResultatM
     ['Contres', (e) => v1(e.blk), true],
   ];
   return (
-    <Carte titre={termine ? '📋 Rapport de la présaison' : `📋 Rapport de la présaison (après ${b.matchs} match${b.matchs > 1 ? 's' : ''})`}>
+    <Carte titre={termine ? `📋 ${NOMS[periode].titre}` : `📋 ${NOMS[periode].titre} (après ${b.matchs} match${b.matchs > 1 ? 's' : ''})`}>
+      {entete}
       <ul className="liste-simple">
         {b.notes.map((t, i) => (
           <li key={i}>{t}</li>
@@ -64,7 +84,7 @@ export function BilanPresaisonVue({ resultats, termine }: { resultats: ResultatM
       </ul>
       {m && (
         <div className="camp-mvp">
-          🏅 <strong>Meilleur joueur de la présaison :</strong> {nom(m.joueurId)} — {moy(m.pts, m.mj)} pts, {moy(m.reb, m.mj)} rbd, {moy(m.ast, m.mj)} pd
+          🏅 <strong>{NOMS[periode].meilleur} :</strong> {nom(m.joueurId)} — {moy(m.pts, m.mj)} pts, {moy(m.reb, m.mj)} rbd, {moy(m.ast, m.mj)} pd
           <span className="sous-titre"> (éval. {v1(evalPresaison(m))})</span>
         </div>
       )}

@@ -97,7 +97,7 @@ function moyennes(lignes: ResultatMatch['box'], n: number): MoyennesEquipe {
 }
 
 /** Bilan des matchs de présaison de ton équipe : stats des joueurs, de l'équipe, et ce qu'en retient le staff. */
-export function bilanPresaison(resultats: ResultatMatch[], moi: string, joueurs: Record<string, Joueur>): BilanPresaison | null {
+export function bilanPresaison(resultats: ResultatMatch[], moi: string, joueurs: Record<string, Joueur>, contexte = 'en présaison'): BilanPresaison | null {
   if (!resultats.length) return null;
   const parJoueur = new Map<string, StatsPresaison>();
   let victoires = 0;
@@ -181,7 +181,7 @@ export function bilanPresaison(resultats: ResultatMatch[], moi: string, joueurs:
   const maladroit = parNote.slice(0, 3).find((s) => s.fga >= 8 * s.mj * 0.75 && pct(s.fgm, s.fga) < 40);
   if (maladroit)
     notes.push(
-      `${nom(maladroit.joueurId)} a manqué d’adresse (${Math.round(pct(maladroit.fgm, maladroit.fga))} % aux tirs) : rien d’inquiétant en présaison, mais à surveiller.`,
+      `${nom(maladroit.joueurId)} a manqué d’adresse (${Math.round(pct(maladroit.fgm, maladroit.fga))} % aux tirs) : ${contexte === 'en présaison' ? 'rien d’inquiétant en présaison, mais à surveiller' : 'à surveiller'}.`,
     );
 
   if (nous.tp >= 38) notes.push(`Adresse à 3 pts au rendez-vous : ${Math.round(nous.tp)} % de réussite.`);
