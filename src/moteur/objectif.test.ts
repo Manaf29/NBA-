@@ -40,7 +40,8 @@ describe('négocier l’objectif avec le proprio', () => {
 
   it('objectif « gagner N matchs » jugé sur les victoires', () => {
     const l = partie();
-    Object.assign(l.proprio!, { objectif: 'victoires', cibleVictoires: 30, confiance: 60 });
+    // Proprio neutre : on juge l'objectif seul (pas la taxe de luxe d'un proprio économe).
+    Object.assign(l.proprio!, { objectif: 'victoires', cibleVictoires: 30, confiance: 60, personnalite: 'patient' });
     const ok = evaluerSaison(l, 'Pas de playoffs', 34)!;
     expect(ok.delta).toBeGreaterThan(0);
     expect(ok.libelle).toBe('Gagner au moins 30 matchs');

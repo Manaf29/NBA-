@@ -104,9 +104,32 @@ export function villeAllStar(ligue: Ligue, saison: number): string {
   return hote;
 }
 
-/** Jour du All-Star Weekend : vers 70 % de la saison régulière (après la trade deadline). */
+/**
+ * Jour du All-Star Game : au milieu de l'All-Star break (la plus longue série de jours sans match vers 55-85 % de la saison).
+ * Anciens calendriers sans pause : vers 70 % de la saison régulière (après la trade deadline).
+ */
 export function jourAllStar(ligue: Ligue): number {
-  return Math.round(dernierJourSaison(ligue) * 0.7);
+  const fin = dernierJourSaison(ligue);
+  const jours = new Set(ligue.calendrier.filter((m) => m.phase === 'saison').map((m) => m.jour));
+  let meilleur = { debut: -1, n: 0 };
+  let courant = { debut: -1, n: 0 };
+  for (let d = Math.round(fin * 0.55); d <= Math.round(fin * 0.85); d++) {
+    if (jours.has(d)) {
+      courant = { debut: -1, n: 0 };
+      continue;
+    }
+    courant = courant.n ? { debut: courant.debut, n: courant.n + 1 } : { debut: d, n: 1 };
+    if (courant.n > meilleur.n) meilleur = courant;
+  }
+  if (meilleur.n >= 4) return meilleur.debut + Math.min(3, meilleur.n - 2);
+  return Math.round(fin * 0.7);
+}
+
+/** Vrai pendant l'All-Star break (aucun match de saison régulière ces jours-là). */
+export function pendantPauseAllStar(ligue: Ligue): boolean {
+  if (ligue.phase !== 'saison') return false;
+  const j = jourAllStar(ligue);
+  return ligue.jour >= j - 3 && ligue.jour <= j + 2 && !ligue.calendrier.some((m) => m.phase === 'saison' && m.jour === ligue.jour);
 }
 
 const estArriere = (j: Joueur) => j.poste === 'PG' || j.poste === 'SG';

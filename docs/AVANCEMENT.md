@@ -946,3 +946,8 @@ les saisons ; longueur de saison réglable.
 - Moteur : `src/moteur/plansTactiques.ts` (testé), stocké dans `ligue.plansTactiques` / `ligue.planActif`.
 - G-League : un joueur envoyé en G-League disparaît de la page Tactique (terrain, rotation, minutes, fin de match) et sort de ma tactique ; il revient dès qu'il est rappelé. Les plans de jeu le comptent comme indisponible et le retirent au chargement.
 - Tactique : le banc (« Cinq de départ et minutes ») et le tableau Rotation sont classés par minutes jouées (titulaires d'abord dans le tableau) ; sans minutes réglées, par note.
+
+### All-Star break et dates clés
+- Calendrier : un All-Star break de 6 jours sans aucun match de saison régulière vers 70 % de la saison, avec le All-Star Game au 4e jour. On garde 82 matchs par équipe et la trade deadline reste avant la pause. Ça s'applique aux calendriers générés à partir de maintenant (nouvelle partie ou nouvelle saison) ; les anciens calendriers gardent le calcul à 70 %.
+- `jourAllStar` trouve le milieu de la pause dans le calendrier. Nouvelle fonction `pendantPauseAllStar`.
+- Toute simulation (Continuer, un jour, une semaine, un mois, jusqu'à la fin de la phase, jusqu'à une date) s'arrête aux dates clés (`arretCalendrier`) : veille de la trade deadline, début de l'All-Star break, jour du All-Star Game.

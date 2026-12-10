@@ -40,15 +40,28 @@ export function preparerContinuer(ligue: Ligue, maxJours = 60) {
     if (grave) return fin({ raison: grave.titre, page: grave.type === 'blessure' ? 'equipe' : 'actualites' });
     const veulent = demandesEntretien(l).find((j) => !entretiens.has(j.id));
     if (veulent) return fin({ raison: `${veulent.nom} demande à te voir`, page: 'vestiaire' });
-    if (l.phase === 'saison') {
-      const dl = jourDeadline(l);
-      if (l.jour === dl - 1) return fin({ raison: 'Trade deadline demain : dernier jour pour les échanges', page: 'echanges' });
-      if (l.jour === jourAllStar(l)) return fin({ raison: 'C’est le week-end du All-Star', page: 'allstar' });
-    }
+    const cle = arretCalendrier(l);
+    if (cle) return fin(cle);
     const pm = prochainMatch(l, moi);
     if (pm && pm.jour === l.jour) return fin({ raison: 'Jour de match' });
     if (joues >= maxJours) return fin({ raison: `${maxJours} jours simulés` });
     return false;
   };
   return { stop, etat };
+}
+
+/**
+ * Dates clés où toute simulation s'arrête, même « une semaine » ou « jusqu'à la fin de la phase » :
+ * veille de la trade deadline, début de l'All-Star break, jour du All-Star Game.
+ */
+export function arretCalendrier(l: Ligue): Arret | null {
+  if (l.phase !== 'saison') return null;
+  const dl = jourDeadline(l);
+  if (l.jour === dl - 1) return { raison: 'Trade deadline demain : dernier jour pour les échanges', page: 'echanges' };
+  const as = jourAllStar(l);
+  const pauseDebut = [3, 2, 1].map((k) => as - k).find((d) => !l.calendrier.some((m) => m.phase === 'saison' && m.jour === d));
+  if (pauseDebut !== undefined && l.jour === pauseDebut && pauseDebut < as)
+    return { raison: 'All-Star break : pas de match pendant quelques jours, tes joueurs soufflent', page: 'allstar' };
+  if (l.jour === as) return { raison: 'C’est le week-end du All-Star', page: 'allstar' };
+  return null;
 }

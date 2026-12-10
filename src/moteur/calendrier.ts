@@ -28,11 +28,14 @@ export function genererAffiches(equipes: Equipe[]): { domicile: string; exterieu
     const divisions = [...new Set(eqConf.map((e) => e.division))].sort();
     const parDiv = divisions.map((d) => eqConf.filter((e) => e.division === d).sort((a, b) => a.id.localeCompare(b.id)));
     // Division : 4 matchs (2-2)
-    for (const div of parDiv)
-      for (let i = 0; i < div.length; i++) for (let k = i + 1; k < div.length; k++) ajouter(div[i].id, div[k].id, 2, 2);
+    for (const div of parDiv) for (let i = 0; i < div.length; i++) for (let k = i + 1; k < div.length; k++) ajouter(div[i].id, div[k].id, 2, 2);
     // Hors division : grille circulante 5x5 entre chaque paire de divisions.
     // (j - i) mod 5 = 0 : 3 matchs, 2 chez la 1re division ; = 1 : 3 matchs, 2 chez la 2e ; sinon 4 matchs (2-2).
-    const paires: [number, number][] = [[0, 1], [1, 2], [2, 0]];
+    const paires: [number, number][] = [
+      [0, 1],
+      [1, 2],
+      [2, 0],
+    ];
     for (const [x, y] of paires) {
       const A = parDiv[x];
       const B = parDiv[y];
@@ -55,6 +58,9 @@ export function genererAffiches(equipes: Equipe[]): { domicile: string; exterieu
  * Place les matchs sur ~170 jours (moins pour un format très court) : une équipe joue au plus une fois par jour,
  * rarement plus de deux jours de suite, et les équipes en retard sont prioritaires.
  */
+/** Durée de l'All-Star break (jours sans match de saison régulière). */
+export const JOURS_PAUSE_ALLSTAR = 6;
+
 export function genererCalendrier(equipes: Equipe[], rng: Aleatoire, jourDebut = 0, format: FormatSaison = 'nba'): MatchPrevu[] {
   const restants = rng.melanger(genererAffichesFormat(equipes, format));
   const total = restants.length;
@@ -70,11 +76,18 @@ export function genererCalendrier(equipes: Equipe[], rng: Aleatoire, jourDebut =
   // La saison régulière dure ~6 mois (fin octobre → mi-avril) quel que soit le nombre de matchs :
   // une saison courte (65 matchs) est donc plus aérée, avec plus de jours de repos et moins de back-to-back.
   const nbJours = Math.max(60, Math.round(170 * Math.min(1, parEquipe / 62)));
-  const parMatchParJour = total / nbJours;
+  // All-Star break : 6 jours sans aucun match vers 70 % de la saison (le All-Star Game tombe au 4e jour).
+  const debutPause = Math.round(nbJours * 0.7) - 3;
+  const pause = new Set(Array.from({ length: JOURS_PAUSE_ALLSTAR }, (_, i) => debutPause + i));
+  const parMatchParJour = total / (nbJours - pause.size);
   const calendrier: MatchPrevu[] = [];
   let jour = 0;
   let compteur = 0;
   while (restants.length > 0) {
+    if (pause.has(jour)) {
+      jour++;
+      continue;
+    }
     const cible = Math.round(parMatchParJour * (0.65 + rng.suivant() * 0.7)) + (jour >= nbJours ? 15 : 0);
     const occupes = new Set<string>();
     const attendu = ((jour + 1) / nbJours) * parEquipe;

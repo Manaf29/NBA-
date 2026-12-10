@@ -62,7 +62,7 @@ import { Sauvegardes } from './pages/Sauvegardes';
 import { SalleVue } from './pages/SalleVue';
 import { attribuerNumeros } from '../moteur/maillots';
 import { BoutonsPreparation } from './Preparation';
-import { preparerContinuer, type Arret } from '../moteur/continuer';
+import { arretCalendrier, preparerContinuer, type Arret } from '../moteur/continuer';
 import { actionsRequises, type ActionRequise } from '../moteur/actions';
 import { ActionsRequises } from './ActionsRequises';
 
@@ -293,6 +293,7 @@ export function App() {
       setAnimee(anime);
       setSuite([]);
       let joues = 0;
+      let cleArret: Arret | null = null;
       try {
         const d = directEnAttente(ligue);
         if (d) {
@@ -301,6 +302,13 @@ export function App() {
           joues++;
         }
         while (!stop(ligue, joues) && ligue.phase !== 'terminee' && !arretDemande.current && !actionsRequises(ligue).length) {
+          // Dates clés (veille de la trade deadline, All-Star break, All-Star Game) : on s'arrête toujours,
+          // même en « une semaine » ou « jusqu'à la fin de la phase » (vérifié après `stop`, qui garde la priorité).
+          const cle = joues > 0 ? arretCalendrier(ligue) : null;
+          if (cle) {
+            cleArret = cle;
+            break;
+          }
           simulerJour(ligue);
           joues++;
           if (anime) {
@@ -325,6 +333,11 @@ export function App() {
       const nouvelle = actionsRequises(ligue)[0];
       if (nouvelle) {
         bloquer(nouvelle);
+        return true;
+      }
+      if (cleArret) {
+        setArret(cleArret);
+        if (cleArret.page === 'allstar') aller({ page: 'allstar' });
         return true;
       }
       return false;
