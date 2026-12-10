@@ -77,8 +77,8 @@ const RUBRIQUES: { id: IdRubrique; nom: string; icone: string; pages: { page: Vu
     pages: [
       { page: 'tableau', nom: 'Tableau de bord' },
       { page: 'messages', nom: 'Messages' },
-      { page: 'mesmatchs', nom: 'Mes matchs' },
       { page: 'agenda', nom: 'Mon calendrier' },
+      { page: 'mesmatchs', nom: 'Mes matchs' },
     ],
   },
   {

@@ -23,6 +23,10 @@ import {
   noteAssistants,
   progresCibles,
   seanceDuJour,
+  jourDeRepos,
+  reposDuJour,
+  saisonFinie,
+  journeeVacances,
   type Entrainement,
 } from './entrainement';
 import { intronisations, type Intronise, type Scrutin } from './halloffame';
@@ -819,8 +823,14 @@ export function simulerJour(ligue: Ligue, direct?: string, impose?: ResultatMatc
   // Jour sans match pour ton équipe : séance d'entraînement.
   const moi = ligue.equipeJoueur;
   const joue = (jour: number) => ligue.calendrier.some((m) => m.jour === jour && (m.domicile === moi || m.exterieur === moi));
-  if ((ligue.phase === 'saison' || ligue.phase === 'playoffs') && !joue(ligue.jour))
-    seanceDuJour(ligue, effectif(ligue, moi), joue(ligue.jour - 1), joue(ligue.jour + 1));
+  // Jours sans match : vacances si la saison est finie pour nous, sinon jour off de temps en temps, sinon séance.
+  if (ligue.phase === 'saison' || ligue.phase === 'playin' || ligue.phase === 'playoffs') {
+    if (saisonFinie(ligue, moi)) journeeVacances(effectif(ligue, moi));
+    else if (!joue(ligue.jour)) {
+      if (jourDeRepos(joue, ligue.jour)) reposDuJour(ligue, effectif(ligue, moi));
+      else if (ligue.phase !== 'playin') seanceDuJour(ligue, effectif(ligue, moi), joue(ligue.jour - 1), joue(ligue.jour + 1));
+    }
+  }
   if (joue(ligue.jour)) humeurApresMatch(ligue);
   if (ligue.phase === 'saison' || ligue.phase === 'playin' || ligue.phase === 'playoffs') {
     const r = resultats.find((x) => x.domicile === moi || x.exterieur === moi);

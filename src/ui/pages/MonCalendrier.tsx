@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { jourAllStar, villeAllStar } from '../../moteur/allstar';
 import { dateDuJour, dernierJourSaison, equipeParId, formaterDate, prochainMatch } from '../../moteur/saison';
 import { jourDeadline } from '../../moteur/trades';
+import { jourDeRepos, saisonFinie } from '../../moteur/entrainement';
 import { Carte, Logo, useJeu } from '../commun';
 
 const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
@@ -38,10 +39,12 @@ export function MonCalendrier() {
     if (x.jour !== undefined) ajouter(x.jour, `🏟️ Amical ${x.domicile ? 'vs' : '@'} ${x.adversaire}${x.pour !== undefined ? ` (${x.pour}-${x.contre})` : ''}`);
   // Jours sans match : récupération le lendemain d'un match, entraînement sinon.
   const finSaison = dernierJourSaison(ligue);
+  const vacances = saisonFinie(ligue, moi);
   const typeJour = (j: number): string | null => {
     const debut = Math.min(0, ...(pre?.matchs ?? []).map((x) => x.jour ?? 0));
+    if (vacances && j >= ligue.jour && !mesMatchs.has(j)) return '🏖️ Vacances';
     if (j < debut || j > finSaison || mesMatchs.has(j) || (j < 0 && evenements.has(j))) return null;
-    return mesMatchs.has(j - 1) ? '🛌 Repos' : '🏋️ Entraînement';
+    return jourDeRepos((x) => mesMatchs.has(x), j) ? '🛌 Repos' : '🏋️ Entraînement';
   };
   const pm = prochainMatch(ligue, moi);
   const changer = (delta: number) => {

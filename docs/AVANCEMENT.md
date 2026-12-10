@@ -889,3 +889,9 @@ les saisons ; longueur de saison réglable.
 
 - Les APK étaient signés avec une clé générée au hasard à chaque construction (le fichier copié dans ~/.android n'était pas pris par Gradle sur le serveur) : Android refusait d'installer une nouvelle version par-dessus l'ancienne (installation qui tourne sans fin).
 - La clé du dépôt (`mobile/debug.keystore`) est maintenant déclarée explicitement dans Gradle, et le workflow vérifie l'empreinte de la signature de l'APK. Il faut désinstaller une dernière fois l'ancienne appli ; ensuite, les nouvelles versions s'installent par-dessus et la mise à jour automatique prend le relais.
+
+### Jours off, vacances, menu
+
+- Jour off (`jourDeRepos`) : le lendemain d'un match quand au moins deux jours sans match suivent. Pas de séance ; forme et moral remontent un peu, et les joueurs arrivent frais au match suivant (fatigue et risque de blessure d'une séance légère). Assez rare en pleine saison, la coupure du All-Star en donne un.
+- Vacances (`saisonFinie`) : dès que la saison de mon équipe est finie (pas qualifiée, éliminée au play-in ou en playoffs), plus d'entraînement ; les blessés guérissent deux fois plus vite, le moral remonte, un mauvais passage de forme s'efface. À l'intersaison, tout le monde repart guéri et à zéro.
+- Mon calendrier affiche « Entraînement », « Repos » ou « Vacances » (sans détail d'intensité). Menu Accueil : « Mon calendrier » avant « Mes matchs ».

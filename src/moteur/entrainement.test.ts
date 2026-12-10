@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ajustementAssistant, basculerGLeague, eligibleGLeague, entrainement, modeDuMatch } from './entrainement';
+import { ajustementAssistant, basculerGLeague, eligibleGLeague, entrainement, jourDeRepos, modeDuMatch } from './entrainement';
 import { effectif, joueursDisponibles, nouvellePartie, simulerJours } from './saison';
 import { TACTIQUE_DEFAUT } from './tactiques';
 
@@ -38,5 +38,15 @@ describe('entraînement, G-League et délégation', () => {
     expect(bons).toBeGreaterThan(85);
     expect(mauvais).toBeLessThan(25);
     expect(modeDuMatch(l, 'x')).toBe('dirige');
+  });
+});
+
+describe('jours off', () => {
+  it('jour off au lendemain d’un match quand deux jours sans match suivent, sinon entraînement', () => {
+    const matchs = new Set([0, 1, 3, 6]);
+    const joue = (j: number) => matchs.has(j);
+    expect(jourDeRepos(joue, 2)).toBe(false); // un seul jour entre deux matchs : entraînement
+    expect(jourDeRepos(joue, 4)).toBe(true); // lendemain de match, coupure de 2 jours : off
+    expect(jourDeRepos(joue, 5)).toBe(false); // veille de match : entraînement
   });
 });

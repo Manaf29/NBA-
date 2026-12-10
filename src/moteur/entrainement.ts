@@ -32,6 +32,8 @@ export interface Entrainement {
   parFocus: Record<Focus, number>;
   /** dernière séance jouée (pour l'affichage) */
   derniere?: { jour: number; intensite: Intensite; focus: Focus };
+  /** dernier jour off (les joueurs arrivent frais au match suivant) */
+  dernierRepos?: number;
   /** mode par défaut des matchs et choix match par match */
   modeMatch: ModeMatch;
   matchs: Record<string, ModeMatch>;
@@ -71,7 +73,15 @@ function vide(): Record<Focus, number> {
 }
 
 export function entrainementParDefaut(saison: number): Entrainement {
-  return { plan: { intensite: 'normale', focus: 'equilibre', delegue: true }, saison, seances: 0, charge: 0, parFocus: vide(), modeMatch: 'dirige', matchs: {} };
+  return {
+    plan: { intensite: 'normale', focus: 'equilibre', delegue: true },
+    saison,
+    seances: 0,
+    charge: 0,
+    parFocus: vide(),
+    modeMatch: 'dirige',
+    matchs: {},
+  };
 }
 
 export function entrainement(ligue: Ligue): Entrainement {
@@ -118,10 +128,58 @@ export function seanceDuJour(ligue: Ligue, joueurs: Joueur[], matchHier: boolean
   }
 }
 
+/**
+ * Jour off : le lendemain d'un match quand il y a au moins deux jours sans match (pas de séance, on récupère).
+ * En pleine saison c'est assez rare (beaucoup de matchs) ; la coupure du All-Star en donne un.
+ */
+export function jourDeRepos(joue: (jour: number) => boolean, jour: number): boolean {
+  return !joue(jour) && joue(jour - 1) && !joue(jour + 1);
+}
+
+/** Jour off : pas d'entraînement, les joueurs récupèrent (forme et moral remontent un peu). */
+export function reposDuJour(ligue: Ligue, joueurs: Joueur[]): void {
+  entrainement(ligue).dernierRepos = ligue.jour;
+  for (const j of joueurs) {
+    if (j.blessure) continue;
+    j.forme = Math.min(10, j.forme + (j.forme < 0 ? 0.6 : 0.3));
+    j.moral = Math.min(95, j.moral + 0.3);
+  }
+}
+
+/**
+ * Saison finie pour l'équipe (pas qualifiée, éliminée au play-in ou en playoffs) : les joueurs partent en vacances.
+ */
+export function saisonFinie(ligue: Ligue, id: string): boolean {
+  if (ligue.phase === 'terminee') return true;
+  if (ligue.phase === 'playin') {
+    const rang = ligue.seeds[id] ?? 99;
+    if (rang <= 6) return false;
+    const pi = ligue.playin.filter((p) => p.domicile === id || p.exterieur === id);
+    if (!pi.length) return true;
+    return pi.some((p) => p.vainqueur && p.vainqueur !== id && p.type !== '7-8');
+  }
+  if (ligue.phase === 'playoffs') {
+    const s = ligue.series.filter((x) => x.haut === id || x.bas === id);
+    return !s.length || s.some((x) => x.vainqueur && x.vainqueur !== id);
+  }
+  return false;
+}
+
+/** Vacances : pas d'entraînement, les blessés guérissent deux fois plus vite, tout le monde récupère. */
+export function journeeVacances(joueurs: Joueur[]): void {
+  for (const j of joueurs) {
+    if (j.blessure && j.blessure.joursRestants > 1) j.blessure.joursRestants--;
+    j.forme = j.forme + (Math.max(0, j.forme) - j.forme) * 0.2;
+    j.moral = Math.min(80, j.moral + 0.3);
+  }
+}
+
 /** Intensité récente (pour les blessures et la fatigue en match). */
 export function intensiteActuelle(ligue: Ligue): Intensite {
   const e = ligue.entrainement;
   if (!e) return 'normale';
+  // Au lendemain d'un jour off, les joueurs sont frais.
+  if (e.dernierRepos !== undefined && ligue.jour - e.dernierRepos <= 1) return 'legere';
   return e.plan.delegue ? (e.derniere?.intensite ?? 'normale') : e.plan.intensite;
 }
 
@@ -232,6 +290,9 @@ export function ajustementAssistant(t: Tactique, adversaires: Joueur[], note: nu
   res.defense = tir3 >= 70 ? 'zone23' : 'press';
   return {
     tactique: res,
-    texte: tir3 >= 70 ? 'Mauvaise lecture de ton assistant : une zone 2-3 contre une équipe d’excellents shooteurs.' : 'Ton assistant a tenté un press tout terrain, épuisant pour tes joueurs.',
+    texte:
+      tir3 >= 70
+        ? 'Mauvaise lecture de ton assistant : une zone 2-3 contre une équipe d’excellents shooteurs.'
+        : 'Ton assistant a tenté un press tout terrain, épuisant pour tes joueurs.',
   };
 }
