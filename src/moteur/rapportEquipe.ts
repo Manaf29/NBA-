@@ -3,7 +3,7 @@
 
 import { statsEquipes, type StatsEq } from './analyste';
 import type { Ligue } from './saison';
-import { effectif } from './saison';
+import { effectif, joueursDisponibles } from './saison';
 import { tactiqueAuto, type Tactique } from './tactiques';
 import type { CleAttribut, Joueur } from './types';
 
@@ -208,4 +208,55 @@ export function rapportEquipe(ligue: Ligue, id: string): RapportEquipe {
     conseils,
     tactiqueStaff: tactiqueAuto(rot),
   };
+}
+
+export interface TactiqueProbable {
+  tactique: Tactique;
+  /** leur style de jeu, en clair */
+  style: string[];
+  /** ce qu'ils risquent d'ajuster contre toi */
+  contreToi: string[];
+}
+
+/**
+ * Tactique habituelle d'une équipe de l'IA (celle que le moteur lui donne d'après son effectif) et les
+ * ajustements qu'elle fait souvent contre ton équipe (mêmes règles que le moteur de match).
+ */
+export function tactiqueProbable(ligue: Ligue, advId: string): TactiqueProbable {
+  const leurs = joueursDisponibles(ligue, advId);
+  const t = ligue.tactiques?.[advId] ?? tactiqueAuto(leurs);
+  const tries = [...leurs].sort((a, b) => b.general - a.general).slice(0, 8);
+  const star = tries[0];
+  const meneur = tries.filter((j) => j.poste === 'PG' || j.poste === 'SG').sort((a, b) => b.attributs.passe - a.attributs.passe)[0];
+  const grand = tries.filter((j) => j.poste === 'C' || j.poste === 'PF').sort((a, b) => b.attributs.finition - a.attributs.finition)[0];
+  const style: string[] = [];
+  style.push(
+    t.rythme === 'rapide'
+      ? 'Ils jouent vite : beaucoup de transition et de paniers faciles en contre-attaque.'
+      : t.rythme === 'lent'
+        ? 'Ils ralentissent le jeu : attaques placées, peu de possessions.'
+        : 'Rythme classique, ni très rapide ni très lent.',
+  );
+  style.push(
+    t.attaque === 'isolation' && star
+      ? `Le ballon va à ${star.nom} en isolation : c’est lui qui crée.`
+      : t.attaque === 'pickandroll' && meneur && grand
+        ? `Beaucoup de pick & roll entre ${meneur.nom} et ${grand.nom}.`
+        : t.attaque === 'motion'
+          ? 'Le ballon circule (motion offense) : les tirs sont bien répartis, difficile de cibler un joueur.'
+          : t.attaque === 'interieur' && grand
+            ? `Ils attaquent la raquette et cherchent ${grand.nom} près du cercle.`
+            : 'Attaque équilibrée, sans système dominant.',
+  );
+  if (t.volume3 === 'eleve') style.push('Gros volume de tirs à 3 pts : il faut sortir sur les shooteurs.');
+  else if (t.volume3 === 'faible') style.push('Peu de tirs à 3 pts : ils préfèrent la mi-distance et la raquette.');
+  // Contres tactiques (mêmes seuils que l'IA en match).
+  const miens = [...joueursDisponibles(ligue, ligue.equipeJoueur)].sort((a, b) => b.general - a.general).slice(0, 8);
+  const tir3 = moy(miens.map((j) => j.attributs.tir3));
+  const maStar = miens[0];
+  const contreToi: string[] = [];
+  if (tir3 < 66) contreToi.push(`Ton adresse à 3 pts est faible : attends-toi souvent à une zone 2-3.`);
+  if (maStar && maStar.general >= 92) contreToi.push(`Prise à deux possible sur ${maStar.nom} : tes shooteurs auront des tirs ouverts.`);
+  if (!contreToi.length) contreToi.push('Défense individuelle attendue, parfois un switch sur tous les écrans.');
+  return { tactique: t, style, contreToi };
 }

@@ -1,7 +1,5 @@
 import { renegociationOuverte } from '../../moteur/carriereGM';
 import { RapportAnalyste } from '../RapportAnalyste';
-import { ListeMessages } from './Messages';
-import { nonLues } from '../../moteur/notifications';
 import { useMemo } from 'react';
 import { classementConference } from '../../moteur/classement';
 import { enPreparation, effectif, equipeParId, formaterDate, matchsJouesMax, nomSaison } from '../../moteur/saison';
@@ -193,7 +191,7 @@ export function TableauDeBord() {
             <CartePreparation />
           </div>
         )}
-        {ligue.presaison?.saison === ligue.saison && ligue.presaison.matchs.length > 0 && ligue.phase === 'saison' && ligue.jour < 14 && (
+        {ligue.presaison?.saison === ligue.saison && ligue.presaison.matchs.length > 0 && preparation && (
           <Carte titre="🏟️ Présaison">
             <p className="sous-titre">Quatre matchs amicaux pour roder les automatismes (ils ne comptent pas au classement).</p>
             {ligue.presaison.matchs
@@ -228,6 +226,98 @@ export function TableauDeBord() {
             <button className="btn" style={{ marginTop: 8 }} onClick={() => aller({ page: 'mesmatchs' })}>
               Voir le rapport de la présaison ▸
             </button>
+          </Carte>
+        )}
+        {prochain && adversaire && (
+          <div style={{ gridColumn: '1 / -1' }}>
+            <RapportAnalyste advId={adversaire} />
+          </div>
+        )}
+        {enVacances(ligue) && (
+          <Carte titre="🏖️ Tu es en vacances">
+            <p>Ton staff dirige l’équipe jusqu’au {formaterDate(ligue, ligue.viePerso!.vacances!.fin)}. Simule les jours pour revenir.</p>
+          </Carte>
+        )}
+        {!enVacances(ligue) && <CarteCauserie />}
+        <Carte
+          classe="sans-surlignage"
+          titre="Prochains matchs"
+          actions={
+            aVenir[0] && (
+              <select
+                className="btn"
+                title="Avant le match : tu diriges toi-même, ou tu délègues à tes assistants"
+                value={modeDuMatch(ligue, aVenir[0].id)}
+                onChange={async (ev) => {
+                  entrainement(ligue).matchs[aVenir[0].id] = ev.target.value as ModeMatch;
+                  await actualiser();
+                }}
+              >
+                <option value="dirige">Je dirige</option>
+                <option value="delegue">Je délègue</option>
+              </select>
+            )
+          }
+        >
+          {aVenir.length === 0 && <div className="vide">Aucun match programmé.</div>}
+          {aVenir.map((m) => {
+            const auto = ligue.presse?.reglages?.avantMatch === 'assistant' || ligue.presse?.reglages?.apresMatch === 'assistant';
+            const j = jeVaisAuMatch(ligue, m.id);
+            return (
+              <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ flex: 1 }}>
+                  <LigneMatch dom={m.domicile} ext={m.exterieur} etiquette={formaterDate(ligue, m.jour, true)} />
+                </div>
+                {auto && (
+                  <button
+                    className={`btn ${j ? 'btn-principal' : ''}`}
+                    style={{ padding: '2px 8px' }}
+                    title={
+                      j ? 'Tu iras toi-même en conférence de presse si c’est un gros match' : 'Ton assistant ira en conférence ; clique pour y aller toi-même'
+                    }
+                    onClick={async () => {
+                      basculerJeVais(ligue, m.id);
+                      await actualiser();
+                    }}
+                  >
+                    🎤{j ? ' J’y vais' : ''}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </Carte>
+
+        {(() => {
+          const p = ligue.previsions.find((x) => x.saison === ligue.saison);
+          if (!p || ligue.jour > 20 || ligue.phase !== 'saison') return null;
+          return (
+            <Carte
+              titre="📰 Les prévisions des médias"
+              actions={
+                <button className="btn-lien" onClick={() => aller({ page: 'recompenses' })}>
+                  Tout lire
+                </button>
+              }
+            >
+              <PrevisionsVue previsions={p} complet={false} />
+            </Carte>
+          );
+        })()}
+        {aLaUne.length > 0 && (
+          <Carte
+            titre="À la une"
+            actions={
+              <button className="btn" onClick={() => aller({ page: 'magazine' })}>
+                Ouvrir le magazine
+              </button>
+            }
+          >
+            <div className="fil-actus">
+              {aLaUne.map((a) => (
+                <LigneActu key={a.id} a={a} />
+              ))}
+            </div>
           </Carte>
         )}
         {conferences.length > 0 && (
@@ -314,21 +404,6 @@ export function TableauDeBord() {
             </button>
           </Carte>
         )}
-        {ligue.proprio && (
-          <Carte titre="🎩 Le proprio">
-            <p style={{ margin: '4px 0' }}>
-              <strong>Objectif :</strong> {libelleObjectif(ligue.proprio)}
-            </p>
-            <p className="sous-titre" style={{ margin: '4px 0' }}>
-              Confiance de {ligue.proprio.nom} : {ligue.proprio.confiance}/100
-              {ligue.proprio.evaluations.length > 0 &&
-                ` · dernière évaluation : ${ligue.proprio.evaluations[ligue.proprio.evaluations.length - 1].delta >= 0 ? '+' : ''}${ligue.proprio.evaluations[ligue.proprio.evaluations.length - 1].delta}`}
-            </p>
-            <button className="btn" onClick={() => aller({ page: 'proprio' })}>
-              Voir le proprio
-            </button>
-          </Carte>
-        )}
         {ligue.phase === 'intersaison' && (
           <Carte titre="☀️ Été : free agency">
             <p>
@@ -408,114 +483,6 @@ export function TableauDeBord() {
             ))}
           </Carte>
         )}
-        {(() => {
-          const p = ligue.previsions.find((x) => x.saison === ligue.saison);
-          if (!p || ligue.jour > 20 || ligue.phase !== 'saison') return null;
-          return (
-            <Carte
-              titre="📰 Les prévisions des médias"
-              actions={
-                <button className="btn-lien" onClick={() => aller({ page: 'recompenses' })}>
-                  Tout lire
-                </button>
-              }
-            >
-              <PrevisionsVue previsions={p} complet={false} />
-            </Carte>
-          );
-        })()}
-        <Carte titre={nomComplet(equipe)} classe="sans-surlignage">
-          <div className="stat-cle">
-            <div>
-              <strong>
-                {maLigne.v}-{maLigne.d}
-              </strong>
-              <span>Bilan</span>
-            </div>
-            <div>
-              <strong>{maLigne.rang}e</strong>
-              <span>Conf. {equipe.conference}</span>
-            </div>
-            <div>
-              <strong>{maLigne.derniers10}</strong>
-              <span>10 derniers</span>
-            </div>
-            <div>
-              <strong>{maLigne.serie || '–'}</strong>
-              <span>Série</span>
-            </div>
-            <div>
-              <strong>{maLigne.v + maLigne.d ? f1((maLigne.ptsPour - maLigne.ptsContre) / (maLigne.v + maLigne.d)) : '–'}</strong>
-              <span>Écart moyen</span>
-            </div>
-          </div>
-          <h3 style={{ marginTop: 14 }}>Infirmerie</h3>
-          {blesses.length === 0 ? (
-            <div className="vide">Aucun blessé.</div>
-          ) : (
-            blesses.map((j) => (
-              <div key={j.id}>
-                <NomJoueur id={j.id} /> — {j.blessure!.nom} ({j.blessure!.joursRestants} j)
-              </div>
-            ))
-          )}
-        </Carte>
-
-        <Carte
-          classe="sans-surlignage"
-          titre="Prochains matchs"
-          actions={
-            aVenir[0] && (
-              <select
-                className="btn"
-                title="Avant le match : tu diriges toi-même, ou tu délègues à tes assistants"
-                value={modeDuMatch(ligue, aVenir[0].id)}
-                onChange={async (ev) => {
-                  entrainement(ligue).matchs[aVenir[0].id] = ev.target.value as ModeMatch;
-                  await actualiser();
-                }}
-              >
-                <option value="dirige">Je dirige</option>
-                <option value="delegue">Je délègue</option>
-              </select>
-            )
-          }
-        >
-          {aVenir.length === 0 && <div className="vide">Aucun match programmé.</div>}
-          {aVenir.map((m) => {
-            const auto = ligue.presse?.reglages?.avantMatch === 'assistant' || ligue.presse?.reglages?.apresMatch === 'assistant';
-            const j = jeVaisAuMatch(ligue, m.id);
-            return (
-              <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <div style={{ flex: 1 }}>
-                  <LigneMatch dom={m.domicile} ext={m.exterieur} etiquette={formaterDate(ligue, m.jour, true)} />
-                </div>
-                {auto && (
-                  <button
-                    className={`btn ${j ? 'btn-principal' : ''}`}
-                    style={{ padding: '2px 8px' }}
-                    title={
-                      j ? 'Tu iras toi-même en conférence de presse si c’est un gros match' : 'Ton assistant ira en conférence ; clique pour y aller toi-même'
-                    }
-                    onClick={async () => {
-                      basculerJeVais(ligue, m.id);
-                      await actualiser();
-                    }}
-                  >
-                    🎤{j ? ' J’y vais' : ''}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </Carte>
-
-        {enVacances(ligue) && (
-          <Carte titre="🏖️ Tu es en vacances">
-            <p>Ton staff dirige l’équipe jusqu’au {formaterDate(ligue, ligue.viePerso!.vacances!.fin)}. Simule les jours pour revenir.</p>
-          </Carte>
-        )}
-        {!enVacances(ligue) && <CarteCauserie />}
         {ligue.phase === 'terminee' &&
           (() => {
             const ts = (ligue.international?.tournois ?? []).filter((x) => x.annee === ligue.saison && !x.joue);
@@ -573,24 +540,43 @@ export function TableauDeBord() {
             </button>
           </Carte>
         )}
-        <BoiteMessages />
-        {prochain && adversaire && prochain.jour - ligue.jour <= 1 && <RapportAnalyste advId={adversaire} />}
-        {aLaUne.length > 0 && (
-          <Carte
-            titre="À la une"
-            actions={
-              <button className="btn" onClick={() => aller({ page: 'magazine' })}>
-                Ouvrir le magazine
-              </button>
-            }
-          >
-            <div className="fil-actus">
-              {aLaUne.map((a) => (
-                <LigneActu key={a.id} a={a} />
-              ))}
+        <Carte titre={nomComplet(equipe)} classe="sans-surlignage">
+          <div className="stat-cle">
+            <div>
+              <strong>
+                {maLigne.v}-{maLigne.d}
+              </strong>
+              <span>Bilan</span>
             </div>
-          </Carte>
-        )}
+            <div>
+              <strong>{maLigne.rang}e</strong>
+              <span>Conf. {equipe.conference}</span>
+            </div>
+            <div>
+              <strong>{maLigne.derniers10}</strong>
+              <span>10 derniers</span>
+            </div>
+            <div>
+              <strong>{maLigne.serie || '–'}</strong>
+              <span>Série</span>
+            </div>
+            <div>
+              <strong>{maLigne.v + maLigne.d ? f1((maLigne.ptsPour - maLigne.ptsContre) / (maLigne.v + maLigne.d)) : '–'}</strong>
+              <span>Écart moyen</span>
+            </div>
+          </div>
+          <h3 style={{ marginTop: 14 }}>Infirmerie</h3>
+          {blesses.length === 0 ? (
+            <div className="vide">Aucun blessé.</div>
+          ) : (
+            blesses.map((j) => (
+              <div key={j.id}>
+                <NomJoueur id={j.id} /> — {j.blessure!.nom} ({j.blessure!.joursRestants} j)
+              </div>
+            ))
+          )}
+        </Carte>
+
         <Carte titre="Derniers résultats" classe="sans-surlignage">
           {joues.length === 0 && <div className="vide">La saison n'a pas encore commencé : clique sur « Jour suivant ».</div>}
           {joues.map((m) => (
@@ -701,28 +687,22 @@ export function TableauDeBord() {
             );
           })}
         </Carte>
+        {ligue.proprio && (
+          <Carte titre="🎩 Le proprio">
+            <p style={{ margin: '4px 0' }}>
+              <strong>Objectif :</strong> {libelleObjectif(ligue.proprio)}
+            </p>
+            <p className="sous-titre" style={{ margin: '4px 0' }}>
+              Confiance de {ligue.proprio.nom} : {ligue.proprio.confiance}/100
+              {ligue.proprio.evaluations.length > 0 &&
+                ` · dernière évaluation : ${ligue.proprio.evaluations[ligue.proprio.evaluations.length - 1].delta >= 0 ? '+' : ''}${ligue.proprio.evaluations[ligue.proprio.evaluations.length - 1].delta}`}
+            </p>
+            <button className="btn" onClick={() => aller({ page: 'proprio' })}>
+              Voir le proprio
+            </button>
+          </Carte>
+        )}
       </div>
     </div>
-  );
-}
-
-/** Boîte de réception sur le tableau de bord : les derniers messages qui touchent ton équipe. */
-function BoiteMessages() {
-  const { ligue, aller } = useJeu();
-  const toutes = [...(ligue.notifications ?? [])].reverse();
-  if (!toutes.length) return null;
-  const nb = nonLues(ligue).length;
-  const liste = (nb ? toutes.filter((n) => !n.lu) : toutes).slice(0, 5);
-  return (
-    <Carte
-      titre={`📬 Messages${nb ? ` · ${nb} non lu${nb > 1 ? 's' : ''}` : ''}`}
-      actions={
-        <button className="btn" onClick={() => aller({ page: 'messages' })}>
-          Tout voir
-        </button>
-      }
-    >
-      <ListeMessages liste={liste} />
-    </Carte>
   );
 }

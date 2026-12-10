@@ -921,3 +921,8 @@ les saisons ; longueur de saison réglable.
 - **Budgets** (fin de saison et été) : hausse du budget staff (+10/20/30 %, contre-proposition possible) appliquée à la saison suivante, et feu vert pour la taxe de luxe (le proprio ne la reproche plus à son bilan). Une demande de chaque par été.
 - **Distinctions** sur la fiche Moi : places dans le top 5 des votes de GM et de Coach de l’année, même sans victoire.
 - Sauvegarde de Manaf (LVG) : proprio remplacé par Reggie Knox (ancien proprio de Seattle, « Flambeur »), confiance 100 ; Caleb Reed passe à Seattle.
+
+### Tableau de bord réorganisé + rapport de l'analyste enrichi
+- Ordre : rapport de l'analyste (pleine largeur, dès qu'un match est programmé), causerie d'avant-match, prochains matchs, prévisions des médias, à la une, puis les cartes d'action (conférence, offres, contrat…), l'équipe, derniers résultats, classement, récompenses, leaders, et le proprio en bas.
+- La carte Présaison n'apparaît plus qu'avant le coup d'envoi ; la boîte Messages est retirée (page Messages).
+- Rapport de l'analyste : points forts / faibles de l'effectif adverse par domaine (rang dans la ligue, joueur clé) + ceux vus en match, banc, et tactique probable de leur coach (rythme, attaque, volume à 3 pts, défense, style en clair, ajustements attendus contre toi). Le nombre de points vus dépend de la note de l'analyste.
