@@ -32,8 +32,17 @@ jobs:
           VERSION_JEU: ${{ github.sha }}
         run: npm run build
       # Paquet du jeu pour la mise à jour automatique de l'appli Android (comparée avec version.json).
+      # L'appli exige l'empreinte SHA-256 du paquet : on l'ajoute dans version.json (écrit après le zip).
       - name: Paquet de mise à jour de l'appli
-        run: cd dist && zip -qr ../app.zip . && mv ../app.zip .
+        env:
+          VERSION_JEU: ${{ github.sha }}
+        run: |
+          cd dist
+          zip -qr ../app.zip . -x version.json
+          mv ../app.zip .
+          EMPREINTE=$(sha256sum app.zip | cut -d' ' -f1)
+          echo "{\"version\":\"$VERSION_JEU\",\"checksum\":\"$EMPREINTE\"}" > version.json
+          cat version.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
