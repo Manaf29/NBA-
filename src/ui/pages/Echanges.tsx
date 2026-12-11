@@ -1,5 +1,5 @@
 import { publierTransactionsEnAttente } from '../../moteur/actualites';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formaterMillions, masseSalariale } from '../../moteur/contrats';
 import { dateDuJour } from '../../moteur/saison';
 import {
@@ -20,19 +20,31 @@ import {
 } from '../../moteur/trades';
 import type { Joueur } from '../../moteur/types';
 import { Carte, Logo, NomEquipe, NomJoueur, Note, useJeu } from '../commun';
+import { ecrireBrouillon, lireBrouillon } from '../brouillonEchange';
 
 const cle = (c: ChoixFutur) => `${c.saison}-${c.tour}-${c.origine}`;
 
 export function Echanges({ initiale }: { initiale?: OffreTrade }) {
-  const { ligue, actualiser } = useJeu();
+  const { ligue, actualiser, aller } = useJeu();
   const moi = ligue.equipeJoueur;
   const autres = [...ligue.equipes].filter((e) => e.id !== moi).sort((a, b) => a.ville.localeCompare(b.ville));
   // Offre préparée (recherche d'échange depuis une fiche joueur) : on la met dans le bon sens (moi = A).
-  const init = initiale
-    ? initiale.equipeA === moi
-      ? initiale
-      : { equipeA: moi, equipeB: initiale.equipeA, joueursA: initiale.joueursB, choixA: initiale.choixB, joueursB: initiale.joueursA, choixB: initiale.choixA }
-    : null;
+  // Sinon, on reprend l'échange en préparation (joueurs ajoutés depuis la liste des joueurs ou une fiche).
+  const brouillon = initiale ? null : lireBrouillon(ligue);
+  const init = brouillon
+    ? { ...brouillon, equipeB: brouillon.equipeB || autres[0].id }
+    : initiale
+      ? initiale.equipeA === moi
+        ? initiale
+        : {
+            equipeA: moi,
+            equipeB: initiale.equipeA,
+            joueursA: initiale.joueursB,
+            choixA: initiale.choixB,
+            joueursB: initiale.joueursA,
+            choixB: initiale.choixA,
+          }
+      : null;
   const [partenaire, setPartenaire] = useState(init?.equipeB ?? autres[0].id);
   const [mesJ, setMesJ] = useState<string[]>(init?.joueursA ?? []);
   const [leursJ, setLeursJ] = useState<string[]>(init?.joueursB ?? []);
@@ -52,6 +64,8 @@ export function Echanges({ initiale }: { initiale?: OffreTrade }) {
     joueursB: leursJ,
     choixB: choixEux.filter((c) => leursC.includes(cle(c))),
   };
+  const signature = JSON.stringify(offre);
+  useEffect(() => ecrireBrouillon(JSON.parse(signature) as OffreTrade), [signature]);
   const bilan = evaluerTrade(ligue, offre);
   const ratio = bilan.recuB / Math.max(0.01, bilan.donneB);
   const vide = !mesJ.length && !leursJ.length && !offre.choixA.length && !offre.choixB.length;
@@ -86,6 +100,9 @@ export function Echanges({ initiale }: { initiale?: OffreTrade }) {
             ))}
           </select>
           <span className="badge">{LIBELLE_STATUT[statutEquipe(ligue, partenaire)]}</span>
+          <button className="btn" onClick={() => aller({ page: 'joueurs' })}>
+            🔎 Chercher dans tous les joueurs
+          </button>
         </div>
         <p className="sous-titre">
           {ouverts

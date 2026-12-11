@@ -16,6 +16,7 @@ import { CarteContrat } from '../CarteContrat';
 import { INFOS_COMPETITION, MEDAILLE, carriereInternationale, drapeau } from '../../moteur/international';
 import { LIBELLE_RAISON } from '../../moteur/vestiaire';
 import { libelleChoix, rechercherPreneurs, rechercherPrix, tradesOuverts, type OffreTrade } from '../../moteur/trades';
+import { basculerDansBrouillon, dansBrouillon } from '../brouillonEchange';
 import { Carte, Logo, NomEquipe, NomJoueur, Note, Potentiel, couleurNote, f1, pct, useJeu } from '../commun';
 
 const COULEUR_STYLE: Record<string, string> = { Offensif: 'orange', Défensif: 'vert', Équilibré: '' };
@@ -201,6 +202,7 @@ export function FicheJoueur({ id }: { id: string }) {
               💬 Entretien individuel
             </button>
           )}
+          {j.equipeId !== 'FA' && <MettreDansEchange joueurId={j.id} />}
           {j.equipeId !== 'FA' && <RechercheEchange joueurId={j.id} />}
         </div>
       )}
@@ -558,6 +560,32 @@ function StatsCarriere({ j, saison, po }: { j: Joueur; saison: ReturnType<typeof
 }
 
 /** Recherche d'échange : ce que les autres équipes proposent pour mon joueur, ou ce qu'on me demande pour le leur. */
+/** Ajoute le joueur (ou le retire) de l'échange en préparation, pour composer sa propre proposition. */
+function MettreDansEchange({ joueurId }: { joueurId: string }) {
+  const { ligue, aller } = useJeu();
+  const [message, setMessage] = useState<string | null>(null);
+  const dedans = dansBrouillon(ligue, joueurId);
+  return (
+    <>
+      <button
+        className={`btn ${dedans ? 'btn-principal' : ''}`}
+        onClick={() => setMessage(basculerDansBrouillon(ligue, joueurId))}
+        title={dedans ? 'Retirer de l’échange en préparation' : 'Mettre dans l’échange en préparation'}
+      >
+        {dedans ? '✓ Dans l’échange' : '➕ Mettre dans l’échange'}
+      </button>
+      {message && (
+        <span className="sous-titre">
+          {message}{' '}
+          <button className="btn-lien" onClick={() => aller({ page: 'echanges' })}>
+            Ouvrir l’échange →
+          </button>
+        </span>
+      )}
+    </>
+  );
+}
+
 function RechercheEchange({ joueurId }: { joueurId: string }) {
   const { ligue, aller } = useJeu();
   // Les offres restent affichées quand tu reviens sur la fiche (après avoir regardé un joueur ou négocié).

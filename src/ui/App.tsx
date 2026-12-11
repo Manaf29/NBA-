@@ -44,6 +44,7 @@ import { ExpansionVue } from './pages/ExpansionVue';
 import { EntrainementVue } from './pages/EntrainementVue';
 import { ProprioVue } from './pages/ProprioVue';
 import { Echanges } from './pages/Echanges';
+import { ListeJoueurs } from './pages/ListeJoueurs';
 import { FreeAgency } from './pages/FreeAgency';
 import { freeAgencyEnCours, jourFreeAgency } from '../moteur/freeagency';
 import { Playoffs } from './pages/Playoffs';
@@ -114,6 +115,7 @@ const RUBRIQUES: { id: IdRubrique; nom: string; icone: string; pages: { page: Vu
       { page: 'proprio', nom: 'Propriétaire' },
       { page: 'salle', nom: 'Salle et finances' },
       { page: 'echanges', nom: 'Échanges' },
+      { page: 'joueurs', nom: '🔎 Joueurs de la ligue' },
       { page: 'freeagency', nom: 'Free agency' },
       { page: 'draft', nom: 'Draft' },
       { page: 'favoris', nom: '⭐ Mes favoris' },
@@ -729,6 +731,7 @@ export function App() {
               {vue.page === 'expansion' && <ExpansionVue />}
               {vue.page === 'entrainement' && <EntrainementVue />}
               {vue.page === 'proprio' && <ProprioVue />}
+              {vue.page === 'joueurs' && <ListeJoueurs />}
               {vue.page === 'echanges' && <Echanges key={JSON.stringify(vue.offre ?? null)} initiale={vue.offre} />}
               {vue.page === 'freeagency' && <FreeAgency />}
               {vue.page === 'direct' &&
