@@ -169,20 +169,28 @@ export function ordreDraft(ligue: Ligue, systeme: SystemeLoterie, rng: Aleatoire
 // ---------------------------------------------------------------------------------------------
 // Génération de la classe de prospects
 
-/** Note visée selon le rang attendu : n°1 vers 80, loterie dans les 70, fin de 1er tour vers 65, 2e tour dans les 60. */
+/**
+ * Note visée selon le rang attendu, pour une classe moyenne : n°1 vers 76, loterie autour de 70,
+ * fin de 1er tour vers 63, 2e tour à 60 et moins. Un rookie à 80 dès son arrivée reste exceptionnel.
+ */
 const CIBLE_RANG: [number, number][] = [
-  [1, 80],
-  [2, 79],
-  [3, 78],
-  [5, 76],
-  [10, 73],
-  [14, 71],
-  [20, 68],
-  [30, 65],
-  [45, 62],
-  [60, 60],
-  [80, 56],
+  [1, 76],
+  [2, 75],
+  [3, 74],
+  [5, 72.5],
+  [10, 70],
+  [14, 68.5],
+  [20, 66],
+  [30, 63],
+  [45, 60],
+  [60, 58],
+  [80, 55],
 ];
+
+/** Aucun rookie ne dépasse ce potentiel, même un générationnel. */
+export const POTENTIEL_MAX_ROOKIE = 95;
+/** Au-delà de ce potentiel, il devient de plus en plus rare (futurs All-Stars). */
+const SEUIL_POTENTIEL_RARE = 86;
 
 function interpoler(appuis: [number, number][], x: number): number {
   if (x <= appuis[0][0]) return appuis[0][1];
@@ -308,8 +316,11 @@ export function tailleClasse(ligue: Ligue, saison = ligue.saison): number {
 
 /** Génère la classe de draft de la saison (voir `tailleClasse`). */
 export function genererClasse(ligue: Ligue, rng: Aleatoire, taille = tailleClasse(ligue)): Prospect[] {
-  const niveauClasse = rng.normale(0, 1.2); // certaines classes sont plus fortes que d'autres
-  const generationnel = rng.chance(0.1);
+  // Toutes les classes ne se valent pas : environ 3 sur 10 sont faibles, 5 moyennes, 2 fortes.
+  const tirage = rng.suivant();
+  const niveauClasse = (tirage < 0.3 ? -2.5 : tirage < 0.8 ? 0 : 2) + rng.normale(0, 0.7);
+  // Un générationnel (80+ tout de suite, potentiel 93-95) : à peu près une draft sur quinze.
+  const generationnel = rng.chance(0.07);
   const pepites = new Set<number>();
   const nbPepites = rng.entier(1, 3);
   while (pepites.size < nbPepites) pepites.add(rng.entier(36, 70));
@@ -322,24 +333,26 @@ export function genererClasse(ligue: Ligue, rng: Aleatoire, taille = tailleClass
     let erreur = rng.normale(0, r <= 10 ? 2 : 3.2); // erreur des experts sur la note actuelle
     let gain = (GAIN_AGE[ident.age] ?? 3.5) + rng.normale(0, 2.6);
     if (r === 1 && generationnel) {
-      general = rng.chance(0.3) ? 85 : rng.entier(83, 84);
-      gain = rng.entier(9, 13);
+      general = rng.entier(80, 83);
+      gain = rng.entier(93, POTENTIEL_MAX_ROOKIE) - general;
       ident.age = 19;
     }
     if (pepites.has(r)) {
       // Pépite oubliée : bien meilleure que ce que pensent les experts.
-      general = rng.entier(67, 69);
+      general = rng.entier(64, 67);
       erreur = -rng.entier(5, 8);
       gain += 2;
     }
     if (r > taille - 6 && rng.chance(0.5)) general = rng.entier(52, 57); // quelques paris très lointains
     general = borne(general, 50, 85);
-    let potentiel = borne(general + Math.max(1, gain), general, 99);
-    // Au-delà de 90, le potentiel devient rare : c'est réservé aux futurs All-Stars (et aux générationnels).
-    if (potentiel > 90 && !(r === 1 && generationnel)) potentiel = Math.max(general, Math.round(90 + (potentiel - 90) * 0.4));
+    let potentiel = general + Math.max(1, gain);
+    // Au-delà de 86, le potentiel devient rare : 90 et plus, c'est un futur All-Star (ou un générationnel).
+    if (potentiel > SEUIL_POTENTIEL_RARE && !(r === 1 && generationnel)) potentiel = SEUIL_POTENTIEL_RARE + (potentiel - SEUIL_POTENTIEL_RARE) * 0.6;
+    potentiel = borne(Math.round(potentiel), general, POTENTIEL_MAX_ROOKIE);
     const poste = choisirDans(rng, postes);
     const id = `d${ligue.saison}-${String(r).padStart(2, '0')}-${slug(ident.nom)}`;
     const j = creerProspect(ligue, rng, id, poste, general, potentiel, ident);
+    j.potentiel = Math.min(POTENTIEL_MAX_ROOKIE, Math.max(j.general, j.potentiel));
     liste.push({ j, origine: ident.origine, erreur, erreurPot: rng.normale(0, 4) + erreur * 0.5 });
   }
   const prospects: Prospect[] = liste.map(({ j, origine, erreur, erreurPot }) => ({
@@ -442,6 +455,64 @@ export interface ClasseDraft {
   majJour: number;
   /** rangs successifs au big board, une entrée par semaine (le plus ancien d'abord) */
   historique?: Record<string, number[]>;
+  /** générée (ou corrigée) avec l'équilibrage actuel des rookies */
+  reequilibree?: boolean;
+}
+
+/** Ancienne échelle des notes de rookies (avant l'équilibrage) : sert à corriger les classes déjà générées. */
+const ANCIENNE_CIBLE: [number, number][] = [
+  [1, 80],
+  [2, 79],
+  [3, 78],
+  [5, 76],
+  [10, 73],
+  [14, 71],
+  [20, 68],
+  [30, 65],
+  [45, 62],
+  [60, 60],
+  [80, 56],
+];
+
+/**
+ * Ramène une classe générée avec l'ancien équilibrage (rookies trop forts, potentiels jusqu'à 97+) à la nouvelle
+ * échelle, en gardant les mêmes joueurs et leur ordre : la note baisse de l'écart entre les deux échelles à son
+ * rang, le potentiel garde la même marge de progression puis suit les mêmes plafonds que les nouvelles classes.
+ */
+export function reequilibrerProspects(prospects: Prospect[]): void {
+  const parNote = [...prospects].sort((a, b) => b.joueur.general - a.joueur.general);
+  const poids = Object.fromEntries(SUIVENT_GENERAL.map((c) => [c, 1])) as Partial<Record<CleAttribut, number>>;
+  for (const c of PHYSIQUE) delete poids[c];
+  parNote.forEach((p, i) => {
+    const j = p.joueur;
+    const avant = j.general;
+    const potAvant = j.potentiel;
+    const ecart = Math.max(0, interpoler(ANCIENNE_CIBLE, i + 1) - interpoler(CIBLE_RANG, i + 1));
+    const cible = Math.max(50, Math.round(avant - ecart));
+    if (cible !== avant && !j.generalManuel) {
+      ajusterVersNote(j, cible, poids);
+      j.general = generalCalcule(j);
+    } else j.general = cible;
+    let pot = j.general + Math.max(1, potAvant - avant);
+    if (pot > SEUIL_POTENTIEL_RARE) pot = SEUIL_POTENTIEL_RARE + (pot - SEUIL_POTENTIEL_RARE) * 0.6;
+    j.potentiel = Math.min(POTENTIEL_MAX_ROOKIE, Math.max(j.general, Math.round(pot)));
+    p.noteVue = lim(p.noteVue - (avant - j.general), 45, 90);
+    p.potVue = lim(p.potVue - (potAvant - j.potentiel), 50, 99);
+  });
+}
+
+/** Corrige une fois les classes de draft encore à venir d'une ancienne sauvegarde. */
+export function reequilibrerClassesEnCours(ligue: Ligue): void {
+  const c = ligue.classeDraft;
+  if (!c || c.reequilibree) return;
+  const draft = ligue.draft?.saison === c.saison ? ligue.draft : null;
+  const commencee = !!draft && (draft.termine || draft.ordre.some((o) => o.joueurId));
+  if (!commencee) {
+    reequilibrerProspects(c.prospects);
+    // Après un rechargement, la draft préparée garde sa propre copie de la classe : on la recale sur la classe corrigée.
+    if (draft && draft.prospects !== c.prospects) draft.prospects = c.prospects;
+  }
+  c.reequilibree = true;
 }
 
 /** La classe de la prochaine draft, visible dès le début de la saison (potentiels cachés : ce sont des estimations). */
@@ -450,7 +521,7 @@ export function classeDraft(ligue: Ligue): ClasseDraft {
     const rng = new Aleatoire((hacher(`draft${ligue.saison}`) ^ ligue.graine) >>> 0);
     const prospects = genererClasse(ligue, rng);
     const historique = Object.fromEntries(prospects.map((p) => [p.joueur.id, [p.rangExperts]]));
-    ligue.classeDraft = { saison: ligue.saison, prospects, rangPrecedent: {}, majJour: ligue.jour, historique };
+    ligue.classeDraft = { saison: ligue.saison, prospects, rangPrecedent: {}, majJour: ligue.jour, historique, reequilibree: true };
   }
   return ligue.classeDraft;
 }

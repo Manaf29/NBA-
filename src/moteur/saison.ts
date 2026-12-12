@@ -67,6 +67,7 @@ import {
   draftAutomatique,
   draftEnCours,
   majBigBoard,
+  reequilibrerClassesEnCours,
   type ClasseDraft,
   type DraftArchivee,
   type EtatDraft,
@@ -389,6 +390,7 @@ export function migrerLigue(l: Ligue): Ligue {
   }
   if (Object.values(l.joueurs).some((j) => !j.numero)) attribuerNumeros(l);
   corrigerPostes(l);
+  reequilibrerClassesEnCours(l);
   return l;
 }
 

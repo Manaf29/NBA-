@@ -6,13 +6,13 @@ const base: Ligue = nouvellePartie('BOS', 2024);
 simulerJours(base, 400);
 
 describe('draft', () => {
-  it('génère une classe crédible : n°1 vers 77-85, 2e tour dans les 60', () => {
+  it('génère une classe crédible : n°1 entre 70 et 85, 2e tour dans les 60', () => {
     const l = structuredClone(base);
     const d = preparerDraft(l);
     expect(d.prospects.length).toBeGreaterThanOrEqual(75);
     expect(d.prospects.length).toBeLessThanOrEqual(90);
     const notes = d.prospects.map((p) => p.joueur.general).sort((a, b) => b - a);
-    expect(notes[0]).toBeGreaterThanOrEqual(76);
+    expect(notes[0]).toBeGreaterThanOrEqual(70);
     expect(notes[0]).toBeLessThanOrEqual(85);
     expect(notes[30]).toBeGreaterThanOrEqual(60);
     expect(notes[30]).toBeLessThanOrEqual(72);
@@ -82,7 +82,9 @@ describe('agents libres et étranger', () => {
     // Fais de la place dans l'effectif.
     const mes = Object.values(l.joueurs).filter((j) => j.equipeId === 'BOS' && j.contrat?.type !== 'twoWay');
     for (const j of mes.slice(13)) j.equipeId = 'FA';
-    const cible = Object.values(l.joueurs).filter((j) => j.equipeId === 'FA' && j.age >= 30).sort((a, b) => a.general - b.general)[0];
+    const cible = Object.values(l.joueurs)
+      .filter((j) => j.equipeId === 'FA' && j.age >= 30)
+      .sort((a, b) => a.general - b.general)[0];
     const d = demandeEnSaison(l, cible);
     expect(signerEnSaison(l, cible.id, Math.round(d.salaire * 0.5), 1)).toMatch(/refuse|minimum/);
     expect(signerEnSaison(l, cible.id, d.salaire, d.annees)).toBeNull();

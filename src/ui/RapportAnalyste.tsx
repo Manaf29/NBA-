@@ -1,4 +1,5 @@
 import { ChoixPlanRapide } from './PlansTactiques';
+import { TactiqueDuMatch } from './TactiqueDuMatch';
 import { rapportAdversaire } from '../moteur/analyste';
 import { rapportEquipe, tactiqueProbable, type LigneDomaine } from '../moteur/rapportEquipe';
 import { equipeParId } from '../moteur/saison';
@@ -111,6 +112,7 @@ export function RapportAnalyste({ advId }: { advId: string }) {
         </span>
       </p>
       <ChoixPlanRapide />
+      <TactiqueDuMatch advId={advId} />
     </Carte>
   );
 }
