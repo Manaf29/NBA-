@@ -404,6 +404,12 @@ export function migrerLigue(l: Ligue): Ligue {
   // Notes du coach jamais réglées (60 partout, l'ancienne valeur par défaut) : elles passent à 70.
   const a = l.coach?.attributs;
   if (a && Object.values(a).every((x) => x === 60)) for (const k of Object.keys(a) as (keyof typeof a)[]) a[k] = 70;
+  // Parties déjà commencées : réputation et popularité mises au maximum de l'échelle (100), une seule fois.
+  if (l.coach && !l.coach.notorieteMax) {
+    l.coach.reputation = Math.max(l.coach.reputation, 100);
+    l.coach.popularite = Math.max(l.coach.popularite, 100);
+    l.coach.notorieteMax = true;
+  }
   return l;
 }
 

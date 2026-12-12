@@ -999,3 +999,4 @@ les saisons ; longueur de saison réglable.
 - **Fiche joueur** : carte « Records perso » (meilleur match dans chaque stat, meilleure saison).
 - **Fiche équipe** : onglet « Records » de la franchise (meilleure/pire saison, meilleurs scoreurs et passeurs all-time et sur une saison, meilleurs matchs, titres).
 - **Coach** : notes remises à 70 partout (migration des parties où tout était à 60). Les notes évoluent à chaque fin de saison selon les résultats : tactique (victoires vs attendu, playoffs), motivation (moral du vestiaire), développement (progression des jeunes), négociation (échanges et signatures), détection (réussite des choix de draft). Progression lente avec fractions cumulées, plus dure près de 90, baisse légère après 58 ans, bornes 30–90. Historique et explication dans « Mon coach ».
+- Parties déjà commencées : réputation et popularité du GM mises une fois au maximum de l'échelle (100), à la demande du joueur (drapeau `coach.notorieteMax`).

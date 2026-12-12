@@ -35,6 +35,8 @@ export interface Coach {
   historiqueNotes?: import('./evolutionCoach').EvolutionCoach[];
   /** progrès pas encore transformés en point (les fractions s'accumulent) */
   progresNotes?: Record<AttributCoach, number>;
+  /** réputation et popularité déjà mises au maximum une fois (demande du joueur, parties existantes) */
+  notorieteMax?: boolean;
 }
 
 export const LIBELLE_PASSE: Record<Passe, string> = {
@@ -71,13 +73,14 @@ export function coachParDefaut(): Coach {
     reputation: REPUTATION_PASSE.assistant,
     popularite: 50,
     historique: [],
+    notorieteMax: true,
   };
 }
 
 export function creerCoach(c: Omit<Coach, 'reputation' | 'popularite' | 'historique'>): Coach {
   const total = Object.values(c.attributs).reduce((a, b) => a + b, 0);
   if (total > BASE_ATTRIBUT * 5 + POINTS_A_REPARTIR) throw new Error('Trop de points répartis.');
-  return { ...c, reputation: REPUTATION_PASSE[c.passe], popularite: c.passe === 'nba' ? 60 : 45, historique: [] };
+  return { ...c, reputation: REPUTATION_PASSE[c.passe], popularite: c.passe === 'nba' ? 60 : 45, historique: [], notorieteMax: true };
 }
 
 /** Attribut de ton coach, ou celui du coach de l'IA (négociation et détection : 60, c'est le GM). */
