@@ -1,16 +1,18 @@
 import { useMemo } from 'react';
 import { ApercuEquipe, ArmoireTrophees, CalendrierEquipe, CarteVision, HistoriqueEquipe } from '../OngletsEquipe';
 
-type OngletEquipe = 'apercu' | 'effectif' | 'calendrier' | 'historique' | 'trophees' | 'club';
+type OngletEquipe = 'apercu' | 'effectif' | 'calendrier' | 'historique' | 'trophees' | 'records' | 'club';
 const ONGLETS: [OngletEquipe, string][] = [
   ['apercu', 'Aperçu'],
   ['effectif', 'Effectif'],
   ['calendrier', 'Calendrier'],
   ['historique', 'Historique'],
   ['trophees', 'Trophées'],
+  ['records', 'Records'],
   ['club', 'Club'],
 ];
 import { classementConference } from '../../moteur/classement';
+import { RecordsFranchise } from './Records';
 import { nomProprietaire } from '../../moteur/proprio';
 import { coachDe, resumeCoach } from '../../moteur/coachsia';
 import { choisirCinq } from '../../moteur/match';
@@ -69,7 +71,8 @@ export function FicheEquipe({ id }: { id: string }) {
             </h1>
             <div className="sous-titre">
               Conférence {equipe.conference} · Division {equipe.division} · {LIBELLE_STATUT[statutEquipe(ligue, id)]}
-              {id !== ligue.equipeJoueur && (franchisePlayer(ligue, id) ? <> · Franchise player : {franchisePlayer(ligue, id)!.nom}</> : <> · Pas de franchise player</>)}
+              {id !== ligue.equipeJoueur &&
+                (franchisePlayer(ligue, id) ? <> · Franchise player : {franchisePlayer(ligue, id)!.nom}</> : <> · Pas de franchise player</>)}
             </div>
             <div className="sous-titre">Propriétaire : {nomProprietaire(ligue, id)}</div>
             <div className="sous-titre">
@@ -122,130 +125,135 @@ export function FicheEquipe({ id }: { id: string }) {
       {onglet === 'calendrier' && <CalendrierEquipe id={id} />}
       {onglet === 'historique' && <HistoriqueEquipe id={id} />}
       {onglet === 'trophees' && <ArmoireTrophees id={id} />}
+      {onglet === 'records' && <RecordsFranchise id={id} />}
       {onglet === 'club' && (
         <>
-      <CarteVision id={id} />
-      <CarteSalle id={id} />
-      <CarteMaillots id={id} />
-      <Carte titre="Masse salariale">
-        <div className="stat-cle">
-          <div>
-            <strong>{formaterMillions(masse)}</strong>
-            <span>Masse salariale</span>
-          </div>
-          <div>
-            <strong>{formaterMillions(Math.abs(seuils.cap - masse))}</strong>
-            <span>{masse <= seuils.cap ? 'Espace sous le cap' : 'Au-dessus du cap'}</span>
-          </div>
-          <div>
-            <strong>{taxe > 0 ? formaterMillions(taxe) : '–'}</strong>
-            <span>Taxe de luxe estimée</span>
-          </div>
-        </div>
-        <div className="jauge-cap">
-          <div className={`jauge-remplie ${statut}`} style={{ width: barre(masse) }} />
-          {[
-            ['Cap', seuils.cap],
-            ['Taxe', seuils.taxe],
-            ['1er apron', seuils.apron1],
-            ['2e apron', seuils.apron2],
-          ].map(([n, v]) => (
-            <span key={n} className="repere" style={{ left: barre(v as number) }} title={`${n} : ${formaterMillions(v as number)}`}>
-              <i>{n}</i>
-            </span>
-          ))}
-        </div>
-        <p className="sous-titre">
-          Statut : <strong>{LIBELLE_STATUT_CAP[statut]}</strong> · cap {formaterMillions(seuils.cap)}, taxe {formaterMillions(seuils.taxe)}, 1er apron{' '}
-          {formaterMillions(seuils.apron1)}, 2e apron {formaterMillions(seuils.apron2)} (saison {ligue.saison - 1}-{String(ligue.saison).slice(2)}).
-        </p>
-      </Carte>
+          <CarteVision id={id} />
+          <CarteSalle id={id} />
+          <CarteMaillots id={id} />
+          <Carte titre="Masse salariale">
+            <div className="stat-cle">
+              <div>
+                <strong>{formaterMillions(masse)}</strong>
+                <span>Masse salariale</span>
+              </div>
+              <div>
+                <strong>{formaterMillions(Math.abs(seuils.cap - masse))}</strong>
+                <span>{masse <= seuils.cap ? 'Espace sous le cap' : 'Au-dessus du cap'}</span>
+              </div>
+              <div>
+                <strong>{taxe > 0 ? formaterMillions(taxe) : '–'}</strong>
+                <span>Taxe de luxe estimée</span>
+              </div>
+            </div>
+            <div className="jauge-cap">
+              <div className={`jauge-remplie ${statut}`} style={{ width: barre(masse) }} />
+              {[
+                ['Cap', seuils.cap],
+                ['Taxe', seuils.taxe],
+                ['1er apron', seuils.apron1],
+                ['2e apron', seuils.apron2],
+              ].map(([n, v]) => (
+                <span key={n} className="repere" style={{ left: barre(v as number) }} title={`${n} : ${formaterMillions(v as number)}`}>
+                  <i>{n}</i>
+                </span>
+              ))}
+            </div>
+            <p className="sous-titre">
+              Statut : <strong>{LIBELLE_STATUT_CAP[statut]}</strong> · cap {formaterMillions(seuils.cap)}, taxe {formaterMillions(seuils.taxe)}, 1er apron{' '}
+              {formaterMillions(seuils.apron1)}, 2e apron {formaterMillions(seuils.apron2)} (saison {ligue.saison - 1}-{String(ligue.saison).slice(2)}).
+            </p>
+          </Carte>
         </>
       )}
       {onglet === 'effectif' && id === ligue.equipeJoueur && <ContratsAProlonger />}
       {onglet === 'effectif' && (
-      <Carte titre="Effectif">
-        <div className="table-defile">
-          <table>
-            <thead>
-              <tr>
-                <th>N°</th>
-                <th className="gauche">Joueur</th>
-                <th>Poste</th>
-                <th>Âge</th>
-                <th className="masque-mobile">Taille</th>
-                <th>Note</th>
-                <th>Pot.</th>
-                <th className="gauche masque-mobile">Profil</th>
-                <th className="gauche">État</th>
-                <th>Salaire</th>
-                <th className="masque-mobile">Contrat</th>
-                <th>MJ</th>
-                <th>Min</th>
-                <th>Pts</th>
-                <th>Rbd</th>
-                <th>Pd</th>
-                <th className="masque-mobile">Int</th>
-                <th className="masque-mobile">Ctr</th>
-                <th className="masque-mobile">TR%</th>
-                <th className="masque-mobile">3P%</th>
-              </tr>
-            </thead>
-            <tbody>
-              {joueurs.map((j) => {
-                const s = ligue.stats.saison[j.id];
-                const m = s ? moyennes(s) : null;
-                return (
-                  <tr key={j.id} className="cliquable" onClick={() => aller({ page: 'joueur', id: j.id })}>
-                    <td className="sous-titre">{numeroDe(j)}</td>
-                    <td className="gauche">
-                      <NomJoueur id={j.id} /> {cinq.has(j.id) && <span className="badge orange">5</span>}
-                    </td>
-                    <td>{j.poste}</td>
-                    <td>{j.age}</td>
-                    <td className="masque-mobile">{(j.taille / 100).toFixed(2).replace('.', ',')} m</td>
-                    <td>
-                      <Note valeur={j.general} />
-                    </td>
-                    <td>
-                      <Potentiel j={j} />
-                    </td>
-                    <td className="gauche masque-mobile sous-titre">
-                      {profilJoueur(j).archetype}
-                      {j.rookie && <span className="badge" style={{ marginLeft: 6 }}>R</span>}
-                    </td>
-                    <td className="gauche">
-                      {j.blessure ? (
-                        <span className="badge rouge" title={j.blessure.nom}>
-                          Blessé {j.blessure.joursRestants} j
-                        </span>
-                      ) : j.forme >= 3 ? (
-                        <span className="badge vert">En forme</span>
-                      ) : j.forme <= -3 ? (
-                        <span className="badge">Méforme</span>
-                      ) : (
-                        ''
-                      )}
-                    </td>
-                    <td>{j.contrat ? formaterMillions(j.contrat.salaire) : '–'}</td>
-                    <td className="masque-mobile sous-titre">{libelleContrat(j.contrat)}</td>
-                    <td>{m?.mj ?? 0}</td>
-                    <td>{m ? f1(m.min) : '–'}</td>
-                    <td>{m ? f1(m.pts) : '–'}</td>
-                    <td>{m ? f1(m.reb) : '–'}</td>
-                    <td>{m ? f1(m.ast) : '–'}</td>
-                    <td className="masque-mobile">{m ? f1(m.stl) : '–'}</td>
-                    <td className="masque-mobile">{m ? f1(m.blk) : '–'}</td>
-                    <td className="masque-mobile">{m ? pct(m.fgPct) : '–'}</td>
-                    <td className="masque-mobile">{m ? pct(m.tpPct) : '–'}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <p className="sous-titre">« R » : rookie. « 5 » : cinq de départ actuel (réglable dans l'onglet Tactique).</p>
-      </Carte>
+        <Carte titre="Effectif">
+          <div className="table-defile">
+            <table>
+              <thead>
+                <tr>
+                  <th>N°</th>
+                  <th className="gauche">Joueur</th>
+                  <th>Poste</th>
+                  <th>Âge</th>
+                  <th className="masque-mobile">Taille</th>
+                  <th>Note</th>
+                  <th>Pot.</th>
+                  <th className="gauche masque-mobile">Profil</th>
+                  <th className="gauche">État</th>
+                  <th>Salaire</th>
+                  <th className="masque-mobile">Contrat</th>
+                  <th>MJ</th>
+                  <th>Min</th>
+                  <th>Pts</th>
+                  <th>Rbd</th>
+                  <th>Pd</th>
+                  <th className="masque-mobile">Int</th>
+                  <th className="masque-mobile">Ctr</th>
+                  <th className="masque-mobile">TR%</th>
+                  <th className="masque-mobile">3P%</th>
+                </tr>
+              </thead>
+              <tbody>
+                {joueurs.map((j) => {
+                  const s = ligue.stats.saison[j.id];
+                  const m = s ? moyennes(s) : null;
+                  return (
+                    <tr key={j.id} className="cliquable" onClick={() => aller({ page: 'joueur', id: j.id })}>
+                      <td className="sous-titre">{numeroDe(j)}</td>
+                      <td className="gauche">
+                        <NomJoueur id={j.id} /> {cinq.has(j.id) && <span className="badge orange">5</span>}
+                      </td>
+                      <td>{j.poste}</td>
+                      <td>{j.age}</td>
+                      <td className="masque-mobile">{(j.taille / 100).toFixed(2).replace('.', ',')} m</td>
+                      <td>
+                        <Note valeur={j.general} />
+                      </td>
+                      <td>
+                        <Potentiel j={j} />
+                      </td>
+                      <td className="gauche masque-mobile sous-titre">
+                        {profilJoueur(j).archetype}
+                        {j.rookie && (
+                          <span className="badge" style={{ marginLeft: 6 }}>
+                            R
+                          </span>
+                        )}
+                      </td>
+                      <td className="gauche">
+                        {j.blessure ? (
+                          <span className="badge rouge" title={j.blessure.nom}>
+                            Blessé {j.blessure.joursRestants} j
+                          </span>
+                        ) : j.forme >= 3 ? (
+                          <span className="badge vert">En forme</span>
+                        ) : j.forme <= -3 ? (
+                          <span className="badge">Méforme</span>
+                        ) : (
+                          ''
+                        )}
+                      </td>
+                      <td>{j.contrat ? formaterMillions(j.contrat.salaire) : '–'}</td>
+                      <td className="masque-mobile sous-titre">{libelleContrat(j.contrat)}</td>
+                      <td>{m?.mj ?? 0}</td>
+                      <td>{m ? f1(m.min) : '–'}</td>
+                      <td>{m ? f1(m.pts) : '–'}</td>
+                      <td>{m ? f1(m.reb) : '–'}</td>
+                      <td>{m ? f1(m.ast) : '–'}</td>
+                      <td className="masque-mobile">{m ? f1(m.stl) : '–'}</td>
+                      <td className="masque-mobile">{m ? f1(m.blk) : '–'}</td>
+                      <td className="masque-mobile">{m ? pct(m.fgPct) : '–'}</td>
+                      <td className="masque-mobile">{m ? pct(m.tpPct) : '–'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="sous-titre">« R » : rookie. « 5 » : cinq de départ actuel (réglable dans l'onglet Tactique).</p>
+        </Carte>
       )}
     </div>
   );
@@ -306,8 +314,8 @@ function ChoixFranchise() {
         {fp && <span className="badge">⭐ On construit autour de {fp.nom}</span>}
       </div>
       <p className="sous-titre">
-        Le franchise player est intransférable aux yeux des autres clubs et il est ravi d’être désigné (moral en hausse). Si tu retires le titre à quelqu’un, il le prend
-        mal. Pas besoin d’en avoir un : attends le joueur qui le mérite vraiment, une star ou un jeune au gros potentiel.
+        Le franchise player est intransférable aux yeux des autres clubs et il est ravi d’être désigné (moral en hausse). Si tu retires le titre à quelqu’un, il
+        le prend mal. Pas besoin d’en avoir un : attends le joueur qui le mérite vraiment, une star ou un jeune au gros potentiel.
         {conseil && !fp && ` Ton staff verrait bien ${conseil.nom} dans ce rôle.`}
         {!conseil && ' Ton staff ne voit pas encore de vrai franchise player dans l’effectif.'}
       </p>

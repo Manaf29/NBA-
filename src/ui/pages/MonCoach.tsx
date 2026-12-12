@@ -16,6 +16,7 @@ function Barre({ valeur }: { valeur: number }) {
 export function MonCoach() {
   const { ligue } = useJeu();
   const c = ligue.coach;
+  const derniere = c.historiqueNotes?.[c.historiqueNotes.length - 1];
   let pays = c.nationalite;
   try {
     pays = new Intl.DisplayNames(['fr'], { type: 'region' }).of(c.nationalite) ?? c.nationalite;
@@ -73,15 +74,40 @@ export function MonCoach() {
           <p className="sous-titre">Ce que pensent de toi les fans et les médias. Elles évoluent selon tes résultats par rapport aux attentes.</p>
         </Carte>
         <Carte titre="Attributs">
-          {ATTRIBUTS_COACH.map((a) => (
-            <div key={a.cle} className="attribut-coach">
-              <div>
-                <strong>{a.nom}</strong>
-                <div className="sous-titre">{a.effet}</div>
+          {ATTRIBUTS_COACH.map((a) => {
+            const delta = derniere ? derniere.apres[a.cle] - derniere.avant[a.cle] : 0;
+            const progres = c.progresNotes?.[a.cle] ?? 0;
+            return (
+              <div key={a.cle} className="attribut-coach">
+                <div>
+                  <strong>{a.nom}</strong>
+                  <div className="sous-titre">{a.effet}</div>
+                  {derniere?.raisons[a.cle] && (
+                    <div className="sous-titre">
+                      {nomSaison(derniere.saison)} : {derniere.raisons[a.cle]}
+                    </div>
+                  )}
+                  {progres > 0.05 && <div className="sous-titre">En route vers le point suivant : {Math.round(progres * 100)} %</div>}
+                </div>
+                <strong style={{ color: couleurNote(c.attributs[a.cle]), whiteSpace: 'nowrap' }}>
+                  {c.attributs[a.cle]}
+                  {delta !== 0 && (
+                    <small style={{ color: delta > 0 ? 'var(--vert)' : 'var(--rouge)' }}>
+                      {' '}
+                      {delta > 0 ? '+' : ''}
+                      {delta}
+                    </small>
+                  )}
+                </strong>
               </div>
-              <strong style={{ color: couleurNote(c.attributs[a.cle]) }}>{c.attributs[a.cle]}</strong>
-            </div>
-          ))}
+            );
+          })}
+          <p className="sous-titre" style={{ marginBottom: 0 }}>
+            Tes notes évoluent à chaque fin de saison : <strong>tactique</strong> selon tes victoires par rapport aux attentes et tes playoffs,{' '}
+            <strong>motivation</strong> selon le moral du vestiaire, <strong>développement</strong> selon la progression de tes jeunes,{' '}
+            <strong>négociation</strong> selon les échanges et signatures conclus, <strong>détection</strong> selon la réussite de tes choix de draft. Plus une
+            note est haute, plus elle est dure à faire monter (90 au maximum) ; après 58 ans, tout s’use un peu.
+          </p>
         </Carte>
       </div>
       <DistinctionsCarte />

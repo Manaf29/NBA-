@@ -17,6 +17,7 @@ import { INFOS_COMPETITION, MEDAILLE, carriereInternationale, drapeau } from '..
 import { LIBELLE_RAISON } from '../../moteur/vestiaire';
 import { libelleChoix, rechercherPreneurs, rechercherPrix, tradesOuverts, type OffreTrade } from '../../moteur/trades';
 import { basculerDansBrouillon, dansBrouillon } from '../brouillonEchange';
+import { CarteRecordsPerso } from './Records';
 import { Carte, Logo, NomEquipe, NomJoueur, Note, Potentiel, couleurNote, f1, pct, useJeu } from '../commun';
 
 const COULEUR_STYLE: Record<string, string> = { Offensif: 'orange', Défensif: 'vert', Équilibré: '' };
@@ -252,6 +253,7 @@ export function FicheJoueur({ id }: { id: string }) {
                 </div>
               )}
             </Carte>
+            <CarteRecordsPerso id={j.id} />
             {intl.length > 0 && (
               <Carte titre={`${drapeau(j.pays ?? 'US')} En sélection`}>
                 <ul className="liste-simple">

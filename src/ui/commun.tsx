@@ -47,6 +47,7 @@ export type Vue =
   | { page: 'salle'; id?: string }
   | { page: 'favoris' }
   | { page: 'joueurs' }
+  | { page: 'records' }
   | { page: 'messages' }
   | { page: 'mesmatchs'; saison?: number };
 

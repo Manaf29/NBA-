@@ -2,6 +2,7 @@
 // jamais la note générale. Environ 100 journalistes votent, chacun avec ses petites préférences : le meilleur
 // dossier gagne le plus souvent, mais il y a de vrais débats. Le détail des votes est gardé.
 
+import { saisonEquipe } from './records';
 import { gmDe } from './reconversion';
 import { classementConference, classementLigue } from './classement';
 import { coachDe } from './coachsia';
@@ -507,6 +508,7 @@ export function archiverSaison(ligue: Ligue): void {
           champDivision: champDiv.has(l.equipeId),
           resultat: resultatEquipe(ligue, l.equipeId),
           coach: nomDirigeant(ligue, l.equipeId, 'coach'),
+          ...saisonEquipe(resultats, l.equipeId),
         },
       ];
     }),

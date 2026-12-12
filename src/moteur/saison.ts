@@ -90,6 +90,8 @@ import {
   type Transaction,
 } from './intersaison';
 import { publierPrevisions, type Previsions } from './previsions';
+import { enregistrerRecords } from './records';
+import { evoluerCoach } from './evolutionCoach';
 import { biaisPerformance, equilibrerNotes, faireEvoluer, niveauLigue, type BilanEvolutions } from './progression';
 import { publierRecompenses, type Ladder, type Recompense } from './recompenses';
 import { Aleatoire, hacher } from './rng';
@@ -157,6 +159,12 @@ export interface BilanArchive {
   /** résultat des playoffs (« Champion », « Finale »…) */
   resultat?: string;
   coach?: string;
+  /** points marqués et encaissés par match en saison régulière */
+  pts?: number;
+  contre?: number;
+  /** plus longues séries de victoires et de défaites de la saison régulière */
+  serieV?: number;
+  serieD?: number;
 }
 
 export interface Palmares {
@@ -292,6 +300,8 @@ export interface Ligue {
   rachats?: EtatRachats;
   /** classe de la prochaine draft, suivie par les médias pendant la saison */
   classeDraft?: ClasseDraft;
+  /** records sur un match (ligue et perso), tenus à jour après chaque match */
+  records?: import('./records').Records;
   /** joueurs mis en favoris (⭐) par toi, pour les retrouver vite */
   favoris?: string[];
   scrutinsHof?: Scrutin[];
@@ -391,6 +401,9 @@ export function migrerLigue(l: Ligue): Ligue {
   if (Object.values(l.joueurs).some((j) => !j.numero)) attribuerNumeros(l);
   corrigerPostes(l);
   reequilibrerClassesEnCours(l);
+  // Notes du coach jamais réglées (60 partout, l'ancienne valeur par défaut) : elles passent à 70.
+  const a = l.coach?.attributs;
+  if (a && Object.values(a).every((x) => x === 60)) for (const k of Object.keys(a) as (keyof typeof a)[]) a[k] = 70;
   return l;
 }
 
@@ -804,6 +817,7 @@ function jouerMatch(ligue: Ligue, m: MatchCalendrier, rng: Aleatoire, journal = 
   ligue.dernierMatch[m.exterieur] = m.jour;
   const table = m.phase === 'playoffs' ? ligue.stats.playoffs : m.phase === 'saison' ? ligue.stats.saison : null;
   if (table) for (const l of r.box) ajouterStats(table, l);
+  enregistrerRecords(ligue, sansActions);
   apresMatch(ligue, sansActions, rng);
   return actions ? { ...sansActions, actions } : sansActions;
 }
@@ -1484,6 +1498,7 @@ export function bilanEquipe(ligue: Ligue, id: string): { v: number; d: number; a
 
 function bilanCoach(ligue: Ligue): void {
   const { v, d, attendu, resultat } = bilanEquipe(ligue, ligue.equipeJoueur);
+  evoluerCoach(ligue, resultat, v, attendu);
   bilanSaisonCoach(ligue, resultat, v, d, attendu);
   evaluerSaison(ligue, resultat, v);
   rappelEcheance(ligue);

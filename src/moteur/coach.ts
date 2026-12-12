@@ -31,6 +31,10 @@ export interface Coach {
   /** 0-100 : ce que pensent de toi les fans et les médias */
   popularite: number;
   historique: SaisonCoach[];
+  /** évolution de tes notes à chaque fin de saison */
+  historiqueNotes?: import('./evolutionCoach').EvolutionCoach[];
+  /** progrès pas encore transformés en point (les fractions s'accumulent) */
+  progresNotes?: Record<AttributCoach, number>;
 }
 
 export const LIBELLE_PASSE: Record<Passe, string> = {
@@ -63,7 +67,7 @@ export function coachParDefaut(): Coach {
     age: 45,
     apparence: APPARENCES[0],
     passe: 'assistant',
-    attributs: { tactique: 60, motivation: 60, developpement: 60, negociation: 60, detection: 60 },
+    attributs: { tactique: 70, motivation: 70, developpement: 70, negociation: 70, detection: 70 },
     reputation: REPUTATION_PASSE.assistant,
     popularite: 50,
     historique: [],
