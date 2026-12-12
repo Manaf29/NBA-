@@ -1000,3 +1000,9 @@ les saisons ; longueur de saison réglable.
 - **Fiche équipe** : onglet « Records » de la franchise (meilleure/pire saison, meilleurs scoreurs et passeurs all-time et sur une saison, meilleurs matchs, titres).
 - **Coach** : notes remises à 70 partout (migration des parties où tout était à 60). Les notes évoluent à chaque fin de saison selon les résultats : tactique (victoires vs attendu, playoffs), motivation (moral du vestiaire), développement (progression des jeunes), négociation (échanges et signatures), détection (réussite des choix de draft). Progression lente avec fractions cumulées, plus dure près de 90, baisse légère après 58 ans, bornes 30–90. Historique et explication dans « Mon coach ».
 - Parties déjà commencées : réputation et popularité du GM mises une fois au maximum de l'échelle (100), à la demande du joueur (drapeau `coach.notorieteMax`).
+
+### Vote All-Star réel et All-NBA équilibrées
+
+- **Titulaires All-Star** comme en NBA : dans chaque secteur (arrières / intérieurs), rang au vote des fans (50 %), des joueurs (25 %) et des médias (25 %) ; le score pondéré le plus bas gagne, les fans départagent. 2 arrières + 3 intérieurs. Les rangs de chaque titulaire sont affichés sur la page All-Star.
+- Fans : stats, bilan et popularité (notoriété, sélections passées, grand marché). Joueurs, médias et coachs (remplaçants) : mérite pur, sans popularité — production de la saison avec un bonus au scoring, un filtre « remarquable » (moins de 20 pts par match pénalise) et un poids fort du bilan de l'équipe (×0,45 + % victoires × 1,1).
+- **All-NBA / All-Defensive** sans poste fixe mais équilibrées : 2 ou 3 arrières, 2 ou 3 intérieurs, 2 pivots au plus par équipe (fini les équipes à 3 pivots).

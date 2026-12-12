@@ -1,5 +1,7 @@
 // All-Star Weekend (cahier des charges, section 8) : vers la mi-février.
-// - Titulaires choisis par le vote des fans (popularité + stats), remplaçants par les coachs (stats + bilan).
+// - Titulaires : comme en NBA, vote des fans 50 %, des joueurs 25 %, des médias 25 % (classements combinés).
+//   Les fans ajoutent la popularité ; joueurs, médias et coachs votent au mérite (stats + bilan de l'équipe).
+// - Remplaçants : vote des coachs (stats + bilan).
 // - Un coach par équipe All-Star (meilleur bilan de chaque conférence), un MVP du All-Star Game.
 // - Match des rookies, concours à 3 points, concours de dunk.
 
@@ -40,6 +42,17 @@ export interface SelectionConference {
   coach: { equipeId: string; nom: string };
   /** vote des fans (en voix), top 10 */
   votesFans: { id: string; voix: number }[];
+  /** rang des titulaires dans chaque vote (fans, joueurs, médias) et score pondéré */
+  detailVote?: DetailVote[];
+}
+
+/** Rang d'un joueur dans chaque vote (au sein de son secteur : arrières ou intérieurs) et score final (le plus bas gagne). */
+export interface DetailVote {
+  id: string;
+  fans: number;
+  joueurs: number;
+  medias: number;
+  score: number;
 }
 
 export interface ConcoursTirs {
@@ -69,7 +82,7 @@ export interface AllStar {
 /** Les annonces avant le week-end : titulaires (fans), puis remplaçants (coachs, dont ton vote). */
 export interface PrepAllStar {
   saison: number;
-  titulaires?: Record<Conference, { ids: string[]; votesFans: { id: string; voix: number }[] }>;
+  titulaires?: Record<Conference, { ids: string[]; votesFans: { id: string; voix: number }[]; detailVote?: DetailVote[] }>;
   remplacants?: Record<Conference, string[]>;
   /** ton vote de coach pour les remplaçants */
   voteMoi?: Record<Conference, string[]>;
@@ -172,17 +185,59 @@ export function voteFans(ligue: Ligue, conf: Conference): { id: string; voix: nu
 
 const prepCourante = (ligue: Ligue) => (ligue.allStarPrep?.saison === ligue.saison ? ligue.allStarPrep : undefined);
 
-/** Titulaires : 2 arrières et 3 intérieurs/ailiers, d'après le vote des fans. */
+/**
+ * Mérite pur (joueurs, médias, coachs) : la production de la saison, pondérée fortement par le bilan de l'équipe.
+ * Pas de popularité : un joueur doit à la fois être remarquable individuellement et gagner.
+ */
+function merite(x: { j: Joueur; m: Moyennes }, pct: number): number {
+  // Le scoring pèse en plus : un pivot à 11 points, même gros rebondeur dans une bonne équipe, n'est pas un All-Star.
+  const remarquable = Math.sqrt(Math.min(1, x.m.pts / 20));
+  return (production(x.m) + 0.6 * x.m.pts) * remarquable * Math.min(1, x.m.min / 28) * (0.45 + pct * 1.1);
+}
+
+/** Vote des joueurs ou des médias : au mérite, avec un peu de désaccord entre votants (plus chez les joueurs). */
+function voteMerite(ligue: Ligue, conf: Conference, qui: 'joueurs' | 'medias'): string[] {
+  const rng = new Aleatoire((hacher(qui + conf + ligue.saison) ^ ligue.graine) >>> 0);
+  const pct = Object.fromEntries(classementLigue(ligue.equipes, Object.values(ligue.resultats)).map((l) => [l.equipeId, l.pct]));
+  const bruit = qui === 'joueurs' ? 0.1 : 0.05;
+  return lignes(ligue)
+    .filter((x) => ligue.equipes.find((e) => e.id === x.j.equipeId)?.conference === conf)
+    .map((x) => ({ id: x.j.id, s: merite(x, pct[x.j.equipeId] ?? 0.5) * Math.exp(rng.normale(0, bruit)) }))
+    .sort((a, b) => b.s - a.s)
+    .map((x) => x.id);
+}
+
+/**
+ * Titulaires, comme en NBA : dans chaque secteur (arrières, intérieurs), on classe les joueurs dans le vote des fans,
+ * des joueurs et des médias ; score = 50 % rang fans + 25 % rang joueurs + 25 % rang médias (le plus bas gagne,
+ * le vote des fans départage). 2 arrières et 3 intérieurs/ailiers.
+ */
 function titulairesFans(ligue: Ligue, conf: Conference) {
   const fans = voteFans(ligue, conf);
+  const votesJoueurs = voteMerite(ligue, conf, 'joueurs');
+  const votesMedias = voteMerite(ligue, conf, 'medias');
+  const detail: DetailVote[] = [];
   const ids: string[] = [];
-  for (const f of fans) {
-    const j = ligue.joueurs[f.id];
-    const arr = ids.filter((id) => estArriere(ligue.joueurs[id])).length;
-    if (estArriere(j) ? arr < 2 : ids.length - arr < 3) ids.push(f.id);
-    if (ids.length === 5) break;
+  for (const [arr, nb] of [
+    [true, 2],
+    [false, 3],
+  ] as const) {
+    const secteur = (liste: string[]) => liste.filter((id) => estArriere(ligue.joueurs[id]) === arr);
+    const rang = (liste: string[]) => Object.fromEntries(secteur(liste).map((id, i) => [id, i + 1]));
+    const rf = rang(fans.map((f) => f.id));
+    const rj = rang(votesJoueurs);
+    const rm = rang(votesMedias);
+    const n = Object.keys(rf).length + 1;
+    const classes = Object.keys(rf)
+      .map((id) => ({ id, fans: rf[id], joueurs: rj[id] ?? n, medias: rm[id] ?? n }))
+      .map((d) => ({ ...d, score: d.fans * 0.5 + d.joueurs * 0.25 + d.medias * 0.25 }))
+      .sort((a, b) => a.score - b.score || a.fans - b.fans);
+    for (const d of classes.slice(0, nb)) {
+      ids.push(d.id);
+      detail.push(d);
+    }
   }
-  return { ids, votesFans: fans.slice(0, 10) };
+  return { ids, votesFans: fans.slice(0, 10), detailVote: detail };
 }
 
 /** Classement des coachs (stats et bilan), ton vote compte comme celui d'un des 30 coachs. */
@@ -193,7 +248,7 @@ function classementCoachs(ligue: Ligue, conf: Conference, titulaires: string[]) 
     .filter((x) => ligue.equipes.find((e) => e.id === x.j.equipeId)?.conference === conf && !titulaires.includes(x.j.id))
     .map((x) => ({
       id: x.j.id,
-      s: production(x.m) * Math.min(1, x.m.min / 28) * (0.6 + (pct[x.j.equipeId]?.pct ?? 0.5) * 0.8) * (vote.includes(x.j.id) ? 1.07 : 1),
+      s: merite(x, pct[x.j.equipeId]?.pct ?? 0.5) * (vote.includes(x.j.id) ? 1.07 : 1),
     }))
     .sort((a, b) => b.s - a.s);
 }
@@ -245,6 +300,7 @@ function selectionner(ligue: Ligue, conf: Conference): SelectionConference {
     remplacesBlesses,
     coach: { equipeId: meilleure.id, nom: nomDirigeant(ligue, meilleure.id, 'coach') },
     votesFans: fans.slice(0, 10),
+    detailVote: t.detailVote,
   };
 }
 
@@ -261,8 +317,8 @@ export function annoncerTitulaires(ligue: Ligue): void {
   const premier = (['Est', 'Ouest'] as Conference[]).map((c) => prep.titulaires![c].votesFans[0]).sort((a, b) => b.voix - a.voix)[0];
   publier(ligue, {
     type: 'evenement',
-    titre: `All-Star Game : les titulaires élus par les fans`,
-    texte: `Le vote des fans a parlé. ${texte}${premier ? ` ${ligue.joueurs[premier.id].nom} termine en tête avec ${Math.round(premier.voix / 1000)} 000 voix.` : ''} Les remplaçants seront choisis par les coachs.`,
+    titre: `All-Star Game : les titulaires désignés`,
+    texte: `Vote des fans (50 %), des joueurs (25 %) et des médias (25 %) : ${texte}${premier ? ` ${ligue.joueurs[premier.id].nom} termine en tête du vote des fans avec ${Math.round(premier.voix / 1000)} 000 voix.` : ''} Les remplaçants seront choisis par les coachs.`,
     equipes: [...new Set((['Est', 'Ouest'] as Conference[]).flatMap((c) => prep.titulaires![c].ids.map((id) => ligue.joueurs[id].equipeId)))],
     joueurs: (['Est', 'Ouest'] as Conference[]).flatMap((c) => prep.titulaires![c].ids),
     importance: 3,
@@ -273,7 +329,7 @@ export function annoncerTitulaires(ligue: Ligue): void {
         notifier(ligue, {
           cat: 'recompense',
           titre: `${ligue.joueurs[id].nom} titulaire au All-Star Game !`,
-          texte: `Les fans ont élu ${ligue.joueurs[id].nom} dans le cinq de départ de l’${c} pour le All-Star Game à ${ligue.equipes.find((e) => e.id === villeAllStar(ligue, ligue.saison))?.ville}.`,
+          texte: `Fans, joueurs et médias ont placé ${ligue.joueurs[id].nom} dans le cinq de départ de l’${c} pour le All-Star Game à ${ligue.equipes.find((e) => e.id === villeAllStar(ligue, ligue.saison))?.ville}.`,
           joueurId: id,
           page: 'allstar',
         });

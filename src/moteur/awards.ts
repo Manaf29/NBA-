@@ -27,7 +27,11 @@ export const INFOS_AWARD: Record<TypeAward, { nom: string; court: string; criter
   dpoy: { nom: 'Défenseur de l’année (DPOY)', court: 'DPOY', critere: 'Impact réel (défense avec et sans lui), contres, interceptions, rebonds.' },
   allRookie: { nom: 'All-Rookie', court: 'All-Rookie', critere: 'Les meilleurs rookies (2 équipes).' },
   allDefense: { nom: 'All-Defensive', court: 'All-Defensive', critere: 'Suit le classement du DPOY, 2 équipes (3 joueurs d’un même poste au plus).' },
-  allNba: { nom: 'All-NBA', court: 'All-NBA', critere: 'Suit le classement du MVP, 3 équipes (3 joueurs d’un même poste au plus).' },
+  allNba: {
+    nom: 'All-NBA',
+    court: 'All-NBA',
+    critere: 'Suit le classement du MVP, 3 équipes sans poste fixe : 2 ou 3 arrières, 2 ou 3 intérieurs, 2 pivots au plus.',
+  },
   mvp: { nom: 'MVP', court: 'MVP', critere: 'Performance individuelle d’abord, bilan de l’équipe ensuite, bonus pour une saison historique.' },
 };
 
@@ -145,8 +149,10 @@ function voterEquipes(
   const bareme = [5, 3, 1].slice(0, nbEquipes);
   const pts: Record<string, { points: number; premiers: number }> = {};
   for (const c of candidats) pts[c.id] = { points: 0, premiers: 0 };
-  // Sans postes fixes (comme la NBA depuis 2024), mais pas plus de 3 joueurs du même poste par équipe.
-  const quotas: Record<'G' | 'F' | 'C', number> = { G: 3, F: 3, C: 3 };
+  // Sans postes fixes (comme la NBA depuis 2024), mais une équipe reste équilibrée : 2 ou 3 arrières,
+  // 2 ou 3 joueurs du secteur intérieur (ailiers et pivots), et jamais plus de 2 pivots.
+  const quotaOk = (pris: Record<'G' | 'F' | 'C', number>, poste: 'G' | 'F' | 'C') =>
+    poste === 'G' ? pris.G < 3 : pris.F + pris.C < 3 && (poste === 'F' || pris.C < 2);
   const base = candidats.slice(0, 40);
   for (let v = 0; v < NB_VOTANTS; v++) {
     const perso = new Aleatoire(rng.entier(1, 2 ** 30));
@@ -157,7 +163,7 @@ function voterEquipes(
       for (const x of tri) {
         if (n >= 5) break;
         if ((x as { pris?: boolean }).pris) continue;
-        if (pris && pris[x.c.poste!] >= quotas[x.c.poste!]) continue;
+        if (pris && !quotaOk(pris, x.c.poste!)) continue;
         (x as { pris?: boolean }).pris = true;
         if (pris) pris[x.c.poste!]++;
         n++;
@@ -178,9 +184,15 @@ function voterEquipes(
     const pris = { G: 0, F: 0, C: 0 };
     for (const x of [...restants]) {
       if (ids.length >= 5) break;
-      if (parPoste && pris[x.c.poste!] >= quotas[x.c.poste!]) continue;
+      if (parPoste && !quotaOk(pris, x.c.poste!)) continue;
       ids.push(x.c.id);
       pris[x.c.poste!]++;
+      restants.splice(restants.indexOf(x), 1);
+    }
+    // Pas assez de candidats d'un secteur : on complète avec les suivants au classement.
+    for (const x of [...restants]) {
+      if (ids.length >= 5) break;
+      ids.push(x.c.id);
       restants.splice(restants.indexOf(x), 1);
     }
     equipes.push({ rang: e + 1, ids });

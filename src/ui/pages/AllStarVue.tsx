@@ -7,6 +7,7 @@ import {
   villeAllStar,
   voteFans,
   type AllStar,
+  type DetailVote,
   type LigneAllStar,
   type MatchExhibition,
 } from '../../moteur/allstar';
@@ -87,6 +88,18 @@ function Exhibition({ titre, m, ouvertInit = false }: { titre: string; m: MatchE
   );
 }
 
+const ord = (n: number) => (n === 1 ? '1er' : `${n}e`);
+/** Rangs d'un titulaire dans les trois votes (dans son secteur). */
+function RangsVote({ d }: { d?: DetailVote }) {
+  if (!d) return null;
+  return (
+    <span className="sous-titre">
+      {' '}
+      · fans {ord(d.fans)} · joueurs {ord(d.joueurs)} · médias {ord(d.medias)}
+    </span>
+  );
+}
+
 function Selections({ a }: { a: AllStar }) {
   const { ligue } = useJeu();
   return (
@@ -102,6 +115,7 @@ function Selections({ a }: { a: AllStar }) {
             {titulaire && s.votesFans.find((v) => v.id === id) && (
               <span className="sous-titre"> · {voix(s.votesFans.find((v) => v.id === id)!.voix)} voix</span>
             )}
+            {titulaire && <RangsVote d={s.detailVote?.find((d) => d.id === id)} />}
           </li>
         );
         return (
@@ -109,7 +123,7 @@ function Selections({ a }: { a: AllStar }) {
             <div className="sous-titre">
               Coach : {s.coach.nom} · <NomEquipe id={s.coach.equipeId} court lien={false} />
             </div>
-            <h3>Titulaires (vote des fans)</h3>
+            <h3>Titulaires (fans 50 %, joueurs 25 %, médias 25 %)</h3>
             <ul className="liste-simple">{s.titulaires.map((id) => ligneJ(id, true))}</ul>
             <h3>Remplaçants (vote des coachs)</h3>
             <ul className="liste-simple">{s.remplacants.map((id) => ligneJ(id, false))}</ul>
@@ -455,11 +469,12 @@ function AvantWeekend() {
           <Carte key={c} titre={tit ? `All-Stars de l’${c}` : `Vote des fans : ${c} (provisoire)`}>
             {tit ? (
               <>
-                <h3>Titulaires (vote des fans)</h3>
+                <h3>Titulaires (fans 50 %, joueurs 25 %, médias 25 %)</h3>
                 <ul className="liste-simple">
                   {tit.ids.map((id) => (
                     <li key={id}>
                       <NomJoueur id={id} /> <span className="sous-titre">· {voix(tit.votesFans.find((v) => v.id === id)?.voix ?? 0)} voix</span>
+                      <RangsVote d={tit.detailVote?.find((d) => d.id === id)} />
                     </li>
                   ))}
                 </ul>
@@ -504,7 +519,10 @@ function AvantWeekend() {
               </>
             ) : (
               <>
-                <p className="sous-titre">Annonce des titulaires le {formaterDate(ligue, jourJ - 17)}.</p>
+                <p className="sous-titre">
+                  Annonce des titulaires le {formaterDate(ligue, jourJ - 17)}. Le vote des fans compte pour moitié ; les joueurs et les médias (25 % chacun)
+                  votent au mérite : stats de la saison et bilan de l’équipe.
+                </p>
                 <ol className="liste-simple">
                   {voteFans(ligue, c)
                     .slice(0, 10)
