@@ -359,7 +359,7 @@ export function genererClasse(ligue: Ligue, rng: Aleatoire, taille = tailleClass
     joueur: j,
     origine,
     noteVue: borne(j.general + erreur, 45, 90),
-    potVue: borne(j.potentiel + erreurPot, 50, 99),
+    potVue: borne(j.potentiel + erreurPot, 50, POTENTIEL_MAX_ROOKIE),
     rangExperts: 0,
   }));
   const valeurExperts = (p: Prospect) => p.noteVue * 0.55 + p.potVue * 0.45;
@@ -497,7 +497,7 @@ export function reequilibrerProspects(prospects: Prospect[]): void {
     if (pot > SEUIL_POTENTIEL_RARE) pot = SEUIL_POTENTIEL_RARE + (pot - SEUIL_POTENTIEL_RARE) * 0.6;
     j.potentiel = Math.min(POTENTIEL_MAX_ROOKIE, Math.max(j.general, Math.round(pot)));
     p.noteVue = lim(p.noteVue - (avant - j.general), 45, 90);
-    p.potVue = lim(p.potVue - (potAvant - j.potentiel), 50, 99);
+    p.potVue = lim(p.potVue - (potAvant - j.potentiel), 50, POTENTIEL_MAX_ROOKIE);
   });
 }
 
@@ -543,7 +543,7 @@ export function majBigBoard(ligue: Ligue): boolean {
   c.rangPrecedent = Object.fromEntries(c.prospects.map((p) => [p.joueur.id, p.rangExperts]));
   for (const p of c.prospects) {
     p.noteVue = lim(p.noteVue + (p.joueur.general - p.noteVue) * 0.05 + rng.normale(0, 0.45), 45, 90);
-    p.potVue = lim(p.potVue + (p.joueur.potentiel - p.potVue) * 0.035 + rng.normale(0, 0.7), 50, 99);
+    p.potVue = lim(p.potVue + (p.joueur.potentiel - p.potVue) * 0.035 + rng.normale(0, 0.7), 50, POTENTIEL_MAX_ROOKIE);
   }
   const valeur = (p: Prospect) => p.noteVue * 0.55 + p.potVue * 0.45;
   // La liste elle-même suit le dernier classement (la draft l'affiche dans cet ordre).

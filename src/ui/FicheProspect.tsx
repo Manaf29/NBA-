@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { comparaisonProspect, MEDIA_DRAFT, statsProspect, vueRecruteurs, type ClasseDraft, type Prospect } from '../moteur/draft';
+import { comparaisonProspect, MEDIA_DRAFT, POTENTIEL_MAX_ROOKIE, statsProspect, vueRecruteurs, type ClasseDraft, type Prospect } from '../moteur/draft';
 import { articlesProspect, buzzProspect, forcesFaiblesses, niveauBuzz, rangsProspect } from '../moteur/prospectsMedias';
 import { detectionEffective } from '../moteur/staff';
 import { formaterDate, nomSaison } from '../moteur/saison';
@@ -16,8 +16,9 @@ const ORIGINE: Record<Prospect['origine'], string> = {
 const f1 = (x: number) => x.toFixed(1).replace('.', ',');
 
 export function Fourchette({ centre, largeur }: { centre: number; largeur: number }) {
-  const bas = Math.max(40, Math.round(centre - largeur / 2));
-  const haut = Math.min(99, bas + largeur);
+  // Un rookie ne dépasse jamais 95 : la fourchette s'arrête là.
+  const haut = Math.min(POTENTIEL_MAX_ROOKIE, Math.max(40, Math.round(centre - largeur / 2)) + largeur);
+  const bas = Math.max(40, Math.min(haut - 2, Math.round(centre - largeur / 2)));
   const c = couleurNote(centre);
   return (
     <span className="note" style={{ color: c, background: `${c}22`, whiteSpace: 'nowrap' }}>
@@ -114,11 +115,15 @@ export function FicheProspect({ p, c, onFermer }: { p: Prospect; c?: ClasseDraft
           </p>
           {rangs.length > 1 && (
             <p>
-              <strong>Son classement semaine après semaine :</strong> <span className="sous-titre" style={{ overflowWrap: 'anywhere' }}>{rangs.slice(-12).join(' → ')}</span>
+              <strong>Son classement semaine après semaine :</strong>{' '}
+              <span className="sous-titre" style={{ overflowWrap: 'anywhere' }}>
+                {rangs.slice(-12).join(' → ')}
+              </span>
               {rangs[0] !== p.rangExperts && (
                 <span
                   style={{
-                    display: 'block', color: rangs[0] > p.rangExperts ? 'var(--vert)' : 'var(--rouge)',
+                    display: 'block',
+                    color: rangs[0] > p.rangExperts ? 'var(--vert)' : 'var(--rouge)',
                     fontWeight: 700,
                   }}
                 >
