@@ -69,8 +69,34 @@ export function Playoffs() {
   }
   const confs: Conference[] = ['Est', 'Ouest'];
   const finale = ligue.series.find((s) => s.tour === 4);
+  // Tant que les playoffs n'ont pas commencé, les résultats du play-in passent en premier.
+  const playInDabord = ligue.playin.length > 0 && ligue.series.every((s) => s.vHaut + s.vBas === 0);
+  const carteBloc = (
+    <Carte titre="Play-in">
+      <div className="grille">
+        {confs.map((c) => (
+          <div key={c}>
+            <h3>Conférence {c}</h3>
+            {ligue.playin
+              .filter((p) => p.conference === c)
+              .map((p) => (
+                <LigneMatch
+                  key={p.id}
+                  dom={p.domicile}
+                  ext={p.exterieur}
+                  resultat={ligue.resultats[p.id]}
+                  seeds
+                  etiquette={p.type === '7-8' ? '7e vs 8e' : p.type === '9-10' ? '9e vs 10e' : 'Pour la 8e place'}
+                />
+              ))}
+          </div>
+        ))}
+      </div>
+    </Carte>
+  );
   return (
     <div style={{ display: 'grid', gap: 16 }}>
+      {playInDabord && carteBloc}
       {ligue.champion && (
         <Carte titre={`🏆 Champion NBA ${nomSaison(ligue.saison)}`}>
           <div style={{ fontSize: 22, fontWeight: 800 }}>
@@ -99,27 +125,7 @@ export function Playoffs() {
             </div>
           </Carte>
         ))}
-      <Carte titre="Play-in">
-        <div className="grille">
-          {confs.map((c) => (
-            <div key={c}>
-              <h3>Conférence {c}</h3>
-              {ligue.playin
-                .filter((p) => p.conference === c)
-                .map((p) => (
-                  <LigneMatch
-                    key={p.id}
-                    dom={p.domicile}
-                    ext={p.exterieur}
-                    resultat={ligue.resultats[p.id]}
-                    seeds
-                    etiquette={p.type === '7-8' ? '7e vs 8e' : p.type === '9-10' ? '9e vs 10e' : 'Pour la 8e place'}
-                  />
-                ))}
-            </div>
-          ))}
-        </div>
-      </Carte>
+      {!playInDabord && ligue.playin.length > 0 && carteBloc}
     </div>
   );
 }

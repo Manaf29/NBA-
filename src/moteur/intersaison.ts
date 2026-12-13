@@ -116,6 +116,14 @@ export function retraites(ligue: Ligue, rng: Aleatoire, exclure: (j: Joueur) => 
           type: 'article',
           titre: legende ? `${j.nom} raccroche : la fin d’une légende` : `${j.nom} prend sa retraite`,
           texte: `${j.nom} met un terme à sa carrière à ${j.age} ans, après ${resume.texte}.${legende ? ' Toute la ligue lui rend hommage.' : ''}`,
+          corps: [
+            `${j.nom} met un terme à sa carrière à ${j.age} ans.`,
+            `Son parcours : ${resume.texte}.`,
+            j.equipeId !== AGENT_LIBRE
+              ? `Il jouait cette saison chez les ${ligue.equipes.find((e) => e.id === j.equipeId)?.nom ?? j.equipeId}.`
+              : 'Il était sans club depuis la fin de saison.',
+            legende ? 'Toute la ligue lui rend hommage : ses anciens clubs pourraient retirer son maillot.' : 'Une belle carrière se referme.',
+          ],
           equipes: j.equipeId !== AGENT_LIBRE ? [j.equipeId] : [],
           joueurs: [],
           importance: legende ? 3 : 2,
@@ -124,6 +132,62 @@ export function retraites(ligue: Ligue, rng: Aleatoire, exclure: (j: Joueur) => 
       delete ligue.joueurs[j.id];
     }
   }
+}
+
+/**
+ * Bilan de l'été dans les news : toutes les retraites de la saison (et les départs à l'étranger) dans un même
+ * article, pour ne pas avoir à fouiller les transactions. Tes joueurs qui raccrochent arrivent aussi en message.
+ */
+export function annoncerRetraitesEte(ligue: Ligue, liste: Retraite[], departs: Transaction[]): void {
+  if (!liste.length && !departs.length) return;
+  const nomEq = (id?: string) => ligue.equipes.find((e) => e.id === id)?.nom;
+  const tries = [...liste].sort((a, b) => b.general - a.general);
+  const lignes = tries.map((r) => {
+    const c = r.joueur ? resumeCarriere(ligue, r.joueur).texte : '';
+    const eq = nomEq(r.equipeId);
+    return `${r.nom} (${r.age} ans${eq ? `, ${eq}` : ', sans club'}) : ${c}.`;
+  });
+  // Les plus grandes carrières d'abord (sélections All-Star, puis niveau).
+  const allStars = (r: Retraite) => (r.joueur ? resumeCarriere(ligue, r.joueur).allStar : 0);
+  const grands = tries
+    .filter((r) => allStars(r) >= 1)
+    .sort((a, b) => allStars(b) - allStars(a) || b.general - a.general)
+    .map((r) => r.nom);
+  const corps = [
+    liste.length
+      ? `${liste.length} joueur${liste.length > 1 ? 's' : ''} ont annoncé leur retraite cet été${grands.length ? `, dont ${grands.slice(0, 4).join(', ')}` : ''}.`
+      : 'Pas de retraite marquante cet été.',
+    ...lignes,
+  ];
+  if (departs.length) {
+    corps.push(
+      `Ils quittent la NBA : ${departs.length} agent${departs.length > 1 ? 's' : ''} libre${departs.length > 1 ? 's' : ''} partent jouer à l'étranger.`,
+    );
+    corps.push(...departs.slice(0, 25).map((d) => d.texte));
+  }
+  publier(
+    ligue,
+    {
+      type: 'article',
+      titre: liste.length
+        ? `Ils raccrochent : ${liste.length} retraite${liste.length > 1 ? 's' : ''} cet été${grands.length ? `, dont ${grands[0]}` : ''}`
+        : `Ils quittent la NBA : ${departs.length} départs à l'étranger`,
+      texte: corps[0],
+      corps,
+      equipes: [...new Set(liste.map((r) => r.equipeId).filter((id) => id && id !== AGENT_LIBRE))],
+      joueurs: [],
+      importance: grands.length ? 3 : 2,
+    },
+    { notifier: false },
+  );
+  const miens = liste.filter((r) => r.equipeId === ligue.equipeJoueur);
+  for (const r of miens)
+    notifier(ligue, {
+      cat: 'transaction',
+      titre: `${r.nom} prend sa retraite`,
+      texte: `${r.nom} met fin à sa carrière à ${r.age} ans${r.joueur ? ` (${resumeCarriere(ligue, r.joueur).texte})` : ''}. Merci pour tout.`,
+      page: 'transactions',
+    });
 }
 
 /** Durée proposée selon l'âge : longue pour les jeunes, courte pour les vétérans. */

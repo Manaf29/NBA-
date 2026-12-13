@@ -85,8 +85,7 @@ function VueLadder({ ladder }: { ladder: Ladder }) {
         ))}
       </div>
       <p className="sous-titre">
-        Le MVP ladder est l'avis d'un journaliste, publié chaque mois : ce n'est pas le vote officiel du MVP, qui a lieu après la saison
-        régulière.
+        Le MVP ladder est l'avis d'un journaliste, publié chaque mois : ce n'est pas le vote officiel du MVP, qui a lieu après la saison régulière.
       </p>
     </>
   );
@@ -121,10 +120,18 @@ function ListeRecompenses({ liste, saison }: { liste: Recompense[]; saison: numb
               </div>
             </div>
             <div className="prix-carte-stats">
-              <span><strong>{f1(r.ligne.pts)}</strong> pts</span>
-              <span><strong>{f1(r.ligne.reb)}</strong> rbd</span>
-              <span><strong>{f1(r.ligne.ast)}</strong> pd</span>
-              <span className="sous-titre">{r.ligne.mj} m · {pct(r.ligne.fgPct)} %</span>
+              <span>
+                <strong>{f1(r.ligne.pts)}</strong> pts
+              </span>
+              <span>
+                <strong>{f1(r.ligne.reb)}</strong> rbd
+              </span>
+              <span>
+                <strong>{f1(r.ligne.ast)}</strong> pd
+              </span>
+              <span className="sous-titre">
+                {r.ligne.mj} m · {pct(r.ligne.fgPct)} %
+              </span>
             </div>
           </div>
         );
@@ -133,7 +140,7 @@ function ListeRecompenses({ liste, saison }: { liste: Recompense[]; saison: numb
   );
 }
 
-export function Recompenses() {
+export function Recompenses({ type: typeDemande }: { type?: string } = {}) {
   const { ligue, version } = useJeu();
   const saisons = useMemo(
     () => [...new Set([ligue.saison, ...ligue.recompenses.map((r) => r.saison), ...ligue.ladders.map((l) => l.saison)])].sort((a, b) => b - a),
@@ -143,7 +150,7 @@ export function Recompenses() {
   const ladders = ligue.ladders.filter((l) => l.saison === saison);
   const [choixLadder, setChoixLadder] = useState<number | null>(null);
   const ladder = ladders.find((l) => l.numero === choixLadder) ?? ladders[ladders.length - 1];
-  const [type, setType] = useState<TypeRecompense>('semaine');
+  const [type, setType] = useState<TypeRecompense>(typeDemande === 'mois' || typeDemande === 'rookieMois' ? typeDemande : 'semaine');
   const [conf, setConf] = useState<'Est' | 'Ouest' | 'toutes'>('toutes');
   const previsions = ligue.previsions.find((p) => p.saison === saison);
   const prix = ligue.recompenses.filter((r) => r.saison === saison && r.type === type && (conf === 'toutes' || r.conference === conf));
@@ -152,7 +159,14 @@ export function Recompenses() {
     <div style={{ display: 'grid', gap: 16 }}>
       {saisons.length > 1 && (
         <div className="ligne-actions">
-          <select className="btn" value={saison} onChange={(e) => { setSaison(Number(e.target.value)); setChoixLadder(null); }}>
+          <select
+            className="btn"
+            value={saison}
+            onChange={(e) => {
+              setSaison(Number(e.target.value));
+              setChoixLadder(null);
+            }}
+          >
             {saisons.map((s) => (
               <option key={s} value={s}>
                 Saison {nomSaison(s)}
@@ -198,8 +212,8 @@ export function Recompenses() {
             ))}
           </div>
           <p className="sous-titre" style={{ marginTop: 0 }}>
-            Joueur de la semaine : chaque lundi. Joueur et rookie du mois : au début de chaque mois. Un lauréat par conférence, choisi
-            sur les stats de la période et les victoires de son équipe.
+            Joueur de la semaine : chaque lundi. Joueur et rookie du mois : au début de chaque mois. Un lauréat par conférence, choisi sur les stats de la
+            période et les victoires de son équipe.
           </p>
           <ListeRecompenses liste={prix} saison={saison} />
         </Carte>

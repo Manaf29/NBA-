@@ -30,9 +30,9 @@ import { PhotoSalle } from '../PhotoSalle';
 import { ContratsAProlonger } from '../ContratsAProlonger';
 import { Carte, Logo, Note, NoteEquipe, NomJoueur, Potentiel, f1, nomComplet, pct, useJeu, useEtatVue } from '../commun';
 
-export function FicheEquipe({ id }: { id: string }) {
+export function FicheEquipe({ id, onglet: ongletDemande }: { id: string; onglet?: string }) {
   const { ligue, version, aller } = useJeu();
-  const [onglet, setOnglet] = useEtatVue<OngletEquipe>('onglet', 'apercu');
+  const [onglet, setOnglet] = useEtatVue<OngletEquipe>('onglet', ONGLETS.some(([o]) => o === ongletDemande) ? (ongletDemande as OngletEquipe) : 'apercu');
   const equipe = equipeParId(ligue, id);
   const joueurs = effectif(ligue, id);
   const cinqTactique = ligue.tactiques?.[id]?.cinq?.filter((x) => joueurs.some((j) => j.id === x && !j.blessure));

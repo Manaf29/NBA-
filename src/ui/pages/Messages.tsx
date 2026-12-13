@@ -3,9 +3,51 @@ import { INFOS_NOTIF, nonLues, type CatNotif, type Notif } from '../../moteur/no
 import { formaterDate, nomSaison } from '../../moteur/saison';
 import { Carte, useJeu, useEtatVue, type Vue } from '../commun';
 
+/** Où mène un message : la page de l'événement (avec le bon onglet), sinon l'article d'origine. */
+const LIBELLES_PAGE: Record<string, string> = {
+  recompenses: 'Voir le classement',
+  allstar: 'Voir le All-Star',
+  playoffs: 'Voir les playoffs',
+  ceremonie: 'Voir la cérémonie',
+  transactions: 'Voir les transactions',
+  actualites: 'Lire l’article',
+  draft: 'Voir la draft',
+  proprio: 'Voir le proprio',
+  commissaire: 'Voir la réunion',
+  vestiaire: 'Voir le vestiaire',
+  echanges: 'Voir les échanges',
+  equipe: 'Voir mon équipe',
+  coach: 'Voir ma fiche',
+};
+
+export function destinationMessage(n: Notif): { vue: Vue; libelle: string } | null {
+  if (!n.page) return null;
+  // Anciens messages sans onglet : on le déduit du titre.
+  const onglet =
+    n.onglet ??
+    (n.page === 'recompenses'
+      ? /rookie du mois/i.test(n.titre)
+        ? 'rookieMois'
+        : /joueur du mois/i.test(n.titre)
+          ? 'mois'
+          : /semaine/i.test(n.titre)
+            ? 'semaine'
+            : undefined
+      : undefined);
+  const vue = { page: n.page, id: n.pageId, onglet, type: onglet, article: n.actuId } as unknown as Vue;
+  const libelle =
+    n.page === 'recompenses' && n.titre.includes('ladder')
+      ? 'Voir le MVP ladder'
+      : n.page === 'equipe' && n.onglet === 'club'
+        ? 'Voir les maillots retirés'
+        : (LIBELLES_PAGE[n.page] ?? 'Ouvrir');
+  return { vue, libelle };
+}
+
 function LigneMessage({ n, ouvert, basculer }: { n: Notif; ouvert: boolean; basculer: () => void }) {
   const { ligue, aller } = useJeu();
   const i = INFOS_NOTIF[n.cat];
+  const dest = destinationMessage(n);
   return (
     <div className={`msg ${n.lu ? '' : 'msg-nonlu'}`}>
       <button className="msg-tete" onClick={basculer}>
@@ -17,14 +59,14 @@ function LigneMessage({ n, ouvert, basculer }: { n: Notif; ouvert: boolean; basc
         <div className="msg-corps">
           <p style={{ margin: '4px 0 8px' }}>{n.texte}</p>
           <div className="ligne-actions">
+            {dest && (
+              <button className="btn btn-principal" onClick={() => aller(dest.vue)}>
+                {dest.libelle} ▸
+              </button>
+            )}
             {n.joueurId && ligue.joueurs[n.joueurId] && (
               <button className="btn" onClick={() => aller({ page: 'joueur', id: n.joueurId! })}>
                 Voir {ligue.joueurs[n.joueurId].nom}
-              </button>
-            )}
-            {n.page && (
-              <button className="btn" onClick={() => aller({ page: n.page } as Vue)}>
-                Ouvrir
               </button>
             )}
           </div>

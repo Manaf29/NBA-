@@ -24,7 +24,16 @@ export function Banniere({ m, equipe, taille = 92 }: { m: Pick<MaillotRetire, 'n
       <text x="50" y="82" textAnchor="middle" fontFamily="Georgia, serif" fontWeight="900" fontSize={m.numero.length > 2 ? 26 : 34} fill={texte}>
         {m.numero}
       </text>
-      <text x="50" y="100" textAnchor="middle" fontFamily="system-ui, sans-serif" fontWeight="800" fontSize={nomCourt.length > 9 ? 7 : 9} fill={texte} letterSpacing="0.8">
+      <text
+        x="50"
+        y="100"
+        textAnchor="middle"
+        fontFamily="system-ui, sans-serif"
+        fontWeight="800"
+        fontSize={nomCourt.length > 9 ? 7 : 9}
+        fill={texte}
+        letterSpacing="0.8"
+      >
         {nomCourt}
       </text>
     </svg>
@@ -58,7 +67,12 @@ export function CarteMaillots({ id }: { id: string }) {
             >
               <Banniere m={m} equipe={equipe} taille={70} />
               <div className="plafond-nom">{m.nom}</div>
-              {m.saison && <div className="sous-titre">{m.ceremonie ? '▶ cérémonie ' : ''}{nomSaison(m.saison)}</div>}
+              {m.saison && (
+                <div className="sous-titre">
+                  {m.ceremonie ? '▶ cérémonie ' : ''}
+                  {nomSaison(m.saison)}
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -85,7 +99,11 @@ export function CarteMaillots({ id }: { id: string }) {
                   <strong>
                     n°{c.numero} {c.nom}
                   </strong>
-                  {c.legende && <span className="badge" style={{ marginLeft: 6 }}>Légende du club</span>}
+                  {c.legende && (
+                    <span className="badge" style={{ marginLeft: 6 }}>
+                      Légende du club
+                    </span>
+                  )}
                 </div>
                 <div className="sous-titre">Chez toi : {c.bilanClub}</div>
                 <div className="sous-titre">Carrière : {c.resume}</div>
@@ -122,6 +140,12 @@ export function CarteMaillots({ id }: { id: string }) {
             </div>
           ))}
         </div>
+      )}
+      {chezMoi && candidats.length === 0 && (
+        <p className="sous-titre">
+          C’est toi qui décides pour ton club : quand un joueur qui a marqué les {equipe.nom} (au moins 3 saisons, ou une légende du club) prend sa retraite, il
+          apparaît ici et un message te prévient. Tu choisis alors de retirer son numéro, avec ou sans cérémonie.
+        </p>
       )}
       {message && <div className="succes">{message}</div>}
     </Carte>

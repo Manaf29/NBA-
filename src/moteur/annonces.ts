@@ -1,10 +1,10 @@
 // Les grands moments de la saison annoncés en plein écran (façon jeux de sport) : le week-end All-Star,
-// le début des playoffs, les Finales NBA. Chaque annonce n'apparaît qu'une fois par saison.
+// le play-in, le début des playoffs (avec les résultats du play-in), les Finales NBA. Chaque annonce n'apparaît qu'une fois par saison.
 
 import { jourAllStar } from './allstar';
 import type { Ligue } from './saison';
 
-export type TypeAnnonce = 'allstar' | 'playoffs' | 'finales';
+export type TypeAnnonce = 'allstar' | 'playin' | 'playoffs' | 'finales';
 
 export interface Annonce {
   type: TypeAnnonce;
@@ -24,6 +24,7 @@ export function annonceDue(l: Ligue): Annonce | null {
     return vues.has(cle) ? null : { type, cle };
   };
   if (l.phase === 'saison' && l.jour === jourAllStar(l) && !l.allStar?.some((a) => a.saison === l.saison && (a.etape ?? 99) > 0)) return due('allstar');
+  if (l.phase === 'playin' && l.playin.length > 0 && l.playin.every((p) => !l.resultats[p.id])) return due('playin');
   if (l.phase === 'playoffs') {
     if (pasEncoreJoue(l, 4)) return due('finales');
     if (pasEncoreJoue(l, 1)) return due('playoffs');

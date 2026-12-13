@@ -47,6 +47,26 @@ export function TableauDeBord() {
   }, [version, ligue]);
 
   const { conf, maLigne, joues, aVenir, matchsJoues } = donnees;
+  // Playoffs : ma série en cours (ou la dernière jouée) et où on en est.
+  const maSerie = [...ligue.series].reverse().find((s) => s.haut === moi || s.bas === moi);
+  const etatSerie = (() => {
+    if (!maSerie) return null;
+    const pour = maSerie.haut === moi ? maSerie.vHaut : maSerie.vBas;
+    const contre = maSerie.haut === moi ? maSerie.vBas : maSerie.vHaut;
+    const adv = equipeParId(ligue, maSerie.haut === moi ? maSerie.bas : maSerie.haut);
+    const tour =
+      maSerie.tour === 4 ? 'Finales NBA' : maSerie.tour === 3 ? 'Finale de conférence' : maSerie.tour === 2 ? 'Demi-finale de conférence' : '1er tour';
+    const texte = maSerie.vainqueur
+      ? maSerie.vainqueur === moi
+        ? `Série gagnée ${pour}-${contre}`
+        : `Éliminés ${pour}-${contre}`
+      : pour > contre
+        ? `Tu mènes ${pour}-${contre}`
+        : pour < contre
+          ? `Tu es mené ${pour}-${contre}`
+          : `Égalité ${pour}-${contre}`;
+    return { tour, adv, texte, pour, contre, match: pour + contre + 1, fini: !!maSerie.vainqueur };
+  })();
   const blesses = effectif(ligue, moi).filter((j) => j.blessure);
   const champion = ligue.champion;
   const dernierBilan = ligue.evolutions[ligue.evolutions.length - 1];
@@ -131,6 +151,11 @@ export function TableauDeBord() {
               {nomComplet(equipe)} <NoteEquipe id={moi} taille="grand" />
             </h1>
             <div className="hero-stats">
+              {etatSerie && ligue.phase === 'playoffs' && (
+                <span className="hero-serie">
+                  {etatSerie.tour} vs {etatSerie.adv.nom} : <strong>{etatSerie.texte}</strong>
+                </span>
+              )}
               <span>
                 <strong>
                   {maLigne.v}-{maLigne.d}
@@ -153,7 +178,10 @@ export function TableauDeBord() {
         </div>
         {prochain && adversaire && (
           <button className="hero-prochain" onClick={() => aller({ page: 'agenda' })}>
-            <div className="hero-saison">Prochain match · {formaterDate(ligue, prochain.jour)}</div>
+            <div className="hero-saison">
+              {etatSerie && !etatSerie.fini && ligue.phase === 'playoffs' ? `Match ${etatSerie.match} · ` : 'Prochain match · '}
+              {formaterDate(ligue, prochain.jour)}
+            </div>
             <div
               style={{
                 display: 'flex',
@@ -168,6 +196,7 @@ export function TableauDeBord() {
                 <div style={{ fontWeight: 800 }}>
                   {prochain.domicile === moi ? 'vs' : '@'} {equipeParId(ligue, adversaire).nom}
                 </div>
+                {etatSerie && !etatSerie.fini && ligue.phase === 'playoffs' && <div className="hero-serie-score">{etatSerie.texte}</div>}
                 <div style={{ fontSize: 12, opacity: 0.85 }}>
                   {prochain.jour === ligue.jour ? 'Aujourd’hui' : prochain.jour === ligue.jour + 1 ? 'Demain' : `Dans ${prochain.jour - ligue.jour} jours`}
                 </div>

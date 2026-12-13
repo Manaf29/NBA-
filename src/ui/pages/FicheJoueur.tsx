@@ -1,6 +1,6 @@
 import type { LigneCarriere } from '../../moteur/awards';
 import { changerNumero, numeroDe, numerosPourJoueur } from '../../moteur/maillots';
-import { EtoileFavori, useEtatVue } from '../commun';
+import { BadgeAllStar, EtoileFavori, useEtatVue } from '../commun';
 import { useState } from 'react';
 import { filActualites } from '../../moteur/actualites';
 import { LigneActu } from './Actualites';
@@ -123,7 +123,7 @@ export function FicheJoueur({ id }: { id: string }) {
               {equipe ? `${equipe.ville} ${equipe.nom}` : 'Agent libre'} · {j.poste}
             </div>
             <h1 className="fj-nom">
-              <span className="fj-numero">#{numeroDe(j)}</span> {j.nom} <EtoileFavori id={j.id} />
+              <span className="fj-numero">#{numeroDe(j)}</span> {j.nom} <BadgeAllStar id={j.id} /> <EtoileFavori id={j.id} />
               {j.equipeId === ligue.equipeJoueur && (
                 <button className="btn fj-btn-numero" onClick={() => setChoixNumero((x) => !x)} title="Changer son numéro">
                   ✏️ Numéro
@@ -344,7 +344,6 @@ function StatVedette({ v, l, grand }: { v: string; l: string; grand?: boolean })
 function StatsCarriere({ j, saison, po }: { j: Joueur; saison: ReturnType<typeof moyennes> | null; po: ReturnType<typeof moyennes> | null }) {
   const { ligue } = useJeu();
   const carriere = ligue.carrieres?.[j.id] ?? [];
-  const r = j.reference;
   // La saison en cours (pas encore archivée) s'ajoute à l'historique, avec ses playoffs.
   const enCours = !carriere.some((l) => l.saison === ligue.saison) && !!saison;
   const lignesCarriere: LigneCarriere[] = enCours
@@ -461,24 +460,9 @@ function StatsCarriere({ j, saison, po }: { j: Joueur; saison: ReturnType<typeof
                   </td>
                 </tr>
               )}
-              <tr>
-                <td className="gauche sous-titre">Référence réelle</td>
-                <td>–</td>
-                <td>{f1(r.min)}</td>
-                <td>{f1(r.pts)}</td>
-                <td>{f1(r.reb)}</td>
-                <td>{f1(r.pas)}</td>
-                <td>{f1(r.int)}</td>
-                <td>{f1(r.ctr)}</td>
-                <td>{f1(r.bp)}</td>
-                <td>{f1(r.fg)}</td>
-                <td>{r.pct3 ? f1(r.pct3) : '–'}</td>
-                <td>{f1(r.lf)}</td>
-              </tr>
             </tbody>
           </table>
         </div>
-        <p className="sous-titre">« Référence réelle » : ses moyennes des dernières vraies saisons, qui ont servi à calculer ses notes.</p>
       </Carte>
       {lignesCarriere.length > 0 && (
         <Carte titre="Carrière dans la partie (moyennes par match)">

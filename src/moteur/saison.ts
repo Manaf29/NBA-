@@ -80,6 +80,7 @@ import {
   respecterPlancher,
   avancerContrats,
   completerTwoWay,
+  annoncerRetraitesEte,
   departsEtranger,
   finsDeContrat,
   optionsDeContrat,
@@ -339,11 +340,12 @@ export function dateDuJour(ligue: Pick<Ligue, 'dateDebut'>, jour: number): Date 
   return d;
 }
 
-export function formaterDate(ligue: Pick<Ligue, 'dateDebut'>, jour: number, court = false): string {
+export function formaterDate(ligue: Pick<Ligue, 'dateDebut'>, jour: number, court = false, annee = false): string {
   return dateDuJour(ligue, jour).toLocaleDateString('fr-FR', {
     weekday: court ? undefined : 'short',
     day: 'numeric',
     month: court ? 'short' : 'long',
+    year: annee ? 'numeric' : undefined,
     timeZone: 'UTC',
   });
 }
@@ -1300,7 +1302,13 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   retraites(ligue, rng, nouveau);
   reconversions(ligue, ligue.retraites.slice(retraitesAvant), joueursAvant);
   maillotsApresRetraites(ligue, ligue.retraites.slice(retraitesAvant), joueursAvant);
+  const transactionsAvant = ligue.transactions.length;
   departsEtranger(ligue, rng, nouveau);
+  annoncerRetraitesEte(
+    ligue,
+    ligue.retraites.slice(retraitesAvant),
+    ligue.transactions.slice(transactionsAvant).filter((t) => t.type === 'depart'),
+  );
   ligue.saison++;
   renouvelerChoix(ligue);
   avancerStaff(ligue);

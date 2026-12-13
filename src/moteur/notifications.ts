@@ -27,6 +27,11 @@ export interface Notif {
   joueurId?: string;
   /** page à ouvrir */
   page?: string;
+  /** précision sur la page : identifiant (match, équipe…) et onglet à ouvrir */
+  pageId?: string;
+  onglet?: string;
+  /** actualité d'origine (ouvre l'article) */
+  actuId?: string;
 }
 
 const MAX_NOTIFS = 200;

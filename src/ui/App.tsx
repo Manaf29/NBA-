@@ -121,7 +121,7 @@ const RUBRIQUES: { id: IdRubrique; nom: string; icone: string; pages: { page: Vu
       { page: 'joueurs', nom: '🔎 Joueurs de la ligue' },
       { page: 'freeagency', nom: 'Free agency' },
       { page: 'draft', nom: 'Draft' },
-      { page: 'favoris', nom: '⭐ Mes favoris' },
+      { page: 'favoris', nom: '❤️ Mes favoris' },
       { page: 'transactions', nom: 'Transactions' },
       { page: 'expansion', nom: 'Expansion' },
     ],
@@ -543,8 +543,8 @@ export function App() {
                       : phase === 'intersaison'
                         ? 'Été : free agency'
                         : preparation
-                          ? `Présaison · coup d’envoi le ${formaterDate(ligue, 0)}`
-                          : formaterDate(ligue, ligue.jour)}
+                          ? `Présaison · coup d’envoi le ${formaterDate(ligue, 0, false, true)}`
+                          : formaterDate(ligue, ligue.jour, false, true)}
                   </div>
                 </div>
               </div>
@@ -720,11 +720,11 @@ export function App() {
               {vue.page === 'calendrier' && <Calendrier jourInitial={vue.jour} />}
               {vue.page === 'classements' && <Classements />}
               {vue.page === 'leaders' && <Leaders />}
-              {vue.page === 'equipe' && <FicheEquipe id={vue.id ?? ligue.equipeJoueur} />}
+              {vue.page === 'equipe' && <FicheEquipe id={vue.id ?? ligue.equipeJoueur} onglet={vue.onglet} />}
               {vue.page === 'joueur' && <FicheJoueur id={vue.id} />}
               {vue.page === 'match' && <BoxScore id={vue.id} />}
               {vue.page === 'playoffs' && <Playoffs />}
-              {vue.page === 'recompenses' && <Recompenses />}
+              {vue.page === 'recompenses' && <Recompenses type={vue.type} />}
               {vue.page === 'evolutions' && <Evolutions />}
               {vue.page === 'transactions' && <Transactions />}
               {vue.page === 'draft' && <Draft />}
@@ -738,7 +738,7 @@ export function App() {
               {vue.page === 'ceremonie' && <Ceremonie />}
               {vue.page === 'allstar' && <AllStarVue />}
               {vue.page === 'histoire' && <Histoire />}
-              {vue.page === 'actualites' && <Actualites key={vue.depuis ?? -1} depuis={vue.depuis} />}
+              {vue.page === 'actualites' && <Actualites key={`${vue.depuis ?? -1}-${vue.article ?? ''}`} depuis={vue.depuis} article={vue.article} />}
               {vue.page === 'trainingcamp' && <TrainingCampVue />}
               {vue.page === 'commissaire' && <Commissaire />}
               {vue.page === 'vieperso' && <ViePersoVue />}

@@ -151,8 +151,10 @@ const FILTRES: [Filtre, string][] = [
   ['presse', 'Presse'],
 ];
 
-export function Actualites({ depuis }: { depuis?: number }) {
+export function Actualites({ depuis, article }: { depuis?: number; article?: string }) {
   const { ligue } = useJeu();
+  // Ouverte depuis un message : l'article d'origine s'affiche directement.
+  const [articleOuvert, setArticleOuvert] = useState(() => (article ? ligue.actualites?.find((a) => a.id === article) : undefined));
   const [filtre, setFiltre] = useEtatVue<Filtre>('filtre', depuis !== undefined ? 'jour' : 'une');
   const [nb, setNb] = useState(40);
   const presse = etatPresse(ligue);
@@ -171,6 +173,7 @@ export function Actualites({ depuis }: { depuis?: number }) {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
+      {articleOuvert && <Lecteur a={articleOuvert} onFermer={() => setArticleOuvert(undefined)} />}
       {presse.enAttente.map((c) => (
         <Conference key={c.id} c={c} />
       ))}

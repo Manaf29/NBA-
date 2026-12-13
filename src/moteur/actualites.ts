@@ -99,8 +99,10 @@ export function publier(ligue: Ligue, a: Omit<Actu, 'id' | 'saison' | 'jour'> & 
       cat,
       titre: actu.titre,
       texte: actu.corps?.[0] ?? actu.texte,
-      joueurId: actu.joueurs[0],
-      page: cat === 'transaction' ? 'transactions' : undefined,
+      // Le joueur dont parle le titre (dans un échange, le premier de la liste n'est pas forcément le bon).
+      joueurId: actu.joueurs.find((id) => ligue.joueurs[id] && actu.titre.includes(ligue.joueurs[id].nom)) ?? actu.joueurs[0],
+      page: cat === 'transaction' ? 'transactions' : actu.corps ? 'actualites' : undefined,
+      actuId: actu.id,
     });
   if (liste.length > MAX_ACTUS) {
     // On garde en priorité les gros titres et les actus de ton équipe.

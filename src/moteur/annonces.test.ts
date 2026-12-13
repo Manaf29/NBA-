@@ -4,7 +4,7 @@ import { jourAllStar } from './allstar';
 import { nouvellePartie, simulerJour } from './saison';
 
 describe('grands moments et MVP des finales de conférence', () => {
-  it('annonce le All-Star, les playoffs puis les Finales, une seule fois chacun ; MVP de conférence au palmarès', () => {
+  it('annonce le All-Star, le play-in, les playoffs puis les Finales, une seule fois chacun ; MVP de conférence au palmarès', () => {
     const l = nouvellePartie('BOS', 2024);
     const vus: string[] = [];
     let garde = 0;
@@ -18,7 +18,7 @@ describe('grands moments et MVP des finales de conférence', () => {
       }
       simulerJour(l);
     }
-    expect(vus).toEqual(['allstar', 'playoffs', 'finales']);
+    expect(vus).toEqual(['allstar', 'playin', 'playoffs', 'finales']);
     const p = l.palmares.find((x) => x.saison === l.saison)!;
     expect(p.mvpConference?.Est).toBeTruthy();
     expect(p.mvpConference?.Ouest).toBeTruthy();

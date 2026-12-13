@@ -3,18 +3,22 @@
 
 import { jouerAllStar, villeAllStar } from '../moteur/allstar';
 import { marquerAnnonce, type Annonce } from '../moteur/annonces';
-import { nomSaison, type Ligue } from '../moteur/saison';
+import { useState } from 'react';
+import { nomSaison, type Ligue, type MatchPlayIn } from '../moteur/saison';
 import { Logo } from './commun';
 import type { Vue } from './commun';
 
 const TEXTES: Record<Annonce['type'], { sur: string; titre: string; bouton: string }> = {
   allstar: { sur: 'NBA All-Star Weekend', titre: 'ALL-STAR', bouton: 'Entrer dans la salle' },
+  playin: { sur: 'Dernière chance', titre: 'PLAY-IN', bouton: 'Entrer au play-in' },
   playoffs: { sur: 'Le moment de vérité', titre: 'PLAYOFFS', bouton: 'Entrer en playoffs' },
   finales: { sur: 'Le dernier combat', titre: 'FINALES NBA', bouton: 'Place aux Finales' },
 };
 
 export function AnnonceEcran({ a, ligue, fermer, aller }: { a: Annonce; ligue: Ligue; fermer: () => void; aller: (v: Vue) => void }) {
-  const t = TEXTES[a.type];
+  // Début des playoffs après un play-in : on montre d'abord ses résultats, puis le tableau des playoffs.
+  const [resultatsPlayIn, setResultatsPlayIn] = useState(a.type === 'playoffs' && ligue.playin.some((p) => ligue.resultats[p.id]));
+  const t = resultatsPlayIn ? { sur: 'Les derniers billets sont distribués', titre: 'PLAY-IN', bouton: 'Voir le tableau des playoffs' } : TEXTES[a.type];
   const moi = ligue.equipeJoueur;
   const equipe = (id: string) => ligue.equipes.find((e) => e.id === id);
   const nomJ = (id: string) => ligue.joueurs[id]?.nom ?? id;
@@ -30,6 +34,38 @@ export function AnnonceEcran({ a, ligue, fermer, aller }: { a: Annonce; ligue: L
         <div className="annonce-lieu">{equipe(villeAllStar(ligue, ligue.saison))?.ville}</div>
         <p>Match des rookies, concours à 3 points, concours de dunk et All-Star Game.</p>
         {mes.length > 0 && <p className="annonce-moi">⭐ Tes All-Stars : {mes.map(nomJ).join(', ')}</p>}
+      </>
+    );
+  } else if (a.type === 'playin' || resultatsPlayIn) {
+    const fini = resultatsPlayIn;
+    const mien = ligue.playin.filter((p) => p.domicile === moi || p.exterieur === moi);
+    const qualifie = fini && ligue.series.some((s) => s.tour === 1 && (s.haut === moi || s.bas === moi));
+    detail = (
+      <>
+        <p>
+          {fini ? 'Résultats du play-in : les têtes de série n°7 et n°8 sont connues.' : '7e contre 8e, 9e contre 10e, puis un match décisif pour la 8e place.'}
+        </p>
+        <div className="annonce-playin">
+          {(['Est', 'Ouest'] as const).map((c) => (
+            <div key={c}>
+              <div className="annonce-sur">Conférence {c}</div>
+              {ligue.playin
+                .filter((p) => p.conference === c)
+                .map((p) => (
+                  <LignePlayIn key={p.id} p={p} ligue={ligue} />
+                ))}
+            </div>
+          ))}
+        </div>
+        {mien.length > 0 && (
+          <p className="annonce-moi">
+            {fini
+              ? qualifie
+                ? `Tes ${equipe(moi)?.nom} décrochent leur billet pour les playoffs !`
+                : `Tes ${equipe(moi)?.nom} sont éliminés au play-in.`
+              : `Tes ${equipe(moi)?.nom} jouent leur place en playoffs.`}
+          </p>
+        )}
       </>
     );
   } else if (a.type === 'playoffs') {
@@ -71,6 +107,7 @@ export function AnnonceEcran({ a, ligue, fermer, aller }: { a: Annonce; ligue: L
   }
 
   const entrer = () => {
+    if (resultatsPlayIn) return setResultatsPlayIn(false);
     marquerAnnonce(ligue, a);
     if (a.type === 'allstar') {
       const as = ligue.allStar?.find((x) => x.saison === ligue.saison) ?? jouerAllStar(ligue);
@@ -85,7 +122,12 @@ export function AnnonceEcran({ a, ligue, fermer, aller }: { a: Annonce; ligue: L
   };
 
   return (
-    <div className={`annonce-ecran annonce-${a.type}`} role="dialog" aria-label={t.titre}>
+    <div
+      key={resultatsPlayIn ? 'resultats' : 'annonce'}
+      className={`annonce-ecran annonce-${resultatsPlayIn ? 'playin' : a.type}`}
+      role="dialog"
+      aria-label={t.titre}
+    >
       <div className="annonce-eclat" aria-hidden />
       <div className="as-etoiles" aria-hidden>
         {Array.from({ length: 18 }, (_, i) => (
@@ -108,6 +150,25 @@ export function AnnonceEcran({ a, ligue, fermer, aller }: { a: Annonce; ligue: L
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function LignePlayIn({ p, ligue }: { p: MatchPlayIn; ligue: Ligue }) {
+  const r = ligue.resultats[p.id];
+  const eq = (id: string) => ligue.equipes.find((e) => e.id === id)!;
+  const etiquette = p.type === '7-8' ? '7e vs 8e' : p.type === '9-10' ? '9e vs 10e' : 'Pour la 8e place';
+  const cote = (id: string, score?: number) => (
+    <span className={`annonce-pi-eq ${r && p.vainqueur === id ? 'gagnant' : r ? 'perdant' : ''}`}>
+      <Logo equipe={eq(id)} taille={26} /> {eq(id).nom} {score !== undefined && <strong>{score}</strong>}
+    </span>
+  );
+  return (
+    <div className="annonce-pi">
+      <span className="annonce-pi-type">{etiquette}</span>
+      {cote(p.domicile, r?.scoreDom)}
+      <span className="annonce-pi-sep">–</span>
+      {cote(p.exterieur, r?.scoreExt)}
     </div>
   );
 }

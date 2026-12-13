@@ -5,6 +5,7 @@
 
 import reels from '../data/maillots_retires.json';
 import { publier } from './actualites';
+import { notifier } from './notifications';
 import { resumeCarriere } from './reconversion';
 import { Aleatoire, hacher } from './rng';
 import type { Ligue } from './saison';
@@ -47,13 +48,42 @@ const REELS = reels as unknown as Record<string, [string, string][]>;
 
 /** Numéros connus des légendes encore en activité (sinon un numéro stable tiré pour chaque joueur). */
 const NUMEROS: Record<string, string> = {
-  'lebron-james': '23', 'stephen-curry': '30', 'kevin-durant': '35', 'giannis-antetokounmpo': '34', 'nikola-jokic': '15',
-  'shai-gilgeous-alexander': '2', 'luka-doncic': '77', 'joel-embiid': '21', 'jayson-tatum': '0', 'victor-wembanyama': '1',
-  'anthony-edwards': '5', 'devin-booker': '1', 'jalen-brunson': '11', 'damian-lillard': '0', 'klay-thompson': '11',
-  'draymond-green': '23', 'chris-paul': '3', 'russell-westbrook': '0', 'james-harden': '13', 'kawhi-leonard': '2',
-  'kyle-lowry': '7', 'mike-conley': '11', 'al-horford': '42', 'jimmy-butler': '22', 'paul-george': '13', 'anthony-davis': '3',
-  'donovan-mitchell': '45', 'trae-young': '11', 'ja-morant': '12', 'zion-williamson': '1', 'tyrese-haliburton': '0',
-  'jaylen-brown': '7', 'bam-adebayo': '13', 'karl-anthony-towns': '32', 'kyrie-irving': '11', 'deaaron-fox': '4',
+  'lebron-james': '23',
+  'stephen-curry': '30',
+  'kevin-durant': '35',
+  'giannis-antetokounmpo': '34',
+  'nikola-jokic': '15',
+  'shai-gilgeous-alexander': '2',
+  'luka-doncic': '77',
+  'joel-embiid': '21',
+  'jayson-tatum': '0',
+  'victor-wembanyama': '1',
+  'anthony-edwards': '5',
+  'devin-booker': '1',
+  'jalen-brunson': '11',
+  'damian-lillard': '0',
+  'klay-thompson': '11',
+  'draymond-green': '23',
+  'chris-paul': '3',
+  'russell-westbrook': '0',
+  'james-harden': '13',
+  'kawhi-leonard': '2',
+  'kyle-lowry': '7',
+  'mike-conley': '11',
+  'al-horford': '42',
+  'jimmy-butler': '22',
+  'paul-george': '13',
+  'anthony-davis': '3',
+  'donovan-mitchell': '45',
+  'trae-young': '11',
+  'ja-morant': '12',
+  'zion-williamson': '1',
+  'tyrese-haliburton': '0',
+  'jaylen-brown': '7',
+  'bam-adebayo': '13',
+  'karl-anthony-towns': '32',
+  'kyrie-irving': '11',
+  'deaaron-fox': '4',
 };
 
 /** Ce que chaque club fait de ses légendes actuelles quand elles raccrochent (club → numéro). */
@@ -75,7 +105,38 @@ const LEGENDES: Record<string, string[]> = {
   'al-horford': ['ATL'],
 };
 
-const COURANTS = ['0', '1', '2', '3', '4', '5', '7', '8', '9', '10', '11', '12', '13', '14', '15', '17', '20', '21', '22', '23', '24', '25', '30', '31', '32', '33', '34', '35', '41', '44'];
+const COURANTS = [
+  '0',
+  '1',
+  '2',
+  '3',
+  '4',
+  '5',
+  '7',
+  '8',
+  '9',
+  '10',
+  '11',
+  '12',
+  '13',
+  '14',
+  '15',
+  '17',
+  '20',
+  '21',
+  '22',
+  '23',
+  '24',
+  '25',
+  '30',
+  '31',
+  '32',
+  '33',
+  '34',
+  '35',
+  '41',
+  '44',
+];
 
 /** Numéro de maillot d'un joueur (stable dans la partie). */
 export function numeroMaillot(j: Pick<Joueur, 'id'>): string {
@@ -98,14 +159,20 @@ export function ceremoniesPrevues(ligue: Ligue, equipeId?: string): CeremoniePre
 }
 
 /** Ce qu'un joueur a fait avec un club pendant la partie : saisons, points, titres, MVP, All-Star. */
-export function bilanAvecClub(ligue: Ligue, joueurId: string, equipeId: string): { saisons: number; pts: number; titres: number; mvp: number; allStar: number; texte: string; score: number } {
+export function bilanAvecClub(
+  ligue: Ligue,
+  joueurId: string,
+  equipeId: string,
+): { saisons: number; pts: number; titres: number; mvp: number; allStar: number; texte: string; score: number } {
   const lignes = (ligue.carrieres?.[joueurId] ?? []).filter((l) => l.equipeId === equipeId && l.mj >= 15);
   const saisonsSet = new Set(lignes.map((l) => l.saison));
   const pts = Math.round(lignes.reduce((s, l) => s + l.pts * l.mj, 0));
   const titres = ligue.palmares.filter((p) => p.champion === equipeId && saisonsSet.has(p.saison)).length;
   const mvp = (ligue.awards ?? []).filter((a) => a.type === 'mvp' && a.votes[0]?.id === joueurId && saisonsSet.has(a.saison)).length;
   const allStar = (ligue.allStar ?? []).filter(
-    (a) => saisonsSet.has(a.saison) && (['Est', 'Ouest'] as Conference[]).some((c) => a.selections[c].titulaires.includes(joueurId) || a.selections[c].remplacants.includes(joueurId)),
+    (a) =>
+      saisonsSet.has(a.saison) &&
+      (['Est', 'Ouest'] as Conference[]).some((c) => a.selections[c].titulaires.includes(joueurId) || a.selections[c].remplacants.includes(joueurId)),
   ).length;
   const morceaux = [`${saisonsSet.size} saison${saisonsSet.size > 1 ? 's' : ''}`, `${pts.toLocaleString('fr-FR')} points`];
   if (titres) morceaux.push(`${titres}× champion`);
@@ -128,6 +195,7 @@ function dejaRetire(ligue: Ligue, equipeId: string, joueurId: string): boolean {
 /** Retraites de l'été : les clubs de l'IA programment les cérémonies de leurs légendes pour la saison qui vient. */
 export function maillotsApresRetraites(ligue: Ligue, liste: Retraite[], joueurs: Record<string, Joueur>): void {
   const e = etat(ligue);
+  const avant = e.prevues.length;
   for (const r of liste) {
     const j = joueurs[r.joueurId];
     if (!j) continue;
@@ -150,10 +218,39 @@ export function maillotsApresRetraites(ligue: Ligue, liste: Retraite[], joueurs:
       });
     }
   }
+  // Les cérémonies de la saison prochaine sont annoncées tout de suite.
+  const nouvelles = e.prevues.slice(avant);
+  if (nouvelles.length) {
+    const nomEq = (id: string) => ligue.equipes.find((x) => x.id === id)?.nom ?? id;
+    publier(ligue, {
+      type: 'article',
+      titre:
+        nouvelles.length === 1
+          ? `Les ${nomEq(nouvelles[0].equipeId)} retireront le n°${nouvelles[0].numero} de ${nouvelles[0].nom}`
+          : `Maillots retirés : ${nouvelles.length} cérémonies programmées la saison prochaine`,
+      texte: `Les clubs honorent leurs légendes : ${nouvelles.map((c) => `${c.nom} (n°${c.numero}, ${nomEq(c.equipeId)})`).join(', ')}. Les bannières monteront au plafond lors d'un match à domicile.`,
+      corps: nouvelles.map((c) => `${nomEq(c.equipeId)} : le n°${c.numero} de ${c.nom}. Avec le club : ${c.bilanClub}. Carrière : ${c.resume}.`),
+      equipes: [...new Set(nouvelles.map((c) => c.equipeId))],
+      joueurs: [],
+      importance: nouvelles.some((c) => /MVP|champion|All-Star/.test(c.resume)) ? 3 : 2,
+    });
+  }
+  // Ton club : c'est toi qui décides, un message te prévient.
+  const candidats = candidatsMaillot(ligue).filter((c) => liste.some((r) => r.joueurId === c.joueurId));
+  if (candidats.length)
+    notifier(ligue, {
+      cat: 'direction',
+      titre: `Retirer un maillot ? ${candidats.map((c) => c.nom).join(', ')}`,
+      texte: `${candidats.map((c) => `${c.nom} (${c.bilanClub} chez toi)`).join(', ')} ${candidats.length > 1 ? 'prennent' : 'prend'} sa retraite. Tu peux retirer son numéro, avec ou sans cérémonie, dans Mon équipe › Club.`,
+      page: 'equipe',
+      onglet: 'club',
+    });
 }
 
 /** Les joueurs que ton club pourrait honorer : légendes du club, ou au moins 3 saisons marquantes chez toi. */
-export function candidatsMaillot(ligue: Ligue): { joueurId: string; nom: string; numero: string; resume: string; bilanClub: string; score: number; legende: boolean }[] {
+export function candidatsMaillot(
+  ligue: Ligue,
+): { joueurId: string; nom: string; numero: string; resume: string; bilanClub: string; score: number; legende: boolean }[] {
   const moi = ligue.equipeJoueur;
   const ecartes = new Set(ligue.maillots?.ecartes ?? []);
   const out: ReturnType<typeof candidatsMaillot> = [];
@@ -188,9 +285,7 @@ export function retirerMaillot(ligue: Ligue, joueurId: string, avecCeremonie: bo
     if (ligue.coach) ligue.coach.popularite = Math.min(100, ligue.coach.popularite + 1);
     return `Le n°${c.numero} de ${c.nom} est retiré.`;
   }
-  const prochain = ligue.calendrier
-    .filter((x) => x.domicile === moi && x.jour >= ligue.jour && !ligue.resultats[x.id])
-    .sort((a, b) => a.jour - b.jour)[0];
+  const prochain = ligue.calendrier.filter((x) => x.domicile === moi && x.jour >= ligue.jour && !ligue.resultats[x.id]).sort((a, b) => a.jour - b.jour)[0];
   const enSaison = ligue.phase === 'saison' || ligue.phase === 'playoffs' || ligue.phase === 'playin';
   etat(ligue).prevues.push({
     equipeId: moi,
@@ -313,7 +408,9 @@ export function attribuerNumeros(ligue: Ligue): void {
     const retires = numerosRetiresClub(ligue, equipeId);
     const pris = new Set<string>();
     // Ceux qui ont déjà un numéro le gardent en priorité (choisi à la main, puis les mieux notés).
-    const ordre = [...joueurs].sort((a, b) => Number(!!b.numeroChoisi) - Number(!!a.numeroChoisi) || Number(!!b.numero) - Number(!!a.numero) || b.general - a.general);
+    const ordre = [...joueurs].sort(
+      (a, b) => Number(!!b.numeroChoisi) - Number(!!a.numeroChoisi) || Number(!!b.numero) - Number(!!a.numero) || b.general - a.general,
+    );
     for (const j of ordre) {
       const voulu = j.numero ?? numeroMaillot(j);
       if (!pris.has(voulu) && !retires.has(voulu)) {
@@ -338,7 +435,11 @@ export function numerosPourJoueur(ligue: Ligue, joueurId: string): EtatNumero[] 
   const j = ligue.joueurs[joueurId];
   if (!j) return [];
   const retires = numerosRetiresClub(ligue, j.equipeId);
-  const coequipiers = new Map(Object.values(ligue.joueurs).filter((x) => x.equipeId === j.equipeId && x.id !== j.id).map((x) => [numeroDe(x), x.nom]));
+  const coequipiers = new Map(
+    Object.values(ligue.joueurs)
+      .filter((x) => x.equipeId === j.equipeId && x.id !== j.id)
+      .map((x) => [numeroDe(x), x.nom]),
+  );
   return TOUS_NUMEROS.map((numero) =>
     numero === numeroDe(j)
       ? { numero, etat: 'actuel' as const }

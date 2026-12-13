@@ -1028,3 +1028,13 @@ les saisons ; longueur de saison réglable.
 - **MVP des finales de conférence** (trophées Larry Bird à l'Est, Magic Johnson à l'Ouest) : meilleur joueur de l'équipe qualifiée sur la série, même calcul que le MVP des Finales. News, notification si c'est ton joueur, affichage dans la série, palmarès du joueur, historique de l'équipe et page Histoire.
 - MVP des Finales : production cumulée sur la série (1,2·pts + 0,9·reb + passes + 1,8·int. + 1,5·contres − 1,4·balles perdues) du meilleur joueur du champion. Calcul automatique, pas de vote.
 - Page All-Star : l'édition passée n'est plus affichée en grand quand une nouvelle saison commence. Les éditions précédentes sont dans une liste repliée, on clique pour voir les résultats.
+
+### Play-in, série en cours, retraites annoncées, badge All-Star
+
+- **Play-in** : annonce plein écran au début du play-in (les 4 affiches), puis, quand il est fini, ses résultats s'affichent avant l'annonce des playoffs (« Voir le tableau des playoffs »). Sur la page Playoffs, le play-in passe en premier tant que les séries n'ont pas commencé.
+- **Tableau de bord en playoffs** : la série en cours (« Demi-finale de conférence vs Nuggets : tu mènes 3-1 ») et le numéro du prochain match. La date du bandeau affiche l'année.
+- **Fiche joueur, onglet Stats** : la ligne « Référence réelle » est retirée, seules les stats de la partie restent.
+- **Retraites** : chaque été, un article « Ils raccrochent » liste toutes les retraites (et les départs à l'étranger), les plus grandes carrières en tête. Les articles individuels ont un vrai texte. Tes joueurs qui raccrochent arrivent en message. Les cérémonies de maillot programmées sont annoncées tout de suite.
+- **Maillots de ton club** : un message te prévient quand un ancien joueur peut être honoré (Mon équipe › Club). La carte explique la règle tant qu'il n'y a personne (3 saisons au moins chez toi, ou légende du club).
+- **Badge All-Star** : petite étoile dorée à côté du nom de tout joueur déjà All-Star (avec le nombre de sélections), partout où un nom de joueur apparaît. Les favoris passent de l'étoile au cœur ♥.
+- **Messages** : chaque MVP ladder arrive en message. Un bouton principal mène à la bonne page : le bon onglet des récompenses (semaine, mois, rookie), l'onglet Club, ou l'article d'origine. Le joueur cité dans une transaction est le bon.

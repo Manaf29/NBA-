@@ -10,7 +10,7 @@ import { moyennes } from '../moteur/stats';
 import { classementConference } from '../moteur/classement';
 import { formaterMillions } from '../moteur/contrats';
 import { libelleContrat } from './contrat';
-import { Logo, Note, Potentiel, couleurNote, useJeu } from './commun';
+import { BadgeAllStar, Logo, Note, Potentiel, couleurNote, useJeu } from './commun';
 
 const f1 = (x: number) => x.toFixed(1).replace('.', ',');
 
@@ -37,7 +37,7 @@ function CarteApercu({ id, pied = 'Clique pour ouvrir sa fiche complète' }: { i
         {equipe ? <Logo equipe={equipe} taille={34} /> : <span className="apercu-libre">AL</span>}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="apercu-nom">
-            {equipe && <span className="apercu-num">#{numeroDe(j)}</span>} {j.nom}
+            {equipe && <span className="apercu-num">#{numeroDe(j)}</span>} {j.nom} <BadgeAllStar id={j.id} />
           </div>
           <div className="sous-titre">
             {equipe ? `${equipe.ville} ${equipe.nom}` : 'Agent libre'} · {j.poste} · {j.age} ans · {(j.taille / 100).toFixed(2).replace('.', ',')} m

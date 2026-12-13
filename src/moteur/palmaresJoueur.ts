@@ -175,3 +175,28 @@ function titresStatistiques(ligue: Ligue, id: string): { cle: string; icone: str
   }
   return res;
 }
+
+const cacheAllStars = new WeakMap<Ligue, { cle: string; n: Map<string, number> }>();
+
+/**
+ * Nombre de sélections au All-Star de chaque joueur : son vrai palmarès avant la partie, plus ses sélections dans
+ * la partie (la sélection de la saison en cours compte dès que les remplaçants sont annoncés).
+ */
+export function selectionsAllStar(ligue: Ligue): Map<string, number> {
+  const prep = ligue.allStarPrep?.saison === ligue.saison ? ligue.allStarPrep : undefined;
+  const cle = `${ligue.saison}-${ligue.allStar?.length ?? 0}-${prep?.remplacants ? 1 : 0}`;
+  const c = cacheAllStars.get(ligue);
+  if (c?.cle === cle) return c.n;
+  const n = new Map<string, number>();
+  for (const [id, r] of Object.entries(REELS)) if (r.allStar) n.set(id, r.allStar);
+  const plus = (id: string) => n.set(id, (n.get(id) ?? 0) + 1);
+  const saisons = new Set<number>();
+  for (const a of ligue.allStar ?? []) {
+    saisons.add(a.saison);
+    for (const conf of ['Est', 'Ouest'] as Conference[]) [...a.selections[conf].titulaires, ...a.selections[conf].remplacants].forEach(plus);
+  }
+  if (prep?.remplacants && !saisons.has(prep.saison))
+    for (const conf of ['Est', 'Ouest'] as Conference[]) [...(prep.titulaires?.[conf]?.ids ?? []), ...(prep.remplacants[conf] ?? [])].forEach(plus);
+  cacheAllStars.set(ligue, { cle, n });
+  return n;
+}

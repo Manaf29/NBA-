@@ -6,6 +6,7 @@ import { formaterDate, type Ligue } from '../moteur/saison';
 import { LogoScorpions } from './LogoScorpions';
 import { SurvolJoueur } from './ApercuJoueur';
 import { noteEquipe } from '../moteur/notes';
+import { selectionsAllStar } from '../moteur/palmaresJoueur';
 import type { Equipe, ResultatMatch } from '../moteur/types';
 
 export type Vue =
@@ -13,11 +14,11 @@ export type Vue =
   | { page: 'calendrier'; jour?: number }
   | { page: 'classements' }
   | { page: 'leaders' }
-  | { page: 'equipe'; id?: string }
+  | { page: 'equipe'; id?: string; onglet?: string }
   | { page: 'joueur'; id: string }
   | { page: 'match'; id: string }
   | { page: 'playoffs' }
-  | { page: 'recompenses' }
+  | { page: 'recompenses'; type?: string }
   | { page: 'evolutions' }
   | { page: 'direct' }
   | { page: 'transactions' }
@@ -34,7 +35,7 @@ export type Vue =
   | { page: 'ceremonie' }
   | { page: 'allstar' }
   | { page: 'histoire' }
-  | { page: 'actualites'; depuis?: number }
+  | { page: 'actualites'; depuis?: number; article?: string }
   | { page: 'vestiaire'; id?: string }
   | { page: 'trainingcamp' }
   | { page: 'commissaire' }
@@ -176,9 +177,22 @@ export function NomJoueur({ id }: { id: string }) {
       }}
     >
       {j?.nom ?? ligue.retraites.find((r) => r.joueurId === id)?.nom ?? id}
+      <BadgeAllStar id={id} />
     </button>
   );
   return j ? <SurvolJoueur id={id}>{bouton}</SurvolJoueur> : bouton;
+}
+
+/** Petite étoile dorée à côté du nom d'un joueur déjà sélectionné au All-Star (avec le nombre de sélections). */
+export function BadgeAllStar({ id }: { id: string }) {
+  const { ligue } = useJeu();
+  const n = selectionsAllStar(ligue).get(id) ?? 0;
+  if (!n) return null;
+  return (
+    <span className="badge-allstar" title={`${n}× All-Star`} aria-label={`${n} fois All-Star`}>
+      ★{n > 1 ? <sub>{n}</sub> : null}
+    </span>
+  );
 }
 
 export function couleurNote(n: number): string {
@@ -341,13 +355,13 @@ export function Potentiel({ j }: { j: { id: string; age: number; general: number
   );
 }
 
-/** Étoile : ajoute ou retire un joueur de tes favoris. */
+/** Cœur : ajoute ou retire un joueur de tes favoris (ta liste de suivi). */
 export function EtoileFavori({ id }: { id: string }) {
   const { ligue, actualiser } = useJeu();
   const favori = (ligue.favoris ?? []).includes(id);
   return (
     <button
-      className="btn-etoile"
+      className={`btn-etoile btn-coeur${favori ? ' actif' : ''}`}
       title={favori ? 'Retirer de mes favoris' : 'Ajouter à mes favoris'}
       onClick={async (e) => {
         e.stopPropagation();
@@ -355,7 +369,7 @@ export function EtoileFavori({ id }: { id: string }) {
         await actualiser();
       }}
     >
-      {favori ? '★' : '☆'}
+      {favori ? '♥' : '♡'}
     </button>
   );
 }

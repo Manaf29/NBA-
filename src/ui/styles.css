@@ -3423,6 +3423,51 @@ th.cliquable {
 .annonce-finales {
   background: radial-gradient(circle at 50% 30%, #f08c00 0%, #5c3a00 50%, #060402 100%);
 }
+.annonce-playin {
+  background: radial-gradient(circle at 50% 30%, #0ca678 0%, #08392c 55%, #030806 100%);
+}
+.annonce-contenu .annonce-playin {
+  background: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px 24px;
+  margin: 10px auto;
+  max-width: 720px;
+  text-align: left;
+}
+.annonce-pi {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2px;
+  padding: 6px 10px;
+  margin-top: 6px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+}
+.annonce-pi-type {
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.annonce-pi-eq {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.annonce-pi-eq strong {
+  margin-left: auto;
+}
+.annonce-pi-eq.gagnant {
+  color: #ffd43b;
+  font-weight: 700;
+}
+.annonce-pi-eq.perdant {
+  opacity: 0.6;
+}
+.annonce-pi-sep {
+  display: none;
+}
 .annonce-eclat {
   position: absolute;
   width: 140vmax;
@@ -3440,8 +3485,10 @@ th.cliquable {
 .annonce-contenu {
   position: relative;
   z-index: 1;
-  max-width: 640px;
+  max-width: 760px;
   width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
 }
 .annonce-sur {
   text-transform: uppercase;
@@ -3873,4 +3920,36 @@ th.cliquable {
   text-align: center;
   line-height: 1.6;
   vertical-align: middle;
+}
+
+/* Score de ma série de playoffs sur le tableau de bord */
+.hero-serie {
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+.hero-serie-score {
+  font-weight: 800;
+  color: #ffd43b;
+  font-size: 14px;
+}
+
+/* Favoris : cœur rouge. Joueurs All-Star : petite étoile dorée à côté du nom. */
+.btn-coeur {
+  color: #ff6b81;
+  font-size: 1em;
+}
+.badge-allstar {
+  display: inline-block;
+  margin-left: 3px;
+  color: #f5b301;
+  font-size: 0.8em;
+  line-height: 1;
+  vertical-align: 0.1em;
+  text-decoration: none;
+}
+.badge-allstar sub {
+  font-size: 0.75em;
+  font-weight: 700;
+  vertical-align: -0.15em;
 }

@@ -348,6 +348,16 @@ export function publierLadder(ligue: Ligue, final: boolean): Ladder | null {
         ]);
   const ladder: Ladder = { saison: ligue.saison, numero, jour: ligue.jour, final, mediaId: media.id, titre, intro, entrees };
   ligue.ladders.push(ladder);
+  // Chaque publication arrive dans tes messages (un clic ouvre le classement).
+  const mien = entrees.find((e) => e.equipeId === ligue.equipeJoueur);
+  notifier(ligue, {
+    cat: 'recompense',
+    titre: final ? `MVP ladder final : ${leader} en tête` : `MVP ladder de ${moisPublication} : ${leader} en tête`,
+    texte: `${media.journaliste} (${media.media}) publie son classement : 1. ${leader}${second ? `, 2. ${second}` : ''}.${
+      mien ? ` Ton joueur ${ligue.joueurs[mien.joueurId]?.nom} est ${mien.rang === 1 ? '1er' : `${mien.rang}e`}.` : ' Aucun de tes joueurs dans le top 10.'
+    }`,
+    page: 'recompenses',
+  });
   return ladder;
 }
 
@@ -432,6 +442,7 @@ function annoncer(ligue: Ligue, liste: Recompense[]): void {
         texte: detail(r),
         joueurId: r.joueurId,
         page: 'recompenses',
+        onglet: r.type,
       });
 }
 
