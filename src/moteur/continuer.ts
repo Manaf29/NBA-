@@ -3,6 +3,7 @@
 // All-Star, fin de phase, grosse actu sur ton équipe).
 
 import { jourAllStar } from './allstar';
+import { annonceDue } from './annonces';
 import { jourDeadline } from './trades';
 import { demandesEntretien } from './vestiaire';
 import { prochainMatch, type Ligue } from './saison';
@@ -57,6 +58,10 @@ export function preparerContinuer(ligue: Ligue, maxJours = 60) {
 export function arretCalendrier(l: Ligue): Arret | null {
   if (l.phase === 'playoffs') {
     const fini = tourTermineHier(l);
+    // Grand moment pas encore annoncé (début des playoffs, Finales NBA) : on s'arrête toujours, l'annonce plein écran suit.
+    const annonce = annonceDue(l);
+    if (!fini && annonce?.type === 'playoffs') return { raison: 'Les playoffs commencent', page: 'playoffs' };
+    if (!fini && annonce?.type === 'finales') return { raison: 'Les Finales NBA commencent', page: 'playoffs' };
     return fini
       ? {
           raison: `Fin ${NOMS_TOURS_DE[fini]} : place ${NOMS_TOURS_DE[fini + 1].replace(/^d(u|es) /, (m) => (m === 'du ' ? 'au ' : 'aux '))}`,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { arretCalendrier, tourEnCours } from './continuer';
+import { annonceDue, marquerAnnonce } from './annonces';
 import { nouvellePartie, simulerJour } from './saison';
 
 describe('playoffs tour par tour', () => {
@@ -15,8 +16,12 @@ describe('playoffs tour par tour', () => {
       simulerJour(l);
       const a = arretCalendrier(l);
       if (a) arrets.push(a.raison);
+      // L'annonce plein écran est vue (comme dans le jeu) : elle ne bloque plus la suite.
+      const an = annonceDue(l);
+      if (an) marquerAnnonce(l, an);
     }
     expect(arrets).toEqual([
+      'Les playoffs commencent',
       'Fin du 1er tour : place aux demi-finales de conférence',
       'Fin des demi-finales de conférence : place aux finales de conférence',
       'Fin des finales de conférence : place aux Finales NBA',

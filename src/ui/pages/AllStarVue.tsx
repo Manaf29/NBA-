@@ -145,42 +145,59 @@ function Selections({ a }: { a: AllStar }) {
 function Recap() {
   const { ligue } = useJeu();
   const editions = [...(ligue.allStar ?? [])].sort((a, b) => b.saison - a.saison);
-  const [saison, setSaison] = useState(editions[0]?.saison ?? ligue.saison);
-  const a = editions.find((x) => x.saison === saison);
+  // L'édition de la saison en cours s'affiche ; les précédentes restent rangées, tu les ouvres si tu veux.
+  const [saison, setSaison] = useState<number | null>(editions.some((x) => x.saison === ligue.saison) ? ligue.saison : null);
+  const a = saison === null ? undefined : editions.find((x) => x.saison === saison);
   const avantAllStar = !ligue.allStar?.some((x) => x.saison === ligue.saison) && ligue.phase === 'saison';
+  const mvp = (x: AllStar) => ligue.joueurs[x.match.mvp]?.nom ?? ligue.retraites.find((r) => r.joueurId === x.match.mvp)?.nom;
+  const ville = (id?: string) => ligue.equipes.find((e) => e.id === id)?.ville;
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <Carte
-        titre={avantAllStar ? `All-Star Weekend ${nomSaison(ligue.saison)}` : a ? `All-Star Weekend ${nomSaison(a.saison)}` : 'All-Star Weekend'}
+        titre={a ? `All-Star Weekend ${nomSaison(a.saison)}` : `All-Star Weekend ${nomSaison(ligue.saison)}`}
         actions={
-          editions.length > 1 && (
-            <select className="btn" value={saison} onChange={(e) => setSaison(Number(e.target.value))}>
-              {editions.map((x) => (
-                <option key={x.saison} value={x.saison}>
-                  {nomSaison(x.saison)}
-                </option>
-              ))}
-            </select>
+          a &&
+          a.saison !== ligue.saison && (
+            <button className="btn" onClick={() => setSaison(editions.some((x) => x.saison === ligue.saison) ? ligue.saison : null)}>
+              Fermer cette édition
+            </button>
           )
         }
       >
-        {avantAllStar && (
+        {avantAllStar && !a && (
           <p>
-            Prochain All-Star Weekend : <strong>{formaterDate(ligue, jourAllStar(ligue))}</strong> à{' '}
-            <strong>{ligue.equipes.find((e) => e.id === villeAllStar(ligue, ligue.saison))?.ville}</strong> (ville choisie par le commissaire {COMMISSAIRE}).
-            Titulaires désignés par les fans (50 %), les joueurs (25 %) et les médias (25 %), remplaçants par les coachs ; match des rookies, concours à 3
-            points, concours de dunk et All-Star Game.
+            Prochain All-Star Weekend : <strong>{formaterDate(ligue, jourAllStar(ligue))}</strong> à <strong>{ville(villeAllStar(ligue, ligue.saison))}</strong>{' '}
+            (ville choisie par le commissaire {COMMISSAIRE}). Titulaires désignés par les fans (50 %), les joueurs (25 %) et les médias (25 %), remplaçants par
+            les coachs ; match des rookies, concours à 3 points, concours de dunk et All-Star Game.
           </p>
         )}
         {a?.hote && (
           <p className="sous-titre">
-            {a.saison !== ligue.saison ? `Édition ${nomSaison(a.saison)} (résultats plus bas) : à ` : 'À '}
-            {ligue.equipes.find((e) => e.id === a.hote)?.ville}, chez les {ligue.equipes.find((e) => e.id === a.hote)?.nom}.
+            À {ville(a.hote)}, chez les {ligue.equipes.find((e) => e.id === a.hote)?.nom}.
           </p>
         )}
-        {!a && !avantAllStar && <p className="sous-titre">Pas encore d’All-Star Weekend dans cette partie.</p>}
+        {!a && !avantAllStar && !editions.length && <p className="sous-titre">Pas encore d’All-Star Weekend dans cette partie.</p>}
       </Carte>
+
+      {editions.some((x) => x.saison !== saison) && (
+        <Carte titre="📚 Éditions précédentes">
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {editions
+              .filter((x) => x.saison !== saison)
+              .map((x) => (
+                <button key={x.saison} className="btn" onClick={() => setSaison(x.saison)} title="Voir les résultats de cette édition">
+                  <strong>{nomSaison(x.saison)}</strong>
+                  <span className="sous-titre">
+                    {' '}
+                    · {ville(x.hote) ?? '—'}
+                    {mvp(x) ? ` · MVP ${mvp(x)}` : ''}
+                  </span>
+                </button>
+              ))}
+          </div>
+        </Carte>
+      )}
 
       {avantAllStar && <AvantWeekend />}
 

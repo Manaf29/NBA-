@@ -73,6 +73,8 @@ export function Histoire() {
                     <th className="gauche">Champion</th>
                     <th className="gauche">Finaliste</th>
                     <th className="gauche">MVP des Finales</th>
+                    <th className="gauche masque-mobile">MVP finale Est</th>
+                    <th className="gauche masque-mobile">MVP finale Ouest</th>
                     <th className="gauche">MVP</th>
                     <th className="gauche masque-mobile">DPOY</th>
                     <th className="gauche masque-mobile">Rookie de l’année</th>
@@ -91,6 +93,12 @@ export function Histoire() {
                       </td>
                       <td className="gauche">
                         <Joueur id={p.mvpFinales} />
+                      </td>
+                      <td className="gauche masque-mobile">
+                        <Joueur id={p.mvpConference?.Est} />
+                      </td>
+                      <td className="gauche masque-mobile">
+                        <Joueur id={p.mvpConference?.Ouest} />
                       </td>
                       <td className="gauche">
                         <Joueur id={gagnant(p.saison, 'mvp')?.id} nom={gagnant(p.saison, 'mvp')?.nom} />

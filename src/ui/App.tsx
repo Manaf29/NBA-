@@ -67,6 +67,8 @@ import { BoutonsPreparation } from './Preparation';
 import { NOMS_TOURS_DE, arretCalendrier, preparerContinuer, tourEnCours, type Arret } from '../moteur/continuer';
 import { actionsRequises, type ActionRequise } from '../moteur/actions';
 import { ActionsRequises } from './ActionsRequises';
+import { annonceDue, type Annonce } from '../moteur/annonces';
+import { AnnonceEcran } from './AnnonceEcran';
 
 const CLE_DERNIERE = 'nba-gm:derniere-partie';
 
@@ -196,6 +198,12 @@ export function App() {
   const [direct, setDirect] = useState<{ resultat: ResultatMatch; interventions: Intervention[]; valide: boolean } | null>(null);
   const [dateCible, setDateCible] = useState('');
   const [arret, setArret] = useState<Arret | null>(null);
+  /** Grand moment annoncé en plein écran (All-Star, playoffs, Finales). */
+  const [annonce, setAnnonce] = useState<Annonce | null>(null);
+  // Partie chargée pile sur un grand moment pas encore annoncé : on l'annonce tout de suite.
+  useEffect(() => {
+    if (ligue) setAnnonce(annonceDue(ligue));
+  }, [ligue]);
 
   // Reprend automatiquement la dernière partie jouée.
   useEffect(() => {
@@ -332,6 +340,13 @@ export function App() {
         setProgression(null);
         setAnimee(false);
         setVersion((v) => v + 1);
+      }
+      // Grand moment (All-Star, playoffs, Finales) : annonce plein écran, elle t'emmène où il faut.
+      const grandMoment = annonceDue(ligue);
+      if (grandMoment) {
+        setAnnonce(grandMoment);
+        if (cleArret) setArret(cleArret);
+        return true;
       }
       // Une action importante vient d'arriver (vote All-Star…) : on s'arrête et on t'y emmène.
       const nouvelle = actionsRequises(ligue)[0];
@@ -770,6 +785,18 @@ export function App() {
         <div className="progression">
           <div className="carte">{progression}</div>
         </div>
+      )}
+      {annonce && (
+        <AnnonceEcran
+          a={annonce}
+          ligue={ligue}
+          aller={aller}
+          fermer={async () => {
+            setAnnonce(null);
+            await sauvegarder(ligue);
+            setVersion((v) => v + 1);
+          }}
+        />
       )}
     </Jeu.Provider>
   );

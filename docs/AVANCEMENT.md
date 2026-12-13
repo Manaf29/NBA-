@@ -1021,3 +1021,10 @@ les saisons ; longueur de saison réglable.
 - Classements (conférences, ligue, divisions) : colonnes points marqués et encaissés par match visibles partout (aussi sur mobile), dans l'ordre V, D, %, écart, pts marqués, pts encaissés, diff., 10 derniers, série, puis dom./ext./conf./div.
 - All-Star break : pendant une longue coupure (4 jours ou plus sans match), repos tous les jours sauf la veille de la reprise (entraînement) ; tes All-Stars ne récupèrent pas la veille et le jour du All-Star Game.
 - Ville du All-Star figée une fois choisie (`ligue.hotesAllStar`) : elle dépendait de la graine du jour et changeait d'un jour à l'autre (page All-Star et calendrier pouvaient différer). La page All-Star distingue la prochaine édition de l'édition précédente.
+
+### Grands moments en plein écran, MVP des finales de conférence
+
+- **Annonces plein écran** (`annonces.ts`, `AnnonceEcran.tsx`) : le jour du All-Star, au début des playoffs et au début des Finales NBA, un écran animé s'affiche où que tu sois, même pendant une simulation (elle s'arrête). Boutons « Entrer dans la salle » (page All-Star, le week-end commence), « Entrer en playoffs », « Place aux Finales », ou « Plus tard ». Chaque annonce n'apparaît qu'une fois par saison (`ligue.annoncesVues`).
+- **MVP des finales de conférence** (trophées Larry Bird à l'Est, Magic Johnson à l'Ouest) : meilleur joueur de l'équipe qualifiée sur la série, même calcul que le MVP des Finales. News, notification si c'est ton joueur, affichage dans la série, palmarès du joueur, historique de l'équipe et page Histoire.
+- MVP des Finales : production cumulée sur la série (1,2·pts + 0,9·reb + passes + 1,8·int. + 1,5·contres − 1,4·balles perdues) du meilleur joueur du champion. Calcul automatique, pas de vote.
+- Page All-Star : l'édition passée n'est plus affichée en grand quand une nouvelle saison commence. Les éditions précédentes sont dans une liste repliée, on clique pour voir les résultats.

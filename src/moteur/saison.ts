@@ -131,6 +131,8 @@ export interface Serie {
   aGagner?: number;
   matchs: string[];
   vainqueur?: string;
+  /** MVP de la série (finales de conférence et Finales NBA) */
+  mvp?: string;
 }
 
 export type FormatPlayoffs = '5577' | '7777';
@@ -174,6 +176,8 @@ export interface Palmares {
   meilleurBilan: string;
   /** MVP des Finales */
   mvpFinales?: string;
+  /** MVP des finales de conférence (trophées Larry Bird à l'Est, Magic Johnson à l'Ouest) */
+  mvpConference?: Partial<Record<Conference, string>>;
 }
 
 export interface Ligue {
@@ -307,6 +311,8 @@ export interface Ligue {
   scrutinsHof?: Scrutin[];
   /** Fil d'actualités de la ligue (les plus anciennes au début). */
   actualites?: Actu[];
+  /** grands moments déjà annoncés en plein écran (« playoffs-2028 »…) */
+  annoncesVues?: string[];
   /** ville du All-Star Weekend de chaque saison, fixée une fois choisie */
   hotesAllStar?: Record<number, string>;
   /** Conférences de presse en attente, historique et pronostics. */
@@ -1051,6 +1057,55 @@ function resoudreSerie(ligue: Ligue, m: MatchCalendrier, r: ResultatMatch) {
   else s.vBas++;
   if (s.vHaut === aGagner(s)) s.vainqueur = s.haut;
   if (s.vBas === aGagner(s)) s.vainqueur = s.bas;
+  if (s.vainqueur && s.tour >= 3 && !s.mvp) {
+    s.mvp = mvpSerie(ligue, s);
+    if (s.tour === 3 && s.mvp) annoncerMvpConference(ligue, s);
+  }
+}
+
+/** MVP des finales de conférence : news (et notification si c'est un de tes joueurs). */
+function annoncerMvpConference(ligue: Ligue, s: Serie) {
+  const j = ligue.joueurs[s.mvp!];
+  if (!j) return;
+  const trophee = s.conference === 'Est' ? 'trophée Larry Bird' : 'trophée Magic Johnson';
+  const ligne = ligneSerie(ligue, s, j.id);
+  const eq = ligue.equipes.find((e) => e.id === s.vainqueur);
+  publier(
+    ligue,
+    {
+      type: 'evenement',
+      titre: `${j.nom} élu MVP des finales de conférence ${s.conference === 'Est' ? 'Est' : 'Ouest'}`,
+      texte: `${j.nom} reçoit le ${trophee} après la qualification des ${eq?.nom ?? s.vainqueur} pour les Finales NBA${ligne ? ` (${ligne})` : ''}.`,
+      equipes: [s.vainqueur!],
+      joueurs: [j.id],
+      importance: 3,
+    },
+    { notifier: false },
+  );
+  if (s.vainqueur === ligue.equipeJoueur)
+    notifier(ligue, {
+      cat: 'recompense',
+      titre: `${j.nom} élu MVP des finales de conférence !`,
+      texte: `${j.nom} reçoit le ${trophee}${ligne ? ` : ${ligne}` : ''}.`,
+      joueurId: j.id,
+      page: 'playoffs',
+    });
+}
+
+/** Moyennes d'un joueur sur une série (« 28,5 pts, 9,0 rbd, 6,3 pd en 6 matchs »). */
+export function ligneSerie(ligue: Ligue, s: Serie, id: string): string {
+  let n = 0;
+  const t = { pts: 0, reb: 0, ast: 0 };
+  for (const mid of s.matchs) {
+    const l = ligue.resultats[mid]?.box.find((x) => x.joueurId === id && x.sec > 0);
+    if (!l) continue;
+    n++;
+    t.pts += l.pts;
+    t.reb += l.oreb + l.dreb;
+    t.ast += l.ast;
+  }
+  const f = (x: number) => (x / Math.max(1, n)).toFixed(1).replace('.', ',');
+  return n ? `${f(t.pts)} pts, ${f(t.reb)} rbd, ${f(t.ast)} pd en ${n} match${n > 1 ? 's' : ''}` : '';
 }
 
 function bilan(ligue: Ligue, id: string) {
@@ -1079,7 +1134,10 @@ function planifierPlayoffs(ligue: Ligue) {
       champion: finale.vainqueur!,
       finaliste: finale.vainqueur === finale.haut ? finale.bas : finale.haut,
       meilleurBilan: meilleur.equipeId,
-      mvpFinales: mvpFinales(ligue, finale),
+      mvpFinales: finale.mvp ?? mvpSerie(ligue, finale),
+      mvpConference: Object.fromEntries(
+        ligue.series.filter((x) => x.tour === 3 && x.mvp && x.conference !== 'Finale').map((x) => [x.conference, x.mvp!]),
+      ) as Partial<Record<Conference, string>>,
     });
     // Awards de la saison (dévoilés à la cérémonie), puis archives : stats de carrière, bilans.
     ligue.awards = [...(ligue.awards ?? []), ...calculerAwards(ligue)];
@@ -1490,8 +1548,11 @@ export function nouvelleSaison(ligue: Ligue): void {
   lancerSaison(ligue);
 }
 
-/** MVP des Finales : le meilleur joueur du champion sur la série finale (production par match). */
-function mvpFinales(ligue: Ligue, finale: Serie): string | undefined {
+/**
+ * MVP d'une série (Finales NBA, finales de conférence) : le meilleur joueur du vainqueur sur la série,
+ * avec la même échelle que les autres votes (un point 1,2, une passe 1).
+ */
+function mvpSerie(ligue: Ligue, finale: Serie): string | undefined {
   const cumul: Record<string, { n: number; s: number }> = {};
   for (const id of finale.matchs) {
     const r = ligue.resultats[id];
@@ -1500,7 +1561,7 @@ function mvpFinales(ligue: Ligue, finale: Serie): string | undefined {
       if (l.equipeId !== finale.vainqueur || l.sec <= 0) continue;
       const c = (cumul[l.joueurId] ??= { n: 0, s: 0 });
       c.n++;
-      c.s += l.pts + 0.9 * (l.oreb + l.dreb) + 1.3 * l.ast + 1.8 * l.stl + 1.5 * l.blk - 1.4 * l.tov;
+      c.s += 1.2 * l.pts + 0.9 * (l.oreb + l.dreb) + l.ast + 1.8 * l.stl + 1.5 * l.blk - 1.4 * l.tov;
     }
   }
   return Object.entries(cumul).sort((a, b) => b[1].s - a[1].s)[0]?.[0];

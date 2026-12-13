@@ -41,7 +41,7 @@ export interface Trophees {
   conference: number[];
   division: number[];
   meilleurBilan: number[];
-  individuels: { saison: number; type: TypeAward | 'mvpFinales'; nom: string; joueurId: string; libelle: string }[];
+  individuels: { saison: number; type: TypeAward | 'mvpFinales' | 'mvpConference'; nom: string; joueurId: string; libelle: string }[];
 }
 
 const AWARDS_INDIVIDUELS: TypeAward[] = ['mvp', 'dpoy', 'roy', 'mip', 'sixieme', 'coach', 'gm'];
@@ -66,7 +66,23 @@ export function trophees(ligue: Ligue, id: string): Trophees {
   }
   for (const p of ligue.palmares)
     if (p.champion === id && p.mvpFinales)
-      individuels.push({ saison: p.saison, type: 'mvpFinales', nom: ligue.joueurs[p.mvpFinales]?.nom ?? p.mvpFinales, joueurId: p.mvpFinales, libelle: 'MVP des Finales' });
+      individuels.push({
+        saison: p.saison,
+        type: 'mvpFinales',
+        nom: ligue.joueurs[p.mvpFinales]?.nom ?? p.mvpFinales,
+        joueurId: p.mvpFinales,
+        libelle: 'MVP des Finales',
+      });
+  for (const p of ligue.palmares)
+    for (const [conf, mvp] of Object.entries(p.mvpConference ?? {}))
+      if (mvp && (p.champion === id || p.finaliste === id) && ligue.carrieres?.[mvp]?.some((l) => l.saison === p.saison && l.equipeId === id))
+        individuels.push({
+          saison: p.saison,
+          type: 'mvpConference',
+          nom: ligue.joueurs[mvp]?.nom ?? mvp,
+          joueurId: mvp,
+          libelle: `MVP des finales de conférence (${conf})`,
+        });
   return {
     nba: nba.sort((a, b) => b.saison - a.saison),
     conference: conference.sort((a, b) => b - a),

@@ -1,6 +1,6 @@
 import { LIBELLE_FORMAT_PLAYOFFS, nomSaison, type Serie } from '../../moteur/saison';
 import type { Conference } from '../../moteur/types';
-import { Carte, LigneMatch, NomEquipe, Seed, useJeu } from '../commun';
+import { Carte, LigneMatch, NomEquipe, NomJoueur, Seed, useJeu } from '../commun';
 
 const NOMS_TOURS: Record<number, string> = {
   1: '1er tour',
@@ -45,6 +45,11 @@ function BlocSerie({ s }: { s: Serie }) {
             ))}
         </span>
       </div>
+      {s.mvp && ligue.joueurs[s.mvp] && (
+        <div className="sous-titre" style={{ marginTop: 4 }}>
+          🥇 {s.tour === 4 ? 'MVP des Finales' : s.conference === 'Est' ? 'MVP (trophée Larry Bird)' : 'MVP (trophée Magic Johnson)'} : <NomJoueur id={s.mvp} />
+        </div>
+      )}
     </div>
   );
 }

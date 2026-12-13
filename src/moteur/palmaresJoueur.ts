@@ -76,6 +76,8 @@ export function palmaresJoueur(ligue: Ligue, id: string): PalmaresJoueur {
     const champion = ligue.carrieres?.[id]?.some((l) => l.saison === p.saison && l.equipeId === p.champion && l.po);
     if (champion) ajouter('titre', '🏆', 'Champion NBA', 1, annee(p.saison));
     if (p.mvpFinales === id) ajouter('mvpFinales', '🏆', 'MVP des Finales', 2, annee(p.saison));
+    for (const [conf, mvp] of Object.entries(p.mvpConference ?? {}))
+      if (mvp === id) ajouter('mvpConference', '🥇', 'MVP des finales de conférence', 3, `${annee(p.saison)} (${conf})`);
   }
 
   // Awards de fin de saison : seulement les vainqueurs, et les équipes (All-NBA…) par rang.
