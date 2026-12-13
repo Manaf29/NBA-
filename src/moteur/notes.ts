@@ -96,7 +96,7 @@ export function calculerAttributs(j: JoueurSource): Attributs {
   const posteBonus = { PG: 8, SG: 6, SF: 2, PF: -2, C: -6 }[j.poste];
 
   // Tir à 3 pts : % rétréci selon le volume total estimé (70 matchs), plus un bonus de volume.
-  const tpaSaison = (p.tpa * s.min) / 36 * 70;
+  const tpaSaison = ((p.tpa * s.min) / 36) * 70;
   const p3 = (tpaSaison * p.pct3 + 150 * 0.3) / (tpaSaison + 150);
   let tir3 = 75 + (p3 - 0.355) * 330 + (p.tpa - 5) * 1.1;
   if (p.tpa < 1.2) tir3 = Math.min(tir3, 30 + p.tpa * 15);
@@ -153,11 +153,89 @@ export function calculerAttributs(j: JoueurSource): Attributs {
 
 /** Poids de chaque attribut dans la note générale, selon le poste. */
 const POIDS: Record<Poste, Partial<Record<CleAttribut, number>>> = {
-  PG: { tir3: 12, miDistance: 8, finition: 8, lancerFranc: 3, passe: 15, dribble: 14, defExt: 9, interception: 5, rebond: 2, vitesse: 8, qi: 10, sangFroid: 4, defInt: 1, contre: 1 },
-  SG: { tir3: 14, miDistance: 10, finition: 10, lancerFranc: 3, passe: 8, dribble: 12, defExt: 11, interception: 5, rebond: 3, vitesse: 7, qi: 9, sangFroid: 5, defInt: 2, contre: 1 },
-  SF: { tir3: 11, miDistance: 9, finition: 11, lancerFranc: 2, passe: 7, dribble: 9, defExt: 11, defInt: 5, interception: 5, contre: 3, rebond: 6, vitesse: 5, detente: 3, force: 3, qi: 8, sangFroid: 2 },
-  PF: { tir3: 7, miDistance: 7, finition: 14, lancerFranc: 2, passe: 6, dribble: 6, defExt: 6, defInt: 11, interception: 4, contre: 7, rebond: 11, detente: 4, force: 5, qi: 8, vitesse: 2 },
-  C: { tir3: 3, miDistance: 5, finition: 16, lancerFranc: 2, passe: 6, dribble: 3, defExt: 3, defInt: 16, interception: 3, contre: 12, rebond: 16, force: 7, detente: 2, qi: 6 },
+  PG: {
+    tir3: 12,
+    miDistance: 8,
+    finition: 8,
+    lancerFranc: 3,
+    passe: 15,
+    dribble: 14,
+    defExt: 9,
+    interception: 5,
+    rebond: 2,
+    vitesse: 8,
+    qi: 10,
+    sangFroid: 4,
+    defInt: 1,
+    contre: 1,
+  },
+  SG: {
+    tir3: 14,
+    miDistance: 10,
+    finition: 10,
+    lancerFranc: 3,
+    passe: 8,
+    dribble: 12,
+    defExt: 11,
+    interception: 5,
+    rebond: 3,
+    vitesse: 7,
+    qi: 9,
+    sangFroid: 5,
+    defInt: 2,
+    contre: 1,
+  },
+  SF: {
+    tir3: 11,
+    miDistance: 9,
+    finition: 11,
+    lancerFranc: 2,
+    passe: 7,
+    dribble: 9,
+    defExt: 11,
+    defInt: 5,
+    interception: 5,
+    contre: 3,
+    rebond: 6,
+    vitesse: 5,
+    detente: 3,
+    force: 3,
+    qi: 8,
+    sangFroid: 2,
+  },
+  PF: {
+    tir3: 7,
+    miDistance: 7,
+    finition: 14,
+    lancerFranc: 2,
+    passe: 6,
+    dribble: 6,
+    defExt: 6,
+    defInt: 11,
+    interception: 4,
+    contre: 7,
+    rebond: 11,
+    detente: 4,
+    force: 5,
+    qi: 8,
+    vitesse: 2,
+  },
+  C: {
+    tir3: 3,
+    miDistance: 5,
+    finition: 16,
+    lancerFranc: 2,
+    passe: 6,
+    dribble: 3,
+    defExt: 3,
+    defInt: 16,
+    interception: 3,
+    contre: 12,
+    rebond: 16,
+    force: 7,
+    detente: 2,
+    qi: 6,
+  },
 };
 
 export function noteBrute(poste: Poste, a: Attributs): number {
@@ -322,4 +400,22 @@ export function noteEquipe(generaux: number[]): number {
   });
   if (!poids) return 0;
   return Math.max(40, Math.min(99, 78 + (total / poids - 77.5) * 2));
+}
+
+/**
+ * Part de tirs à 3 pts attendue d'après la note à 3 pts et le poste : un arrière ou un ailier à 76 en prend
+ * environ 37 %, un pivot beaucoup moins. Sert à garder des habitudes de tir cohérentes avec les notes.
+ */
+export function part3Attendue(tir3: number, poste: Poste): number {
+  const exterieur = Math.max(0.02, Math.min(0.55, ((tir3 - 50) / 35) * 0.5));
+  return exterieur * (poste === 'C' ? 0.55 : poste === 'PF' ? 0.8 : 1);
+}
+
+/**
+ * Habitudes de tir recalées sur les notes : on garde le style du joueur, mais jamais moins de la moitié de ce
+ * que sa note à 3 pts laisse attendre (un shooteur ne peut pas ignorer complètement la ligne à 3 pts).
+ */
+export function recalerPart3(t: Tendances, tir3: number, poste: Poste): Tendances {
+  const attendue = part3Attendue(tir3, poste);
+  return t.part3 >= attendue * 0.5 ? t : { ...t, part3: Math.min(0.75, attendue * 0.5) };
 }

@@ -6,7 +6,7 @@ import { seuilsCap } from './contrats';
 import { SUIVENT_GENERAL, ajusterVersNote, generalCalcule } from './editeur';
 import { AGENT_LIBRE, envoyerEtranger } from './intersaison';
 import { COLLEGES, ORIGINES_INTER, ORIGINES_US, ORIGINE_CANADA, PREPAS, type Origine } from './noms';
-import { noteEquipe } from './notes';
+import { noteEquipe, part3Attendue } from './notes';
 import { Aleatoire, bruitStable, hacher } from './rng';
 import { dernierJourSaison } from './saison';
 import type { Ligue } from './saison';
@@ -300,6 +300,8 @@ function creerProspect(ligue: Ligue, rng: Aleatoire, id: string, poste: Poste, g
   ajusterVersNote(j, general, poids);
   j.general = generalCalcule(j);
   j.potentiel = Math.max(j.general, potentiel);
+  // Habitudes de tir : un peu du modèle copié, surtout celles que ses notes laissent attendre.
+  j.tendances = { ...j.tendances, part3: Math.min(0.75, 0.35 * j.tendances.part3 + 0.65 * part3Attendue(j.attributs.tir3, poste)) };
   return j;
 }
 

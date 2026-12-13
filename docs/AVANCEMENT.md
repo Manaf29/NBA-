@@ -1046,3 +1046,10 @@ les saisons ; longueur de saison réglable.
 - Classement de l'équipe : ×1,08 dans le top 6 de la conférence, ×1 de 7 à 10, ×0,92 au-delà (départage sans voler le trophée).
 - Stars déjà installées : aucune pénalité jusqu'à 22 pts l'an dernier ; dès 23 pts, le joueur ne garde que 10 % de son score, puis 2,5 % de moins par point (minimum 2 %).
 - Écartés après discussion : bonus « devient titulaire » et bonus « devient meilleur marqueur de son équipe ».
+
+### Habitudes de tir cohérentes avec les notes
+
+- Bug : un prospect copiait les habitudes de tir d'un vrai joueur « modèle » ; Trey White (ailier, 76 à 3 pts) avait copié un joueur qui ne tirait jamais à 3 pts et n'en tentait aucun.
+- Les prospects prennent maintenant surtout la part de tirs à 3 pts que leur note laisse attendre (`part3Attendue` : environ 37 % pour un extérieur à 76, moins pour un ailier fort ou un pivot).
+- Chaque été, la part de 3 pts suit l'évolution de la note à 3 pts, et ne descend jamais sous la moitié de la part attendue.
+- Parties existantes corrigées une fois au chargement (`correctifs: ['part3']`) : Trey White tente maintenant environ 37 % de ses tirs à 3 pts.

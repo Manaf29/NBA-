@@ -1,6 +1,7 @@
 // État d'une partie (la « ligue ») et déroulement de la saison :
 // saison régulière, play-in, playoffs, puis passage à la saison suivante.
 
+import { part3Attendue, recalerPart3 } from './notes';
 import { genererOffresSelection, type EtatSelection } from './selection';
 import { conclureVentes, ouvrirVentes, prendreEquipeExpansion, type EtatRachats } from './rachat';
 import { actusDebutSaison, actusFinDeSaison, corrigerSaisonActus, genererActualites, publier, type Actu } from './actualites';
@@ -314,6 +315,8 @@ export interface Ligue {
   actualites?: Actu[];
   /** grands moments déjà annoncés en plein écran (« playoffs-2028 »…) */
   annoncesVues?: string[];
+  /** corrections ponctuelles déjà appliquées à cette partie (une seule fois chacune) */
+  correctifs?: string[];
   /** ville du All-Star Weekend de chaque saison, fixée une fois choisie */
   hotesAllStar?: Record<number, string>;
   /** Conférences de presse en attente, historique et pronostics. */
@@ -427,6 +430,17 @@ export function migrerLigue(l: Ligue): Ligue {
     if (l.coach.popularite === 100) l.coach.popularite = 75;
     l.coach.notoriete75 = true;
   }
+  // Habitudes de tir copiées sur un mauvais modèle (ex. un ailier à 76 à 3 pts qui n'en tentait jamais) : recalées sur les notes.
+  if (!l.correctifs?.includes('part3')) {
+    const recaler = (j: Joueur) => {
+      const attendue = part3Attendue(j.attributs.tir3, j.poste);
+      if (j.genere && j.tendances.part3 < attendue * 0.5) j.tendances = { ...j.tendances, part3: attendue };
+      else j.tendances = recalerPart3(j.tendances, j.attributs.tir3, j.poste);
+    };
+    Object.values(l.joueurs).forEach(recaler);
+    l.classeDraft?.prospects.forEach((p) => recaler(p.joueur));
+    (l.correctifs ??= []).push('part3');
+  }
   return l;
 }
 
@@ -501,6 +515,7 @@ export function nouvellePartie(
     resultats: {},
     stats: { saison: {}, playoffs: {} },
     playin: [],
+    correctifs: ['part3'],
     series: [],
     seeds: {},
     dernierMatch: {},

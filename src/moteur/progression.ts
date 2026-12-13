@@ -3,6 +3,7 @@
 // l'entraînement (éthique de travail), la saison réalisée et le potentiel décident vraiment.
 
 import { ajusterVersNote, generalCalcule } from './editeur';
+import { recalerPart3 } from './notes';
 import type { Aleatoire } from './rng';
 import type { CleAttribut, Joueur, StatsCumul } from './types';
 
@@ -112,6 +113,7 @@ function poidsEvolution(age: number, delta: number): Partial<Record<CleAttribut,
  */
 export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Aleatoire, biais = 0, bonusCoach = 0): EvolutionJoueur {
   const avant = j.general;
+  const tir3Avant = j.attributs.tir3;
   const potAvant = j.potentiel;
   const mj = stats?.mj ?? 0;
   const minutes = stats ? stats.sec / 60 : 0;
@@ -205,6 +207,10 @@ export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Alea
       }
     }
   }
+  // Les habitudes de tir suivent la note à 3 pts : un joueur qui progresse derrière l'arc en prend plus (et l'inverse).
+  const dTir3 = j.attributs.tir3 - tir3Avant;
+  if (dTir3) j.tendances = { ...j.tendances, part3: Math.max(0, Math.min(0.75, j.tendances.part3 + dTir3 * 0.012)) };
+  j.tendances = recalerPart3(j.tendances, j.attributs.tir3, j.poste);
   // Le rôle suit un peu la progression : un jeune qui s'améliore prend plus de tirs et crée plus.
   const ecart = j.general - avant;
   if (ecart > 0) {
