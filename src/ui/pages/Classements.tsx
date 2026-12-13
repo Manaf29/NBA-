@@ -3,6 +3,30 @@ import { classementConference, classementDivision, classementLigue, type LigneCl
 import type { Conference } from '../../moteur/types';
 import { Carte, NomEquipe, f1, useEtatVue, useJeu } from '../commun';
 
+/** Points marqués et encaissés par match, puis la différence (meilleure attaque, meilleure défense). */
+function ColonnesPoints() {
+  return (
+    <>
+      <th title="Points marqués par match">Pts marqués</th>
+      <th title="Points encaissés par match">Pts encaissés</th>
+      <th title="Différence par match">Diff.</th>
+    </>
+  );
+}
+
+function CellulesPoints({ l }: { l: LigneClassement }) {
+  const mj = l.v + l.d;
+  return (
+    <>
+      <td>{mj ? f1(l.ptsPour / mj) : '–'}</td>
+      <td>{mj ? f1(l.ptsContre / mj) : '–'}</td>
+      <td style={{ color: l.ptsPour >= l.ptsContre ? 'var(--vert)' : 'var(--rouge)' }}>
+        {mj ? (l.ptsPour - l.ptsContre > 0 ? '+' : '') + f1((l.ptsPour - l.ptsContre) / mj) : '–'}
+      </td>
+    </>
+  );
+}
+
 function Tableau({ lignes, zones }: { lignes: LigneClassement[]; zones: boolean }) {
   const { ligue } = useJeu();
   return (
@@ -16,15 +40,13 @@ function Tableau({ lignes, zones }: { lignes: LigneClassement[]; zones: boolean 
             <th>D</th>
             <th>%</th>
             <th>Écart</th>
+            <ColonnesPoints />
+            <th>10 der.</th>
+            <th>Série</th>
             <th className="masque-mobile">Dom.</th>
             <th className="masque-mobile">Ext.</th>
             <th className="masque-mobile">Conf.</th>
             <th className="masque-mobile">Div.</th>
-            <th>10 der.</th>
-            <th>Série</th>
-            <th className="masque-mobile">Pts +</th>
-            <th className="masque-mobile">Pts −</th>
-            <th>Diff.</th>
           </tr>
         </thead>
         <tbody>
@@ -41,6 +63,9 @@ function Tableau({ lignes, zones }: { lignes: LigneClassement[]; zones: boolean 
                 <td>{l.d}</td>
                 <td>{mj ? l.pct.toFixed(3).replace(/^0/, '') : '–'}</td>
                 <td>{l.ecart === 0 ? '–' : l.ecart.toFixed(1)}</td>
+                <CellulesPoints l={l} />
+                <td>{l.derniers10}</td>
+                <td>{l.serie || '–'}</td>
                 <td className="masque-mobile">
                   {l.domV}-{l.domD}
                 </td>
@@ -52,13 +77,6 @@ function Tableau({ lignes, zones }: { lignes: LigneClassement[]; zones: boolean 
                 </td>
                 <td className="masque-mobile">
                   {l.divV}-{l.divD}
-                </td>
-                <td>{l.derniers10}</td>
-                <td>{l.serie || '–'}</td>
-                <td className="masque-mobile">{mj ? f1(l.ptsPour / mj) : '–'}</td>
-                <td className="masque-mobile">{mj ? f1(l.ptsContre / mj) : '–'}</td>
-                <td style={{ color: l.ptsPour >= l.ptsContre ? 'var(--vert)' : 'var(--rouge)' }}>
-                  {mj ? (l.ptsPour - l.ptsContre > 0 ? '+' : '') + f1((l.ptsPour - l.ptsContre) / mj) : '–'}
                 </td>
               </tr>
             );
