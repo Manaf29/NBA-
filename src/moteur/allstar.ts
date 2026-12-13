@@ -212,7 +212,7 @@ function voteMerite(ligue: Ligue, conf: Conference, qui: 'joueurs' | 'medias'): 
  * des joueurs et des médias ; score = 50 % rang fans + 25 % rang joueurs + 25 % rang médias (le plus bas gagne,
  * le vote des fans départage). 2 arrières et 3 intérieurs/ailiers.
  */
-function titulairesFans(ligue: Ligue, conf: Conference) {
+export function titulairesFans(ligue: Ligue, conf: Conference) {
   const fans = voteFans(ligue, conf);
   const votesJoueurs = voteMerite(ligue, conf, 'joueurs');
   const votesMedias = voteMerite(ligue, conf, 'medias');

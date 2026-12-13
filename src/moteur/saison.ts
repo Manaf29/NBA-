@@ -3,7 +3,7 @@
 
 import { genererOffresSelection, type EtatSelection } from './selection';
 import { conclureVentes, ouvrirVentes, prendreEquipeExpansion, type EtatRachats } from './rachat';
-import { actusDebutSaison, actusFinDeSaison, genererActualites, publier, type Actu } from './actualites';
+import { actusDebutSaison, actusFinDeSaison, corrigerSaisonActus, genererActualites, publier, type Actu } from './actualites';
 import { appliquerCauserie, bonusCapitaine, etatGroupe, type EtatGroupe } from './groupe';
 import type { TrainingCamp } from './trainingcamp';
 import { prolongationAutomatique, rappelEcheance } from './carriereGM';
@@ -404,6 +404,7 @@ export function migrerLigue(l: Ligue): Ligue {
   // Notes du coach jamais réglées (60 partout, l'ancienne valeur par défaut) : elles passent à 70.
   const a = l.coach?.attributs;
   if (a && Object.values(a).every((x) => x === 60)) for (const k of Object.keys(a) as (keyof typeof a)[]) a[k] = 70;
+  corrigerSaisonActus(l);
   // Parties déjà commencées : réputation et popularité mises au maximum de l'échelle (100), une seule fois.
   if (l.coach && !l.coach.notorieteMax) {
     l.coach.reputation = Math.max(l.coach.reputation, 100);

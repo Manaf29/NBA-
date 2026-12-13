@@ -4,6 +4,8 @@
 
 import mediasJson from '../data/medias.json';
 import { Aleatoire } from './rng';
+import { publier } from './actualites';
+import { notifier } from './notifications';
 import type { Ligue } from './saison';
 import type { Conference, ResultatMatch } from './types';
 
@@ -113,7 +115,20 @@ function statsPeriode(ligue: Ligue, debut: number, fin: number) {
     for (const l of r.box) {
       if (l.sec <= 0) continue;
       const c = (joueurs[l.joueurId] ??= {
-        joueurId: l.joueurId, equipeId: l.equipeId, mj: 0, sec: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, fgm: 0, fga: 0, fta: 0, gmsc: 0,
+        joueurId: l.joueurId,
+        equipeId: l.equipeId,
+        mj: 0,
+        sec: 0,
+        pts: 0,
+        reb: 0,
+        ast: 0,
+        stl: 0,
+        blk: 0,
+        tov: 0,
+        fgm: 0,
+        fga: 0,
+        fta: 0,
+        gmsc: 0,
       });
       c.equipeId = l.equipeId;
       c.mj++;
@@ -128,7 +143,8 @@ function statsPeriode(ligue: Ligue, debut: number, fin: number) {
       c.fga += l.fga;
       c.fta += l.fta;
       // Game score de John Hollinger
-      c.gmsc += l.pts + 0.4 * l.fgm - 0.7 * l.fga - 0.4 * (l.fta - l.ftm) + 0.7 * l.oreb + 0.3 * l.dreb + l.stl + 0.7 * l.ast + 0.7 * l.blk - 0.4 * l.pf - l.tov;
+      c.gmsc +=
+        l.pts + 0.4 * l.fgm - 0.7 * l.fga - 0.4 * (l.fta - l.ftm) + 0.7 * l.oreb + 0.3 * l.dreb + l.stl + 0.7 * l.ast + 0.7 * l.blk - 0.4 * l.pf - l.tov;
     }
   }
   return { joueurs, equipes, nbMatchs: res.length };
@@ -349,13 +365,12 @@ export function publierRecompenses(ligue: Ligue, finSaisonReguliere: boolean): v
   const veille = jour - 1;
   const dejaPublie = (type: TypeRecompense) => ligue.recompenses.some((r) => r.saison === ligue.saison && r.type === type && r.jour === jour);
 
-  const aJoue = (debut: number, fin: number) =>
-    Object.values(ligue.resultats).some((r) => r.phase === 'saison' && r.jour >= debut && r.jour <= fin);
+  const aJoue = (debut: number, fin: number) => Object.values(ligue.resultats).some((r) => r.phase === 'saison' && r.jour >= debut && r.jour <= fin);
 
   // Semaine : du lundi au dimanche précédents.
   if (d.getUTCDay() === 1 && !dejaPublie('semaine')) {
     const debut = Math.max(0, jour - 7);
-    if (aJoue(debut, veille)) ligue.recompenses.push(...designer(ligue, 'semaine', debut, veille, jour, 2));
+    if (aJoue(debut, veille)) annoncer(ligue, designer(ligue, 'semaine', debut, veille, jour, 2));
   }
   const debutMois = (j: number) => j - (date(ligue, j).getUTCDate() - 1);
   // Mois : le 1er du mois, ou à la fin de la saison régulière pour le dernier mois entamé.
@@ -370,13 +385,54 @@ export function publierRecompenses(ligue: Ligue, finSaisonReguliere: boolean): v
       if (!finEnOuverture) {
         const nbMatchs = statsPeriode(ligue, debutEffectif, fin).nbMatchs;
         const min = nbMatchs > 60 ? 6 : 3;
-        ligue.recompenses.push(...designer(ligue, 'mois', debutEffectif, fin, jour, min));
-        ligue.recompenses.push(...designer(ligue, 'rookieMois', debutEffectif, fin, jour, min));
+        annoncer(ligue, designer(ligue, 'mois', debutEffectif, fin, jour, min));
+        annoncer(ligue, designer(ligue, 'rookieMois', debutEffectif, fin, jour, min));
       }
     }
     if (!finSaisonReguliere) publierLadder(ligue, false);
   }
   if (finSaisonReguliere && !ligue.ladders.some((l) => l.saison === ligue.saison && l.final)) publierLadder(ligue, true);
+}
+
+/**
+ * Enregistre les récompenses et les annonce : une news (le mois fait la une) et, si c'est un de tes joueurs,
+ * une notification dans ta boîte de réception.
+ */
+function annoncer(ligue: Ligue, liste: Recompense[]): void {
+  if (!liste.length) return;
+  ligue.recompenses.push(...liste);
+  const type = liste[0].type;
+  const libelle = libelleRecompense(type);
+  const nom = (r: Recompense) => ligue.joueurs[r.joueurId]?.nom ?? r.joueurId;
+  const nomEquipe = (id: string) => ligue.equipes.find((e) => e.id === id)?.nom ?? id;
+  const f = (x: number) => x.toFixed(1).replace('.', ',');
+  const detail = (r: Recompense) =>
+    `${nom(r)} (${nomEquipe(r.equipeId)}, ${r.conference}) : ${f(r.ligne.pts)} pts, ${f(r.ligne.reb)} rbd, ${f(r.ligne.ast)} pd en ${r.ligne.mj} match${r.ligne.mj > 1 ? 's' : ''}, bilan ${r.ligne.v}-${r.ligne.d}.`;
+  const moi = ligue.equipeJoueur;
+  const mien = liste.some((r) => r.equipeId === moi);
+  const periode = type === 'semaine' ? 'de la semaine' : 'du mois';
+  const pluriel = type === 'rookieMois' ? `Rookies ${periode}` : `Joueurs ${periode}`;
+  publier(
+    ligue,
+    {
+      type: 'evenement',
+      titre: `${pluriel} : ${liste.map(nom).join(' et ')}`,
+      texte: liste.map(detail).join(' '),
+      equipes: [...new Set(liste.map((r) => r.equipeId))],
+      joueurs: liste.map((r) => r.joueurId),
+      importance: type === 'mois' || mien ? 3 : 2,
+    },
+    { notifier: false },
+  );
+  for (const r of liste)
+    if (r.equipeId === moi)
+      notifier(ligue, {
+        cat: 'recompense',
+        titre: `${nom(r)} élu ${libelle.toLowerCase()} (${r.conference}) !`,
+        texte: detail(r),
+        joueurId: r.joueurId,
+        page: 'recompenses',
+      });
 }
 
 export function libelleRecompense(type: TypeRecompense): string {

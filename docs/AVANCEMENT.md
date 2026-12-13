@@ -1006,3 +1006,11 @@ les saisons ; longueur de saison réglable.
 - **Titulaires All-Star** comme en NBA : dans chaque secteur (arrières / intérieurs), rang au vote des fans (50 %), des joueurs (25 %) et des médias (25 %) ; le score pondéré le plus bas gagne, les fans départagent. 2 arrières + 3 intérieurs. Les rangs de chaque titulaire sont affichés sur la page All-Star.
 - Fans : stats, bilan et popularité (notoriété, sélections passées, grand marché). Joueurs, médias et coachs (remplaçants) : mérite pur, sans popularité — production de la saison avec un bonus au scoring, un filtre « remarquable » (moins de 20 pts par match pénalise) et un poids fort du bilan de l'équipe (×0,45 + % victoires × 1,1).
 - **All-NBA / All-Defensive** sans poste fixe mais équilibrées : 2 ou 3 arrières, 2 ou 3 intérieurs, 2 pivots au plus par équipe (fini les équipes à 3 pivots).
+
+### Fil d'actus dans l'ordre, récompenses annoncées
+
+- Bug corrigé : pendant l'intersaison, les news étaient rangées dans la saison suivante avec un jour de l'ancien calendrier (ex. jour 217), elles restaient donc en tête du fil et dans « Du jour » toute la saison. Elles sont maintenant rangées dans leur saison (`saisonCalendrier`), les parties existantes sont corrigées au chargement (`corrigerSaisonActus`), et le fil trie par ordre de publication réel.
+- La une (Actualités et Magazine) est toujours récente : gros titre de moins de 10 jours (ton équipe d'abord dans le magazine), sinon article important des 3 derniers jours.
+- Joueurs de la semaine, joueurs du mois et rookies du mois : une news à chaque désignation (le mois fait la une, ou dès qu'un de tes joueurs est élu) et une notification « récompense » quand c'est un de tes joueurs.
+- Page All-Star avant l'annonce : cinq projeté selon le vote combiné (rangs fans / joueurs / médias), puis le vote des fans.
+- Test de draft assoupli (le n°1 d'une classe faible peut être sous 70), il bloquait la publication du site.

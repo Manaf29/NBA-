@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ICONE_ACTU, LIBELLE_ACTU, filActualites, type Actu, type TypeActu } from '../../moteur/actualites';
+import { ICONE_ACTU, LIBELLE_ACTU, actuALaUne, filActualites, saisonCalendrier, type Actu, type TypeActu } from '../../moteur/actualites';
 import {
   LIBELLE_CONTEXTE,
   LIBELLE_TON,
@@ -158,7 +158,7 @@ export function Actualites({ depuis }: { depuis?: number }) {
   const presse = etatPresse(ligue);
   const liste =
     filtre === 'jour'
-      ? filActualites(ligue).filter((a) => a.saison === ligue.saison && a.jour >= (depuis ?? ligue.jour - 1))
+      ? filActualites(ligue).filter((a) => a.saison === saisonCalendrier(ligue) && a.jour >= (depuis ?? ligue.jour - 1))
       : filtre === 'une'
         ? filActualites(ligue, { importanceMin: 2 })
         : filtre === 'tout'
@@ -167,7 +167,7 @@ export function Actualites({ depuis }: { depuis?: number }) {
             ? filActualites(ligue, { equipe: ligue.equipeJoueur })
             : filActualites(ligue, { type: filtre });
   const historique = [...presse.historique].reverse().slice(0, 8);
-  const une = filActualites(ligue, { importanceMin: 3 }).find((a) => a.saison === ligue.saison);
+  const une = actuALaUne(ligue);
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>

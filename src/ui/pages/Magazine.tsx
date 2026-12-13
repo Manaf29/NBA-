@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { filActualites, type Actu } from '../../moteur/actualites';
+import { actuALaUne, filActualites, saisonCalendrier, type Actu } from '../../moteur/actualites';
 import { mediaParId } from '../../moteur/recompenses';
 import { formaterDate, nomSaison } from '../../moteur/saison';
 import { Logo, NomEquipe, NomJoueur, useJeu } from '../commun';
@@ -41,7 +41,11 @@ function Une({ a, lire }: { a: Actu; lire: (a: Actu) => void }) {
               {a.media}
             </div>
           )}
-          {a.corps && <span className="lire-plus" style={{ color: '#fff' }}>Lire l’article →</span>}
+          {a.corps && (
+            <span className="lire-plus" style={{ color: '#fff' }}>
+              Lire l’article →
+            </span>
+          )}
         </div>
         {eq && (
           <div className="mag-une-logo">
@@ -57,7 +61,11 @@ function Article({ a, grand = false, lire }: { a: Actu; grand?: boolean; lire: (
   const { ligue } = useJeu();
   const eq = a.equipes[0] ? ligue.equipes.find((e) => e.id === a.equipes[0]) : undefined;
   return (
-    <article className={`mag-article ${grand ? 'grand' : ''} ${a.corps ? 'cliquable' : ''}`} onClick={() => a.corps && lire(a)} style={{ borderTopColor: eq?.couleurs[0] ?? 'var(--accent)' }}>
+    <article
+      className={`mag-article ${grand ? 'grand' : ''} ${a.corps ? 'cliquable' : ''}`}
+      onClick={() => a.corps && lire(a)}
+      style={{ borderTopColor: eq?.couleurs[0] ?? 'var(--accent)' }}
+    >
       <div className="mag-rubrique">
         {eq && <Logo equipe={eq} taille={18} />} {RUBRIQUE[a.type] ?? 'Actu'} · {formaterDate(ligue, a.jour, true)}
       </div>
@@ -77,8 +85,10 @@ export function Magazine() {
   const [prevComplete, setPrevComplete] = useState(false);
   const toutes = filActualites(ligue).filter((a) => a.saison === ligue.saison || a.saison === ligue.saison - 1);
   const moi = ligue.equipeJoueur;
+  // La une : un gros titre récent (ton équipe d'abord), jamais une vieille actu qui traîne.
+  const saison = saisonCalendrier(ligue);
   const une =
-    toutes.find((a) => a.importance >= 3 && a.equipes.includes(moi)) ?? toutes.find((a) => a.importance >= 3) ?? toutes.find((a) => a.importance >= 2) ?? toutes[0];
+    toutes.find((a) => a.importance >= 3 && a.equipes.includes(moi) && a.saison === saison && ligue.jour - a.jour <= 5) ?? actuALaUne(ligue) ?? toutes[0];
   const autres = toutes.filter((a) => a !== une);
   const grands = autres.filter((a) => a.importance >= 2 && a.type !== 'match').slice(0, 4);
   const breves = autres.filter((a) => !grands.includes(a)).slice(0, 12);
@@ -106,7 +116,12 @@ export function Magazine() {
                 {previsions.length > 1 && (
                   <span style={{ float: 'right', display: 'flex', gap: 4 }}>
                     {previsions.map((x, i) => (
-                      <button key={x.mediaId} className={`btn ${i === prevIdx ? 'btn-principal' : ''}`} style={{ padding: '2px 8px', fontSize: 12 }} onClick={() => setPrevIdx(i)}>
+                      <button
+                        key={x.mediaId}
+                        className={`btn ${i === prevIdx ? 'btn-principal' : ''}`}
+                        style={{ padding: '2px 8px', fontSize: 12 }}
+                        onClick={() => setPrevIdx(i)}
+                      >
                         {mediaParId(x.mediaId).media}
                       </button>
                     ))}

@@ -63,10 +63,21 @@ export interface Actu {
 /** Nombre d'actualités gardées dans la sauvegarde. */
 export const MAX_ACTUS = 600;
 
-export function publier(ligue: Ligue, a: Omit<Actu, 'id' | 'saison' | 'jour'> & { jour?: number }): Actu {
+/**
+ * Saison du calendrier en cours. Pendant l'intersaison, la saison est déjà passée à la suivante mais les jours
+ * comptent encore depuis le début de la saison qui se termine : une news de mai est rangée dans cette saison-là,
+ * sinon elle passerait devant toute la saison suivante (jour 217 > jour 30).
+ */
+export function saisonCalendrier(ligue: Pick<Ligue, 'saison' | 'dateDebut'>): number {
+  const annee = Number(ligue.dateDebut?.slice(0, 4));
+  return Number.isFinite(annee) && annee > 0 ? Math.min(ligue.saison, annee + 1) : ligue.saison;
+}
+
+export function publier(ligue: Ligue, a: Omit<Actu, 'id' | 'saison' | 'jour'> & { jour?: number }, options: { notifier?: boolean } = {}): Actu {
   const liste = (ligue.actualites ??= []);
   const jour = a.jour ?? ligue.jour;
-  const actu: Actu = { ...a, id: `${ligue.saison}-${jour}-${liste.length}-${hacher(a.titre) % 10000}`, saison: ligue.saison, jour };
+  const saison = saisonCalendrier(ligue);
+  const actu: Actu = { ...a, id: `${saison}-${jour}-${liste.length}-${hacher(a.titre) % 10000}`, saison, jour };
   if (!actu.corps && (actu.importance >= 2 || actu.type === 'article') && actu.type !== 'presse') {
     const corps = redigerCorps(ligue, actu);
     if (corps.length) actu.corps = corps;
@@ -83,7 +94,7 @@ export function publier(ligue: Ligue, a: Omit<Actu, 'id' | 'saison' | 'jour'> & 
           : actu.type === 'performance' && actu.importance >= 2
             ? 'info'
             : null;
-  if (cat && actu.equipes.includes(ligue.equipeJoueur))
+  if (cat && options.notifier !== false && actu.equipes.includes(ligue.equipeJoueur))
     notifier(ligue, {
       cat,
       titre: actu.titre,
@@ -309,7 +320,7 @@ function article(ligue: Ligue, rng: Aleatoire, jour: number) {
   const qualifies = Object.values(ligue.stats.saison).filter((s) => s.mj >= 8 && ligue.joueurs[s.joueurId]);
   if (genre === 0 && qualifies.length) {
     // Portrait : un joueur en grande forme, de préférence pas toujours le même.
-    const deja = new Set((ligue.actualites ?? []).filter((a) => a.saison === ligue.saison && a.type === 'article').flatMap((a) => a.joueurs));
+    const deja = new Set((ligue.actualites ?? []).filter((a) => a.saison === saisonCalendrier(ligue) && a.type === 'article').flatMap((a) => a.joueurs));
     const candidats = qualifies
       .map((s) => ({ s, j: ligue.joueurs[s.joueurId], m: moyennes(s) }))
       .filter((x) => !deja.has(x.j.id))
@@ -415,7 +426,7 @@ function rumeurs(ligue: Ligue, rng: Aleatoire) {
     .filter((j) => j.equipeId === moi && j.moral < 35 && j.general >= 70)
     .sort((a, b) => a.moral - b.moral)[0];
   const deja = (id: string) =>
-    (ligue.actualites ?? []).some((a) => a.type === 'rumeur' && a.saison === ligue.saison && a.joueurs.includes(id) && ligue.jour - a.jour < 20);
+    (ligue.actualites ?? []).some((a) => a.type === 'rumeur' && a.saison === saisonCalendrier(ligue) && a.joueurs.includes(id) && ligue.jour - a.jour < 20);
   if (mecontent && !deja(mecontent.id) && rng.chance(0.25)) {
     publier(ligue, {
       type: 'rumeur',
@@ -538,7 +549,7 @@ export function actusFinDeSaison(_ligue: Ligue): void {}
 export function publierAward(ligue: Ligue, a: ResultatAward): void {
   if (a.equipes || !a.votes[0] || a.saison !== ligue.saison) return;
   const titre = titreAward(ligue, a);
-  if ((ligue.actualites ?? []).some((x) => x.saison === ligue.saison && x.titre === titre)) return;
+  if ((ligue.actualites ?? []).some((x) => x.saison === saisonCalendrier(ligue) && x.titre === titre)) return;
   const v = a.votes[0];
   publier(ligue, {
     type: 'evenement',
@@ -608,15 +619,35 @@ export function actusDebutSaison(ligue: Ligue): void {
 
 /** Actualités filtrées, les plus récentes d'abord. */
 export function filActualites(ligue: Ligue, filtre: { type?: TypeActu; equipe?: string; joueur?: string; importanceMin?: number } = {}): Actu[] {
+  // Les plus récentes d'abord ; le même jour, la dernière publiée passe devant.
   return (ligue.actualites ?? [])
+    .map((a, i) => ({ a, i }))
     .filter(
-      (a) =>
+      ({ a }) =>
         (!filtre.type || a.type === filtre.type) &&
         (!filtre.equipe || a.equipes.includes(filtre.equipe)) &&
         (!filtre.joueur || a.joueurs.includes(filtre.joueur)) &&
         a.importance >= (filtre.importanceMin ?? 1),
     )
-    .sort((a, b) => b.saison - a.saison || b.jour - a.jour);
+    .sort((x, y) => y.a.saison - x.a.saison || y.a.jour - x.a.jour || y.i - x.i)
+    .map(({ a }) => a);
+}
+
+/**
+ * La une : le gros titre le plus récent s'il date de moins de 10 jours, sinon l'article important le plus récent
+ * des 3 derniers jours. Jamais une vieille actu qui traîne.
+ */
+export function actuALaUne(ligue: Ligue): Actu | undefined {
+  const saison = saisonCalendrier(ligue);
+  const recentes = (min: number, jours: number) =>
+    filActualites(ligue, { importanceMin: min }).find((a) => a.saison === saison && ligue.jour - a.jour <= jours && a.jour <= ligue.jour + 1);
+  return recentes(3, 10) ?? recentes(2, 3);
+}
+
+/** Parties existantes : les news de l'intersaison rangées par erreur dans la saison suivante reviennent dans la leur. */
+export function corrigerSaisonActus(ligue: Ligue): void {
+  if (!['saison', 'playin', 'playoffs'].includes(ligue.phase)) return;
+  for (const a of ligue.actualites ?? []) if (a.saison === ligue.saison && a.jour > ligue.jour + 1) a.saison--;
 }
 
 // ---------------------------------------------------------------------------------------------

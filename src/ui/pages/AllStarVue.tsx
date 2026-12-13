@@ -5,6 +5,7 @@ import {
   jouerAllStar,
   NB_VOTE_COACH,
   villeAllStar,
+  titulairesFans,
   voteFans,
   type AllStar,
   type DetailVote,
@@ -167,7 +168,8 @@ function Recap() {
           <p>
             Prochain All-Star Weekend : <strong>{formaterDate(ligue, jourAllStar(ligue))}</strong> à{' '}
             <strong>{ligue.equipes.find((e) => e.id === villeAllStar(ligue, ligue.saison))?.ville}</strong> (ville choisie par le commissaire {COMMISSAIRE}).
-            Titulaires élus par les fans, remplaçants par les coachs ; match des rookies, concours à 3 points, concours de dunk et All-Star Game.
+            Titulaires désignés par les fans (50 %), les joueurs (25 %) et les médias (25 %), remplaçants par les coachs ; match des rookies, concours à 3
+            points, concours de dunk et All-Star Game.
           </p>
         )}
         {a?.hote && (
@@ -466,7 +468,7 @@ function AvantWeekend() {
         const remp = prep?.remplacants?.[c];
         const mesVotes = prep?.voteMoi?.[c] ?? [];
         return (
-          <Carte key={c} titre={tit ? `All-Stars de l’${c}` : `Vote des fans : ${c} (provisoire)`}>
+          <Carte key={c} titre={tit ? `All-Stars de l’${c}` : `Vote All-Star : ${c} (provisoire)`}>
             {tit ? (
               <>
                 <h3>Titulaires (fans 50 %, joueurs 25 %, médias 25 %)</h3>
@@ -523,6 +525,19 @@ function AvantWeekend() {
                   Annonce des titulaires le {formaterDate(ligue, jourJ - 17)}. Le vote des fans compte pour moitié ; les joueurs et les médias (25 % chacun)
                   votent au mérite : stats de la saison et bilan de l’équipe.
                 </p>
+                <h3>Titulaires si le vote s’arrêtait aujourd’hui</h3>
+                <ul className="liste-simple">
+                  {(() => {
+                    const p = titulairesFans(ligue, c);
+                    return p.ids.map((id) => (
+                      <li key={id}>
+                        <NomJoueur id={id} /> <span className="sous-titre">· {ligue.joueurs[id]?.poste}</span>
+                        <RangsVote d={p.detailVote.find((d) => d.id === id)} />
+                      </li>
+                    ));
+                  })()}
+                </ul>
+                <h3>Vote des fans (50 %)</h3>
                 <ol className="liste-simple">
                   {voteFans(ligue, c)
                     .slice(0, 10)

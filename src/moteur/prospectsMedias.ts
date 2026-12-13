@@ -1,7 +1,7 @@
 // Les prospects de la draft dans les médias : cote médiatique (le « buzz »), portraits, interviews, unes de
 // magazine, mock drafts et grosses montées au big board. Les plus chauds sont suivis de près toute la saison.
 
-import { publier, type Actu } from './actualites';
+import { publier, saisonCalendrier, type Actu } from './actualites';
 import { MEDIAS } from './recompenses';
 import { ATTRIBUTS } from './notes';
 import { Aleatoire, hacher } from './rng';
@@ -101,7 +101,9 @@ function ordreProjete(ligue: Ligue): string[] {
 }
 
 function dejaCouvert(ligue: Ligue, id: string, debut: string, jours: number): boolean {
-  return (ligue.actualites ?? []).some((a) => a.saison === ligue.saison && a.joueurs.includes(id) && a.titre.startsWith(debut) && ligue.jour - a.jour < jours);
+  return (ligue.actualites ?? []).some(
+    (a) => a.saison === saisonCalendrier(ligue) && a.joueurs.includes(id) && a.titre.startsWith(debut) && ligue.jour - a.jour < jours,
+  );
 }
 
 function portrait(ligue: Ligue, rng: Aleatoire, c: ClasseDraft, p: Prospect) {
@@ -253,7 +255,9 @@ export function actusProspects(ligue: Ligue, c: ClasseDraft): void {
   if (!rng.chance(0.22)) return;
   // La une : le n°1, une fois vers le milieu de saison (deux fois pour un phénomène).
   const n1 = tries[0];
-  const unes = (ligue.actualites ?? []).filter((a) => a.saison === ligue.saison && a.titre.startsWith('Une : ') && a.joueurs.includes(n1.joueur.id)).length;
+  const unes = (ligue.actualites ?? []).filter(
+    (a) => a.saison === saisonCalendrier(ligue) && a.titre.startsWith('Une : ') && a.joueurs.includes(n1.joueur.id),
+  ).length;
   if (semaine >= 8 && (unes === 0 || (unes === 1 && buzzProspect(ligue, c, n1) >= 90 && !dejaCouvert(ligue, n1.joueur.id, 'Une : ', 60))) && rng.chance(0.5)) {
     couverture(ligue, rng, n1);
     return;
