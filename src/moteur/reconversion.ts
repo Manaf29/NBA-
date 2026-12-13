@@ -12,6 +12,7 @@ import type { Ligue } from './saison';
 import { salaireStaff, type MembreStaff, type RoleStaff } from './staff';
 import type { Joueur } from './types';
 import type { Retraite } from './intersaison';
+import { chanceResterBasket, poidsVoies, projetApresCarriere, VOIES_CONNUES } from './projets';
 
 export type VoieReconversion = 'coach' | 'assistant' | 'gm' | 'dirigeant' | 'consultant';
 
@@ -64,21 +65,6 @@ export const LIBELLE_VOIE: Record<VoieReconversion, string> = {
   consultant: 'Consultant télé',
 };
 
-/** Les légendes ont un avenir tout tracé. */
-const VOIES_CONNUES: Record<string, VoieReconversion> = {
-  'lebron-james': 'gm',
-  'chris-paul': 'coach',
-  'stephen-curry': 'dirigeant',
-  'kevin-durant': 'gm',
-  'al-horford': 'assistant',
-  'mike-conley': 'assistant',
-  'kyle-lowry': 'coach',
-  'draymond-green': 'consultant',
-  'jrue-holiday': 'assistant',
-  'russell-westbrook': 'dirigeant',
-  'james-harden': 'consultant',
-};
-
 /** Résumé de la carrière : saisons, titres, All-Star (réels + dans la partie). */
 export function resumeCarriere(ligue: Ligue, j: Pick<Joueur, 'id' | 'experience'>): { texte: string; titres: number; allStar: number; saisons: number } {
   const p = palmaresJoueur(ligue, j.id);
@@ -107,19 +93,17 @@ export function reconversions(ligue: Ligue, liste: Retraite[], joueurs: Record<s
     if (!j || reg[j.id]) continue;
     const rng = new Aleatoire((hacher('reconv' + j.id) ^ ligue.graine) >>> 0);
     const a = j.attributs;
-    const cerveau = (a.qi + a.leadership) / 2;
     const c = resumeCarriere(ligue, j);
     let voie: VoieReconversion | undefined = VOIES_CONNUES[j.id];
+    if (!voie && rng.chance(0.8)) {
+      // La plupart du temps, il suit le projet qu'il avait en fin de carrière (visible sur sa fiche).
+      const projet = projetApresCarriere(ligue, j);
+      if (projet.voie === 'famille') continue;
+      voie = projet.voie;
+    }
     if (!voie) {
-      const p = clamp(0.08 + (cerveau - 60) / 70 + (c.saisons >= 10 ? 0.12 : c.saisons >= 6 ? 0.05 : -0.05) + c.allStar * 0.02, 0.03, 0.8);
-      if (!rng.chance(p)) continue;
-      const poids: [VoieReconversion, number][] = [
-        ['assistant', 3],
-        ['coach', 1 + Math.max(0, a.leadership - 65) / 8 + Math.max(0, a.qi - 70) / 10],
-        ['gm', 0.5 + Math.max(0, a.qi - 72) / 8 + c.allStar * 0.15],
-        ['dirigeant', 0.5 + c.allStar * 0.2],
-        ['consultant', 0.6 + c.allStar * 0.25 + c.titres * 0.2],
-      ];
+      if (!rng.chance(chanceResterBasket(j, c))) continue;
+      const poids = poidsVoies(j, c);
       voie = poids[rng.indexPondere(poids.map((x) => x[1]))][0];
     }
     const note = Math.round(clamp(46 + (a.qi - 60) * 0.45 + (a.leadership - 60) * 0.35 + Math.min(15, c.saisons) * 0.6 + rng.normale(0, 5), 42, 88));

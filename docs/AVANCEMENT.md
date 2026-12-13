@@ -1053,3 +1053,21 @@ les saisons ; longueur de saison réglable.
 - Les prospects prennent maintenant surtout la part de tirs à 3 pts que leur note laisse attendre (`part3Attendue` : environ 37 % pour un extérieur à 76, moins pour un ailier fort ou un pivot).
 - Chaque été, la part de 3 pts suit l'évolution de la note à 3 pts, et ne descend jamais sous la moitié de la part attendue.
 - Parties existantes corrigées une fois au chargement (`correctifs: ['part3']`) : Trey White tente maintenant environ 37 % de ses tirs à 3 pts.
+
+### Projets du joueur : retraite envisagée et après-carrière (façon FM)
+
+- Nouvelle carte « Projets » sur la fiche du joueur (onglet Aperçu), calculée dans `src/moteur/projets.ts`.
+- **Retraite** :
+  - Avant 29 ans : « Ne pense pas à la retraite ».
+  - Ensuite, on fait vieillir le joueur saison après saison avec la même chance de retraite que l'été (âge, longévité, niveau, contrat). On affiche l'année où il a plus d'une chance sur deux d'avoir raccroché : « Retraite envisagée vers 2030 (à 38 ans) ». Le niveau baisse dans la projection : rien jusqu'à 30 ans, −1,5 par an de 31 à 33, −2,5 ensuite. La projection bouge chaque saison.
+  - Plus d'une chance sur deux cette saison : « Envisage d'arrêter à la fin de la saison ».
+  - Contrôle sur 6 saisons simulées : la retraite réelle tombe à ±1 an de l'année annoncée dans la grande majorité des cas.
+- **Tournée d'adieu** :
+  - En début de saison, une star (3 All-Star, 2 titres ou 82+ de note) qui envisage d'arrêter l'annonce environ 2 fois sur 3. Cela donne une news importante : « X annonce que ce sera sa dernière saison ».
+  - L'annonce est gardée dans `ligue.dernieresSaisons`, et il prend sa retraite à coup sûr à la fin de la saison.
+- **Message** : quand un de mes joueurs envisage d'arrêter à la fin de la saison (ou annonce sa tournée d'adieu), je reçois un message en début de saison avec un bouton vers sa fiche.
+- **Après-carrière** :
+  - Le projet vient du caractère (QI, leadership, éthique) et du palmarès, avec les mêmes formules que les reconversions. Il est déterministe : il ne change pas d'un affichage à l'autre, seulement quand la carrière évolue.
+  - Métiers possibles : entraîneur, assistant ou développement, GM, dirigeant, consultant télé. Hors basket : famille, affaires, fondation.
+  - Le projet est vague chez les jeunes (« Pas encore d'idée précise »), se dessine entre 26 et 30 ans, puis devient arrêté.
+- **À la retraite**, le joueur suit son projet 8 fois sur 10 (`reconversions`). Sinon, c'est le tirage habituel. Les légendes gardent leur voie connue.

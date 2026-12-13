@@ -95,8 +95,11 @@ export function retraites(ligue: Ligue, rng: Aleatoire, exclure: (j: Joueur) => 
   // Les stars actuelles jouent au moins deux saisons de plus dans la partie : pas de vague de départs dès le premier été.
   const protege = (j: Joueur) => ligue.saison < saisonInitiale(ligue) + 2 && starActuelle(j) && j.age < 45;
   for (const j of Object.values(ligue.joueurs)) {
-    if (exclure(j) || protege(j)) continue;
-    const p = chanceRetraite(j);
+    if (exclure(j)) continue;
+    // Tournée d'adieu annoncée : il tient parole.
+    const adieu = !!ligue.dernieresSaisons?.[ligue.saison]?.includes(j.id);
+    if (!adieu && protege(j)) continue;
+    const p = adieu ? 1 : chanceRetraite(j);
     if (p > 0 && rng.chance(p)) {
       const resume = resumeCarriere(ligue, j);
       ligue.retraites.push({

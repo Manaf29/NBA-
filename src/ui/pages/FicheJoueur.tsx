@@ -18,6 +18,7 @@ import { LIBELLE_RAISON } from '../../moteur/vestiaire';
 import { libelleChoix, rechercherPreneurs, rechercherPrix, tradesOuverts, type OffreTrade } from '../../moteur/trades';
 import { basculerDansBrouillon, dansBrouillon } from '../brouillonEchange';
 import { CarteRecordsPerso } from './Records';
+import { projetApresCarriere, retraiteEnvisagee } from '../../moteur/projets';
 import { Carte, Logo, NomEquipe, NomJoueur, Note, Potentiel, couleurNote, f1, pct, useJeu } from '../commun';
 
 const COULEUR_STYLE: Record<string, string> = { Offensif: 'orange', Défensif: 'vert', Équilibré: '' };
@@ -290,6 +291,7 @@ export function FicheJoueur({ id }: { id: string }) {
               )}
               <p style={{ marginBottom: 0 }}>{profil.description}</p>
             </Carte>
+            <CarteProjets j={j} />
             {actus.length > 0 && (
               <Carte titre="Dans les médias">
                 <div className="fil-actus">
@@ -697,5 +699,27 @@ function ChoixNumero({ joueurId, onFermer }: { joueurId: string; onFermer: () =>
         </button>
       </article>
     </div>
+  );
+}
+
+/** Projets du joueur : quand il pense raccrocher, et ce qu'il veut faire après sa carrière. */
+function CarteProjets({ j }: { j: Joueur }) {
+  const { ligue } = useJeu();
+  const retraite = retraiteEnvisagee(ligue, j);
+  const apres = projetApresCarriere(ligue, j);
+  const alerte = retraite.statut === 'finSaison' || retraite.statut === 'derniere';
+  return (
+    <Carte titre="Projets">
+      <ul className="liste-projets">
+        <li>
+          <span className="libelle">Retraite</span>
+          <strong className={alerte ? 'projet-alerte' : undefined}>{retraite.texte}</strong>
+        </li>
+        <li>
+          <span className="libelle">Après sa carrière</span>
+          <strong>{apres.texte}</strong>
+        </li>
+      </ul>
+    </Carte>
   );
 }
