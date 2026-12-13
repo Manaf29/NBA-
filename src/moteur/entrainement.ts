@@ -129,11 +129,19 @@ export function seanceDuJour(ligue: Ligue, joueurs: Joueur[], matchHier: boolean
 }
 
 /**
- * Jour off : le lendemain d'un match quand il y a au moins deux jours sans match (pas de séance, on récupère).
- * En pleine saison c'est assez rare (beaucoup de matchs) ; la coupure du All-Star en donne un.
+ * Jour off (pas de séance, on récupère) :
+ * - le lendemain d'un match quand il y a au moins deux jours sans match ;
+ * - pendant une longue coupure (All-Star break : 4 jours ou plus sans match), tous les jours sauf la veille
+ *   de la reprise, où l'équipe s'entraîne avant de rejouer le lendemain.
  */
 export function jourDeRepos(joue: (jour: number) => boolean, jour: number): boolean {
-  return !joue(jour) && joue(jour - 1) && !joue(jour + 1);
+  if (joue(jour) || joue(jour + 1)) return false;
+  if (joue(jour - 1)) return true;
+  let debut = jour;
+  while (debut > jour - 15 && !joue(debut - 1)) debut--;
+  let fin = jour;
+  while (fin < jour + 15 && !joue(fin + 1)) fin++;
+  return fin - debut + 1 >= 4;
 }
 
 /** Jour off : pas d'entraînement, les joueurs récupèrent (forme et moral remontent un peu). */

@@ -100,11 +100,15 @@ const HOTES_CONNUS: Record<number, string> = { 2026: 'LAC', 2027: 'PHX' };
  * (pas une ville qui l'a eu dans les 10 dernières éditions).
  */
 export function villeAllStar(ligue: Ligue, saison: number): string {
+  // Une fois choisie, la ville d'une saison ne change plus (avant, le tirage dépendait de la graine du jour
+  // et la ville changeait d'un jour à l'autre).
+  const hotes = (ligue.hotesAllStar ??= {});
   const recents: string[] = [];
   let hote = '';
   for (let s = 2026; s <= saison; s++) {
     const ids = ligue.equipes.map((e) => e.id);
-    hote = HOTES_CONNUS[s] && ids.includes(HOTES_CONNUS[s]) ? HOTES_CONNUS[s] : '';
+    const archive = ligue.allStar?.find((a) => a.saison === s)?.hote;
+    hote = hotes[s] ?? archive ?? (HOTES_CONNUS[s] && ids.includes(HOTES_CONNUS[s]) ? HOTES_CONNUS[s] : '');
     if (!hote) {
       // Une seule ville par marché (pas les deux clubs de Los Angeles ou de New York à la suite).
       const villeDe = (id: string) => ligue.equipes.find((e) => e.id === id)?.ville;
@@ -112,6 +116,7 @@ export function villeAllStar(ligue: Ligue, saison: number): string {
       const rng = new Aleatoire((hacher('ville-allstar' + s) ^ ligue.graine) >>> 0);
       hote = possibles[rng.entier(0, possibles.length - 1)] ?? ids[0];
     }
+    if (s >= ligue.saison - 1) hotes[s] = hote;
     recents.push(hote);
   }
   return hote;

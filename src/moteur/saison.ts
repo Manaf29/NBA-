@@ -307,6 +307,8 @@ export interface Ligue {
   scrutinsHof?: Scrutin[];
   /** Fil d'actualités de la ligue (les plus anciennes au début). */
   actualites?: Actu[];
+  /** ville du All-Star Weekend de chaque saison, fixée une fois choisie */
+  hotesAllStar?: Record<number, string>;
   /** Conférences de presse en attente, historique et pronostics. */
   presse?: EtatPresse;
   /** Vestiaire : promesses faites aux joueurs, entretiens. */
@@ -882,8 +884,20 @@ export function simulerJour(ligue: Ligue, direct?: string, impose?: ResultatMatc
   if (ligue.phase === 'saison' || ligue.phase === 'playin' || ligue.phase === 'playoffs') {
     if (saisonFinie(ligue, moi)) journeeVacances(effectif(ligue, moi));
     else if (!joue(ligue.jour)) {
-      if (jourDeRepos(joue, ligue.jour)) reposDuJour(ligue, effectif(ligue, moi));
-      else if (ligue.phase !== 'playin') seanceDuJour(ligue, effectif(ligue, moi), joue(ligue.jour - 1), joue(ligue.jour + 1));
+      if (jourDeRepos(joue, ligue.jour)) {
+        // Tes All-Stars partent au week-end All-Star (la veille et le jour du match) : pas de repos pour eux ces deux jours-là.
+        const j = jourAllStar(ligue);
+        const prep = ligue.allStarPrep?.saison === ligue.saison ? ligue.allStarPrep : undefined;
+        const allStars = new Set(
+          ligue.jour === j || ligue.jour === j - 1
+            ? (['Est', 'Ouest'] as const).flatMap((c) => [...(prep?.titulaires?.[c]?.ids ?? []), ...(prep?.remplacants?.[c] ?? [])])
+            : [],
+        );
+        reposDuJour(
+          ligue,
+          effectif(ligue, moi).filter((x) => !allStars.has(x.id)),
+        );
+      } else if (ligue.phase !== 'playin') seanceDuJour(ligue, effectif(ligue, moi), joue(ligue.jour - 1), joue(ligue.jour + 1));
     }
   }
   if (joue(ligue.jour)) humeurApresMatch(ligue);

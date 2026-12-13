@@ -152,7 +152,7 @@ function Recap() {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <Carte
-        titre={a ? `All-Star Weekend ${nomSaison(a.saison)}` : 'All-Star Weekend'}
+        titre={avantAllStar ? `All-Star Weekend ${nomSaison(ligue.saison)}` : a ? `All-Star Weekend ${nomSaison(a.saison)}` : 'All-Star Weekend'}
         actions={
           editions.length > 1 && (
             <select className="btn" value={saison} onChange={(e) => setSaison(Number(e.target.value))}>
@@ -175,7 +175,8 @@ function Recap() {
         )}
         {a?.hote && (
           <p className="sous-titre">
-            À {ligue.equipes.find((e) => e.id === a.hote)?.ville}, chez les {ligue.equipes.find((e) => e.id === a.hote)?.nom}.
+            {a.saison !== ligue.saison ? `Édition ${nomSaison(a.saison)} (résultats plus bas) : à ` : 'À '}
+            {ligue.equipes.find((e) => e.id === a.hote)?.ville}, chez les {ligue.equipes.find((e) => e.id === a.hote)?.nom}.
           </p>
         )}
         {!a && !avantAllStar && <p className="sous-titre">Pas encore d’All-Star Weekend dans cette partie.</p>}
