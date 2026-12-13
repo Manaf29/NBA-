@@ -45,7 +45,7 @@ import {
 import { journeeGLeague, type EtatGLeague } from './gleague';
 import { finDeSaisonCoachs, intersaisonCoachs, type RegistreCoachs } from './coachsia';
 import { jourAllStar, journeeAllStar, jouerAllStar, type AllStar, type PrepAllStar } from './allstar';
-import { archiverSaison, calculerAwards, INFOS_AWARD, type LigneCarriere, type ResultatAward } from './awards';
+import { archiverSaison, calculerAwards, type LigneCarriere, type ResultatAward } from './awards';
 import { notifier, rappelContrats } from './notifications';
 import { activerExpansion, avancerExpansion, equipesExpansion, expansionEnAttente, realigner, type EtatExpansion, type OptionsExpansion } from './expansion';
 import { accepterOffre, budgetStaffPour, creerProprio, debutSaisonProprio, evaluerSaison, nouveauBudget, type Emploi, type Proprio } from './proprio';
@@ -1159,19 +1159,8 @@ function planifierPlayoffs(ligue: Ligue) {
         ligue.series.filter((x) => x.tour === 3 && x.mvp && x.conference !== 'Finale').map((x) => [x.conference, x.mvp!]),
       ) as Partial<Record<Conference, string>>,
     });
-    // Awards de la saison (dévoilés à la cérémonie), puis archives : stats de carrière, bilans.
+    // Awards de la saison (dévoilés à la cérémonie, tes joueurs reçoivent leur message à la fin), puis archives.
     ligue.awards = [...(ligue.awards ?? []), ...calculerAwards(ligue)];
-    for (const a of ligue.awards.filter((x) => x.saison === ligue.saison && !x.equipes)) {
-      const i = a.votes.slice(0, 3).findIndex((v) => v.equipeId === ligue.equipeJoueur);
-      if (i < 0) continue;
-      const v = a.votes[i];
-      notifier(ligue, {
-        cat: 'recompense',
-        titre: i === 0 ? `${v.nom} élu : ${INFOS_AWARD[a.type].nom}` : `${v.nom} ${i + 1}e au vote : ${INFOS_AWARD[a.type].court}`,
-        texte: `${v.nom} termine ${i === 0 ? '1er' : `${i + 1}e`} du vote ${INFOS_AWARD[a.type].nom} (${v.stats}). Les résultats complets sont dévoilés pendant la cérémonie.`,
-        page: 'ceremonie',
-      });
-    }
     archiverSaison(ligue);
     bilanCoach(ligue);
     finDeSaisonCoachs(ligue, (id) => bilanEquipe(ligue, id));

@@ -47,9 +47,23 @@ export interface PerfEquipe {
 
 export type CatEquipeMatch = 'pts' | 'ecart';
 
-export interface Records {
+/** Saison régulière (play-in compris) ou playoffs : les records sont tenus séparément. */
+export type PhaseRecords = 'saison' | 'playoffs';
+
+/** Records sur un match d'une phase (saison régulière ou playoffs). */
+export interface TableMatchs {
+  match: Record<CatRecord, PerfMatch[]>;
+  parEquipe: Record<string, Partial<Record<CatRecord, PerfMatch[]>>>;
+  equipes: Record<CatEquipeMatch, PerfEquipe[]>;
+  equipesParFranchise: Record<string, Partial<Record<CatEquipeMatch, PerfEquipe[]>>>;
+  perso: Record<string, Partial<Record<CatRecord, PerfMatch>>>;
+}
+
+export interface Records extends TableMatchs {
   /** version de la structure (on reconstruit les records d'une version plus ancienne) */
   v?: number;
+  /** records des playoffs (la racine garde la saison régulière et le play-in) */
+  po?: TableMatchs;
   /** les 10 meilleures performances de la ligue sur un match, par catégorie */
   match: Record<CatRecord, PerfMatch[]>;
   /** les 5 meilleures performances sur un match pour chaque franchise */
@@ -68,7 +82,7 @@ export interface Records {
 
 export const TAILLE_TOP = 10;
 const TAILLE_FRANCHISE = 5;
-const VERSION_RECORDS = 2;
+const VERSION_RECORDS = 3;
 
 /** Insère dans un top trié (du plus grand au plus petit) ; renvoie vrai si l'élément y entre. */
 function inserer<T extends { valeur: number; saison: number; jour: number }>(top: T[], p: T, taille: number): boolean {
@@ -83,16 +97,68 @@ function valeur(l: LigneStats, c: CatRecord): number {
   return c === 'reb' ? l.oreb + l.dreb : l[c];
 }
 
-function vide(saison: number): Records {
+function videTable(): TableMatchs {
   return {
-    v: VERSION_RECORDS,
     match: { pts: [], reb: [], ast: [], stl: [], blk: [], tpm: [] },
     parEquipe: {},
     equipes: { pts: [], ecart: [] },
     equipesParFranchise: {},
     perso: {},
-    depuis: saison,
   };
+}
+
+function vide(saison: number): Records {
+  return { v: VERSION_RECORDS, ...videTable(), po: videTable(), depuis: saison };
+}
+
+/** Les records sur un match d'une phase. */
+export function tableRecords(ligue: Ligue, phase: PhaseRecords): TableMatchs {
+  const rec = recordsLigue(ligue);
+  return phase === 'playoffs' ? (rec.po ??= videTable()) : rec;
+}
+
+/**
+ * Version 2 → 3 : les records mélangeaient saison régulière et playoffs. Chaque performance connaît sa phase : on
+ * range celles des playoffs à part, sans rien perdre de l'historique (les feuilles de match passées ne sont plus là).
+ */
+function separerPlayoffs(ligue: Ligue, rec: Records): void {
+  const po = (rec.po = videTable());
+  const estPO = (p: { phase: PhaseMatch }) => p.phase === 'playoffs';
+  for (const c of CATS_RECORD) {
+    po.match[c.cle] = rec.match[c.cle].filter(estPO);
+    rec.match[c.cle] = rec.match[c.cle].filter((p) => !estPO(p));
+  }
+  for (const [eq, cats] of Object.entries(rec.parEquipe))
+    for (const [c, l] of Object.entries(cats) as [CatRecord, PerfMatch[]][]) {
+      (po.parEquipe[eq] ??= {})[c] = l.filter(estPO);
+      cats[c] = l.filter((p) => !estPO(p));
+    }
+  for (const c of ['pts', 'ecart'] as CatEquipeMatch[]) {
+    po.equipes[c] = rec.equipes[c].filter(estPO);
+    rec.equipes[c] = rec.equipes[c].filter((p) => !estPO(p));
+  }
+  for (const [eq, cats] of Object.entries(rec.equipesParFranchise))
+    for (const [c, l] of Object.entries(cats) as [CatEquipeMatch, PerfEquipe[]][]) {
+      (po.equipesParFranchise[eq] ??= {})[c] = l.filter(estPO);
+      cats[c] = l.filter((p) => !estPO(p));
+    }
+  for (const [id, cats] of Object.entries(rec.perso))
+    for (const [c, p] of Object.entries(cats) as [CatRecord, PerfMatch][])
+      if (estPO(p)) {
+        (po.perso[id] ??= {})[c] = p;
+        delete cats[c];
+      }
+  rec.v = VERSION_RECORDS;
+  // Les tops mélangés ne gardaient que les 10 meilleures perfs : on recompte les matchs de playoffs de la saison en
+  // cours (leurs feuilles de match sont encore là), sans doublon avec ceux déjà rangés.
+  const enCours = (p: { saison: number }) => p.saison === ligue.saison;
+  for (const c of CATS_RECORD) po.match[c.cle] = po.match[c.cle].filter((p) => !enCours(p));
+  for (const cats of Object.values(po.parEquipe)) for (const c of Object.keys(cats) as CatRecord[]) cats[c] = cats[c]!.filter((p) => !enCours(p));
+  for (const c of ['pts', 'ecart'] as CatEquipeMatch[]) po.equipes[c] = po.equipes[c].filter((p) => !enCours(p));
+  for (const cats of Object.values(po.equipesParFranchise))
+    for (const c of Object.keys(cats) as CatEquipeMatch[]) cats[c] = cats[c]!.filter((p) => !enCours(p));
+  for (const cats of Object.values(po.perso)) for (const c of Object.keys(cats) as CatRecord[]) if (enCours(cats[c]!)) delete cats[c];
+  for (const r of Object.values(ligue.resultats).sort((x, y) => x.jour - y.jour)) if (r.phase === 'playoffs') compter(ligue, rec, r, ligue.saison);
 }
 
 function nomDe(ligue: Ligue, id: string): string {
@@ -100,7 +166,8 @@ function nomDe(ligue: Ligue, id: string): string {
 }
 
 /** Compte un match (saison régulière, play-in ou playoffs). Renvoie les records de la ligue battus. */
-function compter(ligue: Ligue, rec: Records, r: ResultatMatch, saison: number): { p: PerfMatch; cat: CatRecord }[] {
+function compter(ligue: Ligue, racine: Records, r: ResultatMatch, saison: number): { p: PerfMatch; cat: CatRecord }[] {
+  const rec: TableMatchs = r.phase === 'playoffs' ? (racine.po ??= videTable()) : racine;
   const battus: { p: PerfMatch; cat: CatRecord }[] = [];
   for (const l of r.box) {
     if (!l.sec) continue;
@@ -145,6 +212,7 @@ function compter(ligue: Ligue, rec: Records, r: ResultatMatch, saison: number): 
 
 /** Les records, initialisés avec les matchs déjà joués de la saison en cours (anciennes parties). */
 export function recordsLigue(ligue: Ligue): Records {
+  if (ligue.records?.v === 2) separerPlayoffs(ligue, ligue.records);
   if (!ligue.records || ligue.records.v !== VERSION_RECORDS) {
     const rec = vide(ligue.records?.depuis ?? ligue.saison);
     for (const r of Object.values(ligue.resultats).sort((a, b) => a.jour - b.jour)) {
@@ -166,10 +234,11 @@ export function enregistrerRecords(ligue: Ligue, r: ResultatMatch): void {
   rec.vus.ids.push(r.id);
   for (const { p, cat: cle } of compter(ligue, rec, r, ligue.saison)) {
     const cat = CATS_RECORD.find((c) => c.cle === cle)!;
+    const po = p.phase === 'playoffs';
     publier(ligue, {
       type: 'evenement',
-      titre: `Record de la ligue : ${p.valeur} ${cat.court} pour ${p.nom}`,
-      texte: `${p.nom} signe la meilleure performance jamais vue sur un match en ${cat.nom.toLowerCase()} (${p.valeur}).`,
+      titre: `Record ${po ? 'des playoffs' : 'de la ligue'} : ${p.valeur} ${cat.court} pour ${p.nom}`,
+      texte: `${p.nom} signe la meilleure performance jamais vue sur un match${po ? ' de playoffs' : ''} en ${cat.nom.toLowerCase()} (${p.valeur}).`,
       equipes: [p.equipeId, p.adversaire],
       joueurs: [p.joueurId],
       importance: 3,
@@ -207,13 +276,30 @@ interface SaisonJoueur {
   enCours?: boolean;
 }
 
-function toutesLesSaisons(ligue: Ligue): SaisonJoueur[] {
+function toutesLesSaisons(ligue: Ligue, phase: PhaseRecords = 'saison'): SaisonJoueur[] {
   const res: SaisonJoueur[] = [];
+  const po = phase === 'playoffs';
   for (const [id, lignes] of Object.entries(ligue.carrieres ?? {}))
-    for (const l of lignes)
-      res.push({ joueurId: id, equipeId: l.equipeId, saison: l.saison, mj: l.mj, pts: l.pts, reb: l.reb, ast: l.ast, stl: l.stl, blk: l.blk, tpm: l.tpm });
+    for (const l of lignes) {
+      if (!po)
+        res.push({ joueurId: id, equipeId: l.equipeId, saison: l.saison, mj: l.mj, pts: l.pts, reb: l.reb, ast: l.ast, stl: l.stl, blk: l.blk, tpm: l.tpm });
+      // Playoffs : interceptions, contres et 3 pts ne sont archivés que depuis cette version (NaN = inconnu).
+      else if (l.po?.mj)
+        res.push({
+          joueurId: id,
+          equipeId: l.equipeId,
+          saison: l.saison,
+          mj: l.po.mj,
+          pts: l.po.pts,
+          reb: l.po.reb,
+          ast: l.po.ast,
+          stl: l.po.stl ?? NaN,
+          blk: l.po.blk ?? NaN,
+          tpm: l.po.tpm,
+        });
+    }
   const archivee = new Set(res.filter((s) => s.saison === ligue.saison).map((s) => s.joueurId));
-  for (const s of Object.values(ligue.stats.saison)) {
+  for (const s of Object.values(po ? ligue.stats.playoffs : ligue.stats.saison)) {
     if (!s.mj || archivee.has(s.joueurId)) continue;
     const m = moyennes(s);
     res.push({
@@ -234,8 +320,8 @@ function toutesLesSaisons(ligue: Ligue): SaisonJoueur[] {
 }
 
 /** Meilleures saisons (moyennes par match ; total pour les paniers à 3 pts), avec un minimum de matchs joués. */
-export function recordsSaison(ligue: Ligue, cat: CatSaison, n = TAILLE_TOP, equipeId?: string): LigneRecordSaison[] {
-  const toutes = toutesLesSaisons(ligue);
+export function recordsSaison(ligue: Ligue, cat: CatSaison, n = TAILLE_TOP, equipeId?: string, phase: PhaseRecords = 'saison'): LigneRecordSaison[] {
+  const toutes = toutesLesSaisons(ligue, phase);
   const saisons = equipeId ? toutes.filter((s) => s.equipeId === equipeId) : toutes;
   // Minimum : environ 70 % des matchs de la saison (la saison en cours compte à partir de ce qui a été joué).
   const maxMj: Record<number, number> = {};
@@ -245,9 +331,10 @@ export function recordsSaison(ligue: Ligue, cat: CatSaison, n = TAILLE_TOP, equi
     .filter(([sa]) => Number(sa) !== ligue.saison)
     .map(([, m]) => m);
   const pleine = archivees.length ? Math.max(...archivees) : 82;
-  const minMj = (s: SaisonJoueur) => (s.enCours ? Math.round(pleine * 0.5) : Math.max(20, Math.round((maxMj[s.saison] ?? 0) * 0.7)));
+  // Playoffs : au moins 6 matchs dans le même parcours (un 1er tour vite perdu ne fait pas un record).
+  const minMj = (s: SaisonJoueur) => (phase === 'playoffs' ? 6 : s.enCours ? Math.round(pleine * 0.5) : Math.max(20, Math.round((maxMj[s.saison] ?? 0) * 0.7)));
   return saisons
-    .filter((s) => s.mj >= minMj(s) && (cat !== 'tpm' || s.tpm !== undefined))
+    .filter((s) => s.mj >= minMj(s) && (cat !== 'tpm' || s.tpm !== undefined) && !Number.isNaN(cat === 'tpm' ? 0 : s[cat]))
     .map((s) => ({
       joueurId: s.joueurId,
       nom: nomDe(ligue, s.joueurId),
@@ -269,10 +356,12 @@ export interface LigneRecordCarriere {
 }
 
 /** Totaux en carrière (depuis le début de la partie), saison en cours comprise. */
-export function recordsCarriere(ligue: Ligue, cat: CatSaison | 'mj', n = TAILLE_TOP, equipeId?: string): LigneRecordCarriere[] {
+export function recordsCarriere(ligue: Ligue, cat: CatSaison | 'mj', n = TAILLE_TOP, equipeId?: string, phase: PhaseRecords = 'saison'): LigneRecordCarriere[] {
   const tot: Record<string, LigneRecordCarriere> = {};
-  for (const s of toutesLesSaisons(ligue)) {
+  for (const s of toutesLesSaisons(ligue, phase)) {
     if (equipeId && s.equipeId !== equipeId) continue;
+    // Playoffs : une saison sans le détail (vieilles archives) ne compte pas dans les totaux de cette catégorie.
+    if (cat !== 'mj' && (cat === 'tpm' ? s.tpm === undefined && phase === 'playoffs' : Number.isNaN(s[cat]))) continue;
     const t = (tot[s.joueurId] ??= { joueurId: s.joueurId, nom: nomDe(ligue, s.joueurId), valeur: 0, mj: 0, saisons: 0 });
     t.mj += s.mj;
     t.saisons++;
@@ -449,13 +538,14 @@ export interface RecordsPerso {
   saison: Partial<Record<CatSaison, { valeur: number; saison: number }>>;
 }
 
-export function recordsPerso(ligue: Ligue, joueurId: string): RecordsPerso {
-  const match = recordsLigue(ligue).perso[joueurId] ?? {};
+export function recordsPerso(ligue: Ligue, joueurId: string, phase: PhaseRecords = 'saison'): RecordsPerso {
+  const match = tableRecords(ligue, phase).perso[joueurId] ?? {};
   const saison: RecordsPerso['saison'] = {};
-  for (const s of toutesLesSaisons(ligue).filter((x) => x.joueurId === joueurId && x.mj >= (x.enCours ? 1 : 10)))
+  const minimum = (x: SaisonJoueur) => (phase === 'playoffs' ? 1 : x.enCours ? 1 : 10);
+  for (const s of toutesLesSaisons(ligue, phase).filter((x) => x.joueurId === joueurId && x.mj >= minimum(x)))
     for (const c of ['pts', 'reb', 'ast', 'stl', 'blk', 'tpm'] as CatSaison[]) {
       const v = c === 'tpm' ? s.tpm : s[c];
-      if (v !== undefined && (!saison[c] || v > saison[c]!.valeur)) saison[c] = { valeur: v, saison: s.saison };
+      if (v !== undefined && !Number.isNaN(v) && (!saison[c] || v > saison[c]!.valeur)) saison[c] = { valeur: v, saison: s.saison };
     }
   return { match, saison };
 }

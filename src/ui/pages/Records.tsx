@@ -11,7 +11,9 @@ import {
   CATS_SAISON_EQUIPE,
   bilanFranchise,
   recordsSaisonEquipe,
+  tableRecords,
   type LigneSaisonEquipe,
+  type PhaseRecords,
   type PerfEquipe,
   type CatSaison,
   type PerfMatch,
@@ -28,6 +30,24 @@ const ONGLETS: [Onglet, string][] = [
   ['titres', 'Titres et trophées'],
 ];
 const PHASE: Record<string, string> = { saison: '', playin: ' · play-in', playoffs: ' · playoffs' };
+
+/** Choix saison régulière / playoffs pour les records. */
+export function ChoixPhase({ phase, changer }: { phase: PhaseRecords; changer: (p: PhaseRecords) => void }) {
+  return (
+    <div className="onglets onglets-phase">
+      {(
+        [
+          ['saison', 'Saison régulière'],
+          ['playoffs', '🏆 Playoffs'],
+        ] as [PhaseRecords, string][]
+      ).map(([p, n]) => (
+        <button key={p} className={`btn ${phase === p ? 'actif' : ''}`} onClick={() => changer(p)}>
+          {n}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** Quand et contre qui : date exacte pour la saison en cours, saison sinon ; lien vers la feuille de match si elle existe. */
 export function QuandPerf({ p }: { p: PerfMatch }) {
@@ -53,7 +73,10 @@ export function QuandPerf({ p }: { p: PerfMatch }) {
 export function Records() {
   const { ligue } = useJeu();
   const [onglet, setOnglet] = useEtatVue<Onglet>('onglet', 'match');
+  const [phase, setPhase] = useEtatVue<PhaseRecords>('phase', 'saison');
   const rec = recordsLigue(ligue);
+  const table = tableRecords(ligue, phase);
+  const po = phase === 'playoffs';
   const debut = nomSaison(Math.min(rec.depuis, ...Object.values(ligue.carrieres ?? {}).flatMap((l) => l.map((x) => x.saison)), ligue.saison));
 
   return (
@@ -70,14 +93,20 @@ export function Records() {
             </button>
           ))}
         </div>
+        {onglet !== 'titres' && <ChoixPhase phase={phase} changer={setPhase} />}
+        {po && onglet === 'saison' && (
+          <p className="sous-titre" style={{ marginBottom: 0 }}>
+            Moyennes sur un parcours en playoffs (6 matchs au moins). Interceptions, contres et 3 pts en playoffs ne sont archivés que depuis cette mise à jour.
+          </p>
+        )}
       </Carte>
 
       <div className="grille">
         {onglet === 'match' &&
           CATS_RECORD.map((c) => (
-            <Carte key={c.cle} titre={`${c.nom} sur un match`}>
+            <Carte key={c.cle} titre={`${c.nom} sur un match${po ? ' de playoffs' : ''}`}>
               <ListeRecords
-                lignes={rec.match[c.cle].map((p) => ({
+                lignes={table.match[c.cle].map((p) => ({
                   id: p.joueurId,
                   equipe: p.equipeId,
                   valeur: String(p.valeur),
@@ -88,9 +117,14 @@ export function Records() {
           ))}
         {onglet === 'saison' &&
           CATS_RECORD.map((c) => (
-            <Carte key={c.cle} titre={c.cle === 'tpm' ? 'Paniers à 3 pts sur une saison' : `${c.nom} par match sur une saison`}>
+            <Carte
+              key={c.cle}
+              titre={
+                c.cle === 'tpm' ? `Paniers à 3 pts sur ${po ? 'des playoffs' : 'une saison'}` : `${c.nom} par match sur ${po ? 'des playoffs' : 'une saison'}`
+              }
+            >
               <ListeRecords
-                lignes={recordsSaison(ligue, c.cle as CatSaison).map((l) => ({
+                lignes={recordsSaison(ligue, c.cle as CatSaison, undefined, undefined, phase).map((l) => ({
                   id: l.joueurId,
                   equipe: l.equipeId,
                   valeur: c.cle === 'tpm' ? String(l.valeur) : f1(l.valeur),
@@ -105,9 +139,9 @@ export function Records() {
           ))}
         {onglet === 'carriere' &&
           [...CATS_RECORD.map((c) => ({ cle: c.cle as CatSaison | 'mj', nom: c.nom })), { cle: 'mj' as const, nom: 'Matchs joués' }].map((c) => (
-            <Carte key={c.cle} titre={`${c.nom} en carrière`}>
+            <Carte key={c.cle} titre={`${c.nom} en carrière${po ? ' (playoffs)' : ''}`}>
               <ListeRecords
-                lignes={recordsCarriere(ligue, c.cle).map((l) => ({
+                lignes={recordsCarriere(ligue, c.cle, undefined, undefined, phase).map((l) => ({
                   id: l.joueurId,
                   valeur: l.valeur.toLocaleString('fr-FR'),
                   detail: (
@@ -119,7 +153,7 @@ export function Records() {
               />
             </Carte>
           ))}
-        {onglet === 'equipes' && <RecordsEquipes />}
+        {onglet === 'equipes' && <RecordsEquipes phase={phase} />}
         {onglet === 'titres' && <Titres />}
       </div>
     </div>
@@ -214,50 +248,59 @@ export function ListeRecords({
 /** Carte de la fiche joueur : ses records perso sur un match et sur une saison. */
 export function CarteRecordsPerso({ id }: { id: string }) {
   const { ligue } = useJeu();
-  const r = recordsPerso(ligue, id);
-  const top = recordsLigue(ligue).match;
-  if (!Object.keys(r.match).length && !Object.keys(r.saison).length) return null;
+  const [phase, setPhase] = useEtatVue<PhaseRecords>('phaseRecords', 'saison');
+  const r = recordsPerso(ligue, id, phase);
+  const top = tableRecords(ligue, phase).match;
+  const rienSaison = !Object.keys(recordsPerso(ligue, id).match).length && !Object.keys(recordsPerso(ligue, id).saison).length;
+  const rienPO = !Object.keys(recordsPerso(ligue, id, 'playoffs').match).length && !Object.keys(recordsPerso(ligue, id, 'playoffs').saison).length;
+  if (rienSaison && rienPO) return null;
+  const vide = !Object.keys(r.match).length && !Object.keys(r.saison).length;
   return (
     <Carte titre="🏅 Records perso">
-      <table>
-        <thead>
-          <tr>
-            <th className="gauche"></th>
-            <th>Sur un match</th>
-            <th className="gauche masque-mobile"></th>
-            <th>Meilleure saison</th>
-          </tr>
-        </thead>
-        <tbody>
-          {CATS_RECORD.map((c) => {
-            const m = r.match[c.cle];
-            const s = r.saison[c.cle as CatSaison];
-            const rangLigue = m ? top[c.cle].findIndex((x) => x.joueurId === id && x.matchId === m.matchId) + 1 : 0;
-            return (
-              <tr key={c.cle}>
-                <td className="gauche">{c.nom}</td>
-                <td>
-                  <strong>{m ? m.valeur : '—'}</strong>
-                  {rangLigue === 1 ? ' 👑' : rangLigue > 0 ? <span className="sous-titre"> ({rangLigue}e record)</span> : null}
-                </td>
-                <td className="gauche masque-mobile">{m && <QuandPerf p={m} />}</td>
-                <td>
-                  {s ? (
-                    <>
-                      <strong>{c.cle === 'tpm' ? s.valeur : f1(s.valeur)}</strong> <span className="sous-titre">{nomSaison(s.saison)}</span>
-                    </>
-                  ) : (
-                    '—'
-                  )}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <ChoixPhase phase={phase} changer={setPhase} />
+      {vide ? (
+        <p className="sous-titre">{phase === 'playoffs' ? 'Pas encore de match de playoffs.' : 'Pas encore de match en saison régulière.'}</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th className="gauche"></th>
+              <th>Sur un match</th>
+              <th className="gauche masque-mobile"></th>
+              <th>{phase === 'playoffs' ? 'Meilleurs playoffs' : 'Meilleure saison'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {CATS_RECORD.map((c) => {
+              const m = r.match[c.cle];
+              const s = r.saison[c.cle as CatSaison];
+              const rangLigue = m ? top[c.cle].findIndex((x) => x.joueurId === id && x.matchId === m.matchId) + 1 : 0;
+              return (
+                <tr key={c.cle}>
+                  <td className="gauche">{c.nom}</td>
+                  <td>
+                    <strong>{m ? m.valeur : '—'}</strong>
+                    {rangLigue === 1 ? ' 👑' : rangLigue > 0 ? <span className="sous-titre"> ({rangLigue}e record)</span> : null}
+                  </td>
+                  <td className="gauche masque-mobile">{m && <QuandPerf p={m} />}</td>
+                  <td>
+                    {s ? (
+                      <>
+                        <strong>{c.cle === 'tpm' ? s.valeur : f1(s.valeur)}</strong> <span className="sous-titre">{nomSaison(s.saison)}</span>
+                      </>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
       <p className="sous-titre" style={{ marginBottom: 0 }}>
-        👑 = record de la ligue. Meilleure saison : moyenne par match (total pour les 3 pts). Les records sur un match sont suivis depuis la saison{' '}
-        {nomSaison(recordsLigue(ligue).depuis)}.
+        👑 = record {phase === 'playoffs' ? 'des playoffs' : 'de la ligue'}. Meilleure saison : moyenne par match (total pour les 3 pts). Les records sur un
+        match sont suivis depuis la saison {nomSaison(recordsLigue(ligue).depuis)}.
       </p>
     </Carte>
   );
@@ -327,9 +370,23 @@ function ListeMatchsEquipe({ lignes }: { lignes: PerfEquipe[] }) {
   );
 }
 
-function RecordsEquipes() {
+function RecordsEquipes({ phase }: { phase: PhaseRecords }) {
   const { ligue } = useJeu();
-  const rec = recordsLigue(ligue);
+  const table = tableRecords(ligue, phase);
+  if (phase === 'playoffs')
+    return (
+      <>
+        <Carte titre="Points marqués sur un match de playoffs">
+          <ListeMatchsEquipe lignes={table.equipes.pts} />
+        </Carte>
+        <Carte titre="Plus larges victoires en playoffs">
+          <ListeMatchsEquipe lignes={table.equipes.ecart} />
+        </Carte>
+        <Carte titre="🏆 Équipes les plus titrées">
+          <TableTitresEquipes />
+        </Carte>
+      </>
+    );
   return (
     <>
       {CATS_SAISON_EQUIPE.map((c) => (
@@ -341,10 +398,10 @@ function RecordsEquipes() {
         <ListeSaisonsEquipe cat="v" lignes={recordsSaisonEquipe(ligue, 'v', TAILLE, undefined, true)} />
       </Carte>
       <Carte titre="Points marqués sur un match">
-        <ListeMatchsEquipe lignes={rec.equipes.pts} />
+        <ListeMatchsEquipe lignes={table.equipes.pts} />
       </Carte>
       <Carte titre="Plus larges victoires">
-        <ListeMatchsEquipe lignes={rec.equipes.ecart} />
+        <ListeMatchsEquipe lignes={table.equipes.ecart} />
       </Carte>
       <Carte titre="🏆 Équipes les plus titrées">
         <TableTitresEquipes />
@@ -385,7 +442,10 @@ function TableTitresEquipes() {
 /** Onglet « Records » de la fiche équipe : la franchise, ses meilleurs joueurs de l'histoire, ses meilleurs matchs. */
 export function RecordsFranchise({ id }: { id: string }) {
   const { ligue } = useJeu();
+  const [phase, setPhase] = useEtatVue<PhaseRecords>('phaseRecords', 'saison');
+  const po = phase === 'playoffs';
   const rec = recordsLigue(ligue);
+  const table = tableRecords(ligue, phase);
   const b = bilanFranchise(ligue, id);
   const une = (cat: Parameters<typeof recordsSaisonEquipe>[1], pire = false) => recordsSaisonEquipe(ligue, cat, 1, id, pire)[0];
   const lignesFranchise: { nom: string; l?: LigneSaisonEquipe; cat: string; unite: string }[] = [
@@ -396,7 +456,7 @@ export function RecordsFranchise({ id }: { id: string }) {
     { nom: 'Plus longue série de victoires', l: une('serieV'), cat: 'serieV', unite: 'victoires de suite' },
     { nom: 'Plus longue série de défaites', l: une('serieD'), cat: 'serieD', unite: 'défaites de suite' },
   ];
-  const matchs = rec.equipesParFranchise[id] ?? {};
+  const matchs = table.equipesParFranchise[id] ?? {};
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <div className="deux-colonnes">
@@ -428,20 +488,24 @@ export function RecordsFranchise({ id }: { id: string }) {
             </tbody>
           </table>
         </Carte>
-        <Carte titre="Meilleurs matchs de l’équipe">
+        <Carte titre={`Meilleurs matchs de l’équipe${po ? ' en playoffs' : ''}`}>
+          <ChoixPhase phase={phase} changer={setPhase} />
           <h4 style={{ margin: '0 0 4px' }}>Points marqués</h4>
           <ListeMatchsEquipe lignes={(matchs.pts ?? []).slice(0, 3)} />
           <h4 style={{ margin: '10px 0 4px' }}>Plus larges victoires</h4>
           <ListeMatchsEquipe lignes={(matchs.ecart ?? []).slice(0, 3)} />
         </Carte>
       </div>
-      <h3 style={{ margin: '4px 0 0' }}>Les meilleurs de l’histoire de la franchise</h3>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <h3 style={{ margin: '4px 0 0' }}>Les meilleurs de l’histoire de la franchise{po ? ' en playoffs' : ''}</h3>
+        <ChoixPhase phase={phase} changer={setPhase} />
+      </div>
       <div className="grille">
         {[...CATS_RECORD.map((c) => ({ cle: c.cle as CatSaison | 'mj', nom: c.nom })), { cle: 'mj' as const, nom: 'Matchs joués' }].map((c) => (
           <Carte key={c.cle} titre={`${c.nom} (total)`}>
             <ListeRecords
               surligner={false}
-              lignes={recordsCarriere(ligue, c.cle, 5, id).map((l) => ({
+              lignes={recordsCarriere(ligue, c.cle, 5, id, phase).map((l) => ({
                 id: l.joueurId,
                 valeur: l.valeur.toLocaleString('fr-FR'),
                 detail: (
@@ -454,13 +518,13 @@ export function RecordsFranchise({ id }: { id: string }) {
           </Carte>
         ))}
       </div>
-      <h3 style={{ margin: '4px 0 0' }}>Meilleures saisons sous ce maillot</h3>
+      <h3 style={{ margin: '4px 0 0' }}>{po ? 'Meilleurs parcours en playoffs sous ce maillot' : 'Meilleures saisons sous ce maillot'}</h3>
       <div className="grille">
         {CATS_RECORD.map((c) => (
           <Carte key={c.cle} titre={c.cle === 'tpm' ? 'Paniers à 3 pts (total)' : `${c.nom} par match`}>
             <ListeRecords
               surligner={false}
-              lignes={recordsSaison(ligue, c.cle as CatSaison, 5, id).map((l) => ({
+              lignes={recordsSaison(ligue, c.cle as CatSaison, 5, id, phase).map((l) => ({
                 id: l.joueurId,
                 equipe: id,
                 valeur: c.cle === 'tpm' ? String(l.valeur) : f1(l.valeur),
@@ -474,13 +538,13 @@ export function RecordsFranchise({ id }: { id: string }) {
           </Carte>
         ))}
       </div>
-      <h3 style={{ margin: '4px 0 0' }}>Records sur un match</h3>
+      <h3 style={{ margin: '4px 0 0' }}>Records sur un match{po ? ' de playoffs' : ''}</h3>
       <div className="grille">
         {CATS_RECORD.map((c) => (
           <Carte key={c.cle} titre={c.nom}>
             <ListeRecords
               surligner={false}
-              lignes={(rec.parEquipe[id]?.[c.cle] ?? []).map((p) => ({ id: p.joueurId, equipe: id, valeur: String(p.valeur), detail: <QuandPerf p={p} /> }))}
+              lignes={(table.parEquipe[id]?.[c.cle] ?? []).map((p) => ({ id: p.joueurId, equipe: id, valeur: String(p.valeur), detail: <QuandPerf p={p} /> }))}
             />
           </Carte>
         ))}

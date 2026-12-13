@@ -3975,3 +3975,44 @@ th.cliquable {
 .projet-alerte {
   color: var(--rouge);
 }
+
+/* Bouton retour flottant : toujours visible, discret, en bas à gauche du contenu */
+.retour-flottant {
+  position: fixed;
+  left: calc(196px + 16px);
+  bottom: 20px;
+  z-index: 45;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid var(--bord);
+  background: color-mix(in srgb, var(--carte) 85%, transparent);
+  color: var(--texte, #fff);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  opacity: 0.75;
+  backdrop-filter: blur(4px);
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+}
+.retour-flottant:hover,
+.retour-flottant:focus-visible {
+  opacity: 1;
+  transform: scale(1.06);
+}
+@media (max-width: 1000px) {
+  .retour-flottant {
+    left: calc(64px + 12px);
+  }
+}
+@media (max-width: 640px) {
+  .retour-flottant {
+    left: 12px;
+    bottom: calc(60px + 14px + env(safe-area-inset-bottom, 0px));
+    width: 44px;
+    height: 44px;
+  }
+}

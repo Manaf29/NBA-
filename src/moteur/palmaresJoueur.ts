@@ -2,7 +2,7 @@
 // (« 2× MVP : 2028, 2030 »). Seules les vraies récompenses comptent (pas les places dans les votes).
 
 import palmaresJson from '../data/palmares_reels.json';
-import { INFOS_AWARD, type LigneCarriere, type TypeAward } from './awards';
+import { awardsPublies, INFOS_AWARD, type LigneCarriere, type TypeAward } from './awards';
 import type { Conference } from './types';
 import type { Ligue } from './saison';
 
@@ -81,7 +81,7 @@ export function palmaresJoueur(ligue: Ligue, id: string): PalmaresJoueur {
   }
 
   // Awards de fin de saison : seulement les vainqueurs, et les équipes (All-NBA…) par rang.
-  for (const a of [...(ligue.awards ?? [])].sort((x, y) => y.saison - x.saison)) {
+  for (const a of [...awardsPublies(ligue)].sort((x, y) => y.saison - x.saison)) {
     if (a.equipes) {
       const e = a.equipes.find((x) => x.ids.includes(id));
       if (!e) continue;

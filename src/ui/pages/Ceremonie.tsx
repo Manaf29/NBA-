@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { INFOS_AWARD, ORDRE_CEREMONIE, type ResultatAward } from '../../moteur/awards';
 import { nomSaison } from '../../moteur/saison';
-import { publierAward } from '../../moteur/actualites';
+import { publierAward, publierAwards } from '../../moteur/actualites';
 import { Carte, Logo, NomEquipe, NomJoueur, useJeu } from '../commun';
 
 const ESTRADE = ['🥇', '🥈', '🥉'];
@@ -216,7 +216,10 @@ export function Ceremonie() {
     if (!deja) {
       if (a) publierAward(ligue, a);
       ligue.ceremoniePos = { saison, index: index + 1 };
-      if (index + 1 >= awards.length) ligue.ceremonieVue = saison;
+      if (index + 1 >= awards.length) {
+        ligue.ceremonieVue = saison;
+        publierAwards(ligue);
+      }
       await actualiser();
     }
   };

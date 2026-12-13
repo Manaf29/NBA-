@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { ATTENTE_HOF, SEUIL_HOF } from '../../moteur/halloffame';
 import { bilanCarriere, niveauCoach, registreCoachs, SEUIL_HOF_COACH } from '../../moteur/coachsia';
 import { nomSaison } from '../../moteur/saison';
+import { awardsPublies } from '../../moteur/awards';
 import { LIBELLE_VOIE } from '../../moteur/reconversion';
 import { Carte, NomEquipe, NomJoueur, f1, useJeu, useEtatVue } from '../commun';
 
@@ -18,7 +19,7 @@ function Joueur({ id, nom }: { id?: string; nom?: string }) {
 export function Histoire() {
   const { ligue } = useJeu();
   const [onglet, setOnglet] = useEtatVue<Onglet>('onglet', 'palmares');
-  const gagnant = (saison: number, type: string) => (ligue.awards ?? []).find((a) => a.saison === saison && a.type === type)?.votes[0];
+  const gagnant = (saison: number, type: string) => awardsPublies(ligue).find((a) => a.saison === saison && a.type === type)?.votes[0];
 
   const records = useMemo(() => {
     const cumul: Record<string, { pts: number; reb: number; ast: number; mj: number; saisons: number }> = {};

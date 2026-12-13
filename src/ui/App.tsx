@@ -712,6 +712,12 @@ export function App() {
               </div>
             )}
           </header>
+          {/* Retour toujours à portée de main, sans remonter en haut de la page. */}
+          {historique.length > 1 && (
+            <button className="retour-flottant" onClick={retour} title="Retour" aria-label="Retour à la page précédente">
+              ←
+            </button>
+          )}
           <main className={`contenu${surlignerMesJoueurs(vue, ligue) ? ' surligne-moi' : ''}`}>
             <VueCourante.Provider value={vue}>
               {erreur && <div className="erreur">{erreur}</div>}

@@ -491,7 +491,7 @@ export interface LigneCarriere {
   /** paniers à 3 pts inscrits sur la saison (total) */
   tpm?: number;
   /** playoffs */
-  po?: { mj: number; pts: number; reb: number; ast: number };
+  po?: { mj: number; pts: number; reb: number; ast: number; stl?: number; blk?: number; tpm?: number };
 }
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
@@ -521,7 +521,7 @@ export function archiverSaison(ligue: Ligue): void {
       tpPct: r3(m.tpPct),
       ftPct: r3(m.ftPct),
       tpm: s.tpm,
-      ...(pm ? { po: { mj: pm.mj, pts: r1(pm.pts), reb: r1(pm.reb), ast: r1(pm.ast) } } : {}),
+      ...(pm ? { po: { mj: pm.mj, pts: r1(pm.pts), reb: r1(pm.reb), ast: r1(pm.ast), stl: r1(pm.stl), blk: r1(pm.blk), tpm: p.tpm } } : {}),
     };
     const liste = (ligue.carrieres[s.joueurId] ??= []);
     if (!liste.some((x) => x.saison === l.saison)) liste.push(l);
@@ -564,10 +564,19 @@ export function archiverSaison(ligue: Ligue): void {
   if (!ligue.bilansSaisons.some((b) => b.saison === ligue.saison)) ligue.bilansSaisons.push({ saison: ligue.saison, bilans });
 }
 
+/**
+ * Awards visibles : ceux de la saison qui vient de finir restent secrets jusqu'à la fin de la cérémonie (ou jusqu'à ce
+ * que tu la passes), pour ne rien gâcher sur les fiches des joueurs.
+ */
+export function awardsPublies(ligue: Ligue): ResultatAward[] {
+  const secret = ligue.phase === 'terminee' && (ligue.ceremonieVue ?? 0) < ligue.saison;
+  return (ligue.awards ?? []).filter((a) => !(secret && a.saison === ligue.saison));
+}
+
 /** Palmarès d'un joueur (ou d'une équipe pour coach et GM) : chaque award où il figure dans le top 10. */
 export function palmaresDe(ligue: Ligue, id: string): { saison: number; type: TypeAward; rang: number; equipe?: number }[] {
   const res: { saison: number; type: TypeAward; rang: number; equipe?: number }[] = [];
-  for (const a of ligue.awards ?? []) {
+  for (const a of awardsPublies(ligue)) {
     if (a.equipes) {
       const e = a.equipes.find((x) => x.ids.includes(id));
       if (e) res.push({ saison: a.saison, type: a.type, rang: e.rang, equipe: e.rang });

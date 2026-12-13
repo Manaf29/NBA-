@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { enregistrerRecords, recordsCarriere, recordsLigue, recordsPerso, recordsSaison, recordsSaisonEquipe, saisonEquipe } from './records';
+import {
+  enregistrerRecords,
+  recordsCarriere,
+  recordsLigue,
+  recordsPerso,
+  recordsSaison,
+  recordsSaisonEquipe,
+  saisonEquipe,
+  tableRecords,
+  type Records,
+} from './records';
 import { nouvellePartie, simulerJours } from './saison';
 
 describe('records', () => {
@@ -29,5 +39,35 @@ describe('records', () => {
     expect(s.pts).toBeGreaterThan(80);
     expect(recordsSaisonEquipe(l, 'serieV')[0].valeur).toBeGreaterThanOrEqual(s.serieV!);
     expect(recordsSaisonEquipe(l, 'contre')[0].valeur).toBeLessThanOrEqual(recordsSaisonEquipe(l, 'contre')[1].valeur);
+  });
+
+  it('sépare les records des playoffs, et range ceux d’une ancienne partie sans rien perdre', () => {
+    const l = nouvellePartie('BOS', 2024);
+    simulerJours(l, 40);
+    const rec = recordsLigue(l);
+    // Un match de playoffs (fabriqué à partir d'un match joué) ne touche que les records des playoffs.
+    const r = { ...Object.values(l.resultats)[0], id: 'po-test', phase: 'playoffs' as const };
+    r.box = r.box.map((b) => ({ ...b, pts: b.pts + 80 }));
+    const avantSaison = JSON.stringify(rec.match.pts);
+    enregistrerRecords(l, r);
+    l.resultats[r.id] = r;
+    expect(JSON.stringify(rec.match.pts)).toBe(avantSaison);
+    const po = tableRecords(l, 'playoffs');
+    expect(po.match.pts[0].phase).toBe('playoffs');
+    expect(po.match.pts[0].valeur).toBeGreaterThan(80);
+    expect(l.actualites?.some((a) => a.titre.startsWith('Record des playoffs'))).toBe(true);
+    // Ancienne structure (v2) : tout mélangé ; le chargement range les perfs de playoffs à part.
+    const melange: Records = JSON.parse(JSON.stringify(rec));
+    melange.v = 2;
+    melange.match.pts = [...po.match.pts, ...melange.match.pts];
+    const roi = po.match.pts[0];
+    (melange.perso[roi.joueurId] ??= {}).pts = roi;
+    delete melange.po;
+    l.records = melange;
+    const migre = recordsLigue(l);
+    expect(migre.match.pts.every((p) => p.phase !== 'playoffs')).toBe(true);
+    expect(migre.match.pts.length).toBe(rec.match.pts.length);
+    expect(tableRecords(l, 'playoffs').match.pts.length).toBe(po.match.pts.length);
+    expect(recordsPerso(l, po.match.pts[0].joueurId, 'playoffs').match.pts?.valeur).toBe(po.match.pts[0].valeur);
   });
 });

@@ -12,7 +12,7 @@ import type { Ligue } from './saison';
 import { notifier, type CatNotif } from './notifications';
 import type { LigneStats, ResultatMatch } from './types';
 import type { Transaction } from './intersaison';
-import type { ResultatAward } from './awards';
+import { INFOS_AWARD, type ResultatAward } from './awards';
 import { corpsAward, corpsChampion, corpsSerie, titreAward } from './redaction';
 
 export type TypeActu = 'match' | 'performance' | 'blessure' | 'transaction' | 'serie' | 'rumeur' | 'article' | 'presse' | 'evenement';
@@ -570,6 +570,21 @@ export function publierAwards(ligue: Ligue): void {
   for (const t of ordre) {
     const a = (ligue.awards ?? []).find((x) => x.saison === ligue.saison && x.type === t);
     if (a) publierAward(ligue, a);
+  }
+  // Tes joueurs sur le podium : le message arrive une fois les résultats dévoilés (jamais avant, pas de spoiler).
+  for (const a of (ligue.awards ?? []).filter((x) => x.saison === ligue.saison && !x.equipes)) {
+    const i = a.votes.slice(0, 3).findIndex((v) => v.equipeId === ligue.equipeJoueur);
+    if (i < 0) continue;
+    const v = a.votes[i];
+    const titre = i === 0 ? `${v.nom} élu : ${INFOS_AWARD[a.type].nom}` : `${v.nom} ${i + 1}e au vote : ${INFOS_AWARD[a.type].court}`;
+    if ((ligue.notifications ?? []).some((n) => n.saison === ligue.saison && n.titre === titre)) continue;
+    notifier(ligue, {
+      cat: 'recompense',
+      titre,
+      texte: `${v.nom} termine ${i === 0 ? '1er' : `${i + 1}e`} du vote ${INFOS_AWARD[a.type].nom} (${v.stats}).`,
+      page: 'recompenses',
+      onglet: a.type,
+    });
   }
 }
 

@@ -1088,3 +1088,18 @@ les saisons ; longueur de saison réglable.
   - La note de défense n'est plus regardée du tout : seulement l'impact (points encaissés avec et sans lui, poids 0,55 → 0,7), les stats défensives et les minutes.
   - La défense de l'équipe pèse un peu moins (0,8 → 0,6), sans disparaître : le DPOY vient d'une des meilleures défenses.
   - Sur la même saison, Wembanyama, Naz Reid et Kalkbrenner sont au coude-à-coude.
+
+### Pas de spoiler avant la cérémonie, bouton retour flottant, records des playoffs
+
+- **Awards secrets jusqu'à la cérémonie** :
+  - `awardsPublies` cache les awards de la saison qui vient de finir tant que la cérémonie n'est pas terminée (ou passée). C'est utilisé par le palmarès des fiches joueurs, l'aperçu au survol, `palmaresDe` et l'Histoire.
+  - Les messages « X élu : … » pour mes joueurs partent à la fin de la cérémonie (`publierAwards`, sans doublon) et non plus dès la fin des playoffs.
+- **Bouton retour flottant** :
+  - Rond ←, toujours visible en bas à gauche du contenu dès qu'on peut revenir en arrière ; sur mobile, juste au-dessus de la barre du bas.
+  - Plus besoin de remonter en haut de la page.
+- **Records des playoffs** :
+  - Les records sur un match sont tenus séparément : la racine pour la saison régulière (et le play-in), `records.po` pour les playoffs.
+  - Une partie existante passe en version 3 au chargement : chaque perf déjà enregistrée est rangée selon sa phase, et les matchs de playoffs de la saison en cours sont recomptés.
+  - Un record battu en playoffs donne une news « Record des playoffs ».
+  - Les meilleurs parcours en playoffs (moyennes, 6 matchs au moins) et les totaux en carrière en playoffs viennent des carrières archivées (`po`, qui garde maintenant aussi interceptions, contres et 3 pts) et de la saison en cours.
+  - Un choix « Saison régulière / 🏆 Playoffs » est ajouté sur la page Records de la ligue (match, saison, carrière, équipes), sur les records de chaque franchise et sur les records perso de la fiche joueur.
