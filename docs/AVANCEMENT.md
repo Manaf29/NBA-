@@ -1071,3 +1071,20 @@ les saisons ; longueur de saison réglable.
   - Métiers possibles : entraîneur, assistant ou développement, GM, dirigeant, consultant télé. Hors basket : famille, affaires, fondation.
   - Le projet est vague chez les jeunes (« Pas encore d'idée précise »), se dessine entre 26 et 30 ans, puis devient arrêté.
 - **À la retraite**, le joueur suit son projet 8 fois sur 10 (`reconversions`). Sinon, c'est le tirage habituel. Les légendes gardent leur voie connue.
+
+### Awards revus avec le joueur : 6e homme, MVP, DPOY
+
+- **6e homme** :
+  - Pour être éligible : remplaçant (titulaire moins d'un match sur deux), au moins 10 pts et 15 min, dans une équipe du top 10 de sa conférence (play-in compris).
+  - Petit bonus ×1,08 pour une équipe du top 6.
+  - Le score repose surtout sur les points (1,5 par point). Rebonds (0,45) et contres (0,8) pèsent moins qu'ailleurs.
+  - Pénalité de minutes douce : ×0,75 à 15 min, plein score à partir de 22 min.
+  - Sur la saison 2027-28 de Manaf, plus aucun finaliste n'est à 6-9 pts : Klay Thompson, Miles Bridges et Dillon Brooks.
+- **MVP** :
+  - Les points pèsent un peu plus : production + 0,3 × points, avant la puissance 1,5.
+  - Sur la même saison, Shai (29,3 pts, 2e de l'Ouest) passe devant Jokić (22,5/11,1/8,5, 1er), et Cunningham est 2e.
+  - Le minimum de matchs reste à 79 % de la saison (65 sur 82 ; 49 sur 62 ; 81 sur 102).
+- **DPOY** :
+  - La note de défense n'est plus regardée du tout : seulement l'impact (points encaissés avec et sans lui, poids 0,55 → 0,7), les stats défensives et les minutes.
+  - La défense de l'équipe pèse un peu moins (0,8 → 0,6), sans disparaître : le DPOY vient d'une des meilleures défenses.
+  - Sur la même saison, Wembanyama, Naz Reid et Kalkbrenner sont au coude-à-coude.
