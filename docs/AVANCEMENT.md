@@ -1017,3 +1017,4 @@ les saisons ; longueur de saison réglable.
 - Formule de production des votes (MVP, All-NBA, All-Star, MVP ladder, prévisions) : un point vaut 1,2 et une passe 1,0 (avant : 1 et 1,4), rebond 0,9 inchangé. Décision du joueur : pas de bonus « leader de l'équipe », seules les stats et le bilan comptent.
 - All-Star : un sélectionné n'est remplacé que s'il ne sera pas rétabli le jour du match (`absentAllStar`) ; un joueur qui guérit ce jour-là ou simplement mis au repos par son équipe y va.
 - Bug corrigé : les 2 jokers des remplaçants All-Star sont les deux meilleurs restants (avant, un arrière écarté parce que les places d'arrières étaient prises n'était jamais reconsidéré). Sauvegarde du 13/12 recalculée : `sauvegardes/nba-gm-LVG-2028-2026-12-13-allstar-corrige.json`.
+- Correction : réputation et popularité du GM ramenées à 75 (le joueur voulait 75, pas le maximum), une seule fois (`coach.notoriete75`).

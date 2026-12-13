@@ -411,6 +411,12 @@ export function migrerLigue(l: Ligue): Ligue {
     l.coach.popularite = Math.max(l.coach.popularite, 100);
     l.coach.notorieteMax = true;
   }
+  // Correction : le joueur voulait 75 de réputation et de popularité, pas 100 (une seule fois).
+  if (l.coach && !l.coach.notoriete75) {
+    if (l.coach.reputation === 100) l.coach.reputation = 75;
+    if (l.coach.popularite === 100) l.coach.popularite = 75;
+    l.coach.notoriete75 = true;
+  }
   return l;
 }
 
