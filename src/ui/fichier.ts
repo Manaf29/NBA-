@@ -12,6 +12,7 @@ export interface FichierEnregistre {
 }
 
 const DOSSIER = 'NBA-GM';
+const TAILLE_MORCEAU = 256 * 1024;
 
 export async function enregistrerFichier(nom: string, contenu: string): Promise<FichierEnregistre> {
   if (!Capacitor.isNativePlatform()) {
@@ -32,13 +33,26 @@ export async function enregistrerFichier(nom: string, contenu: string): Promise<
       ok: false,
     };
   const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
+  // Une sauvegarde pèse ~10 Mo : envoyée d'un coup au téléphone, elle dépassait la mémoire de l'appli (fermeture
+  // brutale). On l'écrit par morceaux de 256 Ko, une seule fois, puis le téléphone la copie lui-même.
+  const ecrire = async (path: string, directory: (typeof Directory)[keyof typeof Directory], recursive = false) => {
+    let debut = 0;
+    let premier = true;
+    while (premier || debut < contenu.length) {
+      let fin = Math.min(contenu.length, debut + TAILLE_MORCEAU);
+      // Ne jamais couper un caractère en deux (emoji, lettres hors du plan de base).
+      const code = contenu.charCodeAt(fin - 1);
+      if (fin < contenu.length && code >= 0xd800 && code <= 0xdbff) fin--;
+      const data = contenu.slice(debut, fin);
+      if (premier) await Filesystem.writeFile({ path, data, directory, encoding: Encoding.UTF8, recursive });
+      else await Filesystem.appendFile({ path, data, directory, encoding: Encoding.UTF8 });
+      premier = false;
+      debut = fin;
+    }
+  };
   // Copie dans le cache de l'appli : sert au partage.
-  const copie = await Filesystem.writeFile({
-    path: nom,
-    data: contenu,
-    directory: Directory.Cache,
-    encoding: Encoding.UTF8,
-  });
+  await ecrire(nom, Directory.Cache);
+  const copie = await Filesystem.getUri({ path: nom, directory: Directory.Cache });
   try {
     try {
       const p = await Filesystem.checkPermissions();
@@ -46,13 +60,16 @@ export async function enregistrerFichier(nom: string, contenu: string): Promise<
     } catch {
       // Android récent : pas de permission à demander pour ses propres fichiers.
     }
-    await Filesystem.writeFile({
-      path: `${DOSSIER}/${nom}`,
-      data: contenu,
-      directory: Directory.Documents,
-      encoding: Encoding.UTF8,
-      recursive: true,
-    });
+    try {
+      await Filesystem.mkdir({ path: DOSSIER, directory: Directory.Documents, recursive: true });
+    } catch {
+      // le dossier existe déjà
+    }
+    try {
+      await Filesystem.copy({ from: nom, directory: Directory.Cache, to: `${DOSSIER}/${nom}`, toDirectory: Directory.Documents });
+    } catch {
+      await ecrire(`${DOSSIER}/${nom}`, Directory.Documents, true);
+    }
     return {
       message: `Fichier « ${nom} » enregistré dans le dossier Documents › ${DOSSIER} du téléphone (appli Fichiers).`,
       ok: true,

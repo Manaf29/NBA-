@@ -1103,3 +1103,11 @@ les saisons ; longueur de saison réglable.
   - Un record battu en playoffs donne une news « Record des playoffs ».
   - Les meilleurs parcours en playoffs (moyennes, 6 matchs au moins) et les totaux en carrière en playoffs viennent des carrières archivées (`po`, qui garde maintenant aussi interceptions, contres et 3 pts) et de la saison en cours.
   - Un choix « Saison régulière / 🏆 Playoffs » est ajouté sur la page Records de la ligue (match, saison, carrière, équipes), sur les records de chaque franchise et sur les records perso de la fiche joueur.
+
+### Étoiles All-Star de la partie seulement, export Android réparé
+
+- Le badge ★ à côté des noms ne compte plus que les sélections au All-Star **dans la partie** (le vrai palmarès d'avant la partie n'y entre plus). Le palmarès réel reste visible dans la fiche, et compte toujours pour le Hall of Fame et la popularité au vote.
+- **Export sur l'appli Android** : l'appli se fermait.
+  - Cause probable : la sauvegarde (~10 Mo) était envoyée d'un seul bloc au téléphone, deux fois de suite, ce qui dépassait la mémoire de l'appli.
+  - Maintenant, le fichier est écrit par morceaux de 256 Ko dans le cache, sans couper un caractère. Le téléphone le copie ensuite lui-même dans Documents › NBA-GM (sinon, écriture par morceaux là aussi).
+  - `android:largeHeap` est ajouté dans le manifeste ; il prend effet avec le prochain APK.

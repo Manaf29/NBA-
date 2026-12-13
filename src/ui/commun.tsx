@@ -189,7 +189,7 @@ export function BadgeAllStar({ id }: { id: string }) {
   const n = selectionsAllStar(ligue).get(id) ?? 0;
   if (!n) return null;
   return (
-    <span className="badge-allstar" title={`${n}× All-Star`} aria-label={`${n} fois All-Star`}>
+    <span className="badge-allstar" title={`${n}× All-Star dans ta partie`} aria-label={`${n} fois All-Star dans ta partie`}>
       ★{n > 1 ? <sub>{n}</sub> : null}
     </span>
   );
