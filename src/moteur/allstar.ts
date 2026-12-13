@@ -261,19 +261,23 @@ function classementCoachs(ligue: Ligue, conf: Conference, titulaires: string[]) 
     .sort((a, b) => b.s - a.s);
 }
 
-/** Remplaçants : 2 arrières, 3 intérieurs, 2 jokers. */
+/**
+ * Remplaçants : 2 arrières, 3 intérieurs, puis 2 jokers = les deux meilleurs restants, quel que soit leur poste
+ * (un arrière écarté parce que les places d'arrières étaient prises reste candidat pour un joker).
+ */
 function remplacantsCoachs(ligue: Ligue, conf: Conference, titulaires: string[]): string[] {
-  const remplacants: string[] = [];
-  const quota = (id: string) => {
-    const arr = remplacants.filter((x) => estArriere(ligue.joueurs[x])).length;
-    const int = remplacants.length - arr;
-    return estArriere(ligue.joueurs[id]) ? arr < 2 || remplacants.length >= 5 : int < 3 || remplacants.length >= 5;
-  };
-  for (const c of classementCoachs(ligue, conf, titulaires)) {
-    if (remplacants.length >= 7) break;
-    if (quota(c.id)) remplacants.push(c.id);
+  const classement = classementCoachs(ligue, conf, titulaires).map((c) => c.id);
+  const pris = new Set<string>();
+  for (const [arriere, nb] of [
+    [true, 2],
+    [false, 3],
+  ] as const)
+    for (const id of classement.filter((x) => estArriere(ligue.joueurs[x]) === arriere).slice(0, nb)) pris.add(id);
+  for (const id of classement) {
+    if (pris.size >= 7) break;
+    pris.add(id);
   }
-  return remplacants;
+  return classement.filter((id) => pris.has(id));
 }
 
 /** Candidats proposés à ton vote de coach (les mieux placés de la conférence, hors titulaires). */
