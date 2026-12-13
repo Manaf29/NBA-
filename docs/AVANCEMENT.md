@@ -1078,7 +1078,7 @@ les saisons ; longueur de saison réglable.
   - Pour être éligible : remplaçant (titulaire moins d'un match sur deux), au moins 10 pts et 15 min, dans une équipe du top 10 de sa conférence (play-in compris).
   - Petit bonus ×1,08 pour une équipe du top 6.
   - Le score repose surtout sur les points (1,5 par point). Rebonds (0,45) et contres (0,8) pèsent moins qu'ailleurs.
-  - Pénalité de minutes douce : ×0,75 à 15 min, plein score à partir de 22 min.
+  - Aucune pénalité de minutes : dès 15 min par match, on a les mêmes chances qu'un remplaçant à 22 min.
   - Sur la saison 2027-28 de Manaf, plus aucun finaliste n'est à 6-9 pts : Klay Thompson, Miles Bridges et Dillon Brooks.
 - **MVP** :
   - Les points pèsent un peu plus : production + 0,3 × points, avant la puissance 1,5.

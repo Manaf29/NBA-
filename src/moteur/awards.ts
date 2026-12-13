@@ -344,7 +344,8 @@ export function calculerAwards(ligue: Ligue): ResultatAward[] {
   const sixieme = tri(
     eligibles
       .filter((x) => x.m.tit * 2 < x.m.mj && x.m.min >= 15 && x.m.pts >= 10 && (rangConf[x.s.equipeId] ?? 15) <= 10)
-      .map((x) => cand(x, scoreSixieme(x.m) * ((rangConf[x.s.equipeId] ?? 15) <= 6 ? 1.08 : 1) * Math.min(1, 0.75 + (x.m.min - 15) / 28))),
+      // Dès 15 min, plus aucun malus de temps de jeu : 15 ou 22 minutes, c'est la même chance.
+      .map((x) => cand(x, scoreSixieme(x.m) * ((rangConf[x.s.equipeId] ?? 15) <= 6 ? 1.08 : 1))),
   );
   ajouter('sixieme', voter(rng, sixieme, BAREME_COURT, 0.05));
 
