@@ -147,6 +147,14 @@ export function pendantPauseAllStar(ligue: Ligue): boolean {
 
 const estArriere = (j: Joueur) => j.poste === 'PG' || j.poste === 'SG';
 
+/**
+ * Absent du All-Star Weekend : seulement s'il ne sera pas rétabli le jour du match. Un joueur qui guérit ce jour-là
+ * (les blessés sont rétablis en fin de journée) ou qui est simplement mis au repos par son équipe y va.
+ */
+export function absentAllStar(j: Joueur | undefined): boolean {
+  return !!j?.blessure && j.blessure.nom !== 'Repos' && j.blessure.joursRestants > 1;
+}
+
 function lignes(ligue: Ligue) {
   return Object.values(ligue.stats.saison)
     .map((s) => ({ j: ligue.joueurs[s.joueurId], m: moyennes(s) }))
@@ -282,7 +290,7 @@ function selectionner(ligue: Ligue, conf: Conference): SelectionConference {
   const t = prep?.titulaires?.[conf] ?? titulairesFans(ligue, conf);
   const titulaires = t.ids.filter((id) => ligue.joueurs[id]);
   const fans = t.votesFans;
-  const dispo = (id: string) => !ligue.joueurs[id].blessure;
+  const dispo = (id: string) => !absentAllStar(ligue.joueurs[id]);
   const coachs = classementCoachs(ligue, conf, titulaires);
   const remplacants = (prep?.remplacants?.[conf] ?? remplacantsCoachs(ligue, conf, titulaires)).filter((id) => ligue.joueurs[id]);
   // Blessés : le commissaire désigne un remplaçant.
@@ -490,7 +498,7 @@ export function jouerAllStar(ligue: Ligue): AllStar {
   const selections = { Est: selectionner(ligue, 'Est'), Ouest: selectionner(ligue, 'Ouest') } as Record<Conference, SelectionConference>;
   const effectifAS = (c: Conference) => {
     const s = selections[c];
-    return [...s.titulaires, ...s.remplacants, ...s.remplacesBlesses].filter((id) => !ligue.joueurs[id].blessure);
+    return [...s.titulaires, ...s.remplacants, ...s.remplacesBlesses].filter((id) => !absentAllStar(ligue.joueurs[id]));
   };
   const tous = lignes(ligue);
   // Match des rookies : rookies contre joueurs de 2e année. Un jeune déjà All-Star joue le vrai match, pas celui-ci.

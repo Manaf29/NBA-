@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   candidatsVoteCoach,
   jourAllStar,
+  absentAllStar,
   jouerAllStar,
   NB_VOTE_COACH,
   villeAllStar,
@@ -260,7 +261,7 @@ function Weekend({ a }: { a: AllStar }) {
   );
   const total = (x: { notes: number[] }) => x.notes.reduce((s, n) => s + n, 0);
   const effAS = (c: Conference) =>
-    [...a.selections[c].titulaires, ...a.selections[c].remplacants, ...a.selections[c].remplacesBlesses].filter((id) => !ligue.joueurs[id]?.blessure);
+    [...a.selections[c].titulaires, ...a.selections[c].remplacants, ...a.selections[c].remplacesBlesses].filter((id) => !absentAllStar(ligue.joueurs[id]));
   const fil = ['Accueil', 'Rookies', 'Rookies', '3 pts', '3 pts', '3 pts', 'Dunk', 'Dunk', 'Dunk', 'All-Star Game', 'All-Star Game'];
   return (
     <div style={{ display: 'grid', gap: 16 }}>

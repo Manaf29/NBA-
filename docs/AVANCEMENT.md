@@ -1015,3 +1015,4 @@ les saisons ; longueur de saison réglable.
 - Page All-Star avant l'annonce : cinq projeté selon le vote combiné (rangs fans / joueurs / médias), puis le vote des fans.
 - Test de draft assoupli (le n°1 d'une classe faible peut être sous 70), il bloquait la publication du site.
 - Formule de production des votes (MVP, All-NBA, All-Star, MVP ladder, prévisions) : un point vaut 1,2 et une passe 1,0 (avant : 1 et 1,4), rebond 0,9 inchangé. Décision du joueur : pas de bonus « leader de l'équipe », seules les stats et le bilan comptent.
+- All-Star : un sélectionné n'est remplacé que s'il ne sera pas rétabli le jour du match (`absentAllStar`) ; un joueur qui guérit ce jour-là ou simplement mis au repos par son équipe y va.
