@@ -39,7 +39,7 @@ const f1 = (x: number) => x.toFixed(1).replace('.', ',');
 
 function production(j: Joueur): number {
   const r = j.reference;
-  return r.pts + r.reb * 0.9 + r.pas * 1.4 + r.int * 2 + r.ctr * 1.6 - r.bp * 1.6;
+  return r.pts * 1.2 + r.reb * 0.9 + r.pas + r.int * 2 + r.ctr * 1.6 - r.bp * 1.6;
 }
 
 /** Publie (ou republie) les prévisions de la saison en cours. */

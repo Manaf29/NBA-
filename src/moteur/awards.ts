@@ -88,7 +88,8 @@ export function nomDirigeant(ligue: Ligue, equipeId: string, role: 'coach' | 'gm
 /** Production individuelle par match (points, rebonds, passes, efficacité, interceptions, contres, pertes). */
 export function production(m: Moyennes): number {
   const efficacite = (m.tsPct - 0.575) * m.pts * 1.5;
-  return m.pts + 0.9 * m.reb + 1.4 * m.ast + 2 * m.stl + 1.6 * m.blk - 1.6 * m.tov + efficacite;
+  // Un point marqué pèse plus qu'une passe décisive (1,2 contre 1), comme pour les votants réels.
+  return 1.2 * m.pts + 0.9 * m.reb + m.ast + 2 * m.stl + 1.6 * m.blk - 1.6 * m.tov + efficacite;
 }
 
 /**

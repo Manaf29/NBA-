@@ -1014,3 +1014,4 @@ les saisons ; longueur de saison réglable.
 - Joueurs de la semaine, joueurs du mois et rookies du mois : une news à chaque désignation (le mois fait la une, ou dès qu'un de tes joueurs est élu) et une notification « récompense » quand c'est un de tes joueurs.
 - Page All-Star avant l'annonce : cinq projeté selon le vote combiné (rangs fans / joueurs / médias), puis le vote des fans.
 - Test de draft assoupli (le n°1 d'une classe faible peut être sous 70), il bloquait la publication du site.
+- Formule de production des votes (MVP, All-NBA, All-Star, MVP ladder, prévisions) : un point vaut 1,2 et une passe 1,0 (avant : 1 et 1,4), rebond 0,9 inchangé. Décision du joueur : pas de bonus « leader de l'équipe », seules les stats et le bilan comptent.

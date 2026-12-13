@@ -297,7 +297,7 @@ export function publierLadder(ligue: Ligue, final: boolean): Ladder | null {
       const tov = s.tov / n;
       const ts = s.fga + s.fta ? s.pts / (2 * (s.fga + 0.44 * s.fta)) : 0;
       const pct = mjEq ? eq.v / mjEq : 0.5;
-      const production = (pts + 0.9 * reb + 1.5 * ast - 1.2 * tov) * p.stats + (1.8 * stl + 1.5 * blk) * p.defense + (ts - 0.58) * 60 * p.efficacite;
+      const production = (1.2 * pts + 0.9 * reb + ast - 1.2 * tov) * p.stats + (1.8 * stl + 1.5 * blk) * p.defense + (ts - 0.58) * 60 * p.efficacite;
       const score = production * (0.5 + 1.0 * Math.pow(pct, 1.2) * p.victoires) * (1 + rng.normale(0, 0.025));
       return { s, eq, pts, reb, ast, ts, score, eligible: s.mj >= Math.max(1, 0.7 * mjEq) };
     })
