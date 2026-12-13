@@ -2,6 +2,7 @@
 // jamais la note générale. Environ 100 journalistes votent, chacun avec ses petites préférences : le meilleur
 // dossier gagne le plus souvent, mais il y a de vrais débats. Le détail des votes est gardé.
 
+import palmaresReels from '../data/palmares_reels.json';
 import { saisonEquipe } from './records';
 import { gmDe } from './reconversion';
 import { classementConference, classementLigue } from './classement';
@@ -20,7 +21,12 @@ export const INFOS_AWARD: Record<TypeAward, { nom: string; court: string; criter
     court: '6e homme',
     critere: 'Remplaçant qui pèse vraiment, dans une équipe du top 6 de sa conférence (le classement compte fort).',
   },
-  mip: { nom: 'Meilleure progression (MIP)', court: 'MIP', critere: 'Joueur de rotation qui progresse (points surtout, puis rebonds et passes).' },
+  mip: {
+    nom: 'Meilleure progression (MIP)',
+    court: 'MIP',
+    critere:
+      'Progression sur un an : points (plus ils sont hauts, plus ils comptent), rebonds, passes, défense. Bonus pour une 1re sélection All-Star, petit poids du classement de l’équipe. Un joueur déjà à 23 pts n’est presque jamais élu.',
+  },
   roy: { nom: 'Rookie de l’année', court: 'ROY', critere: 'Stats d’abord, petit plus pour un rookie qui porte une équipe du top 5.' },
   coach: { nom: 'Coach de l’année', court: 'Coach', critere: 'Top 8 de la ligue : surprise par rapport aux prévisions et domination.' },
   gm: { nom: 'GM de l’année', court: 'GM', critere: 'Gestion : recrues qui apportent, développement, draft, attentes remplies, puis bilan.' },
@@ -340,20 +346,39 @@ export function calculerAwards(ligue: Ligue): ResultatAward[] {
     if (j.rookie) return null;
     return { pts: j.reference.pts, reb: j.reference.reb, ast: j.reference.pas, min: j.reference.min, stl: j.reference.int, blk: j.reference.ctr };
   };
+  // Un point gagné haut vaut plus : passer de 15 à 25 pts est plus dur que de 5 à 15 (0,8 sous 12 pts, 1 de 12 à 18, 1,25 au-delà).
+  const paliers = (x: number) => Math.min(x, 12) * 0.8 + Math.max(0, Math.min(x, 18) - 12) + Math.max(0, x - 18) * 1.25;
+  // Le MIP récompense un joueur de rotation qui progresse, pas une star installée : jusqu'à 22 pts l'an dernier, aucune pénalité ;
+  // dès 23 pts, le joueur ne garde que 10 % de son score, puis de moins en moins.
+  const dejaStar = (pts: number) => (pts < 23 ? 1 : Math.max(0.02, 0.1 - (pts - 23) * 0.025));
+  // Première sélection au All-Star cette saison (jamais All-Star avant, ni dans la réalité ni dans la partie) : +5 %.
+  const reelsAs = palmaresReels as unknown as Record<string, { allStar?: number }>;
+  const selectionne = (id: string, s: number) =>
+    (ligue.allStar ?? []).some(
+      (a) => a.saison === s && (['Est', 'Ouest'] as const).some((c) => a.selections[c].titulaires.includes(id) || a.selections[c].remplacants.includes(id)),
+    );
+  const premiereSelection = (id: string) =>
+    selectionne(id, saison) && !(reelsAs[id]?.allStar ?? 0) && !(ligue.allStar ?? []).some((a) => a.saison < saison && selectionne(id, a.saison));
+  // Le classement de l'équipe départage sans voler le trophée : ×1,08 dans le top 6, ×1 de 7 à 10, ×0,92 au-delà.
+  const facteurMip = (id: string) => {
+    const r = rangConf[id] ?? 15;
+    return r <= 6 ? 1.08 : r <= 10 ? 1 : 0.92;
+  };
   const mip = tri(
     eligibles
       .map((x) => {
         const a = avant(x.j);
-        if (!a || x.j.rookie) return null;
-        // Points ~60 %, rebonds et passes ~28 %, le reste (interceptions, contres, efficacité).
-        const dPts = x.m.pts - a.pts;
+        if (!a || x.j.rookie || x.m.min < 20) return null;
+        const dPts = paliers(x.m.pts) - paliers(a.pts);
         const dRa = x.m.reb - a.reb + (x.m.ast - a.ast);
         const dDef = x.m.stl - (a.stl ?? x.m.stl) + (x.m.blk - (a.blk ?? x.m.blk));
-        const gain = dPts * 1 + dRa * 0.47 + dDef * 1.2 + (x.m.tsPct - 0.56) * 6;
-        // Récompense des joueurs de rotation : une star déjà installée (~25 pts) n'est presque jamais élue.
-        const deja = a.pts >= 25 ? 0.1 : a.pts >= 21 ? 0.55 : 1;
-        if (x.m.min < 20) return null;
-        return cand(x, gain * deja * Math.min(1, x.m.min / 28), `${f1(a.pts)} → ${f1(x.m.pts)} pts · ${f1(x.m.reb)} reb · ${f1(x.m.ast)} pd`);
+        const gain = dPts + dRa * 0.47 + dDef * 1.2 + (x.m.tsPct - 0.56) * 6;
+        const bonus = premiereSelection(x.j.id) ? 1.05 : 1;
+        return cand(
+          x,
+          gain * dejaStar(a.pts) * Math.min(1, x.m.min / 28) * bonus * facteurMip(x.s.equipeId),
+          `${f1(a.pts)} → ${f1(x.m.pts)} pts · ${f1(x.m.reb)} reb · ${f1(x.m.ast)} pd`,
+        );
       })
       .filter((c): c is Candidat => !!c),
   );

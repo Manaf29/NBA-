@@ -1038,3 +1038,11 @@ les saisons ; longueur de saison réglable.
 - **Maillots de ton club** : un message te prévient quand un ancien joueur peut être honoré (Mon équipe › Club). La carte explique la règle tant qu'il n'y a personne (3 saisons au moins chez toi, ou légende du club).
 - **Badge All-Star** : petite étoile dorée à côté du nom de tout joueur déjà All-Star (avec le nombre de sélections), partout où un nom de joueur apparaît. Les favoris passent de l'étoile au cœur ♥.
 - **Messages** : chaque MVP ladder arrive en message. Un bouton principal mène à la bonne page : le bon onglet des récompenses (semaine, mois, rookie), l'onglet Club, ou l'article d'origine. Le joueur cité dans une transaction est le bon.
+
+### Nouveau calcul du MIP (validé avec le joueur)
+
+- Points gagnés par tranches : 0,8 par point sous 12 pts, 1 de 12 à 18, 1,25 au-delà (passer de 15 à 25 pts est plus dur que de 5 à 15). Rebonds et passes 0,47, interceptions et contres 1,2 chacun, adresse inchangée.
+- +5 % pour une toute première sélection au All-Star la saison du MIP.
+- Classement de l'équipe : ×1,08 dans le top 6 de la conférence, ×1 de 7 à 10, ×0,92 au-delà (départage sans voler le trophée).
+- Stars déjà installées : aucune pénalité jusqu'à 22 pts l'an dernier ; dès 23 pts, le joueur ne garde que 10 % de son score, puis 2,5 % de moins par point (minimum 2 %).
+- Écartés après discussion : bonus « devient titulaire » et bonus « devient meilleur marqueur de son équipe ».
