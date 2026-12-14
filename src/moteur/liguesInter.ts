@@ -3,6 +3,9 @@
 // clubs un par un (chacun répond selon ses moyens, son ambition et sa fidélité à sa ligue actuelle), tu invites ceux
 // qui sont partants, puis tu lances la ligue. Ensuite elle vit : une journée par semaine, playoffs, Final Four,
 // palmarès, revenus pour la NBA, rayonnement mondial, et des dossiers (concurrence, clubs en difficulté, candidats).
+// La NBA Africa League suit un autre modèle : ce n'est pas une affaire d'argent pour la NBA mais un projet de
+// développement. La NBA investit dans chaque club (académie, salle, diffusion), les clubs gagnent en visibilité et en
+// revenus, et les académies révèlent des talents que les recruteurs NBA viennent observer.
 
 import { publier } from './actualites';
 import { notifier } from './notifications';
@@ -42,6 +45,8 @@ export interface ClubInter {
   /** dernière rencontre (instant) */
   rencontre?: number;
   permanent?: boolean;
+  /** revenus annuels du club (M$), suivis pour la NBA Africa League */
+  revenusClub?: number;
 }
 
 export interface ConditionsInter {
@@ -51,6 +56,17 @@ export interface ConditionsInter {
   partage: number;
   /** nombre de places permanentes (les autres se jouent chaque saison) */
   permanentes: number;
+  /** ligue de développement : investissement de la NBA par club et par an (M$) */
+  investissement?: number;
+}
+
+/** Bilan des académies (NBA Africa League). */
+export interface AcademieInter {
+  /** jeunes formés au total */
+  formes: number;
+  /** prospects repérés par les recruteurs NBA au total */
+  reperes: number;
+  saisons: { saison: number; formes: number; reperes: number; revenusClubs: number; revelation?: string }[];
 }
 
 export interface MatchInter {
@@ -99,6 +115,7 @@ export interface LigueInter {
   revenus: number;
   rencontres: { semaine: number; n: number };
   journal: { quand: number; texte: string }[];
+  academie?: AcademieInter;
 }
 
 export interface ConfigLigueInter {
@@ -115,6 +132,9 @@ export interface ConfigLigueInter {
   cout: number;
   score: number;
   continent: string;
+  /** 'developpement' : la NBA investit au lieu de toucher une part des revenus */
+  modele?: 'developpement';
+  investissements?: number[];
 }
 
 export const CONFIG_INTER: Record<IdLigueInter, ConfigLigueInter> = {
@@ -137,14 +157,16 @@ export const CONFIG_INTER: Record<IdLigueInter, ConfigLigueInter> = {
     icone: '🌍',
     min: 10,
     max: 16,
-    droits: [15, 40, 80],
-    partages: [15, 25, 40],
+    droits: [0, 2, 5],
+    partages: [0, 0, 0],
     permanentes: [6, 10, 16],
     revenuParClub: 4,
     concurrente: 'la FIBA et la BAL',
     cout: 1,
-    score: 78,
+    score: 74,
     continent: 'africains',
+    modele: 'developpement',
+    investissements: [1, 3, 6],
   },
 };
 
@@ -221,9 +243,19 @@ export function ligueInter(ligue: Ligue, id: IdLigueInter): LigueInter {
     ligues[id] = {
       id,
       etape: 'projet',
-      conditions: { droitEntree: cfg.droits[1], partage: cfg.partages[1], permanentes: cfg.permanentes[1] },
+      conditions: {
+        droitEntree: cfg.droits[1],
+        partage: cfg.partages[1],
+        permanentes: cfg.permanentes[1],
+        ...(cfg.investissements ? { investissement: cfg.investissements[1] } : {}),
+      },
       clubs: CLUBS[id].map((m) => {
-        const o = id === 'afrique' || rng.chance(0.4) ? ORIGINES_INTER[rng.entier(0, ORIGINES_INTER.length - 1)] : ORIGINES_US;
+        const o =
+          id === 'afrique'
+            ? (ORIGINES_INTER.find((x) => x.pays.includes('SN')) ?? ORIGINES_INTER[0])
+            : rng.chance(0.4)
+              ? ORIGINES_INTER[rng.entier(0, ORIGINES_INTER.length - 1)]
+              : ORIGINES_US;
         const proprio = m.nouveau
           ? `un groupe mené par ${o.prenoms[rng.entier(0, o.prenoms.length - 1)]} ${o.noms[rng.entier(0, o.noms.length - 1)]}`
           : `${o.prenoms[rng.entier(0, o.prenoms.length - 1)]} ${o.noms[rng.entier(0, o.noms.length - 1)]}`;
@@ -235,8 +267,17 @@ export function ligueInter(ligue: Ligue, id: IdLigueInter): LigueInter {
       journal: [],
     };
   }
-  return ligues[id]!;
+  const li = ligues[id]!;
+  // Anciennes parties : la ligue africaine devient une ligue de développement.
+  if (CONFIG_INTER[id].modele === 'developpement' && li.conditions.investissement === undefined) {
+    const cfg = CONFIG_INTER[id];
+    li.conditions = { ...li.conditions, droitEntree: Math.min(li.conditions.droitEntree, cfg.droits[2]), partage: 0, investissement: cfg.investissements![1] };
+  }
+  if (CONFIG_INTER[id].modele === 'developpement') li.academie ??= { formes: 0, reperes: 0, saisons: [] };
+  return li;
 }
+
+export const estDeveloppement = (li: LigueInter) => CONFIG_INTER[li.id].modele === 'developpement';
 
 const membres = (li: LigueInter) => li.clubs.filter((x) => x.statut === 'membre');
 export const nomClub = (li: LigueInter, id: string) => li.clubs.find((x) => x.id === id)?.nom.replace(' (nouvelle franchise)', '') ?? id;
@@ -301,13 +342,16 @@ export function scoreClub(ligue: Ligue, li: LigueInter, club: ClubInter, bruit =
   const siege = siegeDe(ligue);
   const cfg = CONFIG_INTER[li.id];
   const cond = li.conditions;
-  const charge = cond.droitEntree / (cfg.droits[1] * Math.max(0.3, club.moyens / 62));
+  const dev = cfg.modele === 'developpement';
+  const charge = dev ? 1 + cond.droitEntree / Math.max(0.3, club.moyens / 62) / 40 : cond.droitEntree / (cfg.droits[1] * Math.max(0.3, club.moyens / 62));
   const persos: Record<PersoClub, number> = { ambitieux: 10, businessman: 4, prudent: -3, traditionnel: -5 };
   const permanent = club.popularite >= 70 && !club.nouveau ? (cond.permanentes >= cfg.permanentes[1] ? 5 : -9) : cond.permanentes >= cfg.permanentes[2] ? 3 : 0;
   const parts = {
     charge: -(charge - 1) * 24,
     fidelite: -club.fidelite * 0.28,
-    partage: -(cond.partage - cfg.partages[1]) * 0.55 * (club.personnalite === 'businessman' ? 1.5 : 1),
+    partage: dev
+      ? ((cond.investissement ?? 3) - 3) * (club.moyens < 50 ? 5 : 3)
+      : -(cond.partage - cfg.partages[1]) * 0.55 * (club.personnalite === 'businessman' ? 1.5 : 1),
     permanent,
   };
   const score =
@@ -326,7 +370,9 @@ export function scoreClub(ligue: Ligue, li: LigueInter, club: ClubInter, bruit =
   const raisons: Record<keyof typeof parts, string> = {
     charge: `Le droit d’entrée (${cond.droitEntree} M$) est au-dessus de nos moyens.`,
     fidelite: `Nous sommes très attachés à ${cfg.concurrente}. Partir serait une trahison pour nos supporters.`,
-    partage: `La NBA garderait ${cond.partage} % des revenus : c’est trop.`,
+    partage: dev
+      ? `Avec ${cond.investissement ?? 0} M$ par an, nous ne pouvons pas bâtir une vraie académie.`
+      : `La NBA garderait ${cond.partage} % des revenus : c’est trop.`,
     permanent:
       cond.permanentes < cfg.permanentes[1] ? 'Sans place permanente garantie, nous ne prendrons pas le risque.' : 'Nous voulons des garanties sportives.',
   };
@@ -422,9 +468,19 @@ export function lancerLigue(ligue: Ligue, id: IdLigueInter): string | null {
   const avantSaison = ligue.phase === 'intersaison' || ligue.phase === 'terminee' || !!ligue.preparation;
   li.saisonDebut = ligue.phase === 'terminee' ? ligue.saison + 1 : avantSaison ? ligue.saison : ligue.saison + 1;
   const droits = m.length * li.conditions.droitEntree;
-  // Les droits d'entrée vont aux propriétaires NBA ; le rayonnement suit.
-  siege.indicateurs.proprios = Math.min(100, siege.indicateurs.proprios + Math.min(6, droits / 1500));
-  siege.indicateurs.mondial = Math.min(100, siege.indicateurs.mondial + 4);
+  const dev = estDeveloppement(li);
+  if (dev) {
+    // Projet de développement : pas de recette pour la NBA, mais un vrai rayonnement.
+    const invest = li.conditions.investissement ?? 3;
+    siege.indicateurs.proprios = Math.max(0, siege.indicateurs.proprios - Math.min(3, (m.length * invest) / 30));
+    siege.indicateurs.image = Math.min(100, siege.indicateurs.image + 2 + invest / 3);
+    siege.indicateurs.joueurs = Math.min(100, siege.indicateurs.joueurs + 1.5);
+    siege.indicateurs.mondial = Math.min(100, siege.indicateurs.mondial + 5);
+  } else {
+    // Les droits d'entrée vont aux propriétaires NBA ; le rayonnement suit.
+    siege.indicateurs.proprios = Math.min(100, siege.indicateurs.proprios + Math.min(6, droits / 1500));
+    siege.indicateurs.mondial = Math.min(100, siege.indicateurs.mondial + 4);
+  }
   siege.projets[id] = `${cfg.nom} lancée (${m.length} clubs)`;
   noter(ligue, li, `${cfg.nom} lancée avec ${m.length} clubs : première saison en ${li.saisonDebut - 1}-${String(li.saisonDebut).slice(2)}.`);
   publier(ligue, {
@@ -435,7 +491,11 @@ export function lancerLigue(ligue: Ligue, id: IdLigueInter): string | null {
     texte: `${m.length} clubs (${m
       .slice(0, 6)
       .map((x) => nomClub(li, x.id))
-      .join(', ')}…) disputeront la première saison. ${droits.toLocaleString('fr-FR')} millions de dollars de droits d’entrée.`,
+      .join(', ')}…) disputeront la première saison. ${
+      dev
+        ? `Chaque club ouvre une académie : la NBA investira ${li.conditions.investissement ?? 3} M$ par club et par an (salles, formation, diffusion des matchs).`
+        : `${droits.toLocaleString('fr-FR')} millions de dollars de droits d’entrée.`
+    }`,
     importance: 3,
   });
   notifier(ligue, {
@@ -452,14 +512,16 @@ export function lancerLigue(ligue: Ligue, id: IdLigueInter): string | null {
       cle: `inter-conflit-${id}`,
       dep: 'juridique',
       titre: `${cfg.icone} ${cfg.concurrente[0].toUpperCase()}${cfg.concurrente.slice(1)} contre-attaque`,
-      texte: `Furieuse de voir partir ses clubs, ${cfg.concurrente} menace de sanctions les joueurs et les clubs de la ${cfg.nom} et saisit la justice. Les fédérations nationales hésitent.`,
+      texte: dev
+        ? `${cfg.concurrente[0].toUpperCase()}${cfg.concurrente.slice(1)} craint d’être marginalisée et menace de priver les joueurs de la ${cfg.nom} de leurs sélections nationales. Les fédérations hésitent.`
+        : `Furieuse de voir partir ses clubs, ${cfg.concurrente} menace de sanctions les joueurs et les clubs de la ${cfg.nom} et saisit la justice. Les fédérations nationales hésitent.`,
       echeance: instant(ligue) + 21,
       options: [
         {
           libelle: 'Négocier un accord (calendrier commun, indemnités)',
           effets: { image: 2, mondial: 1, proprios: -0.5 },
           cout: 2,
-          revenus: -Math.round(li.conditions.droitEntree * 0.04),
+          revenus: dev ? -2 : -Math.round(li.conditions.droitEntree * 0.04),
         },
         { libelle: 'Aller au tribunal', effets: { proprios: 1, image: -1.5, joueurs: -0.5 }, cout: 4 },
         { libelle: 'Ignorer : nos clubs sont libres', effets: { image: -2.5, mondial: -1, proprios: 0.5 } },
@@ -534,11 +596,24 @@ function nouvelleSaisonInter(ligue: Ligue, li: LigueInter) {
   // Revenus de la saison : popularité des clubs et part de la NBA.
   const siege = siegeDe(ligue);
   const cfg = CONFIG_INTER[li.id];
-  const brut = membres(li).reduce((s, x) => s + cfg.revenuParClub * (0.6 + x.popularite / 125), 0);
-  const revenus = Math.round(brut * (li.conditions.partage / 25) * (1 + (siege.indicateurs.mondial - 60) / 200));
+  let revenus: number;
+  if (estDeveloppement(li)) {
+    // La NBA investit dans chaque club ; les clubs, eux, gagnent de l'argent (billetterie, sponsors, diffusion).
+    const invest = li.conditions.investissement ?? 3;
+    for (const x of membres(li)) x.revenusClub = revenusDuClub(x, invest, siege.indicateurs.mondial);
+    revenus = -membres(li).length * invest;
+  } else {
+    const brut = membres(li).reduce((s, x) => s + cfg.revenuParClub * (0.6 + x.popularite / 125), 0);
+    revenus = Math.round(brut * (li.conditions.partage / 25) * (1 + (siege.indicateurs.mondial - 60) / 200));
+  }
   siege.revenus += revenus - li.revenus;
   li.revenus = revenus;
   noter(ligue, li, `Coup d’envoi de la saison ${ligue.saison} (${ids.length} clubs, ${li.courante.calendrier.length} journées).`);
+}
+
+/** Revenus annuels d'un club de la ligue de développement (M$). */
+export function revenusDuClub(x: ClubInter, invest: number, mondial: number): number {
+  return Math.round((x.moyens / 12 + x.popularite / 18 + invest * 0.6) * (1 + (mondial - 60) / 150) * 10) / 10;
 }
 
 function serie(li: LigueInter, rng: Aleatoire, a: string, b: string): SerieInter {
@@ -619,13 +694,52 @@ function cloturerSaisonInter(ligue: Ligue, li: LigueInter) {
     const club = li.clubs.find((x) => x.id === l.id);
     if (!club) return;
     const pct = l.v / Math.max(1, l.v + l.d);
-    club.popularite = Math.max(20, Math.min(99, club.popularite + (pct - 0.5) * 8 + (l.id === s.champion ? 4 : 0) + rng.normale(0, 1.5)));
-    club.niveau = Math.max(50, Math.min(82, club.niveau + (club.moyens - 60) / 60 + (i < 4 ? 0.5 : 0) + rng.normale(0, 1.2)));
+    const invest = estDeveloppement(li) ? (li.conditions.investissement ?? 3) : 0;
+    // Dans la ligue de développement, la visibilité (matchs diffusés, académies) fait grandir tous les clubs.
+    club.popularite = Math.max(20, Math.min(99, club.popularite + (pct - 0.5) * 8 + (l.id === s.champion ? 4 : 0) + invest * 0.6 + rng.normale(0, 1.5)));
+    club.niveau = Math.max(50, Math.min(82, club.niveau + (club.moyens - 60) / 60 + invest * 0.25 + (i < 4 ? 0.5 : 0) + rng.normale(0, 1.2)));
+    if (invest) club.moyens = Math.min(95, club.moyens + invest * 0.8 + club.popularite / 60);
   });
   const siege = siegeDe(ligue);
   siege.indicateurs.mondial = Math.min(100, siege.indicateurs.mondial + 1);
+  if (estDeveloppement(li)) bilanAcademies(ligue, li, rng);
   noter(ligue, li, `Saison ${s.saison} terminée : ${nomClub(li, s.champion!)} champion.`);
   dossierSaisonInter(ligue, siege, li, cl, rng);
+}
+
+const POSTES = ['meneur', 'arrière', 'ailier', 'ailier fort', 'pivot'];
+
+/** Fin de saison de la ligue de développement : jeunes formés, prospects repérés, une révélation à la une. */
+function bilanAcademies(ligue: Ligue, li: LigueInter, rng: Aleatoire) {
+  const siege = siegeDe(ligue);
+  const cfg = CONFIG_INTER[li.id];
+  const invest = li.conditions.investissement ?? 3;
+  const m = membres(li);
+  const formes = m.reduce((t) => t + Math.round(12 + invest * 4 + rng.normale(0, 3)), 0);
+  const reperes = Math.max(1, Math.round(m.length * (0.25 + invest * 0.08) + rng.normale(0, 1)));
+  const revenusClubs = Math.round(m.reduce((t, x) => t + (x.revenusClub ?? 0), 0));
+  const club = m[rng.entier(0, m.length - 1)];
+  const o = ORIGINES_INTER.find((x) => x.pays.includes('SN')) ?? ORIGINES_INTER[0];
+  const nom = `${o.prenoms[rng.entier(0, o.prenoms.length - 1)]} ${o.noms[rng.entier(0, o.noms.length - 1)]}`;
+  const revelation = club ? `${nom}, ${POSTES[rng.entier(0, 4)]} de ${rng.entier(17, 19)} ans (${nomClub(li, club.id)})` : undefined;
+  const a = (li.academie ??= { formes: 0, reperes: 0, saisons: [] });
+  a.formes += formes;
+  a.reperes += reperes;
+  a.saisons.push({ saison: ligue.saison, formes, reperes, revenusClubs, revelation });
+  if (a.saisons.length > 20) a.saisons.shift();
+  siege.indicateurs.mondial = Math.min(100, siege.indicateurs.mondial + 1 + invest / 6);
+  siege.indicateurs.image = Math.min(100, siege.indicateurs.image + 0.5 + invest / 6);
+  siege.indicateurs.joueurs = Math.min(100, siege.indicateurs.joueurs + 0.5);
+  noter(ligue, li, `Académies : ${formes} jeunes formés, ${reperes} prospects suivis par les recruteurs NBA. Les clubs ont gagné ${revenusClubs} M$.`);
+  if (revelation)
+    publier(ligue, {
+      type: 'evenement',
+      equipes: [],
+      joueurs: [],
+      titre: `${cfg.icone} La révélation des académies : ${nom}`,
+      texte: `Formé à l’académie de ${nomClub(li, club.id)}, ${revelation.split(', ')[1].replace(/ \(.*\)/, '')} attire déjà les recruteurs NBA. Cette saison, ${reperes} jeunes de la ${cfg.nom} ont été repérés et les clubs ont généré ${revenusClubs} M$ de revenus.`,
+      importance: 2,
+    });
 }
 
 /** Un dossier par saison : un club en difficulté, ou un candidat qui frappe à la porte. */
@@ -638,7 +752,7 @@ function dossierSaisonInter(ligue: Ligue, siege: Siege, li: LigueInter, cl: Lign
     .filter((x) => x.statut === 'partant' || x.statut === 'hesitant' || (x.statut === 'inconnu' && x.fidelite < 45))
     .sort((a, b) => b.popularite - a.popularite)[0];
   if (fragile && rng.chance(0.55) && cl.findIndex((l) => l.id === fragile.id) >= cl.length / 2) {
-    const aide = li.id === 'europe' ? 4 : 1;
+    const aide = li.id === 'europe' ? 4 : 2;
     ouvrirDossier(
       ligue,
       siege,
@@ -673,13 +787,15 @@ function dossierSaisonInter(ligue: Ligue, siege: Siege, li: LigueInter, cl: Lign
         cle: `inter-candidat-${li.id}-${ligue.saison}`,
         dep: 'international',
         titre: `${cfg.icone} ${nomClub(li, candidat.id)} veut rejoindre la ${cfg.nom}`,
-        texte: `${candidat.proprio} a vu le succès de la ligue et demande à la rejoindre la saison prochaine. Les clubs actuels craignent de partager le gâteau.`,
+        texte: estDeveloppement(li)
+          ? `${candidat.proprio} a vu les académies grandir et demande à rejoindre la ligue la saison prochaine. Il faudra financer une académie de plus.`
+          : `${candidat.proprio} a vu le succès de la ligue et demande à la rejoindre la saison prochaine. Les clubs actuels craignent de partager le gâteau.`,
         echeance: instant(ligue) + 20,
         options: [
           {
             libelle: 'Accepter : la ligue s’agrandit',
             effets: { mondial: 1.5, proprios: 0.5 },
-            revenus: Math.round(cfg.revenuParClub * 0.6 * (li.conditions.partage / 25)),
+            revenus: estDeveloppement(li) ? -(li.conditions.investissement ?? 3) : Math.round(cfg.revenuParClub * 0.6 * (li.conditions.partage / 25)),
             actions: [{ type: 'inter', inter: { op: 'admettre', ligue: li.id, club: candidat.id } }],
           },
           { libelle: 'Refuser : on garde une ligue fermée', effets: { mondial: -0.5, image: -0.5 } },
@@ -759,7 +875,7 @@ export function bonusMondialLigues(ligue: Ligue): number {
   for (const li of Object.values(ligues)) {
     if (!li) continue;
     if (li.etape === 'consultations') b += 1;
-    if (li.etape === 'active') b += li.id === 'europe' ? 4 : 3.5;
+    if (li.etape === 'active') b += li.id === 'europe' ? 4 : 3.5 + (li.conditions.investissement ?? 3) / 2;
   }
   return b;
 }

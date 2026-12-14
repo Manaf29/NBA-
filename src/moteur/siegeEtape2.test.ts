@@ -4,7 +4,7 @@ import { coachParDefaut } from './coach';
 import { deciderDossier, dossiersOuverts, siegeDe } from './siege';
 import { audiencesDe, moyenneNationale } from './audiences';
 import { finSaisonTV, lancerAppelOffres, totalTV, tvDe } from './droitsTV';
-import { CONFIG_INTER, inviter, lancerLigue, lancerProjet, ligueInter, rencontrer } from './liguesInter';
+import { CONFIG_INTER, inviter, lancerLigue, lancerProjet, ligueInter, rencontrer, scoreClub } from './liguesInter';
 
 const partie = (graine = 5) => nouvellePartie('', graine, {}, { ...coachParDefaut(), nom: 'Test' }, { mode: 'commissaire' });
 const recommandations = (l: ReturnType<typeof partie>) => {
@@ -99,5 +99,25 @@ describe('mode Commissaire : audiences, droits TV, expansion, ligues internation
     expect(li.palmares.length).toBe(1);
     expect(li.revenus).toBeGreaterThan(100);
     expect(li.courante?.champion).toBeTruthy();
+  });
+
+  it('NBA Africa League : un projet de développement, la NBA investit et les clubs gagnent de l’argent', () => {
+    const l = partie(12);
+    const li = ligueInter(l, 'afrique');
+    expect(li.conditions.investissement).toBe(3);
+    const club = li.clubs.find((c) => c.moyens < 50)!;
+    li.conditions.investissement = 1;
+    const peu = scoreClub(l, li, club).score;
+    li.conditions.investissement = 6;
+    expect(scoreClub(l, li, club).score).toBeGreaterThan(peu + 10);
+    li.conditions.investissement = 3;
+    expect(lancerProjet(l, 'afrique')).toBeNull();
+    for (const c of li.clubs.slice(0, 10)) c.statut = 'membre';
+    expect(lancerLigue(l, 'afrique')).toBeNull();
+    const avant = siegeDe(l).revenus;
+    simulerJours(l, 14);
+    expect(li.revenus).toBe(-30);
+    expect(siegeDe(l).revenus).toBeLessThan(avant);
+    expect(li.clubs.filter((c) => c.statut === 'membre').every((c) => (c.revenusClub ?? 0) > 0)).toBe(true);
   });
 });

@@ -1211,3 +1211,9 @@ les saisons ; longueur de saison réglable.
   - Revenus et dossiers : la ligue rapporte des revenus annuels à la NBA et fait monter la popularité mondiale. Dossiers : contre-attaque de la ligue concurrente, club en faillite, candidat qui veut entrer.
 - **Interface** : pages « Audiences et popularité » et « Droits TV » (Siège), « Expansion (pilotage) » (Ligue), « NBA Europe et NBA Africa » (International). Le bureau affiche un résumé des grands chantiers.
 - Tests : `siegeEtape2.test.ts` (audiences, appel d'offres, expansion sur une saison, NBA Europe sur deux saisons).
+
+### Ajustements (Messages, Afrique, droits TV)
+
+- **Messages** : juste après « Mon bureau » dans la rubrique Siège.
+- **NBA Africa League = projet de développement** : la NBA n'y gagne pas d'argent, elle investit (1, 3 ou 6 M$ par club et par an, droit d'entrée symbolique de 0 à 5 M$). Plus l'investissement est fort, plus les clubs modestes sont partants. Chaque saison : les clubs gagnent en popularité, en moyens et en revenus (suivis club par club), les académies forment des jeunes, les recruteurs NBA repèrent des prospects et une « révélation » fait la une. Effets : image, rayonnement mondial et joueurs en hausse, propriétaires un peu réticents (coût). Les anciennes parties passent automatiquement à ce modèle.
+- **Droits TV** : les contrats en place (ESPN, NBC, Amazon et les contrats étrangers) se terminent après 2 saisons (2028 ; la France après 2027). Les appels d'offres s'ouvrent pendant la dernière saison d'un contrat, étalés (un nouveau tous les 8 jours à partir du jour 30, les plus gros d'abord). Durées proposées : 3 à 6 ans aux États-Unis, 2 à 4 ans à l'étranger. Les anciennes parties sont migrées (contrats de départ ramenés à 2028).

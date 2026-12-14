@@ -229,7 +229,7 @@ function BoutonAppel({ marche, contrat }: { marche: ContratTV['marche']; contrat
   const [msg, setMsg] = useState<string | null>(null);
   const reste = contrat ? contrat.fin - ligue.saison : 0;
   if (contrat?.suivant) return null;
-  if (contrat && (contrat.marche === 'us' ? reste > 2 : reste > 1)) return null;
+  if (contrat && reste > 1) return null;
   return (
     <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
       <button
@@ -279,8 +279,8 @@ export function DroitsTV() {
       </div>
       <p className="sous-titre" style={{ margin: 0 }}>
         Chaque diffuseur juge ses audiences par rapport à ce qu’il attendait de ses soirées. Ravi, il propose de prolonger plus cher ; furieux, il réclame une
-        baisse, et aux États-Unis il peut même activer sa clause de sortie. Les contrats nationaux se renégocient deux saisons avant la fin, les contrats
-        étrangers la dernière saison : ton département des médias t’apporte alors les offres.
+        baisse, et aux États-Unis il peut même activer sa clause de sortie. Les contrats se renégocient pendant leur dernière saison (ou un an avant, à ta
+        demande) : ton département des médias t’apporte alors les offres.
       </p>
       <h3 style={{ margin: '4px 0 0' }}>🇺🇸 Les diffuseurs nationaux</h3>
       <div className="grille">

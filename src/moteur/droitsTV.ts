@@ -166,20 +166,20 @@ export const DIFFUSEURS: Diffuseur[] = [
 export const diffuseur = (id: string): Diffuseur => DIFFUSEURS.find((d) => d.id === id) ?? { ...DIFFUSEURS[0], id, nom: id, chaine: id };
 
 export const MARCHES: Record<Marche, { nom: string; drapeau: string; valeur: number; duree: [number, number] }> = {
-  us: { nom: 'États-Unis', drapeau: '🇺🇸', valeur: 0, duree: [8, 11] },
-  chine: { nom: 'Chine', drapeau: '🇨🇳', valeur: 300, duree: [4, 6] },
-  canada: { nom: 'Canada', drapeau: '🇨🇦', valeur: 140, duree: [5, 8] },
-  europe: { nom: 'Europe (Allemagne, Italie, Espagne…)', drapeau: '🇪🇺', valeur: 70, duree: [3, 5] },
-  amlat: { nom: 'Amérique latine', drapeau: '🌎', valeur: 45, duree: [3, 5] },
-  japon: { nom: 'Japon', drapeau: '🇯🇵', valeur: 35, duree: [3, 5] },
-  royaumeuni: { nom: 'Royaume-Uni', drapeau: '🇬🇧', valeur: 30, duree: [3, 5] },
-  philippines: { nom: 'Philippines', drapeau: '🇵🇭', valeur: 30, duree: [3, 5] },
-  france: { nom: 'France', drapeau: '🇫🇷', valeur: 25, duree: [3, 5] },
-  bresil: { nom: 'Brésil', drapeau: '🇧🇷', valeur: 25, duree: [3, 5] },
-  australie: { nom: 'Australie', drapeau: '🇦🇺', valeur: 20, duree: [3, 5] },
-  inde: { nom: 'Inde', drapeau: '🇮🇳', valeur: 15, duree: [3, 5] },
-  moyenorient: { nom: 'Moyen-Orient', drapeau: '🌙', valeur: 15, duree: [3, 5] },
-  afrique: { nom: 'Afrique', drapeau: '🌍', valeur: 10, duree: [3, 5] },
+  us: { nom: 'États-Unis', drapeau: '🇺🇸', valeur: 0, duree: [3, 6] },
+  chine: { nom: 'Chine', drapeau: '🇨🇳', valeur: 300, duree: [2, 4] },
+  canada: { nom: 'Canada', drapeau: '🇨🇦', valeur: 140, duree: [2, 4] },
+  europe: { nom: 'Europe (Allemagne, Italie, Espagne…)', drapeau: '🇪🇺', valeur: 70, duree: [2, 4] },
+  amlat: { nom: 'Amérique latine', drapeau: '🌎', valeur: 45, duree: [2, 4] },
+  japon: { nom: 'Japon', drapeau: '🇯🇵', valeur: 35, duree: [2, 4] },
+  royaumeuni: { nom: 'Royaume-Uni', drapeau: '🇬🇧', valeur: 30, duree: [2, 4] },
+  philippines: { nom: 'Philippines', drapeau: '🇵🇭', valeur: 30, duree: [2, 4] },
+  france: { nom: 'France', drapeau: '🇫🇷', valeur: 25, duree: [2, 4] },
+  bresil: { nom: 'Brésil', drapeau: '🇧🇷', valeur: 25, duree: [2, 4] },
+  australie: { nom: 'Australie', drapeau: '🇦🇺', valeur: 20, duree: [2, 4] },
+  inde: { nom: 'Inde', drapeau: '🇮🇳', valeur: 15, duree: [2, 4] },
+  moyenorient: { nom: 'Moyen-Orient', drapeau: '🌙', valeur: 15, duree: [2, 4] },
+  afrique: { nom: 'Afrique', drapeau: '🌍', valeur: 10, duree: [2, 4] },
 };
 export const ORDRE_MARCHES = Object.keys(MARCHES) as Marche[];
 
@@ -241,6 +241,8 @@ export interface EtatTV {
   saison: number;
   /** appels d'offres en cours (clé → tour) */
   enchères?: Record<string, number>;
+  /** 2 : contrats de départ ramenés à deux saisons */
+  version?: number;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -264,7 +266,7 @@ function contratsInitiaux(saison: number): ContratTV[] {
       lot: 'Lot A — ESPN / ABC',
       diffuseur: 'espn',
       montant: 2600,
-      fin: 2036,
+      fin: 2028,
       grille: [
         { jour: 3, n: 2 },
         { jour: 5, n: 2 },
@@ -281,7 +283,7 @@ function contratsInitiaux(saison: number): ContratTV[] {
       lot: 'Lot B — NBC / Peacock',
       diffuseur: 'nbc',
       montant: 2500,
-      fin: 2036,
+      fin: 2028,
       grille: [
         { jour: 2, n: 2 },
         { jour: 0, n: 1, type: 'premium' },
@@ -296,28 +298,34 @@ function contratsInitiaux(saison: number): ContratTV[] {
       lot: 'Lot C — Prime Video',
       diffuseur: 'amazon',
       montant: 1800,
-      fin: 2036,
+      fin: 2028,
       grille: [{ jour: 4, n: 2 }],
       playin: true,
       playoffs: 0.8,
     }),
-    c({ id: 'intl-chine', marche: 'chine', lot: 'Chine', diffuseur: 'tencent', montant: 300, fin: 2030 }),
-    c({ id: 'intl-canada', marche: 'canada', lot: 'Canada', diffuseur: 'rogers', montant: 140, fin: 2031 }),
-    c({ id: 'intl-europe', marche: 'europe', lot: 'Europe', diffuseur: 'dazn', montant: 70, fin: 2029 }),
-    c({ id: 'intl-amlat', marche: 'amlat', lot: 'Amérique latine', diffuseur: 'espnint', montant: 45, fin: 2030 }),
+    c({ id: 'intl-chine', marche: 'chine', lot: 'Chine', diffuseur: 'tencent', montant: 300, fin: 2028 }),
+    c({ id: 'intl-canada', marche: 'canada', lot: 'Canada', diffuseur: 'rogers', montant: 140, fin: 2028 }),
+    c({ id: 'intl-europe', marche: 'europe', lot: 'Europe', diffuseur: 'dazn', montant: 70, fin: 2028 }),
+    c({ id: 'intl-amlat', marche: 'amlat', lot: 'Amérique latine', diffuseur: 'espnint', montant: 45, fin: 2028 }),
     c({ id: 'intl-japon', marche: 'japon', lot: 'Japon', diffuseur: 'rakuten', montant: 35, fin: 2028 }),
     c({ id: 'intl-royaumeuni', marche: 'royaumeuni', lot: 'Royaume-Uni', diffuseur: 'sky', montant: 30, fin: 2028 }),
-    c({ id: 'intl-philippines', marche: 'philippines', lot: 'Philippines', diffuseur: 'cignal', montant: 30, fin: 2030 }),
+    c({ id: 'intl-philippines', marche: 'philippines', lot: 'Philippines', diffuseur: 'cignal', montant: 30, fin: 2028 }),
     c({ id: 'intl-france', marche: 'france', lot: 'France', diffuseur: 'bein', montant: 25, fin: 2027 }),
-    c({ id: 'intl-australie', marche: 'australie', lot: 'Australie', diffuseur: 'kayo', montant: 20, fin: 2031 }),
-    c({ id: 'intl-afrique', marche: 'afrique', lot: 'Afrique', diffuseur: 'canalplus', montant: 10, fin: 2029 }),
+    c({ id: 'intl-australie', marche: 'australie', lot: 'Australie', diffuseur: 'kayo', montant: 20, fin: 2028 }),
+    c({ id: 'intl-afrique', marche: 'afrique', lot: 'Afrique', diffuseur: 'canalplus', montant: 10, fin: 2028 }),
   ];
 }
 
 export function tvDe(ligue: Ligue): EtatTV {
   const siege = siegeDe(ligue);
   // Les montants de départ font déjà partie des revenus de la ligue.
-  siege.tv ??= { contrats: contratsInitiaux(Math.max(2027, siege.mandat.debut)), archives: [], saison: ligue.saison };
+  siege.tv ??= { contrats: contratsInitiaux(Math.max(2027, siege.mandat.debut)), archives: [], saison: ligue.saison, version: 2 };
+  // Anciennes parties : les contrats de départ (jusqu'en 2036…) sont ramenés à deux saisons.
+  if ((siege.tv.version ?? 1) < 2) {
+    siege.tv.version = 2;
+    const limite = Math.max(2028, ligue.saison + (ligue.phase === 'intersaison' ? 0 : 1));
+    for (const c of siege.tv.contrats) if (!c.suivant && c.debut <= 2026 && c.fin > limite) c.fin = limite;
+  }
   return siege.tv;
 }
 
@@ -586,7 +594,7 @@ export function lancerAppelOffres(ligue: Ligue, marche: Marche, contratId?: stri
   const contrat = contratId ? tv.contrats.find((c) => c.id === contratId) : tv.contrats.find((c) => c.marche === marche && marche !== 'us');
   if (contrat?.suivant) return 'Le prochain contrat est déjà signé.';
   if (contrat && marche !== 'us' && contrat.fin - ligue.saison > 1) return 'Le contrat en cours court encore plus d’un an : trop tôt pour un appel d’offres.';
-  if (contrat && marche === 'us' && contrat.fin - ligue.saison > 2) return 'Le contrat national court encore : il se renégocie deux saisons avant la fin.';
+  if (contrat && marche === 'us' && contrat.fin - ligue.saison > 1) return 'Le contrat national court encore : il se renégocie pendant sa dernière saison.';
   const cle = `ao-${contrat?.id ?? marche}-${ligue.saison}-${tour}`;
   if (siege.vus.includes(cle)) return 'Un appel d’offres est déjà en cours pour ce marché.';
   const rng = rngTV(ligue, cle);
@@ -729,12 +737,12 @@ function annoncer(ligue: Ligue, titre: string, montant: number, debut: number, f
 
 /** Chaque jour : les appels d'offres qui doivent s'ouvrir. */
 export function journeeTV(ligue: Ligue): void {
-  if (ligue.phase !== 'saison' || ligue.jour < 40) return;
+  if (ligue.phase !== 'saison' || ligue.jour < 30) return;
   const tv = tvDe(ligue);
-  for (const c of tv.contrats) {
-    if (c.suivant) continue;
-    const reste = c.fin - ligue.saison;
-    if ((c.marche === 'us' && reste <= 1) || (c.marche !== 'us' && reste <= 0)) {
+  // Les appels d'offres de la dernière saison s'étalent : un nouveau tous les 10 jours environ.
+  const aOuvrir = tv.contrats.filter((c) => c.fin - ligue.saison <= 0).sort((a, b) => b.montant - a.montant);
+  for (const [i, c] of aOuvrir.entries()) {
+    if (!c.suivant && ligue.jour >= 30 + i * 8) {
       const cle = `ao-${c.id}-${ligue.saison}-1`;
       if (!siegeDe(ligue).vus.includes(cle)) lancerAppelOffres(ligue, c.marche, c.id);
     }
@@ -784,7 +792,7 @@ export function finSaisonTV(ligue: Ligue): string[] {
     const reste = c.fin - ligue.saison;
     if (c.suivant || reste < 1) continue;
     const d = diffuseur(c.diffuseur);
-    if (c.satisfaction >= 84 && reste <= (c.marche === 'us' ? 4 : 2)) {
+    if (c.satisfaction >= 84 && reste <= 2) {
       const annees = c.marche === 'us' ? rng.entier(3, 5) : rng.entier(2, 3);
       const montant = Math.round(c.montant * rng.entre(1.12, 1.25));
       ouvrirDossier(

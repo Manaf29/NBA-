@@ -1016,16 +1016,15 @@ function dossierAfrique(ligue: Ligue, siege: Siege, rng: Aleatoire) {
     {
       cle: `afrique-${ligue.saison}`,
       dep: 'international',
-      titre: 'Basketball Africa League : passer à la vitesse supérieure ?',
+      titre: 'Afrique : un grand projet de développement du basket ?',
       texte:
-        'La BAL (12 clubs, de Dakar à Kigali) grandit vite. Le département international propose d’investir : nouvelles salles, académies, diffusion. C’est la première pierre d’une vraie ligue africaine : le grand plan ouvre les consultations pour une NBA Africa League.',
+        'Le talent est partout en Afrique, les moyens beaucoup moins. Le département international propose un projet de développement, pas une affaire d’argent : des académies dans chaque club, des salles, la diffusion des matchs pour donner de la visibilité aux clubs et aux joueurs, et des clubs qui gagnent enfin leur vie. Le grand plan ouvre les consultations pour une NBA Africa League.',
       echeance: instant(ligue) + 25,
       options: [
         {
-          libelle: 'Grand plan Afrique (académies + diffusion)',
-          effets: { mondial: 5, image: 3, proprios: -1 },
+          libelle: 'Grand plan Afrique (académies, visibilité, aide aux clubs)',
+          effets: { mondial: 5, image: 4, joueurs: 1, proprios: -1 },
           cout: 8,
-          revenus: 15,
           actions: [
             { type: 'projet', projet: 'afrique', etat: 'Grand plan lancé' },
             { type: 'inter', inter: { op: 'demarrer', ligue: 'afrique' } },

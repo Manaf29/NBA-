@@ -9,6 +9,7 @@ import {
   audienceInter,
   changerConditions,
   classementInter,
+  estDeveloppement,
   inviter,
   lancerLigue,
   lancerProjet,
@@ -245,7 +246,8 @@ function Consultations({ li }: { li: LigueInter }) {
     setMsg(f() ?? ok ?? null);
     await actualiser();
   };
-  const choix = (cle: 'droitEntree' | 'partage' | 'permanentes', valeurs: number[], libelle: (x: number) => string) => (
+  const dev = estDeveloppement(li);
+  const choix = (cle: 'droitEntree' | 'partage' | 'permanentes' | 'investissement', valeurs: number[], libelle: (x: number) => string) => (
     <select
       className="btn"
       value={li.conditions[cle]}
@@ -267,19 +269,34 @@ function Consultations({ li }: { li: LigueInter }) {
             <span>Droit d’entrée par club</span>
             {choix('droitEntree', cfg.droits, (x) => `${x} M$`)}
           </label>
-          <label className="champ-tactique">
-            <span>Part des revenus pour la NBA</span>
-            {choix('partage', cfg.partages, (x) => `${x} %`)}
-          </label>
+          {dev ? (
+            <label className="champ-tactique">
+              <span>Investissement NBA par club et par an</span>
+              {choix('investissement', cfg.investissements ?? [], (x) => `${x} M$`)}
+            </label>
+          ) : (
+            <label className="champ-tactique">
+              <span>Part des revenus pour la NBA</span>
+              {choix('partage', cfg.partages, (x) => `${x} %`)}
+            </label>
+          )}
           <label className="champ-tactique">
             <span>Places permanentes</span>
             {choix('permanentes', cfg.permanentes, (x) => `${x} clubs`)}
           </label>
         </div>
-        <p className="sous-titre">
-          Un droit d’entrée élevé rapporte aux propriétaires NBA mais écarte les clubs modestes ; une grosse part pour la NBA rapporte chaque année mais froisse
-          les hommes d’affaires ; les grands clubs historiques veulent des places permanentes.
-        </p>
+        {dev ? (
+          <p className="sous-titre">
+            Ici, la NBA ne cherche pas à gagner de l’argent : elle investit. Chaque million par club finance l’académie, la salle et la diffusion des matchs.
+            Plus l’investissement est fort, plus les clubs modestes sont partants, plus ils gagnent en visibilité et en revenus, et plus les académies révèlent
+            de talents. Le droit d’entrée reste symbolique.
+          </p>
+        ) : (
+          <p className="sous-titre">
+            Un droit d’entrée élevé rapporte aux propriétaires NBA mais écarte les clubs modestes ; une grosse part pour la NBA rapporte chaque année mais
+            froisse les hommes d’affaires ; les grands clubs historiques veulent des places permanentes.
+          </p>
+        )}
       </Carte>
       <Carte
         titre={`🤝 Les clubs (${membres.length} engagés, ${cfg.min} minimum, ${cfg.max} maximum)`}
@@ -345,14 +362,36 @@ function LigueActive({ li }: { li: LigueInter }) {
   const cl = classementInter(li);
   const membres = li.clubs.filter((c) => c.statut === 'membre');
   const dernier = s?.resultats[s.resultats.length - 1] ?? [];
+  const dev = estDeveloppement(li);
+  const revenusClubs = membres.reduce((t, c) => t + (c.revenusClub ?? 0), 0);
   return (
     <>
       <div className="siege-indicateurs">
-        <div className="siege-indicateur">
-          <div className="sous-titre">💵 Revenus pour la NBA</div>
-          <div className="siege-valeur">{li.revenus} M$</div>
-          <div className="sous-titre">par an · {li.conditions.partage} % des revenus</div>
-        </div>
+        {dev ? (
+          <>
+            <div className="siege-indicateur">
+              <div className="sous-titre">🤲 Investissement de la NBA</div>
+              <div className="siege-valeur">{membres.length * (li.conditions.investissement ?? 3)} M$</div>
+              <div className="sous-titre">par an · {li.conditions.investissement ?? 3} M$ par club</div>
+            </div>
+            <div className="siege-indicateur">
+              <div className="sous-titre">💰 Revenus des clubs</div>
+              <div className="siege-valeur">{Math.round(revenusClubs)} M$</div>
+              <div className="sous-titre">par an, billetterie, sponsors et diffusion</div>
+            </div>
+            <div className="siege-indicateur">
+              <div className="sous-titre">🎓 Académies</div>
+              <div className="siege-valeur">{li.academie?.formes ?? 0}</div>
+              <div className="sous-titre">jeunes formés · {li.academie?.reperes ?? 0} repérés par la NBA</div>
+            </div>
+          </>
+        ) : (
+          <div className="siege-indicateur">
+            <div className="sous-titre">💵 Revenus pour la NBA</div>
+            <div className="siege-valeur">{li.revenus} M$</div>
+            <div className="sous-titre">par an · {li.conditions.partage} % des revenus</div>
+          </div>
+        )}
         <div className="siege-indicateur">
           <div className="sous-titre">🏀 Clubs</div>
           <div className="siege-valeur">{membres.length}</div>
@@ -439,12 +478,53 @@ function LigueActive({ li }: { li: LigueInter }) {
           </Carte>
         </div>
       )}
+      {dev && membres.length > 0 && (
+        <Carte titre="🏟️ Les clubs et leurs académies">
+          <div className="table-defile">
+            <table>
+              <thead>
+                <tr>
+                  <th className="gauche">Club</th>
+                  <th>Popularité</th>
+                  <th>Moyens</th>
+                  <th>Revenus</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...membres]
+                  .sort((a, b) => (b.revenusClub ?? 0) - (a.revenusClub ?? 0))
+                  .map((c) => (
+                    <tr key={c.id}>
+                      <td className="gauche">
+                        {nomClub(li, c.id)} <span className="sous-titre">{c.pays}</span>
+                      </td>
+                      <td>{Math.round(c.popularite)}</td>
+                      <td>{Math.round(c.moyens)}</td>
+                      <td>{c.revenusClub !== undefined ? `${c.revenusClub.toFixed(1).replace('.', ',')} M$` : '–'}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+          {(li.academie?.saisons.length ?? 0) > 0 && (
+            <ul className="liste-simple">
+              {[...li.academie!.saisons].reverse().map((a) => (
+                <li key={a.saison}>
+                  {nomSaison(a.saison)} : {a.formes} jeunes formés, {a.reperes} repérés, {a.revenusClubs} M$ de revenus pour les clubs
+                  {a.revelation ? ` · révélation : ${a.revelation}` : ''}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Carte>
+      )}
       {li.palmares.length > 0 && (
         <Carte titre="🏆 Palmarès">
           <ul className="liste-simple">
             {[...li.palmares].reverse().map((p) => (
               <li key={p.saison}>
-                {nomSaison(p.saison)} : <strong>{nomClub(li, p.champion)}</strong> (finale contre {nomClub(li, p.finaliste)}) · {p.revenus} M$ pour la NBA
+                {nomSaison(p.saison)} : <strong>{nomClub(li, p.champion)}</strong> (finale contre {nomClub(li, p.finaliste)}) ·{' '}
+                {dev ? `${-p.revenus} M$ investis par la NBA` : `${p.revenus} M$ pour la NBA`}
               </li>
             ))}
           </ul>
@@ -480,8 +560,9 @@ export function LiguesInter() {
             </p>
           ) : (
             <p>
-              Faire de la Basketball Africa League une vraie ligue NBA : les clubs historiques (Petro de Luanda, Al Ahly, AS Douanes…) et de nouvelles
-              franchises à Lagos, Nairobi, Lomé, Kinshasa, Accra ou Johannesburg.
+              Un projet de développement, pas une affaire d’argent : une académie dans chaque club, des salles, la diffusion des matchs pour donner de la
+              visibilité aux clubs et aux joueurs, et des clubs qui gagnent enfin leur vie. Avec les clubs historiques (Petro de Luanda, Al Ahly, AS Douanes…)
+              et de nouvelles franchises à Lagos, Nairobi, Lomé, Kinshasa, Accra ou Johannesburg.
             </p>
           )}
           <p className="sous-titre">

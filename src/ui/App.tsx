@@ -89,13 +89,13 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
     icone: '🏛️',
     pages: [
       { page: 'tableau', nom: 'Mon bureau' },
+      { page: 'messages', nom: 'Messages' },
       { page: 'dossiers', nom: '📁 Dossiers' },
       { page: 'agenda', nom: '🗓️ Agenda' },
       { page: 'rapports', nom: '🗂️ Rapports' },
       { page: 'siege', nom: '👔 Équipe de direction' },
       { page: 'audiences', nom: '📺 Audiences et popularité' },
       { page: 'droitstv', nom: '💰 Droits TV' },
-      { page: 'messages', nom: 'Messages' },
     ],
   },
   {
