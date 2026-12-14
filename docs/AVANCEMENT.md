@@ -1164,3 +1164,36 @@ les saisons ; longueur de saison réglable.
   - Un bouton « Toutes » affiche une seule liste. On peut trier par note, bilan, masse salariale, place sous le cap ou jeunesse.
 - **Effectif maximum : 16 contrats standard** au lieu de 15 (les two-way ne comptent pas). La règle est centralisée dans `EFFECTIF_MAX` (contrats.ts) et vaut pour la free agency, les échanges, l'IA et le début de saison.
 - **Test des finances** : borne de revenus passée de 520 à 560 M$. Un gros marché qui va en finale de conférence dépasse 520 M$ (matchs à domicile en plus).
+
+### Mode Commissaire — étape 1 : le siège de la ligue
+
+- **Nouveau mode de jeu** (au choix en créant une partie) : 🏛️ Commissaire de la NBA. Tu n'as aucune équipe et tu diriges la ligue depuis le siège. Point de départ : la NBA d'aujourd'hui (2026-27), difficulté normale.
+- **Moteur sans équipe** : `equipeJoueur = ''` et `ligue.mode = 'commissaire'`.
+  - Pas de présaison, de conférences de presse, de rendez-vous avec le proprio ni de bilan de coach.
+  - Les messages d'équipe sont filtrés : en mode Commissaire, seuls arrivent ceux du siège (nouvelle catégorie 🏛️) et ceux de la ligue.
+  - Il n'y a plus d'action obligatoire. Draft, free agency et été se jouent comme d'habitude, toutes les équipes sont gérées par l'IA. Des saisons complètes ont été simulées sans erreur.
+- **Le siège** (`siege.ts`) : neuf départements, chacun avec son directeur.
+  - Les départements : cabinet (chef de cabinet), opérations basket, arbitrage, finances, médias et droits TV, calendrier et événements, international, juridique et syndicat, communication.
+  - Chaque directeur a un nom, un âge, un parcours, une personnalité (prudent, audacieux, diplomate, franc, innovant), une compétence, un moral, un salaire et un contrat.
+  - On peut le prolonger, le remercier (indemnité) ou recruter un des 3 candidats du poste (renouvelés chaque été). Un poste vacant est tenu par intérim, en moins bien.
+  - Le budget du siège (45 M$ par an) paie les salaires et les missions.
+- **Dossiers** : les directeurs apportent les dossiers avec leur recommandation et leur avis.
+  - La recommandation dépend de leur compétence (un directeur moyen se trompe plus souvent) et de leur personnalité.
+  - Chaque option affiche ses effets attendus en flèches. Sans décision à l'échéance, le cabinet applique la recommandation.
+  - Un directeur dont on ignore l'avis perd le moral ; trop bas, il démissionne.
+  - Liste des dossiers : affiches de Noël (les matchs sont vraiment déplacés au 25 décembre quand c'est possible), match délocalisé (Paris, Londres, Mexico…), ville hôte de l'All-Star dans 2 ans (vraiment appliquée), bagarres (vraies suspensions), polémiques d'arbitrage (après un match serré), tanking, star au repos un soir de match télévisé, paris sportifs, partage des revenus, taxe de luxe, offre de streaming, diffuseur national, NBA Cares, critique des arbitres par une star, plan Afrique (BAL), propriétaires de clubs européens (projet NBA Europe), santé des joueurs avec la NBPA (moins de blessures dans toute la ligue si on accepte), revenus et plafond.
+- **Missions** : on peut en confier une à chaque directeur.
+  - Exemples : audit des finances, sponsors, formation des arbitres, droits TV à l'étranger, réseaux sociaux, rencontre avec le syndicat, sondage des propriétaires, étude NBA Europe, tournée Afrique/Asie, étude d'un changement de règle, calendrier optimisé, note de synthèse.
+  - La réussite dépend de la compétence. Chaque mission se termine par un rapport.
+- **Indicateurs** : audiences, propriétaires, joueurs (NBPA), image, arbitrage, popularité mondiale, plus les revenus de la ligue (12,4 G$ au départ).
+  - Chaque semaine, ils évoluent vers une cible qui dépend du suspense du classement, de la compétence du département concerné et des projets.
+  - Les départements agissent aussi seuls, avec de bons ou de mauvais coups selon leur compétence.
+- **Agenda et rapports** : le chef de cabinet tient l'agenda (Opening Night, Noël, Global Game, deadline, All-Star, playoffs, Finales, draft, évaluation du Board, free agency, réunion des propriétaires, échéances des dossiers, fins de mission) et envoie chaque semaine un rapport (indicateurs, classement, stars blessées, actions des départements, ce qui t'attend).
+- **Mandat** : 5 ans, avec une évaluation du Board chaque fin de saison (note sur 100, 50 = saison moyenne). Deux saisons sous 42 entraînent un vote de défiance. À la fin du mandat, il est renouvelé si la note atteint 50.
+  - Test sur 5 saisons : en choisissant toujours la pire option, on est renvoyé au bout du mandat (44 à 55 par saison).
+  - En suivant de bons conseils et en menant des missions : 69 à 74 par saison, et le mandat est renouvelé.
+- **Réunion des propriétaires** : c'est le commissaire qui fixe l'ordre du jour (jusqu'à 3 règles, même en pleine saison pour l'été suivant). Le directeur juridique donne le pointage des voix avant le vote. Le poids politique dépend de la confiance des propriétaires et de la compétence du juridique. Une proposition rejetée coûte un peu de crédit.
+- **Interface** : menu Siège (bureau, dossiers, agenda, rapports, équipe de direction, messages), Ligue (résultats, classements, équipes, joueurs, stats, playoffs, transactions, free agency, draft, progressions, All-Star, awards, records, histoire), Règles, Médias, International.
+  - « Continuer » s'arrête à chaque nouveau dossier, au rapport de la semaine, aux rendez-vous de l'agenda et aux changements de phase.
+- **Correctif** : la page Awards plantait avant la première cérémonie (aussi en mode GM).
+- **Reste à faire (étapes suivantes)** : économie et convention collective (lock-out), droits TV et calendrier détaillé, expansion et déménagements pilotés par le commissaire, discipline et crises plus riches, NBA Europe (réunions avec les propriétaires européens, invitation de clubs), ligues africaines, scénarios.

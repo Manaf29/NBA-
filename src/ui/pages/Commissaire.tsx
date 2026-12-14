@@ -14,6 +14,7 @@ import {
 import { LIBELLE_FORMAT_PLAYOFFS, nomSaison, type FormatPlayoffs } from '../../moteur/saison';
 import { LIBELLE_DIFFICULTE, type Difficulte } from '../../moteur/trades';
 import { Carte, NomEquipe, useJeu } from '../commun';
+import { ReunionCommissaire } from './Siege';
 
 function Resultats({ r }: { r: ReunionAnnuelle }) {
   const { ligue } = useJeu();
@@ -51,6 +52,11 @@ function Resultats({ r }: { r: ReunionAnnuelle }) {
 }
 
 export function Commissaire() {
+  const { ligue } = useJeu();
+  return ligue.mode === 'commissaire' ? <ReunionCommissaire /> : <ReunionGM />;
+}
+
+function ReunionGM() {
   const { ligue, actualiser } = useJeu();
   const r = reunionAnnuelle(ligue);
   const [cle, setCle] = useState<CleRegle>(() => (Object.keys(REGLES) as CleRegle[]).find((c) => !r?.propositions.some((p) => p.cle === c)) ?? 'deadline');

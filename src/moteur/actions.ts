@@ -19,6 +19,7 @@ const CONFS: Conference[] = ['Est', 'Ouest'];
 
 export function actionsRequises(ligue: Ligue): ActionRequise[] {
   const res: ActionRequise[] = [];
+  if (ligue.mode === 'commissaire') return res;
   // Vote des coachs pour les remplaçants All-Star : entre l'annonce des titulaires et celle des remplaçants.
   const prep = ligue.allStarPrep?.saison === ligue.saison ? ligue.allStarPrep : undefined;
   if (ligue.phase === 'saison' && prep?.titulaires && !prep.remplacants) {

@@ -9,7 +9,7 @@ import { charger, chargerAjustements, importerFichier, listerParties, sauvegarde
 import { Logo, Note, nomComplet } from './commun';
 import { Editeur } from './pages/Editeur';
 import { CreationCoach } from './CreationCoach';
-import type { Coach } from '../moteur/coach';
+import { coachParDefaut, type Coach } from '../moteur/coach';
 import { minimumMatchs } from '../moteur/stats';
 import { LIBELLE_DIFFICULTE, type Difficulte } from '../moteur/trades';
 import { LIBELLE_FORMAT, matchsParEquipe, type FormatSaison } from '../moteur/calendrier';
@@ -38,6 +38,8 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
   const [international, setInternational] = useState(true);
   const [deadline, setDeadline] = useState(0.635);
   const [difficulte, setDifficulte] = useState<Difficulte>('normal');
+  const [mode, setMode] = useState<'gm' | 'commissaire'>('gm');
+  const [nomCommissaire, setNomCommissaire] = useState('');
 
   // Équipes de la ligue de départ (avec Las Vegas et Seattle si l'expansion a lieu dès 2027).
   const equipesDepart = useMemo(() => {
@@ -79,11 +81,12 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
     equipesDepart.find((e) => e.id === id) ?? EQUIPES_SOURCE.find((e) => e.id === id) ?? equipesExpansion(VEGAS_PAR_DEFAUT).find((e) => e.id === id)!;
 
   const commencer = async (coach: Coach) => {
-    if (!choix) return;
+    if (!choix && mode === 'gm') return;
     setOccupe(true);
     try {
       const expansion = modeExpansion === 'aucune' ? undefined : { annee: modeExpansion === '2027' ? (2027 as const) : (2028 as const), versEst, vegas };
-      const l = nouvellePartie(choix, undefined, await chargerAjustements(), coach, {
+      const l = nouvellePartie(choix ?? '', undefined, await chargerAjustements(), coach, {
+        mode,
         format,
         expansion,
         formatPlayoffs,
@@ -201,9 +204,13 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
           <h2>Reprendre une partie</h2>
           {parties.map((p) => (
             <div key={p.id} className="score-match">
-              <Logo equipe={p.equipe ?? parId(p.equipeJoueur)} taille={30} />
+              {p.mode === 'commissaire' ? (
+                <span style={{ fontSize: 26, width: 30, textAlign: 'center' }}>🏛️</span>
+              ) : (
+                <Logo equipe={p.equipe ?? parId(p.equipeJoueur)} taille={30} />
+              )}
               <div style={{ flex: 1 }}>
-                <strong>{nomComplet(p.equipe ?? parId(p.equipeJoueur))}</strong>
+                <strong>{p.mode === 'commissaire' ? 'Commissaire de la NBA' : nomComplet(p.equipe ?? parId(p.equipeJoueur))}</strong>
                 <div className="sous-titre">
                   Saison {nomSaison(p.saison)} · {PHASES[p.phase]} · sauvegardée le {new Date(p.majLe).toLocaleString('fr-FR')}
                 </div>
@@ -220,10 +227,24 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
       )}
 
       <section className="carte">
-        <h2>Nouvelle partie : choisis ta franchise</h2>
-        <p className="sous-titre" style={{ marginTop: 0 }}>
-          La note affichée est celle de tout l'effectif (les titulaires comptent plus que le banc).
-        </p>
+        <h2>Nouvelle partie</h2>
+        <div className="choix-mode">
+          <button className={`choix-mode-carte ${mode === 'gm' ? 'selection' : ''}`} onClick={() => setMode('gm')}>
+            <span className="choix-mode-icone">🏀</span>
+            <strong>GM d’une franchise</strong>
+            <small>Tu diriges une équipe : effectif, échanges, draft, tactique, vestiaire.</small>
+          </button>
+          <button className={`choix-mode-carte ${mode === 'commissaire' ? 'selection' : ''}`} onClick={() => setMode('commissaire')}>
+            <span className="choix-mode-icone">🏛️</span>
+            <strong>Commissaire de la NBA</strong>
+            <small>Aucune équipe : tu diriges la ligue depuis le siège, avec tes directeurs, tes dossiers, ton agenda.</small>
+          </button>
+        </div>
+        {mode === 'gm' && (
+          <p className="sous-titre" style={{ marginTop: 0 }}>
+            Choisis ta franchise. La note affichée est celle de tout l'effectif (les titulaires comptent plus que le banc).
+          </p>
+        )}
         <div className="grille-tactique" style={{ marginBottom: 12 }}>
           <label className="champ-tactique">
             <span>Format de saison</span>
@@ -360,14 +381,39 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
             </div>
           </div>
         )}
-        <div className="grille">
-          {colonne('Est')}
-          {colonne('Ouest')}
-        </div>
+        {mode === 'gm' ? (
+          <div className="grille">
+            {colonne('Est')}
+            {colonne('Ouest')}
+          </div>
+        ) : (
+          <div className="carte" style={{ marginBottom: 12 }}>
+            <h3 style={{ marginTop: 0 }}>🏛️ Ton bureau t’attend au siège, à New York</h3>
+            <p className="sous-titre" style={{ marginTop: 0 }}>
+              Neuf départements (opérations basket, arbitrage, finances, médias, calendrier, international, juridique, communication, et ton cabinet), chacun
+              avec son directeur. Ils t’apportent des dossiers avec leur recommandation, mènent les missions que tu leur confies et te font leurs rapports. Les
+              propriétaires te jugent chaque saison ; ton mandat dure 5 ans.
+            </p>
+            <label className="champ-tactique" style={{ maxWidth: 320 }}>
+              <span>Ton nom</span>
+              <input className="saisie" value={nomCommissaire} maxLength={32} placeholder="Ex. : Manaf" onChange={(e) => setNomCommissaire(e.target.value)} />
+            </label>
+          </div>
+        )}
         <div style={{ marginTop: 16, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button className="btn btn-principal" disabled={!choix || occupe} onClick={() => setCreation(true)}>
-            {choix ? `Diriger les ${parId(choix).nom}` : 'Choisis une équipe'}
-          </button>
+          {mode === 'gm' ? (
+            <button className="btn btn-principal" disabled={!choix || occupe} onClick={() => setCreation(true)}>
+              {choix ? `Diriger les ${parId(choix).nom}` : 'Choisis une équipe'}
+            </button>
+          ) : (
+            <button
+              className="btn btn-principal"
+              disabled={occupe}
+              onClick={() => commencer({ ...coachParDefaut(), nom: nomCommissaire.trim() || 'Le commissaire' })}
+            >
+              Prendre mes fonctions de commissaire ▸
+            </button>
+          )}
           <span className="sous-titre">
             La partie est sauvegardée automatiquement dans ce navigateur. Tu peux aussi garder des sauvegardes à des moments précis (menu « Sauvegardes »).
           </span>

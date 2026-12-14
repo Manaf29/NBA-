@@ -203,7 +203,7 @@ export function Ceremonie() {
   const saisons = [...new Set((ligue.awards ?? []).map((a) => a.saison))].sort((a, b) => b - a);
   const [saison, setSaison] = useState(saisons[0]);
   // Reprend là où tu t'étais arrêté.
-  const [index, setIndex] = useState(ligue.ceremoniePos?.saison === saisons[0] ? ligue.ceremoniePos.index : 0);
+  const [index, setIndex] = useState(ligue.ceremoniePos && ligue.ceremoniePos.saison === saisons[0] ? ligue.ceremoniePos.index : 0);
   const [etape, setEtape] = useState(0);
   if (!saisons.length) return <Carte titre="Cérémonie des awards">La première cérémonie aura lieu à la fin des playoffs.</Carte>;
   const awards = ORDRE_CEREMONIE.map((t) => (ligue.awards ?? []).find((a) => a.saison === saison && a.type === t)).filter((a): a is ResultatAward => !!a);

@@ -4016,3 +4016,195 @@ th.cliquable {
     height: 44px;
   }
 }
+
+/* ---------- Mode Commissaire : le siège ---------- */
+.choix-mode {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.choix-mode-carte {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 14px;
+  border-radius: var(--rayon);
+  background: var(--carte);
+  border: 1px solid var(--bord);
+  color: var(--texte);
+}
+.choix-mode-carte small {
+  color: var(--texte-2);
+}
+.choix-mode-carte.selection,
+.choix-mode-carte:hover {
+  border-color: var(--accent);
+}
+.choix-mode-icone {
+  font-size: 28px;
+}
+.siege-entete {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.siege-confiance {
+  min-width: 160px;
+}
+.siege-valeur {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.siege-valeur small {
+  font-size: 13px;
+  font-weight: 600;
+}
+.siege-valeur small.plus,
+.siege-effet.plus {
+  color: var(--vert);
+}
+.siege-valeur small.moins,
+.siege-effet.moins {
+  color: var(--rouge);
+}
+.siege-jauge {
+  height: 6px;
+  background: var(--fond-2);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.siege-jauge > div {
+  height: 100%;
+  border-radius: 6px;
+}
+.siege-indicateurs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.siege-indicateur {
+  background: var(--carte);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon);
+  padding: 10px 12px;
+}
+.siege-ligne {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 8px 0;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--bord);
+  color: var(--texte);
+  cursor: pointer;
+}
+.siege-ligne:hover strong {
+  color: var(--accent);
+}
+.siege-dossier-cible {
+  border-color: var(--accent);
+}
+.siege-avis {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--fond-2);
+  font-style: italic;
+}
+.siege-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+.siege-option {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 10px;
+  border-radius: var(--rayon);
+  background: var(--carte-2);
+  border: 1px solid var(--bord);
+  color: var(--texte);
+  cursor: pointer;
+}
+.siege-option:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.siege-option.recommandee {
+  border-style: dashed;
+}
+.siege-option.choisie {
+  border-color: var(--vert);
+  border-style: solid;
+}
+.siege-option:disabled:not(.choisie) {
+  opacity: 0.55;
+  cursor: default;
+}
+.siege-effets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+}
+.siege-bilan {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--fond-2);
+}
+.siege-directeurs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 12px;
+}
+.siege-directeur h3 {
+  font-size: 18px;
+}
+.siege-stats {
+  display: grid;
+  grid-template-columns: 90px 36px 1fr;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 8px 0;
+  font-size: 13px;
+}
+.siege-stats .siege-jauge {
+  margin: 0;
+}
+.siege-mission {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--bord);
+}
+.siege-candidat {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--fond-2);
+}
+.siege-agenda {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--bord);
+}
+.siege-agenda.passe {
+  opacity: 0.6;
+}
+.siege-agenda-date {
+  min-width: 64px;
+  font-weight: 700;
+  color: var(--accent);
+}

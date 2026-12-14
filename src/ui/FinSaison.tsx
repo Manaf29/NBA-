@@ -40,22 +40,28 @@ export function BoutonsFinSaison({ etape }: { etape: EtapeFin }) {
     );
   const d = draftEnCours(ligue);
   const reste = d ? d.ordre.filter((c) => !c.joueurId).length : 0;
+  const commissaire = ligue.mode === 'commissaire';
   return (
     <>
       <button className="btn btn-principal btn-continuer" onClick={() => aller({ page: 'draft' })}>
-        🎓 Draft ({reste} choix restants) ▸
+        🎓 {commissaire ? 'Soirée de la draft' : 'Draft'} ({reste} choix restants) ▸
       </button>
       <button
         className="btn"
-        title="Ton recruteur choisit à ta place pour tous les choix restants"
+        title={commissaire ? 'Les équipes font tous leurs choix restants' : 'Ton recruteur choisit à ta place pour tous les choix restants'}
         onClick={async () => {
-          if (!window.confirm('Terminer la draft automatiquement ? Ton recruteur fera tes choix restants.')) return;
+          if (
+            !window.confirm(
+              commissaire ? 'Annoncer tous les choix restants de la draft ?' : 'Terminer la draft automatiquement ? Ton recruteur fera tes choix restants.',
+            )
+          )
+            return;
           draftAutomatique(ligue);
           await actualiser();
           aller({ page: 'draft' });
         }}
       >
-        Draft auto
+        {commissaire ? 'Toute la draft' : 'Draft auto'}
       </button>
     </>
   );

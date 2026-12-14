@@ -51,6 +51,9 @@ export type Vue =
   | { page: 'equipes' }
   | { page: 'records' }
   | { page: 'messages' }
+  | { page: 'dossiers'; id?: string }
+  | { page: 'rapports'; id?: string }
+  | { page: 'siege' }
   | { page: 'mesmatchs'; saison?: number };
 
 export interface ContexteJeu {

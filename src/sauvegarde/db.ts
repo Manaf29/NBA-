@@ -14,6 +14,8 @@ const COPIES = 'copies';
 export interface ResumePartie {
   id: string;
   equipeJoueur: string;
+  /** mode Commissaire : aucune équipe */
+  mode?: Ligue['mode'];
   saison: number;
   phase: Ligue['phase'];
   jour: number;
@@ -92,7 +94,16 @@ export async function listerParties(): Promise<ResumePartie[]> {
   const db = await ouvrir();
   const toutes = (await db.getAll(MAGASIN)) as Ligue[];
   return toutes
-    .map((l) => ({ id: l.id, equipeJoueur: l.equipeJoueur, saison: l.saison, phase: l.phase, jour: l.jour, majLe: l.majLe, equipe: l.equipes.find((e) => e.id === l.equipeJoueur) }))
+    .map((l) => ({
+      id: l.id,
+      equipeJoueur: l.equipeJoueur,
+      mode: l.mode,
+      saison: l.saison,
+      phase: l.phase,
+      jour: l.jour,
+      majLe: l.majLe,
+      equipe: l.equipes.find((e) => e.id === l.equipeJoueur),
+    }))
     .sort((a, b) => b.majLe.localeCompare(a.majLe));
 }
 
@@ -201,7 +212,10 @@ export async function supprimerAvecCopies(id: string): Promise<void> {
 export function exporterFichier(ligue: Ligue): { nom: string; contenu: string } {
   const e = ligue.equipes.find((x) => x.id === ligue.equipeJoueur);
   const date = new Date().toISOString().slice(0, 10);
-  return { nom: `nba-gm-${e?.id ?? 'partie'}-${ligue.saison}-${date}.json`, contenu: JSON.stringify({ format: 'nba-gm', ligue }) };
+  return {
+    nom: `nba-gm-${e?.id ?? (ligue.mode === 'commissaire' ? 'commissaire' : 'partie')}-${ligue.saison}-${date}.json`,
+    contenu: JSON.stringify({ format: 'nba-gm', ligue }),
+  };
 }
 
 /** Lit un fichier exporté et l'ajoute aux parties (comme une nouvelle partie si elle existe déjà). */

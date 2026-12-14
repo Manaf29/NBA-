@@ -9,8 +9,11 @@ import {
   simulerJour,
   simulerMatchDirect,
   prochainMatch,
+  estCommissaire,
   type Ligue,
 } from '../moteur/saison';
+import { AgendaSiege, Bureau, Dossiers, EquipeDirection, Rapports } from './pages/Siege';
+import { dossiersOuverts } from '../moteur/siege';
 import { charger, sauvegarder } from '../sauvegarde/db';
 import { Accueil } from './Accueil';
 import { Jeu, Logo, memoireVues, type Vue, NoteEquipe, VueCourante } from './commun';
@@ -73,9 +76,61 @@ import { AnnonceEcran } from './AnnonceEcran';
 
 const CLE_DERNIERE = 'nba-gm:derniere-partie';
 
-type IdRubrique = 'accueil' | 'moi' | 'equipe' | 'club' | 'nba' | 'medias' | 'international';
+type IdRubrique = 'accueil' | 'moi' | 'equipe' | 'club' | 'nba' | 'medias' | 'international' | 'siege' | 'ligue' | 'regles';
+type Rubrique = { id: IdRubrique; nom: string; icone: string; pages: { page: Vue['page']; nom: string }[] };
 
-const RUBRIQUES: { id: IdRubrique; nom: string; icone: string; pages: { page: Vue['page']; nom: string }[] }[] = [
+/** Mode Commissaire : pas d'équipe, le siège et la ligue. */
+const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
+  {
+    id: 'siege',
+    nom: 'Siège',
+    icone: '🏛️',
+    pages: [
+      { page: 'tableau', nom: 'Mon bureau' },
+      { page: 'dossiers', nom: '📁 Dossiers' },
+      { page: 'agenda', nom: '🗓️ Agenda' },
+      { page: 'rapports', nom: '🗂️ Rapports' },
+      { page: 'siege', nom: '👔 Équipe de direction' },
+      { page: 'messages', nom: 'Messages' },
+    ],
+  },
+  {
+    id: 'ligue',
+    nom: 'Ligue',
+    icone: '🏀',
+    pages: [
+      { page: 'calendrier', nom: 'Résultats' },
+      { page: 'classements', nom: 'Classements' },
+      { page: 'equipes', nom: 'Équipes' },
+      { page: 'joueurs', nom: 'Joueurs' },
+      { page: 'leaders', nom: 'Statistiques' },
+      { page: 'playoffs', nom: 'Play-in et playoffs' },
+      { page: 'transactions', nom: 'Transactions' },
+      { page: 'freeagency', nom: 'Free agency' },
+      { page: 'draft', nom: 'Draft' },
+      { page: 'evolutions', nom: 'Progressions' },
+      { page: 'allstar', nom: 'All-Star' },
+      { page: 'ceremonie', nom: 'Awards' },
+      { page: 'records', nom: 'Records' },
+      { page: 'histoire', nom: 'Histoire' },
+      { page: 'expansion', nom: 'Expansion' },
+    ],
+  },
+  { id: 'regles', nom: 'Règles', icone: '🗳️', pages: [{ page: 'commissaire', nom: 'Règles et réunion des propriétaires' }] },
+  {
+    id: 'medias',
+    nom: 'Médias',
+    icone: '📰',
+    pages: [
+      { page: 'magazine', nom: 'Le magazine' },
+      { page: 'actualites', nom: 'Actualités' },
+      { page: 'recompenses', nom: 'Classements des médias' },
+    ],
+  },
+  { id: 'international', nom: 'International', icone: '🌍', pages: [{ page: 'international', nom: 'Compétitions' }] },
+];
+
+const RUBRIQUES: Rubrique[] = [
   {
     id: 'accueil',
     nom: 'Accueil',
@@ -159,9 +214,9 @@ const RUBRIQUES: { id: IdRubrique; nom: string; icone: string; pages: { page: Vu
 ];
 
 /** Rubrique d'une page (les fiches joueur, matchs et direct gardent la rubrique en cours). */
-function rubriqueDe(vue: Vue, moi: string): IdRubrique | null {
-  if (vue.page === 'equipe' && vue.id && vue.id !== moi) return 'nba';
-  return RUBRIQUES.find((r) => r.pages.some((p) => p.page === vue.page))?.id ?? null;
+function rubriqueDe(vue: Vue, moi: string, rubriques: Rubrique[] = RUBRIQUES): IdRubrique | null {
+  if (vue.page === 'equipe' && vue.id && vue.id !== moi) return rubriques === RUBRIQUES ? 'nba' : 'ligue';
+  return rubriques.find((r) => r.pages.some((p) => p.page === vue.page))?.id ?? null;
 }
 
 /**
@@ -429,7 +484,9 @@ export function App() {
   if (!ligue || !contexte) return <Accueil onOuvrir={ouvrir} erreur={erreur} />;
 
   const vue = historique[historique.length - 1];
-  const monEquipe = ligue.equipes.find((e) => e.id === ligue.equipeJoueur)!;
+  const commissaire = estCommissaire(ligue);
+  const rubriques = commissaire ? RUBRIQUES_COMMISSAIRE : RUBRIQUES;
+  const monEquipe = ligue.equipes.find((e) => e.id === ligue.equipeJoueur);
   const phase = ligue.phase;
   const monProchain = prochainMatch(ligue, ligue.equipeJoueur);
 
@@ -442,9 +499,9 @@ export function App() {
   const idRubrique =
     [...historique]
       .reverse()
-      .map((v) => rubriqueDe(v, ligue.equipeJoueur))
-      .find((r): r is IdRubrique => !!r) ?? 'accueil';
-  const rubrique = RUBRIQUES.find((r) => r.id === idRubrique)!;
+      .map((v) => rubriqueDe(v, ligue.equipeJoueur, rubriques))
+      .find((r): r is IdRubrique => !!r) ?? rubriques[0].id;
+  const rubrique = rubriques.find((r) => r.id === idRubrique) ?? rubriques[0];
   const pagesVisibles = rubrique.pages.filter((o) => o.page !== 'expansion' || ligue.expansion);
   const pageActive = (p: Vue['page']) => vue.page === p && (p !== 'equipe' || !('id' in vue) || !vue.id || vue.id === ligue.equipeJoueur);
   const preparation = enPreparation(ligue);
@@ -465,6 +522,13 @@ export function App() {
     setArret(null);
     // Les jours défilent un par un jusqu'au prochain événement.
     if (await simuler(stop, 'On avance', true)) return;
+    if (commissaire) {
+      const a = etat.arret;
+      setArret(a);
+      if (a?.page === 'dossiers' || a?.page === 'rapports') aller({ page: a.page, id: a.id });
+      else if (a?.page === 'playoffs') aller({ page: 'playoffs' });
+      return;
+    }
     if (etat.matchJoue) {
       const apres: Vue[] = [{ page: 'actualites', depuis: ligue.jour - 1 }, { page: 'tableau' }];
       if (enDirect) {
@@ -504,15 +568,24 @@ export function App() {
     <Jeu.Provider value={contexte}>
       <div className="cadre">
         <aside className="menu-lateral">
-          <div className="menu-logo" title={`${monEquipe.ville} ${monEquipe.nom}`}>
-            <Logo equipe={monEquipe} taille={36} />
-            <span className="menu-libelle">NBA GM</span>
-          </div>
-          {RUBRIQUES.map((r) => (
+          {monEquipe ? (
+            <div className="menu-logo" title={`${monEquipe.ville} ${monEquipe.nom}`}>
+              <Logo equipe={monEquipe} taille={36} />
+              <span className="menu-libelle">NBA GM</span>
+            </div>
+          ) : (
+            <div className="menu-logo" title="Bureau du commissaire">
+              <span style={{ fontSize: 30 }}>🏛️</span>
+              <span className="menu-libelle">Commissaire</span>
+            </div>
+          )}
+          {rubriques.map((r) => (
             <button key={r.id} className={`menu-item ${r.id === idRubrique ? 'actif' : ''}`} onClick={() => aller({ page: r.pages[0].page } as Vue)}>
               <span className="menu-icone">
                 {r.icone}
-                {r.id === 'accueil' && nbNonLus > 0 && <span className="pastille">{nbNonLus > 99 ? '99+' : nbNonLus}</span>}
+                {(r.id === 'accueil' || r.id === 'siege') && (commissaire ? dossiersOuverts(ligue).length : nbNonLus) > 0 && (
+                  <span className="pastille">{commissaire ? dossiersOuverts(ligue).length : nbNonLus > 99 ? '99+' : nbNonLus}</span>
+                )}
               </span>
               <span className="menu-libelle">{r.nom}</span>
             </button>
@@ -535,7 +608,13 @@ export function App() {
             <div className="entete-haut">
               <div className="titre-jeu">
                 <div>
-                  {monEquipe.ville} {monEquipe.nom} <NoteEquipe id={monEquipe.id} />{' '}
+                  {monEquipe ? (
+                    <>
+                      {monEquipe.ville} {monEquipe.nom} <NoteEquipe id={monEquipe.id} />
+                    </>
+                  ) : (
+                    <>🏛️ Commissaire {ligue.coach.nom}</>
+                  )}{' '}
                   <small>
                     {nomSaison(ligue.saison)} · {LIBELLE_PHASE[phase]}
                   </small>
@@ -545,7 +624,7 @@ export function App() {
                       : phase === 'intersaison'
                         ? 'Été : free agency'
                         : preparation
-                          ? `Présaison · coup d’envoi le ${formaterDate(ligue, 0, false, true)}`
+                          ? `${commissaire ? 'Avant-saison · Opening Night' : 'Présaison · coup d’envoi'} le ${formaterDate(ligue, 0, false, true)}`
                           : formaterDate(ligue, ligue.jour, false, true)}
                   </div>
                 </div>
@@ -633,7 +712,7 @@ export function App() {
                       setArret(null);
                       ouvrirIntersaison(ligue);
                       await actualiser();
-                      aller({ page: 'evolutions' });
+                      aller({ page: commissaire ? 'tableau' : 'evolutions' });
                     }}
                   >
                     Passer à la free agency ▸
@@ -690,6 +769,9 @@ export function App() {
               {pagesVisibles.map((o) => (
                 <button key={o.page} className={pageActive(o.page) ? 'actif' : ''} onClick={() => aller({ page: o.page } as Vue)}>
                   {o.nom}
+                  {o.page === 'dossiers' && dossiersOuverts(ligue).length > 0 && (
+                    <span className="pastille pastille-ligne">{dossiersOuverts(ligue).length}</span>
+                  )}
                   {o.page === 'messages' && nbNonLus > 0 && <span className="pastille pastille-ligne">{nbNonLus > 99 ? '99+' : nbNonLus}</span>}
                 </button>
               ))}
@@ -724,7 +806,10 @@ export function App() {
             <VueCourante.Provider value={vue}>
               {erreur && <div className="erreur">{erreur}</div>}
               <ActionsRequises />
-              {vue.page === 'tableau' && <TableauDeBord />}
+              {vue.page === 'tableau' && (commissaire ? <Bureau /> : <TableauDeBord />)}
+              {vue.page === 'dossiers' && <Dossiers key={vue.id ?? ''} id={vue.id} />}
+              {vue.page === 'rapports' && <Rapports key={vue.id ?? ''} id={vue.id} />}
+              {vue.page === 'siege' && <EquipeDirection />}
               {vue.page === 'calendrier' && <Calendrier jourInitial={vue.jour} />}
               {vue.page === 'classements' && <Classements />}
               {vue.page === 'leaders' && <Leaders />}
@@ -774,7 +859,7 @@ export function App() {
                 ) : (
                   <div className="vide">Aucun match en direct.</div>
                 ))}
-              {vue.page === 'agenda' && <MonCalendrier />}
+              {vue.page === 'agenda' && (commissaire ? <AgendaSiege /> : <MonCalendrier />)}
               {vue.page === 'magazine' && <Magazine />}
               {vue.page === 'sauvegardes' && <Sauvegardes />}
               {vue.page === 'salle' && <SalleVue key={vue.id ?? ''} id={vue.id} />}

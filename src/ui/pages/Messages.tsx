@@ -19,6 +19,10 @@ const LIBELLES_PAGE: Record<string, string> = {
   equipe: 'Voir mon équipe',
   coach: 'Voir ma fiche',
   joueur: 'Voir sa fiche',
+  dossiers: 'Ouvrir le dossier',
+  rapports: 'Lire le rapport',
+  siege: 'Voir le siège',
+  agenda: 'Voir l’agenda',
 };
 
 export function destinationMessage(n: Notif): { vue: Vue; libelle: string } | null {

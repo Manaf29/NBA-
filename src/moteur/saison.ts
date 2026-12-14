@@ -11,6 +11,7 @@ import type { TrainingCamp } from './trainingcamp';
 import { prolongationAutomatique, rappelEcheance } from './carriereGM';
 import { eteViePerso, journeeViePerso, paieFinDeSaison, type ViePerso } from './vieperso';
 import { preparerReunionAnnuelle, tenirReunionAnnuelle, type ReunionAnnuelle } from './commissaire';
+import { creerSiege, debutSaisonSiege, eteSiege, journeeSiege } from './siege';
 import { humeurApresMatch, journeeVestiaire, type EtatVestiaire } from './vestiaire';
 import { apresJourneePresse, conferenceDebutSaison, expirerConferences, type EtatPresse } from './presse';
 import {
@@ -216,7 +217,12 @@ export interface Ligue {
   creeLe: string;
   majLe: string;
   saison: number; // 2027 = saison 2026-27
+  /** id de ton équipe ; '' en mode Commissaire (tu ne diriges aucune équipe) */
   equipeJoueur: string;
+  /** mode de jeu : GM (par défaut) ou Commissaire de la ligue */
+  mode?: 'gm' | 'commissaire';
+  /** le siège de la ligue (mode Commissaire) */
+  siege?: import('./siege').Siege;
   equipes: Equipe[];
   joueurs: Record<string, Joueur>;
   jour: number;
@@ -488,6 +494,8 @@ export interface OptionsPartie {
   /** date limite des échanges (part de la saison régulière) */
   deadline?: number;
   difficulte?: Difficulte;
+  /** mode Commissaire : aucune équipe, tu diriges la ligue */
+  mode?: 'gm' | 'commissaire';
 }
 
 export function nouvellePartie(
@@ -498,6 +506,7 @@ export function nouvellePartie(
   options: OptionsPartie = {},
 ): Ligue {
   const rng = new Aleatoire(graine);
+  if (options.mode === 'commissaire') equipeJoueur = '';
   const joueurs: Record<string, Joueur> = {};
   for (const j of chargerJoueurs()) {
     if (ajustements[j.id]) appliquerAjustement(j, ajustements[j.id]);
@@ -520,6 +529,7 @@ export function nouvellePartie(
     saison,
     saisonInitiale: saison,
     equipeJoueur,
+    ...(options.mode === 'commissaire' ? { mode: 'commissaire' as const } : {}),
     equipes,
     joueurs,
     jour: 0,
@@ -567,6 +577,7 @@ export function nouvellePartie(
   }
   if (options.international === false) for (const c of Object.keys(INFOS_COMPETITION) as Competition[]) basculerCompetition(ligue, c);
   ligue.proprio = creerProprio(ligue, equipeJoueur);
+  if (options.mode === 'commissaire') ligue.siege = creerSiege(ligue);
   ligue.budgetStaff = budgetStaffPour(ligue, ligue.proprio);
   genererOffresSelection(ligue);
   // La saison ne part pas d'un coup : d'abord la préparation (expansion, camp, présaison), puis le coup d'envoi.
@@ -574,6 +585,9 @@ export function nouvellePartie(
   attribuerNumeros(ligue);
   return ligue;
 }
+
+/** Mode Commissaire : tu diriges la ligue, aucune équipe. */
+export const estCommissaire = (ligue: Pick<Ligue, 'mode'>) => ligue.mode === 'commissaire';
 
 export function effectif(ligue: Ligue, equipeId: string): Joueur[] {
   return Object.values(ligue.joueurs)
@@ -668,7 +682,7 @@ function apresMatch(ligue: Ligue, r: ResultatMatch, rng: Aleatoire) {
     const dPrepa = directiveStaff(ligue, l.equipeId, 'preparateur');
     const dMed = directiveStaff(ligue, l.equipeId, 'medical');
     const consignes = (dPrepa === 'prevention' ? 0.88 : dPrepa === 'performance' ? 1.08 : 1) * (dMed === 'prudent' ? 0.92 : dMed === 'rapide' ? 1.08 : 1);
-    const pBlessure = 0.011 * (l.sec / 2100) * (1 + Math.max(0, j.age - 31) * 0.08) * (1 - (prepa - 60) / 150) * charge * consignes;
+    const pBlessure = 0.011 * (l.sec / 2100) * (1 + Math.max(0, j.age - 31) * 0.08) * (1 - (prepa - 60) / 150) * charge * consignes * (ligue.siege?.facteurBlessures ?? 1);
     // Fréquence calibrée : un titulaire se blesse ~0,75 fois par saison, pour ~15 jours en moyenne (réglable : sans blessures).
     if (ligue.reglages?.blessures !== false && !j.blessure && rng.chance(pBlessure)) {
       const type = BLESSURES[rng.indexPondere(BLESSURES.map((b) => b.poids))];
@@ -762,6 +776,7 @@ export const presaisonJouee = (p: Presaison | undefined) => !!p && p.matchs.ever
 /** Présaison : 4 matchs amicaux de ton équipe programmés au calendrier avant la reprise (ne comptent pas). */
 export function planifierPresaison(ligue: Ligue): Presaison {
   if (ligue.presaison?.saison === ligue.saison) return ligue.presaison;
+  if (estCommissaire(ligue)) return (ligue.presaison = { saison: ligue.saison, matchs: [] });
   // Les effectifs doivent être faits : la draft d'expansion est d'abord bouclée.
   if (expansionEnAttente(ligue)) terminerExpansion(ligue);
   completerTwoWay(ligue);
@@ -996,7 +1011,8 @@ export function simulerJour(ligue: Ligue, direct?: string, impose?: ResultatMatc
   if (phaseAvant === 'saison') publierRecompenses(ligue, ligue.phase !== 'saison');
   genererActualites(ligue, { jour: jourJoue, resultats, blessesAvant, transactionsAvant, allStarJoue });
   if (phaseAvant === 'playoffs' && (ligue.phase as Phase) === 'terminee') actusFinDeSaison(ligue);
-  apresJourneePresse(ligue, resultats, transactionsAvant, jourJoue);
+  if (estCommissaire(ligue)) journeeSiege(ligue, resultats);
+  else apresJourneePresse(ligue, resultats, transactionsAvant, jourJoue);
   ligue.majLe = new Date().toISOString();
   return resultats;
 }
@@ -1394,6 +1410,7 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   ouvrirFreeAgency(ligue);
   ligue.phase = 'intersaison';
   preparerReunionAnnuelle(ligue);
+  if (estCommissaire(ligue)) eteSiege(ligue);
   eteViePerso(ligue);
   appliquerEffetsInternationaux(ligue);
   ouvrirVentes(ligue);
@@ -1511,6 +1528,18 @@ export function etapesPreparation(ligue: Ligue): EtapePreparation[] {
       jour: -30,
       facultative: false,
     });
+  // Mode Commissaire : pas d'équipe à préparer, la saison commence avec ton discours d'Opening Night.
+  if (estCommissaire(ligue)) {
+    etapes.push({
+      id: 'coupEnvoi',
+      titre: 'Opening Night',
+      texte: 'Ton discours d’ouverture, puis la saison régulière commence. Ton chef de cabinet a préparé l’agenda de la saison.',
+      faite: false,
+      jour: 0,
+      facultative: false,
+    });
+    return etapes;
+  }
   etapes.push(
     {
       id: 'proprio',
@@ -1595,7 +1624,8 @@ export function coupEnvoi(ligue: Ligue): void {
   attribuerNumeros(ligue);
   if (!ligue.previsions.some((p) => p.saison === ligue.saison)) publierPrevisions(ligue);
   actusDebutSaison(ligue);
-  conferenceDebutSaison(ligue);
+  if (estCommissaire(ligue)) debutSaisonSiege(ligue);
+  else conferenceDebutSaison(ligue);
 }
 
 /** Enchaîne tout l'été d'un coup (draft, intersaison, free agency automatique) jusqu'à la nouvelle saison. */
@@ -1643,6 +1673,7 @@ export function bilanEquipe(ligue: Ligue, id: string): { v: number; d: number; a
 }
 
 function bilanCoach(ligue: Ligue): void {
+  if (estCommissaire(ligue)) return;
   const { v, d, attendu, resultat } = bilanEquipe(ligue, ligue.equipeJoueur);
   evoluerCoach(ligue, resultat, v, attendu);
   bilanSaisonCoach(ligue, resultat, v, d, attendu);

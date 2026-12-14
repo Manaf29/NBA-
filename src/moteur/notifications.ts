@@ -1,9 +1,10 @@
 /** Boîte de réception : tout ce qui touche ton équipe (blessures, rumeurs, récompenses, proprio, contrats…). */
 import type { Ligue } from './saison';
 
-export type CatNotif = 'blessure' | 'rumeur' | 'recompense' | 'proprio' | 'direction' | 'contrat' | 'transaction' | 'vestiaire' | 'info';
+export type CatNotif = 'siege' | 'blessure' | 'rumeur' | 'recompense' | 'proprio' | 'direction' | 'contrat' | 'transaction' | 'vestiaire' | 'info';
 
 export const INFOS_NOTIF: Record<CatNotif, { emoji: string; nom: string }> = {
+  siege: { emoji: '🏛️', nom: 'Siège' },
   blessure: { emoji: '🚑', nom: 'Infirmerie' },
   rumeur: { emoji: '👂', nom: 'Rumeurs' },
   recompense: { emoji: '🏆', nom: 'Récompenses' },
@@ -36,7 +37,11 @@ export interface Notif {
 
 const MAX_NOTIFS = 200;
 
+/** En mode Commissaire, seuls les messages du siège et de la ligue arrivent (rien sur une équipe à toi). */
+const CATS_COMMISSAIRE: CatNotif[] = ['siege', 'recompense', 'info'];
+
 export function notifier(ligue: Ligue, n: Omit<Notif, 'id' | 'saison' | 'jour'>): void {
+  if (ligue.mode === 'commissaire' && !CATS_COMMISSAIRE.includes(n.cat)) return;
   const liste = (ligue.notifications ??= []);
   // Pas de doublon le même jour.
   if (liste.some((x) => x.jour === ligue.jour && x.saison === ligue.saison && x.titre === n.titre)) return;

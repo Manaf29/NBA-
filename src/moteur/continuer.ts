@@ -7,15 +7,19 @@ import { annonceDue } from './annonces';
 import { jourDeadline } from './trades';
 import { demandesEntretien } from './vestiaire';
 import { prochainMatch, type Ligue } from './saison';
+import { dossiersOuverts, instant } from './siege';
 
 export interface Arret {
   raison: string;
   /** page à ouvrir pour réagir */
-  page?: 'actualites' | 'vestiaire' | 'echanges' | 'allstar' | 'tableau' | 'equipe' | 'playoffs' | 'commissaire';
+  page?: 'actualites' | 'vestiaire' | 'echanges' | 'allstar' | 'tableau' | 'equipe' | 'playoffs' | 'commissaire' | 'dossiers' | 'rapports' | 'agenda';
+  /** précision (dossier, rapport) */
+  id?: string;
 }
 
 /** Prépare une condition d'arrêt à partir de l'état actuel ; `arret` dit pourquoi on s'est arrêté. */
 export function preparerContinuer(ligue: Ligue, maxJours = 60) {
+  if (ligue.mode === 'commissaire') return continuerCommissaire(ligue);
   const moi = ligue.equipeJoueur;
   const phase = ligue.phase;
   const actusVues = new Set((ligue.actualites ?? []).map((a) => a.id));
@@ -46,6 +50,37 @@ export function preparerContinuer(ligue: Ligue, maxJours = 60) {
     const pm = prochainMatch(l, moi);
     if (pm && pm.jour === l.jour) return fin({ raison: 'Jour de match' });
     if (joues >= maxJours) return fin({ raison: `${maxJours} jours simulés` });
+    return false;
+  };
+  return { stop, etat };
+}
+
+/** Mode Commissaire : on s'arrête quand un dossier arrive, au rapport de la semaine, à un rendez-vous de l'agenda, à chaque nouvelle phase. */
+function continuerCommissaire(ligue: Ligue) {
+  const phase = ligue.phase;
+  const dossiersVus = new Set(dossiersOuverts(ligue).map((d) => d.id));
+  const rapports = ligue.siege?.rapports.length ?? 0;
+  const debut = instant(ligue);
+  const etat: { arret: Arret | null; matchJoue?: string } = { arret: null };
+  const stop = (l: Ligue, joues: number): boolean => {
+    if (joues === 0) return false;
+    const fin = (a: Arret) => ((etat.arret = a), true);
+    if (l.phase !== phase) {
+      const noms: Record<string, string> = { playin: 'Le play-in commence', playoffs: 'Les playoffs commencent', terminee: 'La saison est terminée' };
+      return fin({ raison: noms[l.phase] ?? 'Nouvelle phase', page: l.phase === 'terminee' ? 'tableau' : 'playoffs' });
+    }
+    const nouveau = dossiersOuverts(l).find((d) => !dossiersVus.has(d.id));
+    if (nouveau) return fin({ raison: `Nouveau dossier : ${nouveau.titre}`, page: 'dossiers', id: nouveau.id });
+    const siege = l.siege;
+    if (siege && siege.rapports.length > rapports) {
+      const r = siege.rapports[siege.rapports.length - 1];
+      return fin({ raison: r.titre, page: 'rapports', id: r.id });
+    }
+    const rdv = siege?.agenda.find((e) => e.quand > debut && e.quand <= instant(l));
+    if (rdv) return fin({ raison: `${rdv.icone} ${rdv.titre} : ${rdv.texte}`, page: 'agenda' });
+    const cle = arretCalendrier(l);
+    if (cle) return fin({ ...cle, raison: cle.raison.replace(', tes joueurs soufflent', '') });
+    if (joues >= 30) return fin({ raison: '30 jours simulés' });
     return false;
   };
   return { stop, etat };

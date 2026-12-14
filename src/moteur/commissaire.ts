@@ -12,7 +12,8 @@ import { LIBELLE_FORMAT, type FormatSaison } from './calendrier';
 import { LIBELLE_LOTERIE, type SystemeLoterie } from './draft';
 import { Aleatoire, hacher } from './rng';
 import { forcesEquipes, statutEquipe, type StatutEquipe } from './trades';
-import type { Ligue } from './saison';
+import { estCommissaire, type Ligue } from './saison';
+import { poidsPolitique } from './siege';
 
 export type CleRegle = 'loterie' | 'format' | 'deadline' | 'playin';
 
@@ -130,7 +131,8 @@ export function preparerReunionAnnuelle(ligue: Ligue): ReunionAnnuelle | null {
   const precedentes = new Set((ligue.reunionsAnnuelles ?? []).filter((r) => r.saison === ligue.saison - 1).flatMap((r) => r.propositions.map((p) => p.cle)));
   const cles = (Object.keys(REGLES) as CleRegle[]).filter((c) => !precedentes.has(c));
   const tirage = rng.suivant();
-  const nb = tirage < 0.3 ? 0 : tirage < 0.85 ? 1 : 2;
+  // Mode Commissaire : le commissaire, c'est toi ; personne ne propose à ta place.
+  const nb = estCommissaire(ligue) ? 0 : tirage < 0.3 ? 0 : tirage < 0.85 ? 1 : 2;
   const choisies: CleRegle[] = [];
   while (choisies.length < nb && cles.length) choisies.push(cles.splice(Math.floor(rng.suivant() * cles.length), 1)[0]);
   const propositions: Proposition[] = choisies.map((cle, i) => {
@@ -141,6 +143,15 @@ export function preparerReunionAnnuelle(ligue: Ligue): ReunionAnnuelle | null {
   const r: ReunionAnnuelle = { saison: ligue.saison, propositions, tenue: false };
   (ligue.reunionsAnnuelles ??= []).push(r);
   if (ligue.reunionsAnnuelles.length > 15) ligue.reunionsAnnuelles.shift();
+  if (estCommissaire(ligue)) {
+    notifier(ligue, {
+      cat: 'siege',
+      titre: '🗳️ Réunion annuelle des propriétaires',
+      texte: 'Le Board of Governors se réunit avant la saison. Tu peux mettre jusqu’à trois changements de règles au vote (il faut les trois quarts des voix).',
+      page: 'commissaire',
+    });
+    return r;
+  }
   notifier(ligue, {
     cat: 'proprio',
     titre: 'Réunion des propriétaires convoquée',
@@ -154,6 +165,7 @@ export function preparerReunionAnnuelle(ligue: Ligue): ReunionAnnuelle | null {
 
 /** Tu peux mettre un changement au vote (un par été). */
 export function proposer(ligue: Ligue, cle: CleRegle, valeur: string): string | null {
+  if (estCommissaire(ligue)) return proposerCommissaire(ligue, cle, valeur);
   const r = preparerReunionAnnuelle(ligue);
   if (!r || r.tenue) return 'La réunion annuelle n’est pas ouverte.';
   if (r.propositions.some((p) => p.auteur === 'toi')) return 'Tu as déjà fait ta proposition cette année.';
@@ -161,6 +173,29 @@ export function proposer(ligue: Ligue, cle: CleRegle, valeur: string): string | 
   if (!(valeur in REGLES[cle].options) || valeur === valeurActuelle(ligue, cle)) return 'Propose une valeur différente de la règle actuelle.';
   r.propositions.push({ id: `${ligue.saison}-toi`, cle, valeur, auteur: 'toi', monVote: true });
   return null;
+}
+
+/** Mode Commissaire : tu mets une règle au vote de la prochaine réunion (trois au plus), même en pleine saison. */
+export function proposerCommissaire(ligue: Ligue, cle: CleRegle, valeur: string): string | null {
+  const saison = ligue.phase === 'intersaison' ? ligue.saison : ligue.saison + 1;
+  const liste = (ligue.reunionsAnnuelles ??= []);
+  let r = liste.find((x) => x.saison === saison);
+  if (!r) {
+    r = { saison, propositions: [], tenue: false };
+    liste.push(r);
+    if (liste.length > 15) liste.shift();
+  }
+  if (r.tenue) return 'La réunion de cette année est déjà passée.';
+  if (r.propositions.length >= 3) return 'Trois propositions au plus par réunion.';
+  if (r.propositions.some((p) => p.cle === cle)) return 'Cette règle est déjà au vote.';
+  if (!(valeur in REGLES[cle].options) || valeur === valeurActuelle(ligue, cle)) return 'Propose une valeur différente de la règle actuelle.';
+  r.propositions.push({ id: `${saison}-c${r.propositions.length}`, cle, valeur, auteur: 'toi' });
+  return null;
+}
+
+/** Retirer une de tes propositions avant le vote. */
+export function retirerProposition(ligue: Ligue, id: string): void {
+  for (const r of ligue.reunionsAnnuelles ?? []) if (!r.tenue) r.propositions = r.propositions.filter((p) => p.id !== id);
 }
 
 export function voter(ligue: Ligue, propositionId: string, pour: boolean): void {
@@ -205,6 +240,25 @@ export function voteConseille(ligue: Ligue, p: Proposition): boolean {
   return interet(ligue, p.cle, p.valeur, statutEquipe(ligue, ligue.equipeJoueur, forcesEquipes(ligue)), rang, n) > 0;
 }
 
+/** Mode Commissaire : le pointage du directeur juridique (voix pour attendues, sans l'aléa de chaque propriétaire). */
+export function pointageVoix(ligue: Ligue, p: Proposition): number {
+  const forces = forcesEquipes(ligue);
+  const bilans = ligue.bilansSaisons?.find((b) => b.saison === ligue.saison - 1)?.bilans ?? {};
+  const classement = Object.entries(bilans)
+    .sort((a, b) => b[1].v - a[1].v)
+    .map(([id]) => id);
+  const n = ligue.equipes.length;
+  const lobby = poidsPolitique(ligue);
+  let pour = 0;
+  for (const e of ligue.equipes) {
+    const rang = classement.indexOf(e.id) + 1 || n / 2;
+    const score = interet(ligue, p.cle, p.valeur, statutEquipe(ligue, e.id, forces), rang, n) - STATU_QUO + lobby;
+    // Probabilité de voter pour, avec l'aléa (écart-type 0,3) de chaque propriétaire.
+    pour += 1 / (1 + Math.exp(-score / 0.18));
+  }
+  return Math.round(pour);
+}
+
 /** Tient la réunion : chaque propriétaire vote, les règles adoptées changent. */
 export function tenirReunionAnnuelle(ligue: Ligue): ReunionAnnuelle | null {
   const r = preparerReunionAnnuelle(ligue);
@@ -218,7 +272,7 @@ export function tenirReunionAnnuelle(ligue: Ligue): ReunionAnnuelle | null {
   const n = ligue.equipes.length;
   const moi = ligue.equipeJoueur;
   // Ton poids politique : un GM réputé et populaire convainc les indécis de voter sa proposition.
-  const lobby = (ligue.coach.reputation + ligue.coach.popularite - 100) / 250;
+  const lobby = estCommissaire(ligue) ? poidsPolitique(ligue) : (ligue.coach.reputation + ligue.coach.popularite - 100) / 250;
   for (const p of r.propositions) {
     p.pour = [];
     p.contre = [];
@@ -239,12 +293,15 @@ export function tenirReunionAnnuelle(ligue: Ligue): ReunionAnnuelle | null {
     p.adoptee = p.pour.length >= Math.ceil(n * MAJORITE);
     const libelle = `${REGLES[p.cle].nom} : ${REGLES[p.cle].options[p.valeur]}`;
     if (p.adoptee) appliquer(ligue, p.cle, p.valeur);
-    if (p.auteur === 'toi') ligue.coach.reputation = Math.max(0, Math.min(100, ligue.coach.reputation + (p.adoptee ? 2 : -1)));
+    if (p.auteur === 'toi' && estCommissaire(ligue) && ligue.siege) {
+      const i = ligue.siege.indicateurs;
+      i.proprios = Math.max(0, Math.min(100, i.proprios + (p.adoptee ? 1 : -2)));
+    } else if (p.auteur === 'toi') ligue.coach.reputation = Math.max(0, Math.min(100, ligue.coach.reputation + (p.adoptee ? 2 : -1)));
     publier(ligue, {
       type: 'evenement',
       jour: 0,
       titre: `Réunion des propriétaires : ${p.adoptee ? 'adopté' : 'rejeté'} (${p.pour.length}-${p.contre.length})`,
-      texte: `${libelle}. Proposition ${p.auteur === 'toi' ? `de ${ligue.coach.nom}` : 'du commissaire'} ; il fallait ${Math.ceil(n * MAJORITE)} voix.`,
+      texte: `${libelle}. Proposition ${p.auteur === 'toi' ? (estCommissaire(ligue) ? 'du commissaire' : `de ${ligue.coach.nom}`) : 'du commissaire'} ; il fallait ${Math.ceil(n * MAJORITE)} voix.`,
       equipes: p.auteur === 'toi' ? [moi] : [],
       joueurs: [],
       importance: p.adoptee ? 2 : 1,
