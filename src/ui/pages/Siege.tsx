@@ -209,24 +209,33 @@ function Indicateurs() {
   const siege = siegeDe(ligue);
   const ref = siege.historique[Math.max(0, siege.historique.length - 5)];
   return (
-    <div className="siege-indicateurs">
-      {ORDRE_INDICATEURS.map((k) => {
-        const v = siege.indicateurs[k];
-        const d = ref ? v - ref.valeurs[k] : 0;
-        return (
-          <div key={k} className="siege-indicateur" title={INDICATEURS[k].aide}>
-            <div className="sous-titre">
-              {INDICATEURS[k].icone} {INDICATEURS[k].nom}
+    <>
+      <p className="sous-titre" style={{ margin: '0 0 6px' }}>
+        Chaque note va de 0 à 100 : c’est la satisfaction (ou la confiance) de ce groupe envers toi. 50 = neutre, au-dessus de 65 = très bon, sous 45 = danger.
+        Sans action de ta part, chaque note revient doucement vers un niveau normal qui dépend de ton directeur du domaine.
+      </p>
+      <div className="siege-indicateurs">
+        {ORDRE_INDICATEURS.map((k) => {
+          const v = siege.indicateurs[k];
+          const d = ref ? v - ref.valeurs[k] : 0;
+          return (
+            <div key={k} className="siege-indicateur" title={INDICATEURS[k].aide}>
+              <div className="sous-titre">
+                {INDICATEURS[k].icone} {INDICATEURS[k].nom}
+              </div>
+              <div className="siege-valeur" style={{ color: couleur(v) }}>
+                {Math.round(v)}
+                {Math.abs(d) >= 0.5 && <small className={d > 0 ? 'plus' : 'moins'}> {pm(d)}</small>}
+              </div>
+              <Jauge valeur={v} />
+              <div className="sous-titre" style={{ fontSize: 12, marginTop: 4 }}>
+                {INDICATEURS[k].aide}
+              </div>
             </div>
-            <div className="siege-valeur" style={{ color: couleur(v) }}>
-              {Math.round(v)}
-              {Math.abs(d) >= 0.5 && <small className={d > 0 ? 'plus' : 'moins'}> {pm(d)}</small>}
-            </div>
-            <Jauge valeur={v} />
-          </div>
-        );
-      })}
-    </div>
+          );
+        })}
+      </div>
+    </>
   );
 }
 

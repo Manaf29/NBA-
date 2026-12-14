@@ -160,12 +160,16 @@ export interface Directeur {
 
 export type Indicateur = 'audience' | 'proprios' | 'joueurs' | 'image' | 'arbitrage' | 'mondial';
 export const INDICATEURS: Record<Indicateur, { nom: string; icone: string; aide: string }> = {
-  audience: { nom: 'Audiences', icone: '📺', aide: 'Les Américains regardent-ils la NBA ? Affiches, stars, suspense, diffusion.' },
-  proprios: { nom: 'Propriétaires', icone: '🎩', aide: 'La confiance du Board of Governors : c’est lui qui te garde ou te renvoie.' },
-  joueurs: { nom: 'Joueurs (NBPA)', icone: '✊', aide: 'Les relations avec le syndicat des joueurs. Trop bas : grève, lock-out.' },
-  image: { nom: 'Image', icone: '✨', aide: 'Réputation de la ligue : équité, scandales, engagement.' },
-  arbitrage: { nom: 'Arbitrage', icone: '🦓', aide: 'La confiance dans les arbitres.' },
-  mondial: { nom: 'Popularité mondiale', icone: '🌍', aide: 'La NBA hors des États-Unis : Europe, Afrique, Asie.' },
+  audience: { nom: 'Audiences', icone: '📺', aide: 'L’intérêt du public américain : téléspectateurs, affiches, suspense. Monte avec de bonnes audiences.' },
+  proprios: {
+    nom: 'Propriétaires',
+    icone: '🎩',
+    aide: 'La satisfaction des 30 propriétaires (le Board) : surtout les revenus. Ce sont eux qui te gardent ou te renvoient.',
+  },
+  joueurs: { nom: 'Joueurs (NBPA)', icone: '✊', aide: 'La satisfaction du syndicat des joueurs (NBPA) envers toi. Trop bas : grève, lock-out.' },
+  image: { nom: 'Image', icone: '✨', aide: 'La réputation de la ligue dans l’opinion : équité, scandales, engagement.' },
+  arbitrage: { nom: 'Arbitrage', icone: '🦓', aide: 'La confiance des équipes et du public dans les arbitres.' },
+  mondial: { nom: 'Popularité mondiale', icone: '🌍', aide: 'La popularité de la NBA hors des États-Unis : Europe, Afrique, Asie.' },
 };
 export const ORDRE_INDICATEURS = Object.keys(INDICATEURS) as Indicateur[];
 
@@ -387,7 +391,7 @@ export function creerSiege(ligue: Ligue): Siege {
     candidats: [],
     indicateurs: { audience: 52, proprios: 62, joueurs: 58, image: 60, arbitrage: 52, mondial: 64 },
     revenus: 12_400,
-    budget: 45,
+    budget: 50,
     depenses: 0,
     dossiers: [],
     agenda: [],
@@ -403,7 +407,10 @@ export function creerSiege(ligue: Ligue): Siege {
 }
 
 export function siegeDe(ligue: Ligue): Siege {
-  return (ligue.siege ??= creerSiege(ligue));
+  const siege = (ligue.siege ??= creerSiege(ligue));
+  // Budget du siège porté à 50 M$ (anciennes parties à 45 M$).
+  if (siege.budget < 50) siege.budget = 50;
+  return siege;
 }
 
 export const directeurDe = (siege: Siege, dep: Departement): Directeur => siege.directeurs.find((d) => d.dep === dep)!;

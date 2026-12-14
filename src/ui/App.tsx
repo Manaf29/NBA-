@@ -96,6 +96,7 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
       { page: 'siege', nom: '👔 Équipe de direction' },
       { page: 'audiences', nom: '📺 Audiences et popularité' },
       { page: 'droitstv', nom: '💰 Droits TV' },
+      { page: 'expansionsiege', nom: '🏗️ Expansion' },
     ],
   },
   {
@@ -117,7 +118,6 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
       { page: 'ceremonie', nom: 'Awards' },
       { page: 'records', nom: 'Records' },
       { page: 'histoire', nom: 'Histoire' },
-      { page: 'expansionsiege', nom: '🏗️ Expansion (pilotage)' },
       { page: 'expansion', nom: 'Draft d’expansion' },
     ],
   },
