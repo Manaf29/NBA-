@@ -95,7 +95,7 @@ import {
 import { publierPrevisions, type Previsions } from './previsions';
 import { enregistrerRecords } from './records';
 import { evoluerCoach } from './evolutionCoach';
-import { biaisPerformance, equilibrerNotes, faireEvoluer, niveauLigue, type BilanEvolutions } from './progression';
+import { biaisPerformance, correctionNiveau, DERIVE_MAX, equilibrerNotes, faireEvoluer, niveauLigue, type BilanEvolutions } from './progression';
 import { publierRecompenses, type Ladder, type Recompense } from './recompenses';
 import { Aleatoire, hacher } from './rng';
 import { ajusterContre, tactiqueAuto, type PlanTactique, type Tactique } from './tactiques';
@@ -1294,8 +1294,11 @@ export function ouvrirIntersaison(ligue: Ligue): void {
       b += (noteStaff(ligue, j.equipeId, 'coachGLeague') - 60 + (noteStaff(ligue, j.equipeId, 'assistantGLeague') - 60) * 0.5) / 25;
     return b + bonusCharge(ligue, j);
   };
-  const entrees = tous.map((j) => faireEvoluer(j, ligue.stats.saison[j.id], rng, biais, bonusDev(j)));
-  equilibrerNotes(tous, ligue.niveauReference, rng, entrees);
+  // Équilibre de la ligue glissé dans l'évolution de chacun (plus de retrait de points après coup).
+  const correction = correctionNiveau(niveauLigue(Object.values(ligue.joueurs)) - ligue.niveauReference);
+  const entrees = tous.map((j) => faireEvoluer(j, ligue.stats.saison[j.id], rng, biais, bonusDev(j), correction));
+  // Sécurité seulement en cas d'emballement (plus de 2 points de dérive), sans toucher ceux qui ont progressé.
+  equilibrerNotes(tous, ligue.niveauReference, rng, entrees, DERIVE_MAX);
   progresCibles(ligue, tous, rng);
   for (const j of tous) {
     delete j.gLeague; // tout le monde rentre pour le training camp

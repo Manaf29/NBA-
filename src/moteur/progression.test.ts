@@ -116,4 +116,15 @@ describe('équilibre des notes', () => {
     equilibrerNotes(joueurs, ref, new Aleatoire(1));
     expect(Math.abs(niveauLigue(joueurs) - ref)).toBeLessThan(1);
   });
+
+  it('une grosse saison ne finit jamais par une baisse, même quand la ligue doit freiner (cas Sharpe : collé à son potentiel)', () => {
+    for (let i = 0; i < 200; i++) {
+      const j = parId('shaedon-sharpe');
+      j.age = 24;
+      j.potentiel = j.general + 1;
+      const e = faireEvoluer(j, saison(j, 62, 31, 1.6), new Aleatoire(i + 1), 0, 0, -0.6);
+      expect(e.apres).toBeGreaterThanOrEqual(e.avant);
+      if (e.apres < e.avant) expect(e.raison).not.toMatch(/Grosse saison/);
+    }
+  });
 });

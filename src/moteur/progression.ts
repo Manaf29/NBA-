@@ -111,7 +111,7 @@ function poidsEvolution(age: number, delta: number): Partial<Record<CleAttribut,
  * - Potentiel : plafond. Plus on s'en approche, plus ça ralentit.
  * - Bornes : +5 est rare, jamais plus de +7 ; un joueur qui produit encore ne perd jamais plus de 4.
  */
-export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Aleatoire, biais = 0, bonusCoach = 0): EvolutionJoueur {
+export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Aleatoire, biais = 0, bonusCoach = 0, correction = 0): EvolutionJoueur {
   const avant = j.general;
   const tir3Avant = j.attributs.tir3;
   const potAvant = j.potentiel;
@@ -172,6 +172,15 @@ export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Alea
     raison = d <= -3 ? 'Le poids des années se fait sentir' : d < -0.5 ? 'Léger déclin physique' : perf > 0.1 ? 'Reste au sommet de son art' : 'Stable';
   }
 
+  // Équilibre de la ligue : une petite correction glissée dans l'évolution de chacun (jamais un retrait après coup),
+  // pour que le niveau général ne gonfle pas ni ne s'effondre au fil des saisons.
+  d += correction;
+  // Plus on est haut, plus il est dur de monter encore : de 88 à 92, ce n'est pas comme de 75 à 79.
+  if (d > 0) d *= avant >= 92 ? 0.3 : avant >= 88 ? 0.5 : avant >= 85 ? 0.75 : 1;
+  // Une vraie grosse saison d'un joueur pas encore sur le déclin ne se termine jamais par une baisse.
+  const grosseSaison = perf > 0.15 && jeu >= 0.5 && j.age <= 29;
+  if (grosseSaison && d < 0) d = 0;
+
   // Rares bonds (jeunes qui jouent et réussissent) : un cap franchi, jamais une explosion irréaliste.
   const exploser = j.age <= 23 && jeu >= 0.4 && perf > 0 && rng.chance(0.02);
   if (exploser) {
@@ -207,6 +216,9 @@ export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Alea
       }
     }
   }
+  // La raison affichée suit le résultat final (pas de « grosse saison » à côté d'une baisse).
+  if (j.general < avant && /progression|cap|galon|Gros travail/i.test(raison) && !raison.startsWith('Dépasse')) raison = 'Petit recul';
+
   // Les habitudes de tir suivent la note à 3 pts : un joueur qui progresse derrière l'arc en prend plus (et l'inverse).
   const dTir3 = j.attributs.tir3 - tir3Avant;
   if (dTir3) j.tendances = { ...j.tendances, part3: Math.max(0, Math.min(0.75, j.tendances.part3 + dTir3 * 0.012)) };
@@ -240,13 +252,27 @@ export function niveauLigue(joueurs: Joueur[]): number {
   return top.reduce((s, x) => s + x, 0) / Math.max(1, top.length);
 }
 
+/** Tendance naturelle des notes à gonfler d'un été à l'autre (mesurée sur 10 saisons simulées), compensée d'office. */
+export const DERIVE_NATURELLE = 0;
+/** Au-delà de cet écart avec le niveau de départ, la sécurité recale la ligue (cas d'emballement seulement). */
+export const DERIVE_MAX = 2;
+
 /**
- * Garde-fou contre l'inflation (ou la déflation) des notes au fil des saisons : si le niveau des 150 meilleurs
- * a dérivé par rapport au début de la partie, toutes les notes du haut de la ligue sont recalées d'autant.
- * La hiérarchie et les progressions individuelles restent intactes ; seule l'échelle est corrigée.
+ * Correction glissée dans l'évolution de chaque joueur pour garder le niveau de la ligue stable : on compense la
+ * dérive naturelle, plus une partie de l'écart déjà accumulé. Quelques dixièmes de point, jamais un retrait brutal.
  */
-export function equilibrerNotes(joueurs: Joueur[], reference: number, rng: Aleatoire, bilan?: EvolutionJoueur[]): number {
-  const ecart = niveauLigue(joueurs) - reference;
+export function correctionNiveau(ecart: number): number {
+  return Math.max(-1.2, Math.min(1.2, -DERIVE_NATURELLE - ecart * 0.5));
+}
+
+/**
+ * Sécurité contre un emballement des notes : si le niveau des 150 meilleurs s'écarte de plus de `tolerance` du
+ * niveau de départ, seul l'excédent est corrigé, et jamais sur un joueur qui vient de progresser (ni, à la hausse,
+ * sur un joueur qui vient de reculer).
+ */
+export function equilibrerNotes(joueurs: Joueur[], reference: number, rng: Aleatoire, bilan?: EvolutionJoueur[], tolerance = 0): number {
+  const brut = niveauLigue(joueurs) - reference;
+  const ecart = Math.sign(brut) * Math.max(0, Math.abs(brut) - tolerance);
   if (Math.abs(ecart) < 0.3) return 0;
   const parId = new Map(bilan?.map((e) => [e.joueurId, e]));
   const concernes = [...joueurs].sort((a, b) => b.general - a.general).slice(0, 300);
@@ -256,7 +282,11 @@ export function equilibrerNotes(joueurs: Joueur[], reference: number, rng: Aleat
     if (!k) continue;
     // On n'ajoute pas un recalage à une évolution déjà marquée : les bornes (+7 / -4 ou -6) restent tenues.
     const e0 = parId.get(j.id);
-    if (e0 && (k > 0 ? e0.apres - e0.avant <= -2 || (e0.age >= 30 && e0.apres <= e0.avant) : e0.apres - e0.avant >= 5)) continue;
+    if (
+      e0 &&
+      (k > 0 ? e0.apres > e0.avant || e0.apres - e0.avant <= -2 || (e0.age >= 30 && e0.apres <= e0.avant) : e0.apres < e0.avant || e0.apres - e0.avant >= 5)
+    )
+      continue;
     const cible = Math.max(40, Math.min(99, j.general - k));
     if (j.generalManuel) j.general = cible;
     else {

@@ -1111,3 +1111,17 @@ les saisons ; longueur de saison réglable.
   - Cause probable : la sauvegarde (~10 Mo) était envoyée d'un seul bloc au téléphone, deux fois de suite, ce qui dépassait la mémoire de l'appli.
   - Maintenant, le fichier est écrit par morceaux de 256 Ko dans le cache, sans couper un caractère. Le téléphone le copie ensuite lui-même dans Documents › NBA-GM (sinon, écriture par morceaux là aussi).
   - `android:largeHeap` est ajouté dans le manifeste ; il prend effet avec le prochain APK.
+
+### Progressions : plus de point retiré après coup
+
+- **Avant** : une fois les évolutions de l'été faites, la ligue « recalait » les notes en enlevant un point à une partie du top 300 si le niveau moyen avait monté. Exemple : Sharpe, après une grosse saison, finissait à −1.
+- **Test sur 10 saisons** (top 150 / top 10 / joueurs 90+ / points par équipe et par match ; au départ 81,2 / 91,8 / 6) :
+  - sans aucun recalage : 83,2 / 94,6 / 20 / 121,9. Les notes s'emballent.
+  - avec l'ancien recalage : 81,4 / 94,1 / 15 / 112,3.
+  - avec le nouveau système (2 graines) : 82,1 / 92,5 / 14 / 118,4 et 82,0 / 91,8 / 12 / 118,1.
+- **Nouveau système** (`progression.ts`) :
+  - Correction douce **dans** l'évolution de chaque joueur (`correctionNiveau`) : si la ligue est plus forte que la référence de départ, chaque évolution perd un peu (au plus 1,2 point), et l'inverse si elle est plus faible.
+  - Plus on est haut, plus monter est dur : une progression est multipliée par 0,75 à partir de 85, par 0,5 à partir de 88 et par 0,3 à partir de 92.
+  - Une **grosse saison** (perf > 0,15, assez de temps de jeu, 29 ans ou moins) ne peut plus finir en baisse.
+  - Le recalage d'après-coup ne sert plus que de sécurité : il ne se déclenche que si le niveau dépasse la référence de plus de 2 points (`DERIVE_MAX`), et ne touche jamais un joueur qui vient de progresser.
+- Observation à suivre (non traitée) : le nombre de joueurs à 75+ baisse avec le temps (203 → ~160), quel que soit le système. C'est un problème de profondeur des effectifs, pas des progressions.
