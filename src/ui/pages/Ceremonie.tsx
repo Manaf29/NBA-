@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { INFOS_AWARD, ORDRE_CEREMONIE, type ResultatAward } from '../../moteur/awards';
 import { nomSaison } from '../../moteur/saison';
+import { awardsAValider } from '../../moteur/finsaison';
 import { publierAward, publierAwards } from '../../moteur/actualites';
 import { Carte, Logo, NomEquipe, NomJoueur, useJeu } from '../commun';
 
@@ -198,6 +199,64 @@ function AwardEquipes({ a, etape, setEtape }: { a: ResultatAward; etape: number;
   );
 }
 
+/** Mode Commissaire : l'enveloppe des résultats. Les journalistes ont voté ; tu valides, puis la presse peut annoncer. */
+function ValidationAwards({ awards }: { awards: ResultatAward[] }) {
+  const { ligue, actualiser } = useJeu();
+  const valider = async (ceremonie: boolean) => {
+    ligue.awardsValides = ligue.saison;
+    if (!ceremonie) {
+      ligue.ceremonieVue = ligue.saison;
+      publierAwards(ligue);
+    }
+    await actualiser();
+  };
+  return (
+    <div style={{ display: 'grid', gap: 16 }}>
+      <Carte titre={`📨 Résultats des votes ${nomSaison(ligue.saison)} (confidentiel)`}>
+        <p>
+          Environ {awards[0]?.votants ?? 100} journalistes ont voté ; le cabinet d’audit t’apporte l’enveloppe. Le vote leur appartient : tu ne changes pas les
+          résultats, tu les valides et tu décides comment la presse les annonce.
+        </p>
+        <div className="table-defile">
+          <table>
+            <thead>
+              <tr>
+                <th className="gauche">Trophée</th>
+                <th className="gauche">Lauréat</th>
+                <th className="gauche masque-mobile">2e</th>
+              </tr>
+            </thead>
+            <tbody>
+              {awards
+                .filter((a) => !a.equipes)
+                .map((a) => (
+                  <tr key={a.type}>
+                    <td className="gauche">{INFOS_AWARD[a.type].nom}</td>
+                    <td className="gauche">
+                      <Candidat a={a} i={0} />
+                      {a.votes[0] && <span className="sous-titre"> · {a.votes[0].premiers} votes de 1re place</span>}
+                    </td>
+                    <td className="gauche masque-mobile">
+                      <Candidat a={a} i={1} />
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="ligne-actions" style={{ marginTop: 10 }}>
+          <button className="btn btn-principal" onClick={() => valider(true)}>
+            ✅ Valider : place à la cérémonie
+          </button>
+          <button className="btn" onClick={() => valider(false)}>
+            ✅ Valider : communiqué de presse (sans cérémonie)
+          </button>
+        </div>
+      </Carte>
+    </div>
+  );
+}
+
 export function Ceremonie() {
   const { ligue, actualiser } = useJeu();
   const saisons = [...new Set((ligue.awards ?? []).map((a) => a.saison))].sort((a, b) => b - a);
@@ -210,6 +269,7 @@ export function Ceremonie() {
   const a = awards[index];
   const fini = index >= awards.length;
   const deja = (ligue.ceremonieVue ?? 0) >= saison;
+  if (awardsAValider(ligue) && saison === ligue.saison) return <ValidationAwards awards={awards} />;
   const suivant = async () => {
     setIndex(index + 1);
     setEtape(0);

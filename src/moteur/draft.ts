@@ -114,8 +114,8 @@ const CHANCES_ANCIEN = [250, 199, 156, 119, 88, 63, 43, 28, 17, 11, 8, 7, 6, 5];
 // Version du jeu de la « 3-2-1 » : 16 équipes ; les 3 pires ont 2 boules, les suivantes 3, puis 2 et 1.
 const BOULES_321 = [2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 1, 1, 1];
 
-export function ordreDraft(ligue: Ligue, systeme: SystemeLoterie, rng: Aleatoire): { loterie: LigneLoterie[]; ordre: ChoixDraft[] } {
-  const b = bilans(ligue);
+/** Les équipes de la loterie, leurs poids et le nombre de choix tirés au sort. */
+function lotLoterie(ligue: Ligue, systeme: SystemeLoterie): { lot: string[]; poids: number[]; tires: number } {
   const tous = ordreBilans(ligue);
   const playoffs = equipesEnPlayoffs(ligue);
   const horsPlayoffs = tous.filter((id) => !playoffs.has(id));
@@ -135,12 +135,37 @@ export function ordreDraft(ligue: Ligue, systeme: SystemeLoterie, rng: Aleatoire
     poids = lot.map((_, i) => (systeme === 'ancien' ? CHANCES_ANCIEN : CHANCES_2019)[i] ?? 5);
     tires = systeme === 'ancien' ? 3 : 4;
   }
+  return { lot, poids, tires };
+}
+
+/** Avant le tirage : les équipes en lice et leurs chances d'obtenir le 1er choix (en %). */
+export function candidatsLoterie(ligue: Ligue, systeme: SystemeLoterie): { equipeId: string; chances: number; v: number; d: number; tires: number }[] {
+  const { lot, poids, tires } = lotLoterie(ligue, systeme);
+  const b = bilans(ligue);
+  const total = poids.reduce((a, c) => a + c, 0);
+  return lot.map((id, i) => ({ equipeId: id, chances: Math.round((poids[i] / total) * 1000) / 10, v: b[id].v, d: b[id].d, tires }));
+}
+
+/**
+ * Ordre de la draft. `imposes` : les équipes que le commissaire a décidé de placer aux premiers rangs (n°1, n°2…),
+ * en toute discrétion ; les autres choix tirés restent au hasard.
+ */
+export function ordreDraft(
+  ligue: Ligue,
+  systeme: SystemeLoterie,
+  rng: Aleatoire,
+  imposes: (string | undefined)[] = [],
+): { loterie: LigneLoterie[]; ordre: ChoixDraft[] } {
+  const b = bilans(ligue);
+  const tous = ordreBilans(ligue);
+  const { lot, poids, tires } = lotLoterie(ligue, systeme);
   const total = poids.reduce((a, c) => a + c, 0);
   const restants = [...lot];
   const poidsRestants = [...poids];
   const gagnants: string[] = [];
   for (let k = 0; k < tires; k++) {
-    const i = rng.indexPondere(poidsRestants);
+    const force = imposes[k] ? restants.indexOf(imposes[k]!) : -1;
+    const i = force >= 0 ? force : rng.indexPondere(poidsRestants);
     gagnants.push(restants[i]);
     restants.splice(i, 1);
     poidsRestants.splice(i, 1);
@@ -573,13 +598,13 @@ export function statsProspect(ligue: Ligue, p: Prospect): { mj: number; pts: num
   };
 }
 
-export function tirerLoterie(ligue: Ligue, systeme?: SystemeLoterie): EtatDraft {
+export function tirerLoterie(ligue: Ligue, systeme?: SystemeLoterie, imposes?: (string | undefined)[]): EtatDraft {
   const d = preparerDraft(ligue);
   if (d.loterie) return d;
   if (systeme) d.systeme = systeme;
   // Vrai tirage au moment de la loterie : recharger une sauvegarde d'avant la loterie donne un nouveau tirage.
   const rng = new Aleatoire((Math.random() * 2 ** 32) >>> 0);
-  const { loterie, ordre } = ordreDraft(ligue, d.systeme, rng);
+  const { loterie, ordre } = ordreDraft(ligue, d.systeme, rng, imposes);
   d.loterie = loterie;
   d.ordre = ordre;
   return d;

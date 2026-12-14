@@ -5,9 +5,17 @@ import { notifier } from './notifications';
 import type { Ligue } from './saison';
 import type { SystemeLoterie } from './draft';
 
-export type EtapeFin = 'ceremonie' | 'loterie' | 'draft' | 'freeagency';
+export type EtapeFin = 'validation' | 'ceremonie' | 'loterie' | 'draft' | 'freeagency';
+
+/** Mode Commissaire : les résultats des votes des journalistes arrivent sur ton bureau, tu les valides avant l'annonce. */
+export const awardsAValider = (ligue: Ligue) =>
+  ligue.mode === 'commissaire' &&
+  (ligue.awardsValides ?? 0) < ligue.saison &&
+  (ligue.ceremonieVue ?? 0) < ligue.saison &&
+  (ligue.awards ?? []).some((a) => a.saison === ligue.saison);
 
 export function etapeFinSaison(ligue: Ligue): EtapeFin {
+  if (awardsAValider(ligue)) return 'validation';
   if ((ligue.ceremonieVue ?? 0) < ligue.saison) return 'ceremonie';
   const d = draftEnCours(ligue);
   if (!d?.loterie) return 'loterie';
@@ -21,10 +29,11 @@ const nomComplet = (ligue: Ligue, id: string) => {
 };
 
 /** Tire la loterie et annonce le résultat (news, et message si ton équipe est concernée). */
-export function lancerLoterie(ligue: Ligue, systeme?: SystemeLoterie): void {
+export function lancerLoterie(ligue: Ligue, systeme?: SystemeLoterie, imposes?: (string | undefined)[]): void {
   publierAwards(ligue); // si la cérémonie a été passée
   const deja = draftEnCours(ligue)?.loterie;
-  const d = tirerLoterie(ligue, systeme);
+  // Mode Commissaire : tu peux « arranger » le tirage. Personne n'en saura rien : l'annonce est la même.
+  const d = tirerLoterie(ligue, systeme, imposes);
   if (deja || !d.loterie) return;
   const premier = d.ordre[0];
   const gagnant = d.loterie.find((l) => l.numero === 1);

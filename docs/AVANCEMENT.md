@@ -1221,3 +1221,6 @@ les saisons ; longueur de saison réglable.
 - **Budget du siège** : 50 M$ par an (au lieu de 45), y compris dans les parties en cours.
 - **Mon bureau** : une phrase explique les notes (0 à 100 = satisfaction ou confiance de chaque groupe, 50 = neutre) et chaque note a son explication sous la jauge.
 - **Création d'une partie Commissaire** : le menu déroulant de l'expansion est de retour (« Pilotée par moi » par défaut, ou « déjà décidée » dès 2026-27 / en 2027-28, avec l'identité de Las Vegas et le choix de l'équipe qui passe à l'Est).
+- **Loterie (Commissaire)** : c'est le commissaire qui procède au tirage sur la page Draft. Tirage dans les règles, ou « arrangé » en secret : il choisit qui obtient le n°1 (et les suivants s'il veut), le reste est tiré au hasard. L'annonce est la même, personne ne le sait.
+- **Awards (Commissaire)** : les journalistes votent, le commissaire n'y touche pas. L'enveloppe des résultats arrive sur son bureau (« Résultats des votes des awards »). Il valide, puis choisit : cérémonie, ou communiqué de presse direct.
+- **Droits TV** : au coup d'envoi de chaque saison, le département des médias ouvre un dossier pour les contrats à qui il reste un an (lancer les appels d'offres tout de suite, seulement le plus gros, ou attendre), et prévient pour ceux qui vivent leur dernière saison.

@@ -6,6 +6,12 @@ import { publierAwards } from '../moteur/actualites';
 /** Le bouton du haut en fin de saison : il mène à l'étape suivante (cérémonie, loterie, draft), jamais directement à l'été. */
 export function BoutonsFinSaison({ etape }: { etape: EtapeFin }) {
   const { ligue, actualiser, aller } = useJeu();
+  if (etape === 'validation')
+    return (
+      <button className="btn btn-principal btn-continuer" onClick={() => aller({ page: 'ceremonie' })}>
+        📨 Résultats des votes des awards ▸
+      </button>
+    );
   if (etape === 'ceremonie')
     return (
       <>
@@ -30,8 +36,11 @@ export function BoutonsFinSaison({ etape }: { etape: EtapeFin }) {
       <button
         className="btn btn-principal btn-continuer"
         onClick={async () => {
-          lancerLoterie(ligue);
-          await actualiser();
+          // Le commissaire procède lui-même au tirage, sur la page de la draft.
+          if (ligue.mode !== 'commissaire') {
+            lancerLoterie(ligue);
+            await actualiser();
+          }
           aller({ page: 'draft' });
         }}
       >

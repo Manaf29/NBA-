@@ -28,6 +28,7 @@ import {
   appliquerActionTV,
   bonusMondialTV,
   finSaisonTV,
+  alertesContratsTV,
   journeeTV,
   lignesDiffuseurs,
   offreNouveauLot,
@@ -1806,6 +1807,7 @@ export function debutSaisonSiege(ligue: Ligue): void {
   siege.revenusDebut = siege.revenus;
   tvDe(ligue);
   construireAgenda(ligue, siege);
+  alertesContratsTV(ligue);
   debutSaisonExpansion(ligue);
   siege.dernierePhase = ligue.phase;
   if (siege.dernierRapport === undefined) siege.dernierRapport = instant(ligue);

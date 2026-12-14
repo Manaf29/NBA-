@@ -294,6 +294,8 @@ export interface Ligue {
   bilansSaisons?: { saison: number; bilans: Record<string, BilanArchive> }[];
   /** Cérémonie des awards déjà vue (saison). */
   ceremonieVue?: number;
+  /** Mode Commissaire : résultats des votes des awards validés par le commissaire (saison). */
+  awardsValides?: number;
   /** annonces All-Star de la saison (titulaires, remplaçants, ton vote) */
   allStarPrep?: PrepAllStar;
   /** nombre de transactions déjà annoncées dans les actualités */
@@ -682,7 +684,8 @@ function apresMatch(ligue: Ligue, r: ResultatMatch, rng: Aleatoire) {
     const dPrepa = directiveStaff(ligue, l.equipeId, 'preparateur');
     const dMed = directiveStaff(ligue, l.equipeId, 'medical');
     const consignes = (dPrepa === 'prevention' ? 0.88 : dPrepa === 'performance' ? 1.08 : 1) * (dMed === 'prudent' ? 0.92 : dMed === 'rapide' ? 1.08 : 1);
-    const pBlessure = 0.011 * (l.sec / 2100) * (1 + Math.max(0, j.age - 31) * 0.08) * (1 - (prepa - 60) / 150) * charge * consignes * (ligue.siege?.facteurBlessures ?? 1);
+    const pBlessure =
+      0.011 * (l.sec / 2100) * (1 + Math.max(0, j.age - 31) * 0.08) * (1 - (prepa - 60) / 150) * charge * consignes * (ligue.siege?.facteurBlessures ?? 1);
     // Fréquence calibrée : un titulaire se blesse ~0,75 fois par saison, pour ~15 jours en moyenne (réglable : sans blessures).
     if (ligue.reglages?.blessures !== false && !j.blessure && rng.chance(pBlessure)) {
       const type = BLESSURES[rng.indexPondere(BLESSURES.map((b) => b.poids))];

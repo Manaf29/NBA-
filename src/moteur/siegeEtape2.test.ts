@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { nouvellePartie, simulerJours, nouvelleSaison } from './saison';
 import { coachParDefaut } from './coach';
-import { deciderDossier, dossiersOuverts, siegeDe } from './siege';
+import { debutSaisonSiege, deciderDossier, dossiersOuverts, siegeDe } from './siege';
+import { candidatsLoterie, ordreDraft } from './draft';
+import { Aleatoire } from './rng';
 import { audiencesDe, moyenneNationale } from './audiences';
 import { finSaisonTV, lancerAppelOffres, totalTV, tvDe } from './droitsTV';
 import { CONFIG_INTER, inviter, lancerLigue, lancerProjet, ligueInter, rencontrer, scoreClub } from './liguesInter';
@@ -119,5 +121,18 @@ describe('mode Commissaire : audiences, droits TV, expansion, ligues internation
     expect(li.revenus).toBe(-30);
     expect(siegeDe(l).revenus).toBeLessThan(avant);
     expect(li.clubs.filter((c) => c.statut === 'membre').every((c) => (c.revenusClub ?? 0) > 0)).toBe(true);
+  });
+
+  it('le département des médias prévient un an avant la fin d’un contrat TV ; la loterie peut être arrangée', () => {
+    const l = partie(13);
+    debutSaisonSiege(l);
+    const d = dossiersOuverts(l).find((x) => x.titre.startsWith('📺 Plus qu’un an'));
+    expect(d).toBeTruthy();
+    deciderDossier(l, d!.id, 0);
+    expect(dossiersOuverts(l).some((x) => x.titre.includes('les offres sont arrivées'))).toBe(true);
+    const candidats = candidatsLoterie(l, 'nba2019');
+    const outsider = candidats[candidats.length - 1].equipeId;
+    const { loterie } = ordreDraft(l, 'nba2019', new Aleatoire(7), [outsider]);
+    expect(loterie.find((x) => x.numero === 1)!.equipeId).toBe(outsider);
   });
 });

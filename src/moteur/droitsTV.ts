@@ -484,7 +484,8 @@ export type ActionTV =
   | { op: 'reduction'; contrat: string; pct: number }
   | { op: 'refusReduction'; contrat: string }
   | { op: 'prolonger'; contrat: string; montant: number; annees: number }
-  | { op: 'satisfaction'; contrat: string; delta: number };
+  | { op: 'satisfaction'; contrat: string; delta: number }
+  | { op: 'lancer'; marche: Marche; contrat: string };
 
 export interface OffreTV {
   diffuseur: string;
@@ -717,7 +718,65 @@ export function appliquerActionTV(ligue: Ligue, siege: Siege, a: ActionTV): stri
       if (c) c.satisfaction = Math.max(0, Math.min(100, c.satisfaction + a.delta));
       return '';
     }
+    case 'lancer': {
+      const c = tv.contrats.find((x) => x.id === a.contrat);
+      const r = lancerAppelOffres(ligue, a.marche, a.contrat);
+      return r ?? `Appel d’offres lancé pour ${c?.lot ?? MARCHES[a.marche].nom} : les offres sont sur ton bureau.`;
+    }
   }
+}
+
+/**
+ * Le département des médias te prévient : au coup d'envoi, les contrats à qui il reste un an (tu peux lancer l'appel
+ * d'offres tout de suite) et ceux qui vivent leur dernière saison (les appels d'offres s'ouvriront d'eux-mêmes).
+ */
+export function alertesContratsTV(ligue: Ligue): void {
+  const siege = siegeDe(ligue);
+  const tv = tvDe(ligue);
+  const libre = (c: ContratTV) => !c.suivant;
+  const unAn = tv.contrats.filter((c) => libre(c) && c.fin - ligue.saison === 1).sort((a, b) => b.montant - a.montant);
+  const derniere = tv.contrats.filter((c) => libre(c) && c.fin - ligue.saison <= 0);
+  const nom = (c: ContratTV) => `${MARCHES[c.marche].drapeau} ${c.lot} (${diffuseur(c.diffuseur).nom}, ${c.montant.toLocaleString('fr-FR')} M$/an)`;
+  if (derniere.length)
+    notifier(ligue, {
+      cat: 'siege',
+      titre: `📺 Dernière saison pour ${derniere.length} contrat(s) TV`,
+      texte: `Ton département des médias : ${derniere.map(nom).join(', ')} se terminent à la fin de cette saison. Les appels d’offres s’ouvriront un par un à partir du 30e jour, sauf si tu les lances avant depuis la page Droits TV.`,
+      page: 'droitstv',
+    });
+  if (!unAn.length) return;
+  const cle = `tv-alerte-${ligue.saison}`;
+  if (siege.vus.includes(cle)) return;
+  const fin = unAn[0].fin;
+  ouvrirDossier(
+    ligue,
+    siege,
+    {
+      cle,
+      dep: 'medias',
+      titre: `📺 Plus qu’un an : ${unAn.length} contrat(s) TV se terminent en ${fin - 1}-${String(fin).slice(2)}`,
+      texte: `Ton département des médias te prévient : ${unAn.map(nom).join(', ')} n’ont plus qu’une saison après celle-ci. Tu peux lancer les appels d’offres dès maintenant (les diffuseurs auront le temps de se battre, mais le marché n’a pas encore vu la saison), ou attendre la dernière saison : ils s’ouvriront alors d’eux-mêmes.`,
+      echeance: instantDe(ligue) + 25,
+      options: [
+        {
+          libelle: 'Lancer tous les appels d’offres maintenant',
+          effets: { proprios: 0.5 },
+          actions: unAn.map((c) => ({ type: 'tv' as const, tv: { op: 'lancer' as const, marche: c.marche, contrat: c.id } })),
+        },
+        ...(unAn.length > 1
+          ? [
+              {
+                libelle: `Lancer seulement ${unAn[0].lot} (le plus gros contrat)`,
+                effets: {},
+                actions: [{ type: 'tv' as const, tv: { op: 'lancer' as const, marche: unAn[0].marche, contrat: unAn[0].id } }],
+              },
+            ]
+          : []),
+        { libelle: 'Attendre la dernière saison', effets: {} },
+      ],
+    },
+    rngTV(ligue, cle),
+  );
 }
 
 function annoncer(ligue: Ligue, titre: string, montant: number, debut: number, fin: number) {

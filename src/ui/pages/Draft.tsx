@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import {
   LIBELLE_LOTERIE,
   avancerDraft,
+  candidatsLoterie,
   classeDraft,
   classeRevelee,
   MEDIA_DRAFT,
@@ -34,6 +35,94 @@ const ORIGINE: Record<Prospect['origine'], string> = {
   international: 'International',
   prepa: 'Lycée / prépa',
 };
+
+/** Mode Commissaire : c'est toi qui procèdes au tirage… et qui peux l'arranger, en toute discrétion. */
+function LoterieCommissaire() {
+  const { ligue, actualiser } = useJeu();
+  const systeme = ligue.reglages?.loterie ?? 'nba2019';
+  const candidats = candidatsLoterie(ligue, systeme);
+  const tires = candidats[0]?.tires ?? 4;
+  const [imposes, setImposes] = useState<string[]>(Array(tires).fill(''));
+  const [arranger, setArranger] = useState(false);
+  const pris = (k: number) => new Set(imposes.filter((x, i) => x && i !== k));
+  const tirer = async (truque: boolean) => {
+    preparerDraft(ligue);
+    lancerLoterie(ligue, systeme, truque ? imposes.map((x) => x || undefined) : undefined);
+    await actualiser();
+  };
+  return (
+    <Carte titre={`🎱 Loterie de la draft ${ligue.saison}`}>
+      <p>
+        C’est toi qui procèdes au tirage, devant les caméras. Système en vigueur : <strong>{LIBELLE_LOTERIE[systeme]}</strong> ({tires} choix tirés au sort).
+      </p>
+      <div className="table-defile">
+        <table>
+          <thead>
+            <tr>
+              <th>Rang</th>
+              <th className="gauche">Équipe</th>
+              <th>Bilan</th>
+              <th>Chances (n°1)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {candidats.map((c, i) => (
+              <tr key={c.equipeId}>
+                <td>{i + 1}</td>
+                <td className="gauche">
+                  <NomEquipe id={c.equipeId} />
+                </td>
+                <td>
+                  {c.v}-{c.d}
+                </td>
+                <td>{c.chances.toFixed(1).replace('.', ',')} %</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="ligne-actions" style={{ marginTop: 10 }}>
+        <button className="btn btn-principal" onClick={() => tirer(false)}>
+          🎱 Procéder au tirage (dans les règles)
+        </button>
+        <button className={`btn ${arranger ? 'actif' : ''}`} onClick={() => setArranger(!arranger)}>
+          🤫 Arranger le tirage…
+        </button>
+      </div>
+      {arranger && (
+        <div className="carte" style={{ marginTop: 10 }}>
+          <p className="sous-titre" style={{ marginTop: 0 }}>
+            Entre nous : choisis qui obtient les premiers choix. Les autres rangs restent tirés au hasard. Le tirage aura l’air parfaitement normal et personne
+            n’en saura rien.
+          </p>
+          <div className="grille-tactique">
+            {imposes.map((x, k) => (
+              <label key={k} className="champ-tactique">
+                <span>Choix n°{k + 1}</span>
+                <select className="btn" value={x} onChange={(e) => setImposes(imposes.map((y, i) => (i === k ? e.target.value : y)))}>
+                  <option value="">Au hasard</option>
+                  {candidats
+                    .filter((c) => !pris(k).has(c.equipeId))
+                    .map((c) => {
+                      const e = ligue.equipes.find((q) => q.id === c.equipeId);
+                      return (
+                        <option key={c.equipeId} value={c.equipeId}>
+                          {e ? `${e.ville} ${e.nom}` : c.equipeId} ({c.chances.toFixed(1).replace('.', ',')} %)
+                        </option>
+                      );
+                    })}
+                </select>
+              </label>
+            ))}
+          </div>
+          <button className="btn btn-principal" disabled={!imposes.some(Boolean)} onClick={() => tirer(true)}>
+            🎱 Procéder au tirage « arrangé »
+          </button>
+        </div>
+      )}
+    </Carte>
+  );
+}
 
 function nomChoix(n: number) {
   return n === 1 ? '1er' : `${n}e`;
@@ -77,6 +166,14 @@ export function Draft() {
     f();
     await actualiser();
   };
+
+  if ((!d || !d.loterie) && ligue.mode === 'commissaire')
+    return (
+      <div style={{ display: 'grid', gap: 16 }}>
+        <LoterieCommissaire />
+        {d && <GrandTableau d={d} />}
+      </div>
+    );
 
   if (!d || !d.loterie) {
     return (
