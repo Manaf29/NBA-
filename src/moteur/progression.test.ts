@@ -94,6 +94,28 @@ describe('progressions maîtrisées', () => {
     expect(gros / 300).toBeLessThan(0.3);
   });
 
+  it('bons jeunes : +4 en général, +5 pour une grosse saison avec de la marge, +6 exceptionnel ; pas toute la marge d’un coup', () => {
+    let six = 0;
+    for (let i = 0; i < 300; i++) {
+      // Saison simplement normale : +4 au plus (sauf rare coup d'éclat d'un été).
+      const j = parId('cameron-boozer');
+      j.potentiel = j.general + 12;
+      const e = faireEvoluer(j, saison(j, 82, 32, 1), new Aleatoire(i + 11));
+      if (!e.raison.startsWith('Énorme')) expect(e.apres - e.avant).toBeLessThanOrEqual(4);
+      // Grosse saison, mais à 6 de son potentiel : +4 au plus (cas Traoré).
+      const t = parId('cameron-boozer');
+      t.potentiel = t.general + 6;
+      const et = faireEvoluer(t, saison(t, 82, 32, 1.4), new Aleatoire(i + 13));
+      if (!et.raison.startsWith('Énorme')) expect(et.apres - et.avant).toBeLessThanOrEqual(4);
+      // Énorme saison avec beaucoup de marge : +6 reste exceptionnel.
+      const g = parId('cameron-boozer');
+      g.potentiel = g.general + 15;
+      const eg = faireEvoluer(g, saison(g, 82, 34, 1.5), new Aleatoire(i + 17));
+      if (eg.apres - eg.avant >= 6) six++;
+    }
+    expect(six / 300).toBeLessThan(0.08);
+  });
+
   it('un jeune qui ne joue pas progresse peu (+3 au plus)', () => {
     for (let i = 0; i < 200; i++) {
       const j = parId('cameron-boozer');

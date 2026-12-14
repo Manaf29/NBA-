@@ -109,7 +109,7 @@ function poidsEvolution(age: number, delta: number): Partial<Record<CleAttribut,
  * - Éthique de travail et staff : un gros bosseur progresse un peu plus et décline un peu moins.
  * - Saison réalisée : une grosse saison accélère la progression ou freine le déclin.
  * - Potentiel : plafond. Plus on s'en approche, plus ça ralentit.
- * - Bornes : +5 est rare, jamais plus de +7 ; un joueur qui produit encore ne perd jamais plus de 4.
+ * - Bornes : +4 pour un bon jeune, +5 pour une grosse saison avec de la marge, +6/+7 exceptionnels ; un joueur qui produit encore ne perd jamais plus de 4.
  */
 export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Aleatoire, biais = 0, bonusCoach = 0, correction = 0): EvolutionJoueur {
   const avant = j.general;
@@ -148,8 +148,12 @@ export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Alea
     if (jeu < 0.15)
       d = Math.min(d, 0.5 + travail * 2.4 + Math.max(0, coach)); // pas de minutes : +3 au plus
     else if (jeu < 0.6 || minutes / Math.max(1, mj) < 18) d = Math.min(d, 3.4 + Math.max(0, coach) * 0.5); // petit rôle : +4 au plus
-    // Plus on monte, plus c'est dur : au-delà de +5, chaque point compte double (+6/+7 restent rares).
-    if (d > 5) d = 5 + (d - 5) * 0.25;
+    // Plus on monte, plus c'est dur : au-delà de +4, chaque point compte trois fois moins (+5 se mérite, +6/+7 sont exceptionnels).
+    if (d > 4) d = 4 + (d - 4) * 0.35;
+    // Sans grosse saison, pas plus de +4.
+    if (perf <= 0.15) d = Math.min(d, 4.4);
+    // On ne comble pas toute sa marge d'un coup : un joueur à 6 de son potentiel prend +4, pas +6.
+    if (d > 1) d = Math.min(d, Math.max(1, marge * 0.7));
     raison =
       jeu < 0.25
         ? d >= 2

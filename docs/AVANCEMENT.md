@@ -1126,3 +1126,11 @@ les saisons ; longueur de saison réglable.
   - Le recalage d'après-coup ne sert plus que de sécurité : il ne se déclenche que si le niveau dépasse la référence de plus de 2 points (`DERIVE_MAX`), et ne touche jamais un joueur qui vient de progresser.
 - Observation à suivre (non traitée) : le nombre de joueurs à 75+ baisse avec le temps (203 → ~160), quel que soit le système. C'est un problème de profondeur des effectifs, pas des progressions.
 - Sauvegarde LVG 2029 : l'été 2028 a été rejoué avec ce système. Chaque joueur est remis à sa note d'avant l'été, puis on refait son évolution avec les stats de la saison 2028. Sur 636 joueurs, on passe de 199 baisses à 162. Shaedon Sharpe est mis à 83 de note et 86 de potentiel, à la demande de Manaf.
+- **Gros bonds des jeunes freinés** (demande de Manaf : Nolan Traoré +6 en atteignant d'un coup son potentiel, c'était trop) :
+  - au-delà de +4, chaque point compte environ trois fois moins ;
+  - sans grosse saison (perf ≤ 0,15), +4 au plus ;
+  - on ne comble pas plus de 70 % de sa marge (potentiel − note) en un été. Avec 6 de marge, ça fait +4.
+  - +5 reste possible pour une grosse saison avec beaucoup de marge ; +6 ou +7 seulement sur un « énorme été de travail » (2 % des jeunes qui jouent et réussissent).
+  - Sur 10 saisons simulées : 2 à 14 joueurs à +4 par été, 0 à 3 à +5, aucun à +6 ; le niveau du top 150 reste entre 81,3 et 81,8.
+- Sauvegarde LVG 2029 rejouée avec cette règle : Traoré 75 → 79.
+- Réglages à la main demandés par Manaf : Sharpe 83 (pot. 86), Risacher 78, Beringer 80 (pot. 80), Isaiah Jackson 74, Jordan Poole 77, Grayson Allen 75.
