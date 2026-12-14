@@ -15,7 +15,9 @@ describe('free agency', () => {
   });
 
   it('une meilleure offre plaît plus ; une promesse de banc déplaît à un bon joueur', () => {
-    const j = Object.values(base.joueurs).filter((x) => x.equipeId === 'FA').sort((a, b) => b.general - a.general)[0];
+    const j = Object.values(base.joueurs)
+      .filter((x) => x.equipeId === 'FA')
+      .sort((a, b) => b.general - a.general)[0];
     const d = base.freeAgency!.demandes[j.id];
     const o = { equipeId: 'BOS', salaire: d.salaire, annees: d.annees, role: 'titulaire' as const };
     expect(evaluerOffre(base, j, { ...o, salaire: d.salaire * 1.2 })).toBeGreaterThan(evaluerOffre(base, j, o));
@@ -42,7 +44,7 @@ describe('free agency', () => {
     for (const e of l.equipes) {
       const n = Object.values(l.joueurs).filter((j) => j.equipeId === e.id && j.contrat?.type !== 'twoWay').length;
       expect(n).toBeGreaterThanOrEqual(13);
-      expect(n).toBeLessThanOrEqual(15);
+      expect(n).toBeLessThanOrEqual(16);
     }
   });
 });

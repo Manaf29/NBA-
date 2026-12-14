@@ -2,6 +2,9 @@
 
 import type { Joueur } from './types';
 
+/** Contrats standard au maximum par équipe (les two-way ne comptent pas). */
+export const EFFECTIF_MAX = 16;
+
 export interface Contrat {
   /** salaire de la saison en cours, en dollars */
   salaire: number;

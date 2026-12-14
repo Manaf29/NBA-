@@ -3,7 +3,7 @@
 // contrat… et du projet de l'équipe qui le reçoit (une équipe qui reconstruit préfère la jeunesse et les choix).
 
 import { attribuerNumeros } from './maillots';
-import { masseSalariale, seuilsCap, valeurMarche } from './contrats';
+import { EFFECTIF_MAX, masseSalariale, seuilsCap, valeurMarche } from './contrats';
 import { noteEquipe } from './notes';
 import { attributCoach } from './coach';
 import { Aleatoire, hacher } from './rng';
@@ -268,7 +268,7 @@ export function evaluerTrade(ligue: Ligue, o: OffreTrade): Bilan {
   else {
     const tailleA = standard(effectif(ligue, o.equipeA)).length - standard(jA).length + standard(jB).length;
     const tailleB = standard(effectif(ligue, o.equipeB)).length - standard(jB).length + standard(jA).length;
-    if (tailleA > 15 || tailleB > 15) bilan.probleme = 'Un effectif dépasserait 15 contrats.';
+    if (tailleA > EFFECTIF_MAX || tailleB > EFFECTIF_MAX) bilan.probleme = `Un effectif dépasserait ${EFFECTIF_MAX} contrats.`;
     else if (tailleA < 12 || tailleB < 12) bilan.probleme = 'Un effectif passerait sous 12 joueurs.';
     else bilan.probleme = salairesOk(ligue, o.equipeA, jA, jB) ?? salairesOk(ligue, o.equipeB, jB, jA);
   }
@@ -305,9 +305,13 @@ export function reponseIA(ligue: Ligue, o: OffreTrade): { accepte: boolean; rais
 export function executerTrade(ligue: Ligue, o: OffreTrade): void {
   const nomA = ligue.equipes.find((e) => e.id === o.equipeA)!.nom;
   const nomB = ligue.equipes.find((e) => e.id === o.equipeB)!.nom;
-  const noms = (ids: string[], cs: ChoixFutur[]) => [...ids.map((id) => ligue.joueurs[id]?.nom ?? id), ...cs.map((c) => libelleChoix(ligue, c))].join(', ') || 'rien';
+  const noms = (ids: string[], cs: ChoixFutur[]) =>
+    [...ids.map((id) => ligue.joueurs[id]?.nom ?? id), ...cs.map((c) => libelleChoix(ligue, c))].join(', ') || 'rien';
   const texte = `Échange : les ${nomA} envoient ${noms(o.joueursA, o.choixA)} aux ${nomB} contre ${noms(o.joueursB, o.choixB)}.`;
-  const liste = (ids: string[], cs: ChoixFutur[]) => [...ids.map((id) => ({ id, nom: ligue.joueurs[id]?.nom ?? id })), ...cs.map((c) => ({ nom: libelleChoix(ligue, c) }))];
+  const liste = (ids: string[], cs: ChoixFutur[]) => [
+    ...ids.map((id) => ({ id, nom: ligue.joueurs[id]?.nom ?? id })),
+    ...cs.map((c) => ({ nom: libelleChoix(ligue, c) })),
+  ];
   const echange = { equipeA: o.equipeA, equipeB: o.equipeB, recoitA: liste(o.joueursB, o.choixB), recoitB: liste(o.joueursA, o.choixA), jour: ligue.jour };
   for (const id of o.joueursA) ligue.joueurs[id].equipeId = o.equipeB;
   for (const id of o.joueursB) ligue.joueurs[id].equipeId = o.equipeA;
@@ -353,7 +357,7 @@ export function completerOffre(ligue: Ligue, o: OffreTrade): OffreTrade | null {
     const recoit = id === o.equipeB ? res.joueursA : res.joueursB;
     const donne = id === o.equipeB ? res.joueursB : res.joueursA;
     const n = standard(effectif(ligue, id)).length - standard(donne.map((x) => ligue.joueurs[x])).length + standard(recoit.map((x) => ligue.joueurs[x])).length;
-    return n < 15;
+    return n < EFFECTIF_MAX;
   };
   for (let essai = 0; essai < 12; essai++) {
     const b = evaluerTrade(ligue, res);
@@ -369,9 +373,10 @@ export function completerOffre(ligue: Ligue, o: OffreTrade): OffreTrade | null {
       const suffisants = dispo
         .filter((j) => (j.contrat?.salaire ?? 0) >= besoin && sansProbleme(j))
         .sort((a, b) => Math.abs(valeurJoueur(ligue, a, statB)) - Math.abs(valeurJoueur(ligue, b, statB)));
-      const remp = suffisants.length && placeChez(o.equipeB)
-        ? { j: suffisants[0] }
-        : dispo.map((j) => ({ j, ecart: Math.abs((j.contrat?.salaire ?? 0) - besoin) })).sort((a, b) => a.ecart - b.ecart)[0];
+      const remp =
+        suffisants.length && placeChez(o.equipeB)
+          ? { j: suffisants[0] }
+          : dispo.map((j) => ({ j, ecart: Math.abs((j.contrat?.salaire ?? 0) - besoin) })).sort((a, b) => a.ecart - b.ecart)[0];
       if (!remp) return null;
       res.joueursA.push(remp.j.id);
       continue;
@@ -397,7 +402,9 @@ export function completerOffre(ligue: Ligue, o: OffreTrade): OffreTrade | null {
       // Cet ajout casse l'échange (salaires, effectif) : on essaie plutôt les choix de draft.
       res.joueursA = avant.joueursA;
       res.choixA = avant.choixA;
-      const choixSeuls = choixDe(ligue, o.equipeA).filter((c) => !res.choixA.some((x) => x.saison === c.saison && x.tour === c.tour && x.origine === c.origine));
+      const choixSeuls = choixDe(ligue, o.equipeA).filter(
+        (c) => !res.choixA.some((x) => x.saison === c.saison && x.tour === c.tour && x.origine === c.origine),
+      );
       if (!choixSeuls.length) return null;
       res.choixA.push(choixSeuls.sort((a, b) => valeurChoix(ligue, b, statB) - valeurChoix(ligue, a, statB))[0]);
     }
@@ -429,7 +436,9 @@ export function tradesIA(ligue: Ligue, rng: Aleatoire, probabilite = 0.08): void
   // L'acheteur envoie d'abord du salaire équivalent (joueurs de rotation), puis complète.
   const remplissage = effectif(ligue, acheteur)
     .filter((j) => j.contrat?.type !== 'twoWay' && j.id !== franchisePlayer(ligue, acheteur)?.id)
-    .sort((a, b) => Math.abs((a.contrat?.salaire ?? 0) - (cible.contrat?.salaire ?? 0)) - Math.abs((b.contrat?.salaire ?? 0) - (cible.contrat?.salaire ?? 0)))[0];
+    .sort(
+      (a, b) => Math.abs((a.contrat?.salaire ?? 0) - (cible.contrat?.salaire ?? 0)) - Math.abs((b.contrat?.salaire ?? 0) - (cible.contrat?.salaire ?? 0)),
+    )[0];
   if (remplissage) base.joueursA.push(remplissage.id);
   const offre = completerOffre(ligue, base);
   if (!offre) return;
@@ -445,7 +454,8 @@ export function initialiserChoix(ligue: Ligue): void {
   for (let s = ligue.saison; s < ligue.saison + 4; s++) {
     for (const e of ligue.equipes) {
       for (const tour of [1, 2] as const) {
-        if (!ligue.choix.some((c) => c.saison === s && c.tour === tour && c.origine === e.id)) ligue.choix.push({ saison: s, tour, origine: e.id, proprietaire: e.id });
+        if (!ligue.choix.some((c) => c.saison === s && c.tour === tour && c.origine === e.id))
+          ligue.choix.push({ saison: s, tour, origine: e.id, proprietaire: e.id });
       }
     }
   }

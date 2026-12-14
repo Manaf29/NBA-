@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LIBELLE_STATUT_CAP, formaterMillions, masseSalariale, seuilsCap, statutCap } from '../../moteur/contrats';
+import { EFFECTIF_MAX, LIBELLE_STATUT_CAP, formaterMillions, masseSalariale, seuilsCap, statutCap } from '../../moteur/contrats';
 import {
   LIBELLE_ROLE,
   avisJoueur,
@@ -39,7 +39,10 @@ export function FreeAgency() {
   const mesFins = libres.filter((j) => j.droitsBird === moi);
   const mesOffres = fa.offres.filter((o) => o.equipeId === moi);
   const nbOffres = (id: string) => fa.offres.filter((o) => o.joueurId === id).length;
-  const signatures = ligue.transactions.filter((t) => t.saison === ligue.saison && (t.type === 'signature' || t.type === 'prolongation')).slice(-25).reverse();
+  const signatures = ligue.transactions
+    .filter((t) => t.saison === ligue.saison && (t.type === 'signature' || t.type === 'prolongation'))
+    .slice(-25)
+    .reverse();
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
@@ -54,7 +57,9 @@ export function FreeAgency() {
             <span>Espace sous le cap</span>
           </div>
           <div>
-            <strong>{monEffectif.length}/15</strong>
+            <strong>
+              {monEffectif.length}/{EFFECTIF_MAX}
+            </strong>
             <span>Contrats</span>
           </div>
           <div>
@@ -63,16 +68,23 @@ export function FreeAgency() {
           </div>
         </div>
         <p className="sous-titre">
-          Statut : {LIBELLE_STATUT_CAP[statutCap(masse, ligue.saison)]}. Fais tes offres, puis passe au jour suivant : chaque joueur compare toutes ses
-          offres (la tienne et celles de l'IA, jugées de la même façon) et signe s'il est convaincu. Ses exigences baissent un peu chaque jour.
-          Bird rights : tu peux re-signer tes propres joueurs au-dessus du cap.
+          Statut : {LIBELLE_STATUT_CAP[statutCap(masse, ligue.saison)]}. Fais tes offres, puis passe au jour suivant : chaque joueur compare toutes ses offres
+          (la tienne et celles de l'IA, jugées de la même façon) et signe s'il est convaincu. Ses exigences baissent un peu chaque jour. Bird rights : tu peux
+          re-signer tes propres joueurs au-dessus du cap.
         </p>
       </Carte>
 
       {mesOffres.length > 0 && (
         <Carte titre="Mes offres en cours">
           {mesOffres.map((o) => (
-            <LigneOffre key={o.joueurId} o={o} onRetirer={async () => { retirerOffre(ligue, o.joueurId); await actualiser(); }} />
+            <LigneOffre
+              key={o.joueurId}
+              o={o}
+              onRetirer={async () => {
+                retirerOffre(ligue, o.joueurId);
+                await actualiser();
+              }}
+            />
           ))}
         </Carte>
       )}
@@ -268,14 +280,25 @@ function FormulaireOffre({ j, onFini }: { j: Joueur; onFini: () => void }) {
   );
 }
 
-function Journal({ titre, liste }: { titre: string; liste: { joueurId: string; nom: string; equipeId: string; texte: string; salaire?: number; annees?: number }[] }) {
+function Journal({
+  titre,
+  liste,
+}: {
+  titre: string;
+  liste: { joueurId: string; nom: string; equipeId: string; texte: string; salaire?: number; annees?: number }[];
+}) {
   return (
     <Carte titre={titre}>
       <ul className="liste-simple">
         {liste.map((t, i) => (
           <li key={i}>
             <NomEquipe id={t.equipeId} court /> {t.texte}
-            {t.salaire ? <span className="sous-titre"> ({formaterMillions(t.salaire)} × {t.annees})</span> : null}
+            {t.salaire ? (
+              <span className="sous-titre">
+                {' '}
+                ({formaterMillions(t.salaire)} × {t.annees})
+              </span>
+            ) : null}
           </li>
         ))}
       </ul>
@@ -295,8 +318,13 @@ function MarcheEnSaison() {
     .filter((j) => j.equipeId === 'FA' && (!filtre || j.poste === filtre))
     .sort((a, b) => b.general - a.general);
   const nbContrats = Object.values(ligue.joueurs).filter((j) => j.equipeId === moi && j.contrat?.type !== 'twoWay').length;
-  const signatures = ligue.transactions.filter((t) => t.saison === ligue.saison && (t.type === 'signature' || t.type === 'prolongation')).slice(-30).reverse();
-  const etranger = Object.values(ligue.etranger ?? {}).sort((a, b) => b.joueur.general - a.joueur.general).slice(0, 25);
+  const signatures = ligue.transactions
+    .filter((t) => t.saison === ligue.saison && (t.type === 'signature' || t.type === 'prolongation'))
+    .slice(-30)
+    .reverse();
+  const etranger = Object.values(ligue.etranger ?? {})
+    .sort((a, b) => b.joueur.general - a.joueur.general)
+    .slice(0, 25);
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <Carte titre="Agents libres">
@@ -308,7 +336,7 @@ function MarcheEnSaison() {
               : 'Plus de signatures pendant les playoffs. Le marché rouvre cet été.'}
         </p>
         <p className="sous-titre">
-          Tes contrats : {nbContrats}/15. Les invitations au training camp se font en fin d’été (Mon équipe → Training camp).
+          Tes contrats : {nbContrats}/{EFFECTIF_MAX}. Les invitations au training camp se font en fin d’été (Mon équipe → Training camp).
         </p>
         {message && <p style={{ color: 'var(--vert)' }}>{message}</p>}
       </Carte>
@@ -356,7 +384,7 @@ function MarcheEnSaison() {
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>{ligue.phase === 'saison' ? `${formaterMillions(d.salaire)} × ${d.annees}` : '–'}</td>
                     <td className="gauche masque-mobile sous-titre">
-                      {j.experience ? `${j.experience} saison${j.experience > 1 ? 's' : ''} pro` : j.formation ?? '–'}
+                      {j.experience ? `${j.experience} saison${j.experience > 1 ? 's' : ''} pro` : (j.formation ?? '–')}
                     </td>
                     <td>
                       {!raison && ligue.phase === 'saison' && (
@@ -433,8 +461,9 @@ function SignatureEnSaison({ j, onSigne }: { j: Joueur; onSigne: () => void }) {
         </label>
       </div>
       <p className="sous-titre">
-        Il demande {formaterMillions(d.salaire)} sur {d.annees} an{d.annees > 1 ? 's' : ''}. Rôle chez toi : {LIBELLE_ROLE[roleProbable(ligue, ligue.equipeJoueur, j)].toLowerCase()}. Tu peux
-        offrir jusqu'à {formaterMillions(budget.max)} ({budget.moyen}). Il répond tout de suite.
+        Il demande {formaterMillions(d.salaire)} sur {d.annees} an{d.annees > 1 ? 's' : ''}. Rôle chez toi :{' '}
+        {LIBELLE_ROLE[roleProbable(ligue, ligue.equipeJoueur, j)].toLowerCase()}. Tu peux offrir jusqu'à {formaterMillions(budget.max)} ({budget.moyen}). Il
+        répond tout de suite.
       </p>
       <p>
         Réaction : <span className={`badge ${avis.couleur}`}>{avis.texte}</span>

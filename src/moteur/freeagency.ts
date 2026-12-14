@@ -2,7 +2,7 @@
 // l'argent, l'ambition (jouer pour gagner), le temps de jeu, le marché et la fidélité comptent.
 // Les offres de l'IA et les tiennes sont jugées avec exactement la même règle.
 
-import { masseSalariale, seuilsCap, valeurMarche, type Contrat } from './contrats';
+import { EFFECTIF_MAX, masseSalariale, seuilsCap, valeurMarche, type Contrat } from './contrats';
 import { AGENT_LIBRE, nouveauContrat } from './intersaison';
 import { noteEquipe } from './notes';
 import { attributCoach } from './coach';
@@ -51,7 +51,7 @@ export interface Personnalite {
 
 /** Grands marchés : un petit plus pour attirer les joueurs. */
 const GRANDS_MARCHES = new Set(['LAL', 'LAC', 'NYK', 'BKN', 'GSW', 'MIA', 'CHI', 'BOS', 'PHI', 'DAL', 'HOU', 'TOR']);
-export const EFFECTIF_MAX_FA = 15;
+export const EFFECTIF_MAX_FA = EFFECTIF_MAX;
 
 export function personnalite(j: Pick<Joueur, 'id'>): Personnalite {
   const u = (sel: string) => (bruitStable(j.id, sel) + 1) / 2;
@@ -97,9 +97,7 @@ export function budgetPour(ligue: Ligue, equipeId: string, j: Joueur): { max: nu
 }
 
 function forceEquipes(ligue: Ligue): Record<string, number> {
-  const l = ligue.equipes
-    .map((e) => ({ id: e.id, r: noteEquipe(effectifStandard(ligue, e.id).map((j) => j.general)) }))
-    .sort((a, b) => a.r - b.r);
+  const l = ligue.equipes.map((e) => ({ id: e.id, r: noteEquipe(effectifStandard(ligue, e.id).map((j) => j.general)) })).sort((a, b) => a.r - b.r);
   // 0 = la plus faible, 1 = la plus forte
   return Object.fromEntries(l.map((x, i) => [x.id, i / (l.length - 1)]));
 }
@@ -167,7 +165,7 @@ export function faireOffre(ligue: Ligue, o: Omit<OffreFA, 'jour' | 'equipeId'>):
   if (o.salaire < s.minimum) return `Le salaire minimum est de ${(s.minimum / 1e6).toFixed(2).replace('.', ',')} M$.`;
   const b = budgetPour(ligue, equipeId, j);
   if (o.salaire > b.max + 1) return `Trop cher pour ta masse salariale : maximum ${(b.max / 1e6).toFixed(1).replace('.', ',')} M$ (${b.moyen}).`;
-  if (effectifStandard(ligue, equipeId).length >= EFFECTIF_MAX_FA) return 'Ton effectif est complet (15 contrats).';
+  if (effectifStandard(ligue, equipeId).length >= EFFECTIF_MAX_FA) return `Ton effectif est complet (${EFFECTIF_MAX} contrats).`;
   if (o.annees < 1 || o.annees > 5) return 'Durée possible : 1 à 5 ans.';
   fa.offres = fa.offres.filter((x) => !(x.joueurId === o.joueurId && x.equipeId === equipeId));
   fa.offres.push({ ...o, equipeId, jour: fa.jour });
@@ -180,7 +178,7 @@ export function signerMinimum(ligue: Ligue, joueurId: string, salaire: number): 
   if (!j || j.equipeId !== AGENT_LIBRE) return 'Ce joueur n’est plus libre.';
   const avantCoupEnvoi = ligue.phase === 'saison' && ligue.preparation?.saison === ligue.saison;
   if (!ligue.freeAgency && !avantCoupEnvoi) return 'Les signatures se font pendant l’été.';
-  if (effectifStandard(ligue, ligue.equipeJoueur).length >= EFFECTIF_MAX_FA) return 'Ton effectif est complet (15 contrats).';
+  if (effectifStandard(ligue, ligue.equipeJoueur).length >= EFFECTIF_MAX_FA) return `Ton effectif est complet (${EFFECTIF_MAX} contrats).`;
   signer(ligue, j, { joueurId, equipeId: ligue.equipeJoueur, salaire, annees: 1, role: 'banc', jour: ligue.freeAgency?.jour ?? 0 });
   return null;
 }
@@ -288,7 +286,9 @@ export function jourFreeAgency(ligue: Ligue): void {
     if (!j || j.equipeId !== AGENT_LIBRE) continue;
     // On ne garde que les offres encore possibles (effectif, masse salariale).
     const valides = (parJoueur.get(id) ?? []).filter(
-      (o) => effectifStandard(ligue, o.equipeId).length < EFFECTIF_MAX_FA && (o.salaire <= s.minimum * 1.01 || o.salaire <= budgetPour(ligue, o.equipeId, j).max + 1),
+      (o) =>
+        effectifStandard(ligue, o.equipeId).length < EFFECTIF_MAX_FA &&
+        (o.salaire <= s.minimum * 1.01 || o.salaire <= budgetPour(ligue, o.equipeId, j).max + 1),
     );
     const notees = valides.map((o) => ({ o, score: evaluerOffre(ligue, j, o, forces) })).sort((a, b) => b.score - a.score);
     const meilleure = notees[0];
@@ -359,7 +359,8 @@ export function signerEnSaison(ligue: Ligue, joueurId: string, salaire: number, 
   if (!j || j.equipeId !== AGENT_LIBRE) return 'Ce joueur n’est plus libre.';
   const moi = ligue.equipeJoueur;
   const s = seuilsCap(ligue.saison);
-  if (effectifStandard(ligue, moi).length >= EFFECTIF_MAX_FA) return 'Ton effectif est complet (15 contrats) : coupe ou échange un joueur d’abord.';
+  if (effectifStandard(ligue, moi).length >= EFFECTIF_MAX_FA)
+    return `Ton effectif est complet (${EFFECTIF_MAX} contrats) : coupe ou échange un joueur d’abord.`;
   if (salaire < s.minimum) return `Le salaire minimum est de ${(s.minimum / 1e6).toFixed(2).replace('.', ',')} M$.`;
   const b = budgetPour(ligue, moi, j);
   if (salaire > b.max + 1) return `Trop cher pour ta masse salariale : maximum ${(b.max / 1e6).toFixed(1).replace('.', ',')} M$ (${b.moyen}).`;

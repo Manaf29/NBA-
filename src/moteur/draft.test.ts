@@ -58,7 +58,7 @@ describe('draft', () => {
     expect(n1.general).toBeGreaterThanOrEqual(70);
     for (const e of l.equipes) {
       const std = Object.values(l.joueurs).filter((j) => j.equipeId === e.id && j.contrat?.type !== 'twoWay');
-      expect(std.length).toBeLessThanOrEqual(15);
+      expect(std.length).toBeLessThanOrEqual(16);
       expect(std.length).toBeGreaterThanOrEqual(13);
     }
   });

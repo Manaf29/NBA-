@@ -39,13 +39,14 @@ describe('salles et billetterie', () => {
     expect(r.affluence).toBeGreaterThan(8000);
   });
 
-  it('finances crédibles : billetterie 50-300 M$, revenus 210-520 M$', () => {
+  it('finances crédibles : billetterie 50-300 M$, revenus 210-560 M$', () => {
     for (const id of ['MEM', 'NYK', 'GSW', 'OKC']) {
       const f = finances(ligue, 0, 2, id);
       expect(f.billetterie).toBeGreaterThan(50e6);
       expect(f.billetterie).toBeLessThan(300e6);
       expect(f.revenus).toBeGreaterThan(210e6);
-      expect(f.revenus).toBeLessThan(520e6);
+      // Un gros marché qui va loin en playoffs (matchs à domicile en plus) peut dépasser 520 M$ (vrais Warriors : bien plus).
+      expect(f.revenus).toBeLessThan(560e6);
     }
   });
 

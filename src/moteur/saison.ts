@@ -55,7 +55,7 @@ import { chargerJoueurs, EQUIPES_SOURCE } from './donnees';
 import { appliquerAjustement, generalCalcule, type Ajustements } from './editeur';
 import { ajustementPoints, etalonLigue, simulerMatch, type EtalonLigue, type Intervention } from './match';
 import type { Difficulte } from './trades';
-import { contratInitial } from './contrats';
+import { contratInitial, EFFECTIF_MAX } from './contrats';
 import { avancerStaff, directiveStaff, noteStaff, staffInitial, type MembreStaff } from './staff';
 import { debutSaisonSalles, enregistrerAffluence, intersaisonSalles, journeeSalles } from './salles';
 import { attribuerNumeros, journeeMaillots, maillotsApresRetraites } from './maillots';
@@ -1403,9 +1403,9 @@ export function ouvrirIntersaison(ligue: Ligue): void {
 /** Termine la free agency et lance la saison régulière. */
 export function lancerSaison(ligue: Ligue, options: { couperAuto?: boolean } = { couperAuto: true }): void {
   if (ligue.phase !== 'intersaison') throw new Error("Ce n'est pas l'intersaison.");
-  // L'été, peu importe le nombre ; au début de la saison, 15 contrats standard au maximum.
+  // L'été, peu importe le nombre ; au début de la saison, 16 contrats standard au maximum.
   const trop = excedentEffectif(ligue);
-  if (trop > 0 && !options.couperAuto) throw new Error(`Tu as ${trop} joueur(s) de trop : 15 contrats au maximum pour commencer la saison.`);
+  if (trop > 0 && !options.couperAuto) throw new Error(`Tu as ${trop} joueur(s) de trop : ${EFFECTIF_MAX} contrats au maximum pour commencer la saison.`);
   terminerFreeAgency(ligue);
   // La réunion des propriétaires se tient avant la saison (ton assistant vote si tu n'y es pas allé).
   tenirReunionAnnuelle(ligue);

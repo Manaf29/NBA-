@@ -1,7 +1,7 @@
 // Intersaison : retraites, fins de contrat, prolongations et marché des agents libres.
 // Les équipes de l'IA décident selon la valeur du joueur, son coût, leurs besoins et leur masse salariale.
 
-import { masseSalariale, seuilsCap, valeurMarche, type Contrat } from './contrats';
+import { EFFECTIF_MAX, masseSalariale, seuilsCap, valeurMarche, type Contrat } from './contrats';
 import { bruitStable, type Aleatoire } from './rng';
 import { publier } from './actualites';
 import { notifier } from './notifications';
@@ -39,7 +39,6 @@ export interface Retraite {
 }
 
 const EFFECTIF_MIN = 13;
-const EFFECTIF_MAX = 15;
 /** Joueurs sous contrat standard (hors two-way). */
 const sousContrat = (l: Joueur[]) => l.filter((j) => j.contrat?.type !== 'twoWay');
 
@@ -462,10 +461,10 @@ export function retoursEtranger(ligue: Ligue, rng: Aleatoire, evoluer: (j: Joueu
 }
 
 /**
- * Effectifs trop longs (plus de 15 contrats standard) : l'équipe coupe ses joueurs les moins utiles,
+ * Effectifs trop longs (plus de 16 contrats standard) : l'équipe coupe ses joueurs les moins utiles,
  * en protégeant les choix de 1er tour et les gros contrats.
  */
-/** Joueurs en trop dans ton effectif (contrats standard, 15 au maximum au début de la saison). */
+/** Joueurs en trop dans ton effectif (contrats standard, 16 au maximum au début de la saison). */
 export function excedentEffectif(ligue: Ligue): number {
   return Math.max(0, sousContrat(Object.values(ligue.joueurs).filter((j) => j.equipeId === ligue.equipeJoueur)).length - EFFECTIF_MAX);
 }

@@ -45,6 +45,7 @@ import { EntrainementVue } from './pages/EntrainementVue';
 import { ProprioVue } from './pages/ProprioVue';
 import { Echanges } from './pages/Echanges';
 import { ListeJoueurs } from './pages/ListeJoueurs';
+import { ListeEquipes } from './pages/ListeEquipes';
 import { Records } from './pages/Records';
 import { FreeAgency } from './pages/FreeAgency';
 import { freeAgencyEnCours, jourFreeAgency } from '../moteur/freeagency';
@@ -119,6 +120,7 @@ const RUBRIQUES: { id: IdRubrique; nom: string; icone: string; pages: { page: Vu
       { page: 'salle', nom: 'Salle et finances' },
       { page: 'echanges', nom: 'Échanges' },
       { page: 'joueurs', nom: '🔎 Joueurs de la ligue' },
+      { page: 'equipes', nom: '🏀 Équipes de la ligue' },
       { page: 'freeagency', nom: 'Free agency' },
       { page: 'draft', nom: 'Draft' },
       { page: 'favoris', nom: '❤️ Mes favoris' },
@@ -659,7 +661,7 @@ export function App() {
                         const trop = excedentEffectif(ligue);
                         if (trop > 0) {
                           const ok = window.confirm(
-                            `Tu as ${trop} joueur(s) de trop : 15 contrats au maximum pour commencer la saison (les two-way ne comptent pas).\n\n` +
+                            `Tu as ${trop} joueur(s) de trop : 16 contrats au maximum pour commencer la saison (les two-way ne comptent pas).\n\n` +
                               `OK : ton assistant coupe les ${trop} moins utiles.\nAnnuler : tu choisis toi-même (libérer, échanger, two-way) dans l’effectif.`,
                           );
                           if (!ok) {
@@ -755,6 +757,7 @@ export function App() {
               {vue.page === 'entrainement' && <EntrainementVue />}
               {vue.page === 'proprio' && <ProprioVue />}
               {vue.page === 'joueurs' && <ListeJoueurs />}
+              {vue.page === 'equipes' && <ListeEquipes />}
               {vue.page === 'records' && <Records />}
               {vue.page === 'echanges' && <Echanges key={JSON.stringify(vue.offre ?? null)} initiale={vue.offre} />}
               {vue.page === 'freeagency' && <FreeAgency />}

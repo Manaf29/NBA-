@@ -1155,3 +1155,12 @@ les saisons ; longueur de saison réglable.
 - **Tests** : deux seuils de tests trop serrés (ils dépendaient du tirage) ont été mesurés et élargis.
   - Équipe affaiblie qui gagne : environ 10 % sur 6 000 matchs ; le test passe à 1 000 matchs avec un seuil de 7 %.
   - Titulaires blessés longtemps : 5 à 16 par saison ; le seuil passe à 4.
+
+### Page « Équipes de la ligue » et effectifs à 16
+
+- **Nouvelle page Club › 🏀 Équipes de la ligue** (`ListeEquipes.tsx`) :
+  - Les 30+ franchises sont rangées par statut : 🏆 Contenders, ⚔️ Challengers, ⚖️ Entre-deux, 🧱 En reconstruction. C'est le même statut que celui utilisé par les GM de l'IA pour juger un échange (`statutEquipe`).
+  - Pour chaque équipe : note, bilan, meilleur joueur et franchise player, âge moyen des 8 meilleurs, masse salariale, place sous le cap (ou dépassement), situation (sous le cap, taxe, aprons) et nombre de contrats.
+  - Un bouton « Toutes » affiche une seule liste. On peut trier par note, bilan, masse salariale, place sous le cap ou jeunesse.
+- **Effectif maximum : 16 contrats standard** au lieu de 15 (les two-way ne comptent pas). La règle est centralisée dans `EFFECTIF_MAX` (contrats.ts) et vaut pour la free agency, les échanges, l'IA et le début de saison.
+- **Test des finances** : borne de revenus passée de 520 à 560 M$. Un gros marché qui va en finale de conférence dépasse 520 M$ (matchs à domicile en plus).
