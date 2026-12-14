@@ -95,7 +95,18 @@ import {
 import { publierPrevisions, type Previsions } from './previsions';
 import { enregistrerRecords } from './records';
 import { evoluerCoach } from './evolutionCoach';
-import { biaisPerformance, correctionNiveau, DERIVE_MAX, equilibrerNotes, faireEvoluer, niveauLigue, type BilanEvolutions } from './progression';
+import {
+  biaisPerformance,
+  correctionJoueur,
+  correctionNiveau,
+  correctionProfondeur,
+  DERIVE_MAX,
+  equilibrerNotes,
+  faireEvoluer,
+  niveauLigue,
+  niveauProfondeur,
+  type BilanEvolutions,
+} from './progression';
 import { publierRecompenses, type Ladder, type Recompense } from './recompenses';
 import { Aleatoire, hacher } from './rng';
 import { ajusterContre, tactiqueAuto, type PlanTactique, type Tactique } from './tactiques';
@@ -1295,8 +1306,10 @@ export function ouvrirIntersaison(ligue: Ligue): void {
     return b + bonusCharge(ligue, j);
   };
   // Équilibre de la ligue glissé dans l'évolution de chacun (plus de retrait de points après coup).
-  const correction = correctionNiveau(niveauLigue(Object.values(ligue.joueurs)) - ligue.niveauReference);
-  const entrees = tous.map((j) => faireEvoluer(j, ligue.stats.saison[j.id], rng, biais, bonusDev(j), correction));
+  // Le haut de la ligue suit son niveau de départ, les joueurs de rotation suivent la profondeur de départ.
+  const corrHaut = correctionNiveau(niveauLigue(Object.values(ligue.joueurs)) - ligue.niveauReference);
+  const corrProf = correctionProfondeur(niveauProfondeur(Object.values(ligue.joueurs)));
+  const entrees = tous.map((j) => faireEvoluer(j, ligue.stats.saison[j.id], rng, biais, bonusDev(j), correctionJoueur(j.general, corrHaut, corrProf)));
   // Sécurité seulement en cas d'emballement (plus de 2 points de dérive), sans toucher ceux qui ont progressé.
   equilibrerNotes(tous, ligue.niveauReference, rng, entrees, DERIVE_MAX);
   progresCibles(ligue, tous, rng);

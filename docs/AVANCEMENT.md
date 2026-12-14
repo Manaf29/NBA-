@@ -1134,3 +1134,11 @@ les saisons ; longueur de saison réglable.
   - Sur 10 saisons simulées : 2 à 14 joueurs à +4 par été, 0 à 3 à +5, aucun à +6 ; le niveau du top 150 reste entre 81,3 et 81,8.
 - Sauvegarde LVG 2029 rejouée avec cette règle : Traoré 75 → 79.
 - Réglages à la main demandés par Manaf : Sharpe 83 (pot. 86), Risacher 78, Beringer 80 (pot. 80), Isaiah Jackson 74, Jordan Poole 77, Grayson Allen 75.
+- **Profondeur de la ligue protégée** (demande de Manaf : trop de baisses, et la profondeur fondait) :
+  - Diagnostic sur 10 saisons : le haut restait stable, mais les joueurs classés 151 à 300 passaient de 73,5 à 70,9 de moyenne, et les 75+ de 203 à 155. Il y avait plus de 200 baisses par été. Les jeunes (23 ans et moins) ne prenaient que +0,8 en moyenne.
+  - Correction séparée pour chaque joueur (`correctionJoueur`) : les 82+ suivent le niveau du top 150 (référence de départ), les 77 et moins suivent la profondeur (`niveauProfondeur`, référence 73,5), avec un passage progressif entre les deux. Le freinage anti-inflation ne pénalise donc plus les joueurs de rotation.
+  - Jusqu'à 27 ans, une saison dans la norme avec un vrai rôle ne fait plus reculer.
+  - Les jeunes qui jouent peu progressent un peu plus (`0,4 + 0,6 × temps de jeu` au lieu de `0,25 + 0,75 ×`).
+  - La correction du haut de la ligue est un peu plus ferme (0,8 × l'écart au lieu de 0,5).
+  - Sur 10 saisons, 2 graines : top 150 à 81,7-81,8 (départ 81,2), top 10 à 91,0-91,5 (91,8), profondeur à 72,9 (73,5), 75+ à 189-195 (203), 90+ à 7-8 (6). Il reste environ 180 baisses par été, dont 75 % chez les 31 ans et plus (déclin naturel). Les 27 ans et moins ne baissent presque plus.
+  - À surveiller : les points par équipe et par match montent à 117-122 selon les saisons (vraie NBA : environ 115).

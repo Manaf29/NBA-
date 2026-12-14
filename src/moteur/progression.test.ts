@@ -126,6 +126,24 @@ describe('progressions maîtrisées', () => {
 });
 
 describe('équilibre des notes', () => {
+  it('jusqu’à 27 ans, une saison normale avec un vrai rôle ne fait pas reculer', () => {
+    for (let i = 0; i < 200; i++) {
+      const j = parId('shaedon-sharpe');
+      j.age = 26;
+      j.potentiel = j.general;
+      const e = faireEvoluer(j, saison(j, 70, 30, 1), new Aleatoire(i + 1), 0, 0, -0.8);
+      expect(e.apres).toBeGreaterThanOrEqual(e.avant);
+    }
+  });
+
+  it('la correction suit le haut de la ligue pour les meilleurs et la profondeur pour les joueurs de rotation', async () => {
+    const { correctionJoueur, correctionProfondeur } = await import('./progression');
+    expect(correctionJoueur(88, -1, 0.8)).toBe(-1);
+    expect(correctionJoueur(72, -1, 0.8)).toBe(0.8);
+    expect(correctionProfondeur(72.5)).toBeGreaterThan(0);
+    expect(correctionProfondeur(74.5)).toBeLessThan(0);
+  });
+
   it("corrige l'inflation : le niveau des 150 meilleurs revient à la référence", async () => {
     const { nouvellePartie } = await import('./saison');
     const { equilibrerNotes, niveauLigue } = await import('./progression');

@@ -138,7 +138,7 @@ export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Alea
     const marge = j.potentiel - j.general;
     // Sans minutes, l'entraînement seul apporte un peu, surtout aux bosseurs (et la G-League via le bonus coach).
     const travail = Math.max(0, (ethique - 50) / 50);
-    d *= 0.25 + 0.75 * jeu;
+    d *= 0.4 + 0.6 * jeu;
     d += (ethique - 60) / 30;
     d += perf * 5 * Math.max(0.3, jeu);
     d += coach;
@@ -183,7 +183,9 @@ export function faireEvoluer(j: Joueur, stats: StatsCumul | undefined, rng: Alea
   if (d > 0) d *= avant >= 92 ? 0.3 : avant >= 88 ? 0.5 : avant >= 85 ? 0.75 : 1;
   // Une vraie grosse saison d'un joueur pas encore sur le déclin ne se termine jamais par une baisse.
   const grosseSaison = perf > 0.15 && jeu >= 0.5 && j.age <= 29;
-  if (grosseSaison && d < 0) d = 0;
+  // Jusqu'à 27 ans, une saison dans la norme avec un vrai rôle ne fait pas reculer non plus.
+  const saisonNormale = perf >= -0.05 && jeu >= 0.5 && j.age <= 27;
+  if ((grosseSaison || saisonNormale) && d < 0) d = 0;
 
   // Rares bonds (jeunes qui jouent et réussissent) : un cap franchi, jamais une explosion irréaliste.
   const exploser = j.age <= 23 && jeu >= 0.4 && perf > 0 && rng.chance(0.02);
@@ -256,6 +258,32 @@ export function niveauLigue(joueurs: Joueur[]): number {
   return top.reduce((s, x) => s + x, 0) / Math.max(1, top.length);
 }
 
+/** Moyenne des joueurs classés 151 à 300 : la profondeur de la ligue (les bons joueurs de rotation). */
+export function niveauProfondeur(joueurs: Joueur[]): number {
+  const g = joueurs
+    .map((j) => j.general)
+    .sort((a, b) => b - a)
+    .slice(150, 300);
+  return g.reduce((s, x) => s + x, 0) / Math.max(1, g.length);
+}
+
+/** Profondeur au début d'une partie (joueurs réels), qu'on cherche à garder. */
+export const PROFONDEUR_REFERENCE = 73.5;
+
+/** Correction pour la profondeur : si les joueurs de rotation s'affaiblissent, leur évolution est un peu aidée (et l'inverse). */
+export function correctionProfondeur(niveau: number): number {
+  return Math.max(-1.5, Math.min(1.5, -(niveau - PROFONDEUR_REFERENCE) * 1.2));
+}
+
+/**
+ * Correction propre à chaque joueur : les meilleurs (80+) suivent le niveau du haut de la ligue, les joueurs de
+ * rotation (77 et moins) suivent la profondeur, avec un passage progressif entre les deux.
+ */
+export function correctionJoueur(general: number, haut: number, profondeur: number): number {
+  const w = Math.max(0, Math.min(1, (general - 77) / 5));
+  return haut * w + profondeur * (1 - w);
+}
+
 /** Tendance naturelle des notes à gonfler d'un été à l'autre (mesurée sur 10 saisons simulées), compensée d'office. */
 export const DERIVE_NATURELLE = 0;
 /** Au-delà de cet écart avec le niveau de départ, la sécurité recale la ligue (cas d'emballement seulement). */
@@ -266,7 +294,7 @@ export const DERIVE_MAX = 2;
  * dérive naturelle, plus une partie de l'écart déjà accumulé. Quelques dixièmes de point, jamais un retrait brutal.
  */
 export function correctionNiveau(ecart: number): number {
-  return Math.max(-1.2, Math.min(1.2, -DERIVE_NATURELLE - ecart * 0.5));
+  return Math.max(-1.2, Math.min(1.2, -DERIVE_NATURELLE - ecart * 0.8));
 }
 
 /**
