@@ -1125,3 +1125,4 @@ les saisons ; longueur de saison réglable.
   - Une **grosse saison** (perf > 0,15, assez de temps de jeu, 29 ans ou moins) ne peut plus finir en baisse.
   - Le recalage d'après-coup ne sert plus que de sécurité : il ne se déclenche que si le niveau dépasse la référence de plus de 2 points (`DERIVE_MAX`), et ne touche jamais un joueur qui vient de progresser.
 - Observation à suivre (non traitée) : le nombre de joueurs à 75+ baisse avec le temps (203 → ~160), quel que soit le système. C'est un problème de profondeur des effectifs, pas des progressions.
+- Sauvegarde LVG 2029 : l'été 2028 a été rejoué avec ce système. Chaque joueur est remis à sa note d'avant l'été, puis on refait son évolution avec les stats de la saison 2028. Sur 636 joueurs, on passe de 199 baisses à 162. Shaedon Sharpe est mis à 83 de note et 86 de potentiel, à la demande de Manaf.
