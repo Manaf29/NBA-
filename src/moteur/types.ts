@@ -201,6 +201,12 @@ export interface ResultatMatch {
   faits: string[];
   /** spectateurs dans la salle */
   affluence?: number;
+  /** audience TV en millions de téléspectateurs (mode Commissaire) */
+  audience?: number;
+  /** chaîne qui a diffusé le match */
+  chaine?: string;
+  /** contrat TV national concerné */
+  contratTV?: string;
   /** Déroulé action par action (seulement pour un match suivi en direct, jamais sauvegardé). */
   actions?: ActionMatch[];
 }

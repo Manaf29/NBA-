@@ -84,7 +84,10 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
     if (!choix && mode === 'gm') return;
     setOccupe(true);
     try {
-      const expansion = modeExpansion === 'aucune' ? undefined : { annee: modeExpansion === '2027' ? (2027 as const) : (2028 as const), versEst, vegas };
+      const expansion =
+        modeExpansion === 'aucune' || mode === 'commissaire'
+          ? undefined
+          : { annee: modeExpansion === '2027' ? (2027 as const) : (2028 as const), versEst, vegas };
       const l = nouvellePartie(choix ?? '', undefined, await chargerAjustements(), coach, {
         mode,
         format,
@@ -259,26 +262,36 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
               {nbMatchs} matchs par équipe · minimum pour les awards : {minimumMatchs(nbMatchs)} matchs.
             </small>
           </label>
-          <label className="champ-tactique">
-            <span>Expansion (Las Vegas et Seattle)</span>
-            <select
-              className="btn"
-              value={modeExpansion}
-              onChange={(e) => {
-                setModeExpansion(e.target.value as ModeExpansion);
-                if (e.target.value !== '2027' && (choix === 'LVG' || choix === 'SEA')) setChoix(null);
-              }}
-            >
-              <option value="aucune">Non : la ligue actuelle à 30 équipes</option>
-              <option value="2027">Oui, dès 2026-27 (32 équipes tout de suite)</option>
-              <option value="2028">Oui, en 2027-28 (après une saison à 30)</option>
-            </select>
-            <small className="sous-titre">
-              Draft d’expansion : chaque équipe protège 8 joueurs, Las Vegas et Seattle choisissent 14 joueurs chacune (un au plus par équipe).
-              {modeExpansion === '2028' && ' Pour diriger une franchise d’expansion, choisis « dès 2026-27 ».'}
-            </small>
-          </label>
-          {modeExpansion !== 'aucune' && (
+          {mode === 'commissaire' ? (
+            <div className="champ-tactique">
+              <span>Expansion (Las Vegas et Seattle)</span>
+              <small className="sous-titre">
+                C’est toi qui la pilotes : droit d’entrée, choix des propriétaires, identité de Las Vegas, réalignement et vote du Board, pour une arrivée en
+                2027-28.
+              </small>
+            </div>
+          ) : (
+            <label className="champ-tactique">
+              <span>Expansion (Las Vegas et Seattle)</span>
+              <select
+                className="btn"
+                value={modeExpansion}
+                onChange={(e) => {
+                  setModeExpansion(e.target.value as ModeExpansion);
+                  if (e.target.value !== '2027' && (choix === 'LVG' || choix === 'SEA')) setChoix(null);
+                }}
+              >
+                <option value="aucune">Non : la ligue actuelle à 30 équipes</option>
+                <option value="2027">Oui, dès 2026-27 (32 équipes tout de suite)</option>
+                <option value="2028">Oui, en 2027-28 (après une saison à 30)</option>
+              </select>
+              <small className="sous-titre">
+                Draft d’expansion : chaque équipe protège 8 joueurs, Las Vegas et Seattle choisissent 14 joueurs chacune (un au plus par équipe).
+                {modeExpansion === '2028' && ' Pour diriger une franchise d’expansion, choisis « dès 2026-27 ».'}
+              </small>
+            </label>
+          )}
+          {modeExpansion !== 'aucune' && mode === 'gm' && (
             <label className="champ-tactique">
               <span>Qui passe à l’Est ?</span>
               <select className="btn" value={versEst} onChange={(e) => setVersEst(e.target.value as 'MEM' | 'MIN')}>
@@ -347,7 +360,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
             Règles de la ligue ».
           </small>
         </details>
-        {modeExpansion !== 'aucune' && (
+        {modeExpansion !== 'aucune' && mode === 'gm' && (
           <div className="carte" style={{ marginBottom: 12 }}>
             <h3 style={{ marginTop: 0 }}>Crée ta franchise de Las Vegas</h3>
             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>

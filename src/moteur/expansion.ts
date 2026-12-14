@@ -24,7 +24,7 @@ export const VEGAS_PAR_DEFAUT: IdentiteVegas = { nom: 'Scorpions', couleurs: ['#
 
 export interface OptionsExpansion {
   /** première saison avec 32 équipes : 2027 (dès le départ) ou 2028 (après une saison à 30) */
-  annee: 2027 | 2028;
+  annee: number;
   versEst: 'MEM' | 'MIN';
   vegas: IdentiteVegas;
 }
@@ -50,7 +50,16 @@ export interface EtatExpansion {
 export function equipesExpansion(v: IdentiteVegas): Equipe[] {
   return [
     { id: 'SEA', ville: 'Seattle', nom: 'SuperSonics', conference: 'Ouest', division: 'Pacifique', couleurs: ['#00653A', '#FFC200'], expansion: true },
-    { id: 'LVG', ville: 'Las Vegas', nom: v.nom.trim() || VEGAS_PAR_DEFAUT.nom, conference: 'Ouest', division: 'Désert', couleurs: v.couleurs, expansion: true, symbole: v.symbole },
+    {
+      id: 'LVG',
+      ville: 'Las Vegas',
+      nom: v.nom.trim() || VEGAS_PAR_DEFAUT.nom,
+      conference: 'Ouest',
+      division: 'Désert',
+      couleurs: v.couleurs,
+      expansion: true,
+      symbole: v.symbole,
+    },
   ];
 }
 

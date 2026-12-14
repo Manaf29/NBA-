@@ -174,6 +174,11 @@ export function BoxScore({ id }: { id: string }) {
             {r.affluence >= salleDe(ligue, r.domicile).capacite ? ' (guichets fermés)' : ''}
           </div>
         )}
+        {r.audience !== undefined && (
+          <div className="sous-titre" style={{ marginTop: 2 }}>
+            📺 {r.chaine} · {r.audience.toFixed(2).replace('.', ',')} million{r.audience >= 2 ? 's' : ''} de téléspectateurs
+          </div>
+        )}
         {r.faits.length > 0 && (
           <ul className="sous-titre" style={{ marginBottom: 0 }}>
             {r.faits.map((f, i) => (

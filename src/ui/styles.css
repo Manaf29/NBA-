@@ -4208,3 +4208,51 @@ th.cliquable {
   font-weight: 700;
   color: var(--accent);
 }
+
+/* Mode Commissaire, étape 2 : expansion pilotée et ligues internationales */
+.etapes-expansion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.badge.gris {
+  opacity: 0.55;
+}
+.groupe-expansion {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--fond-2);
+  margin-bottom: 8px;
+  border: 1px solid transparent;
+}
+.groupe-expansion.choisi {
+  border-color: var(--vert);
+}
+.ligues-clubs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+}
+.ligues-club {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.ligues-club.membre {
+  border-color: var(--vert);
+}
+.ligues-club.refus {
+  opacity: 0.75;
+}
+.stats-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 6px 0;
+  font-size: 13px;
+}
+.ligues-club .badge {
+  white-space: nowrap;
+  align-self: flex-start;
+}

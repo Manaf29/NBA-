@@ -54,6 +54,10 @@ export type Vue =
   | { page: 'dossiers'; id?: string }
   | { page: 'rapports'; id?: string }
   | { page: 'siege' }
+  | { page: 'audiences' }
+  | { page: 'droitstv' }
+  | { page: 'expansionsiege' }
+  | { page: 'liguesinter' }
   | { page: 'mesmatchs'; saison?: number };
 
 export interface ContexteJeu {

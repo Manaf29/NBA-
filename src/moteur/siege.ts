@@ -15,6 +15,48 @@ import { jourDeadline, forcesEquipes } from './trades';
 import { classementLigue } from './classement';
 import { proposerCommissaire, type CleRegle } from './commissaire';
 import type { ResultatMatch } from './types';
+import {
+  enregistrerAudiences,
+  finSaisonAudiences,
+  lignesAudiencesSemaine,
+  millions,
+  moyenneNationale,
+  semaineAudiences,
+  type EtatAudiences,
+} from './audiences';
+import {
+  appliquerActionTV,
+  bonusMondialTV,
+  finSaisonTV,
+  journeeTV,
+  lignesDiffuseurs,
+  offreNouveauLot,
+  semaineTV,
+  totalTV,
+  tvDe,
+  diffuseur as diffuseurTV,
+  type ActionTV,
+  type EtatTV,
+} from './droitsTV';
+import {
+  appliquerActionExpansion,
+  debutSaisonExpansion,
+  eteExpansion,
+  journeeExpansion,
+  type ActionExpansion,
+  type ProcessusExpansion,
+} from './expansionSiege';
+import {
+  appliquerActionInter,
+  bonusMondialLigues,
+  CONFIG_INTER,
+  classementInter,
+  nomClub,
+  semaineLiguesInter,
+  type ActionInter,
+  type IdLigueInter,
+  type LigueInter,
+} from './liguesInter';
 
 // ---------------------------------------------------------------------------------------------------------
 // Départements et directeurs
@@ -148,7 +190,10 @@ export type ActionDossier =
   | { type: 'allstar'; saison: number; equipeId: string }
   | { type: 'proposition'; cle: CleRegle; valeur: string }
   | { type: 'projet'; projet: 'europe' | 'afrique' | 'streaming'; etat: string }
-  | { type: 'global'; ville: string; equipes: [string, string] };
+  | { type: 'global'; ville: string; equipes: [string, string] }
+  | { type: 'tv'; tv: ActionTV }
+  | { type: 'expansion'; ex: ActionExpansion }
+  | { type: 'inter'; inter: ActionInter };
 
 export interface OptionDossier {
   libelle: string;
@@ -156,6 +201,8 @@ export interface OptionDossier {
   effets: Partial<Record<Indicateur, number>>;
   /** M$ par an de revenus pour la ligue */
   revenus?: number;
+  /** M$ par an plus tard (nouveau contrat TV…) : sert à l'estimation, pas versé tout de suite */
+  revenusFuturs?: number;
   /** M$ pris sur le budget du siège */
   cout?: number;
   actions?: ActionDossier[];
@@ -249,6 +296,14 @@ export interface Siege {
   vus: string[];
   /** saison en cours pour `vus` */
   saisonVus?: number;
+  /** popularité des équipes et audiences TV */
+  audiences?: EtatAudiences;
+  /** contrats de droits TV */
+  tv?: EtatTV;
+  /** expansion pilotée (Seattle, Las Vegas) */
+  expansionProc?: ProcessusExpansion;
+  /** NBA Europe, NBA Africa League */
+  ligues?: Partial<Record<IdLigueInter, LigueInter>>;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -371,7 +426,7 @@ const POIDS: Record<Indicateur, number> = { audience: 1, proprios: 1.25, joueurs
 export function valeurOption(o: OptionDossier): number {
   let v = 0;
   for (const k of ORDRE_INDICATEURS) v += (o.effets[k] ?? 0) * POIDS[k];
-  return v + (o.revenus ?? 0) / 60 - (o.cout ?? 0) / 8;
+  return v + ((o.revenus ?? 0) + (o.revenusFuturs ?? 0) * 0.8) / 60 - (o.cout ?? 0) / 8;
 }
 
 function biais(p: Personnalite, o: OptionDossier): number {
@@ -382,13 +437,13 @@ function biais(p: Personnalite, o: OptionDossier): number {
     case 'prudent':
       return negatif * 0.4;
     case 'audacieux':
-      return total * 0.12 + (o.revenus ?? 0) / 150;
+      return total * 0.12 + ((o.revenus ?? 0) + (o.revenusFuturs ?? 0)) / 150;
     case 'diplomate':
       return ((e.proprios ?? 0) + (e.joueurs ?? 0)) * 0.3;
     case 'franc':
       return ((e.image ?? 0) + (e.arbitrage ?? 0)) * 0.3;
     case 'innovant':
-      return ((e.audience ?? 0) + (e.mondial ?? 0)) * 0.3 + (o.revenus ?? 0) / 200;
+      return ((e.audience ?? 0) + (e.mondial ?? 0)) * 0.3 + ((o.revenus ?? 0) + (o.revenusFuturs ?? 0)) / 200;
   }
 }
 
@@ -415,7 +470,7 @@ function recommander(rng: Aleatoire, d: Directeur, options: OptionDossier[], com
 }
 
 /** Ouvre un dossier : le directeur du département l'apporte avec sa recommandation. */
-function ouvrirDossier(
+export function ouvrirDossier(
   ligue: Ligue,
   siege: Siege,
   d: Omit<Dossier, 'id' | 'cree' | 'recommandation' | 'avis'> & { cle: string },
@@ -503,6 +558,12 @@ function appliquerAction(ligue: Ligue, siege: Siege, a: ActionDossier): string {
     case 'global':
       siege.globalGame = { saison: ligue.saison, ville: a.ville, equipes: a.equipes };
       return `${nomEq(ligue, a.equipes[0])} et ${nomEq(ligue, a.equipes[1])} joueront à ${a.ville}.`;
+    case 'tv':
+      return appliquerActionTV(ligue, siege, a.tv);
+    case 'expansion':
+      return appliquerActionExpansion(ligue, siege, a.ex);
+    case 'inter':
+      return appliquerActionInter(ligue, siege, a.inter);
   }
 }
 
@@ -900,32 +961,18 @@ function dossierTaxe(ligue: Ligue, siege: Siege, rng: Aleatoire) {
 
 function dossierStreaming(ligue: Ligue, siege: Siege, rng: Aleatoire) {
   if (siege.projets.streaming) return;
-  const plateformes = ['StreamMax', 'Primeflix', 'Vortex+', 'NovaPlay'];
-  const p = plateformes[rng.entier(0, plateformes.length - 1)];
+  const offre = offreNouveauLot(ligue, rng);
+  if (!offre) return;
   ouvrirDossier(
     ligue,
     siege,
     {
       cle: `streaming-${ligue.saison}`,
       dep: 'medias',
-      titre: `${p} veut un paquet de matchs en exclusivité`,
-      texte: `La plateforme ${p} propose de diffuser un match par semaine en exclusivité mondiale. Le département des médias a négocié deux versions de l’accord.`,
+      titre: `${offre.d.icone} ${offre.d.nom} veut son lot de matchs NBA`,
+      texte: `${offre.d.nom} n’a pas eu de lot lors du grand contrat national. La plateforme propose un 4e lot : un match chaque dimanche après-midi, en plus des trois diffuseurs actuels. Le département des médias a négocié deux versions de l’accord.`,
       echeance: instant(ligue) + 10,
-      options: [
-        {
-          libelle: 'Accord exclusif (plus d’argent)',
-          effets: { audience: -2, mondial: 3, joueurs: 1 },
-          revenus: 260,
-          actions: [{ type: 'projet', projet: 'streaming', etat: `Exclusif avec ${p}` }],
-        },
-        {
-          libelle: 'Accord non exclusif (matchs aussi à la TV)',
-          effets: { audience: 1.5, mondial: 1.5 },
-          revenus: 120,
-          actions: [{ type: 'projet', projet: 'streaming', etat: `Partenariat avec ${p}` }],
-        },
-        { libelle: 'Refuser : on reste fidèle aux diffuseurs historiques', effets: { proprios: -1, audience: 0.5 } },
-      ],
+      options: offre.options,
     },
     rng,
   );
@@ -971,7 +1018,7 @@ function dossierAfrique(ligue: Ligue, siege: Siege, rng: Aleatoire) {
       dep: 'international',
       titre: 'Basketball Africa League : passer à la vitesse supérieure ?',
       texte:
-        'La BAL (12 clubs, de Dakar à Kigali) grandit vite. Le département international propose d’investir : nouvelles salles, académies, diffusion. C’est la première pierre d’une vraie ligue africaine.',
+        'La BAL (12 clubs, de Dakar à Kigali) grandit vite. Le département international propose d’investir : nouvelles salles, académies, diffusion. C’est la première pierre d’une vraie ligue africaine : le grand plan ouvre les consultations pour une NBA Africa League.',
       echeance: instant(ligue) + 25,
       options: [
         {
@@ -979,7 +1026,10 @@ function dossierAfrique(ligue: Ligue, siege: Siege, rng: Aleatoire) {
           effets: { mondial: 5, image: 3, proprios: -1 },
           cout: 8,
           revenus: 15,
-          actions: [{ type: 'projet', projet: 'afrique', etat: 'Grand plan lancé' }],
+          actions: [
+            { type: 'projet', projet: 'afrique', etat: 'Grand plan lancé' },
+            { type: 'inter', inter: { op: 'demarrer', ligue: 'afrique' } },
+          ],
         },
         { libelle: 'Soutien modeste', effets: { mondial: 2, image: 1 }, cout: 2, actions: [{ type: 'projet', projet: 'afrique', etat: 'Soutien modeste' }] },
         { libelle: 'Plus tard', effets: { mondial: -1 } },
@@ -1006,7 +1056,10 @@ function dossierEurope(ligue: Ligue, siege: Siege, rng: Aleatoire) {
           libelle: 'Ouvrir les discussions officiellement',
           effets: { mondial: 3, audience: 0.5, proprios: 0.5 },
           cout: 1,
-          actions: [{ type: 'projet', projet: 'europe', etat: 'Discussions ouvertes' }],
+          actions: [
+            { type: 'projet', projet: 'europe', etat: 'Discussions ouvertes' },
+            { type: 'inter', inter: { op: 'demarrer', ligue: 'europe' } },
+          ],
         },
         { libelle: 'Discussions discrètes, sans annonce', effets: { mondial: 1 }, actions: [{ type: 'projet', projet: 'europe', etat: 'Contacts discrets' }] },
         { libelle: 'Pas maintenant', effets: { mondial: -1 } },
@@ -1091,20 +1144,33 @@ function dossierNBACares(ligue: Ligue, siege: Siege, rng: Aleatoire) {
 }
 
 function dossierDiffuseur(ligue: Ligue, siege: Siege, rng: Aleatoire) {
+  const us = tvDe(ligue).contrats.filter((c) => c.marche === 'us' && c.grille?.length);
+  if (!us.length) return;
+  const c = [...us].sort((a, b) => a.satisfaction - b.satisfaction)[0];
+  const d = diffuseurTV(c.diffuseur);
   ouvrirDossier(
     ligue,
     siege,
     {
       cle: `diffuseur-${ligue.saison}`,
       dep: 'medias',
-      titre: 'Le diffuseur national veut plus de matchs en prime time',
-      texte:
-        'Ton principal diffuseur demande d’avancer davantage de matchs le mardi soir et de multiplier les affiches entre grands marchés. Les petits marchés grincent des dents.',
+      titre: `${d.icone} ${d.nom} veut de meilleures affiches`,
+      texte: `${d.nom} (${c.lot}) trouve ses soirées trop faibles et demande plus d’affiches entre grands marchés et stars, quitte à bousculer le calendrier. Les petits marchés grincent des dents.`,
       echeance: instant(ligue) + 10,
       options: [
-        { libelle: 'Accepter', effets: { audience: 2.5, proprios: -1, joueurs: -1 }, revenus: 60 },
-        { libelle: 'Accepter mais avec des affiches de petits marchés', effets: { audience: 1, proprios: 1 }, revenus: 25 },
-        { libelle: 'Refuser', effets: { audience: -1, proprios: 0.5 } },
+        {
+          libelle: 'Accepter',
+          effets: { audience: 2.5, proprios: -1, joueurs: -1 },
+          revenus: 60,
+          actions: [{ type: 'tv', tv: { op: 'satisfaction', contrat: c.id, delta: 15 } }],
+        },
+        {
+          libelle: 'Accepter mais avec des affiches de petits marchés',
+          effets: { audience: 1, proprios: 1 },
+          revenus: 25,
+          actions: [{ type: 'tv', tv: { op: 'satisfaction', contrat: c.id, delta: 6 } }],
+        },
+        { libelle: 'Refuser', effets: { audience: -1, proprios: 0.5 }, actions: [{ type: 'tv', tv: { op: 'satisfaction', contrat: c.id, delta: -8 } }] },
       ],
     },
     rng,
@@ -1369,7 +1435,7 @@ function etatDesLieux(_ligue: Ligue, siege: Siege): string[] {
   return [
     `Point fort : ${INDICATEURS[fort].nom.toLowerCase()} (${Math.round(i[fort])}/100).`,
     `Point faible : ${INDICATEURS[faible].nom.toLowerCase()} (${Math.round(i[faible])}/100) — à surveiller.`,
-    `Revenus de la ligue : ${(siege.revenus / 1000).toFixed(2).replace('.', ',')} milliards de dollars par an.`,
+    `Revenus de la ligue : ${(siege.revenus / 1000).toFixed(2).replace('.', ',')} milliards de dollars par an, dont ${(totalTV(_ligue) / 1000).toFixed(2).replace('.', ',')} de droits TV.`,
     `Budget du siège restant : ${budgetRestant(siege)} M$.`,
   ];
 }
@@ -1533,13 +1599,16 @@ function cibles(ligue: Ligue, siege: Siege): Record<Indicateur, number> {
   // Les propriétaires jugent les revenus par rapport à la tendance (+3,5 % par an), pas dans l'absolu.
   const attendu = 12_400 * 1.035 ** Math.max(0, ligue.saison - siege.mandat.debut + (siege.mandat.renouvellements ? 0 : 0));
   const revenus = Math.max(-8, Math.min(8, (siege.revenus / attendu - 1) * 80));
+  // Les vraies audiences de la saison (1,5 M en moyenne sur les chaînes nationales, c'est la norme).
+  const tele = Math.max(-5, Math.min(5, (moyenneNationale(ligue) / 1.5 - 1) * 20));
+  const projets = (siege.ligues?.afrique ? 0 : siege.projets.afrique ? 3 : 0) + (siege.ligues?.europe ? 0 : siege.projets.europe ? 2 : 0);
   return {
-    audience: 50 + c('medias') + suspense,
+    audience: 50 + c('medias') + suspense + tele,
     proprios: 50 + c('finances') + revenus,
     joueurs: 52 + c('juridique'),
     image: 54 + c('communication'),
     arbitrage: 50 + c('arbitrage'),
-    mondial: 57 + c('international') + (siege.projets.afrique ? 3 : 0) + (siege.projets.europe ? 2 : 0),
+    mondial: 57 + c('international') + projets + bonusMondialTV(ligue) + bonusMondialLigues(ligue),
   };
 }
 
@@ -1571,6 +1640,8 @@ function rapportHebdo(ligue: Ligue, siege: Siege): void {
   if (blesses.length) ligueLignes.push(`Stars indisponibles : ${blesses.map((j) => `${j.nom} (${j.blessure!.nom.toLowerCase()})`).join(', ')}.`);
   const agenda = prochainsEvenements(ligue, 4).map((e) => `${libelleInstant(e.quand, false)} : ${e.titre}`);
   const ouverts = dossiersOuverts(ligue);
+  const tele = [...lignesAudiencesSemaine(ligue), ...lignesDiffuseurs(ligue)];
+  const inter = lignesLiguesInter(ligue);
   const rapport: Rapport = {
     id: `hebdo-${now}`,
     quand: now,
@@ -1579,6 +1650,8 @@ function rapportHebdo(ligue: Ligue, siege: Siege): void {
     sections: [
       { titre: 'Les indicateurs', lignes: lignesInd },
       ...(ligueLignes.length ? [{ titre: 'Sur les parquets', lignes: ligueLignes }] : []),
+      ...(tele.length ? [{ titre: 'Audiences de la semaine', lignes: tele }] : []),
+      ...(inter.length ? [{ titre: 'Ligues internationales', lignes: inter }] : []),
       { titre: 'Ce que les départements ont fait', lignes: siege.actionsSemaine?.length ? siege.actionsSemaine : ['Semaine calme.'] },
       {
         titre: 'Sur ton bureau',
@@ -1691,7 +1764,10 @@ export function journeeSiege(ligue: Ligue, resultats: ResultatMatch[]): void {
   }
   const rng = rngDe(ligue, `jour-${instant(ligue)}`);
   const now = instant(ligue);
+  enregistrerAudiences(ligue, resultats);
   expirerDossiers(ligue, siege);
+  journeeTV(ligue);
+  journeeExpansion(ligue);
   for (const d of siege.directeurs) if (d.mission && d.mission.fin <= now) terminerMission(ligue, siege, d, rng);
   tirerDossiers(ligue, siege, resultats, rng);
   // Agenda du jour.
@@ -1701,11 +1777,17 @@ export function journeeSiege(ligue: Ligue, resultats: ResultatMatch[]): void {
       if (e.quand === now) notifier(ligue, { cat: 'siege', titre: `${e.icone} ${e.titre}`, texte: e.texte, page: 'agenda' });
     }
   if (siege.dernierRapport === undefined || now - siege.dernierRapport >= 7) {
+    semaineAudiences(ligue);
+    semaineTV(ligue);
+    semaineLiguesInter(ligue);
     semaineDepartements(ligue, siege, rng);
     rapportHebdo(ligue, siege);
   }
   if (siege.dernierePhase !== ligue.phase) {
-    if (ligue.phase === 'terminee') finDeSaisonSiege(ligue, siege);
+    if (ligue.phase === 'terminee') {
+      semaineLiguesInter(ligue);
+      finDeSaisonSiege(ligue, siege);
+    }
     siege.dernierePhase = ligue.phase;
   }
 }
@@ -1716,7 +1798,9 @@ export function debutSaisonSiege(ligue: Ligue): void {
   expirerDossiers(ligue, siege, true);
   siege.depenses = 0;
   siege.revenusDebut = siege.revenus;
+  tvDe(ligue);
   construireAgenda(ligue, siege);
+  debutSaisonExpansion(ligue);
   siege.dernierePhase = ligue.phase;
   if (siege.dernierRapport === undefined) siege.dernierRapport = instant(ligue);
 }
@@ -1753,6 +1837,7 @@ export function eteSiege(ligue: Ligue): void {
     }
   }
   for (const d of siege.directeurs) if (!d.interim) d.age++;
+  eteExpansion(ligue);
   dossierPlafond(ligue, siege, rng);
   if (rng.chance(0.6)) dossierSante(ligue, siege, rng);
 }
@@ -1761,8 +1846,13 @@ export function eteSiege(ligue: Ligue): void {
 function finDeSaisonSiege(ligue: Ligue, siege: Siege): void {
   // Revenus de la saison écoulée : croissance naturelle, audiences et popularité mondiale (en plus des décisions prises).
   const i = siege.indicateurs;
+  const bilanTele = finSaisonAudiences(ligue);
+  const lignesTV = finSaisonTV(ligue);
+  // Les contrats TV et les ligues internationales ont leurs propres montants ; le reste (billetterie, sponsors,
+  // produits dérivés) grandit avec les audiences et la popularité mondiale.
+  const fixes = totalTV(ligue) + Object.values(siege.ligues ?? {}).reduce((s, li) => s + (li?.revenus ?? 0), 0);
   const naturelle = 0.03 + (i.audience - 50) * 0.0012 + (i.mondial - 58) * 0.0008 + (competenceDe(siege, 'finances') - 60) * 0.0004;
-  siege.revenus = Math.round(siege.revenus * (1 + naturelle));
+  siege.revenus = Math.round(fixes + Math.max(0, siege.revenus - fixes) * (1 + naturelle));
   const prec = siege.revenusDebut ?? siege.revenus;
   const croissance = (siege.revenus - prec) / Math.max(1, prec);
   // Indicateurs moyens et revenus dans la tendance (+3,5 %) : 50/100.
@@ -1803,6 +1893,18 @@ function finDeSaisonSiege(ligue: Ligue, siege: Siege): void {
         titre: 'Ce qu’ils regardent',
         lignes: [...etatDesLieux(ligue, siege), `Croissance des revenus : ${(croissance * 100).toFixed(1).replace('.', ',')} %.`],
       },
+      ...(bilanTele
+        ? [
+            {
+              titre: 'Audiences de la saison',
+              lignes: [
+                `Moyenne des matchs nationaux : ${millions(bilanTele.moyenneNationale)} de téléspectateurs (${bilanTele.matchsNationaux} matchs).`,
+                ...(bilanTele.finales ? [`Finales NBA : ${millions(bilanTele.finales)} en moyenne.`] : []),
+              ],
+            },
+          ]
+        : []),
+      ...(lignesTV.length ? [{ titre: 'Droits TV', lignes: lignesTV }] : []),
     ],
   });
   notifier(ligue, { cat: 'siege', titre: `🎩 Évaluation du Board : ${noteFinale}/100`, texte: verdict, page: 'rapports', pageId: `board-${ligue.saison}` });
@@ -1820,4 +1922,30 @@ export function confiance(ligue: Ligue): number {
   const i = ligue.siege?.indicateurs;
   if (!i) return 50;
   return Math.round(i.proprios * 0.4 + i.audience * 0.15 + i.image * 0.15 + i.joueurs * 0.15 + i.arbitrage * 0.075 + i.mondial * 0.075);
+}
+
+/** Lignes du rapport de la semaine sur NBA Europe et NBA Africa. */
+function lignesLiguesInter(ligue: Ligue): string[] {
+  const lignes: string[] = [];
+  for (const li of Object.values(ligue.siege?.ligues ?? {})) {
+    if (!li) continue;
+    const cfg = CONFIG_INTER[li.id];
+    if (li.etape === 'consultations') {
+      const m = li.clubs.filter((x) => x.statut === 'membre').length;
+      lignes.push(`${cfg.icone} ${cfg.nom} : consultations en cours, ${m} club(s) engagé(s) sur ${cfg.min} nécessaires.`);
+    } else if (li.etape === 'active' && li.courante?.saison === ligue.saison) {
+      const s = li.courante;
+      const cl = classementInter(li);
+      if (s.phase === 'reguliere' && s.journee > 0)
+        lignes.push(
+          `${cfg.icone} ${cfg.nom}, journée ${s.journee}/${s.calendrier.length} : en tête, ${cl
+            .slice(0, 3)
+            .map((l) => `${nomClub(li, l.id)} (${l.v}-${l.d})`)
+            .join(', ')}.`,
+        );
+      else if (s.phase === 'terminee' && s.champion) lignes.push(`${cfg.icone} ${cfg.nom} : ${nomClub(li, s.champion)} champion.`);
+      else if (s.quarts) lignes.push(`${cfg.icone} ${cfg.nom} : quarts de finale joués, Final Four à venir.`);
+    }
+  }
+  return lignes;
 }

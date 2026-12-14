@@ -13,6 +13,8 @@ import {
   type Ligue,
 } from '../moteur/saison';
 import { AgendaSiege, Bureau, Dossiers, EquipeDirection, Rapports } from './pages/Siege';
+import { Audiences, DroitsTV } from './pages/Mediatique';
+import { ExpansionSiege, LiguesInter } from './pages/Developpement';
 import { dossiersOuverts } from '../moteur/siege';
 import { charger, sauvegarder } from '../sauvegarde/db';
 import { Accueil } from './Accueil';
@@ -91,6 +93,8 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
       { page: 'agenda', nom: '🗓️ Agenda' },
       { page: 'rapports', nom: '🗂️ Rapports' },
       { page: 'siege', nom: '👔 Équipe de direction' },
+      { page: 'audiences', nom: '📺 Audiences et popularité' },
+      { page: 'droitstv', nom: '💰 Droits TV' },
       { page: 'messages', nom: 'Messages' },
     ],
   },
@@ -113,7 +117,8 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
       { page: 'ceremonie', nom: 'Awards' },
       { page: 'records', nom: 'Records' },
       { page: 'histoire', nom: 'Histoire' },
-      { page: 'expansion', nom: 'Expansion' },
+      { page: 'expansionsiege', nom: '🏗️ Expansion (pilotage)' },
+      { page: 'expansion', nom: 'Draft d’expansion' },
     ],
   },
   { id: 'regles', nom: 'Règles', icone: '🗳️', pages: [{ page: 'commissaire', nom: 'Règles et réunion des propriétaires' }] },
@@ -127,7 +132,15 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
       { page: 'recompenses', nom: 'Classements des médias' },
     ],
   },
-  { id: 'international', nom: 'International', icone: '🌍', pages: [{ page: 'international', nom: 'Compétitions' }] },
+  {
+    id: 'international',
+    nom: 'International',
+    icone: '🌍',
+    pages: [
+      { page: 'liguesinter', nom: '🌍 NBA Europe et NBA Africa' },
+      { page: 'international', nom: 'Compétitions' },
+    ],
+  },
 ];
 
 const RUBRIQUES: Rubrique[] = [
@@ -810,6 +823,10 @@ export function App() {
               {vue.page === 'dossiers' && <Dossiers key={vue.id ?? ''} id={vue.id} />}
               {vue.page === 'rapports' && <Rapports key={vue.id ?? ''} id={vue.id} />}
               {vue.page === 'siege' && <EquipeDirection />}
+              {vue.page === 'audiences' && <Audiences />}
+              {vue.page === 'droitstv' && <DroitsTV />}
+              {vue.page === 'expansionsiege' && <ExpansionSiege />}
+              {vue.page === 'liguesinter' && <LiguesInter />}
               {vue.page === 'calendrier' && <Calendrier jourInitial={vue.jour} />}
               {vue.page === 'classements' && <Classements />}
               {vue.page === 'leaders' && <Leaders />}

@@ -23,6 +23,10 @@ const LIBELLES_PAGE: Record<string, string> = {
   rapports: 'Lire le rapport',
   siege: 'Voir le siège',
   agenda: 'Voir l’agenda',
+  audiences: 'Voir les audiences',
+  droitstv: 'Voir les droits TV',
+  expansionsiege: 'Voir l’expansion',
+  liguesinter: 'Voir les ligues internationales',
 };
 
 export function destinationMessage(n: Notif): { vue: Vue; libelle: string } | null {

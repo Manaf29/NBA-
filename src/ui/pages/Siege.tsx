@@ -41,6 +41,10 @@ import {
 import { classementConference } from '../../moteur/classement';
 import { nomSaison } from '../../moteur/saison';
 import { Carte, NomEquipe, NomJoueur, useJeu, type Vue } from '../commun';
+import { millions, moyenneNationale } from '../../moteur/audiences';
+import { diffuseur as diffuseurTV, libelleSatisfaction, totalTV, tvDe } from '../../moteur/droitsTV';
+import { expansionSiege } from '../../moteur/expansionSiege';
+import { CONFIG_INTER } from '../../moteur/liguesInter';
 
 const couleur = (v: number) => (v >= 65 ? 'var(--vert)' : v >= 45 ? 'var(--accent)' : 'var(--rouge)');
 const milliards = (m: number) => `${(m / 1000).toFixed(2).replace('.', ',')} G$`;
@@ -379,6 +383,86 @@ export function Bureau() {
           )}
         </Carte>
       </div>
+      <GrandsChantiers />
+    </div>
+  );
+}
+
+/** Résumé des grands chantiers du commissaire : audiences, droits TV, expansion, ligues internationales. */
+function GrandsChantiers() {
+  const { ligue, aller } = useJeu();
+  const siege = siegeDe(ligue);
+  const moy = moyenneNationale(ligue);
+  const tv = totalTV(ligue);
+  const ex = expansionSiege(ligue);
+  const etapeEx: Record<string, string> = {
+    cadrage: 'droit d’entrée à fixer',
+    candidatures: 'candidatures en cours',
+    choix: 'identité et réalignement',
+    vote: 'prête pour le vote du Board',
+    approuvee: 'approuvée',
+    refusee: 'rejetée, nouveau vote la saison prochaine',
+  };
+  const ligues = (['europe', 'afrique'] as const).map((id) => {
+    const li = siege.ligues?.[id];
+    const etat =
+      !li || li.etape === 'projet'
+        ? 'projet à lancer'
+        : li.etape === 'consultations'
+          ? `consultations (${li.clubs.filter((c) => c.statut === 'membre').length} clubs engagés)`
+          : 'active';
+    return { id, etat };
+  });
+  return (
+    <div className="grille">
+      <Carte
+        titre="📺 Audiences et droits TV"
+        actions={
+          <span style={{ display: 'flex', gap: 6 }}>
+            <button className="btn" onClick={() => aller({ page: 'audiences' })}>
+              Audiences
+            </button>
+            <button className="btn" onClick={() => aller({ page: 'droitstv' })}>
+              Droits TV
+            </button>
+          </span>
+        }
+      >
+        <ul className="liste-simple">
+          <li>
+            Moyenne des matchs nationaux : <strong>{millions(moy)}</strong> de téléspectateurs
+          </li>
+          <li>
+            Droits TV : <strong>{milliards(tv)}</strong> par an ({Math.round((tv / siege.revenus) * 100)} % des revenus)
+          </li>
+          {tvDe(ligue)
+            .contrats.filter((c) => c.marche === 'us')
+            .map((c) => (
+              <li key={c.id}>
+                {diffuseurTV(c.diffuseur).icone} {diffuseurTV(c.diffuseur).nom} :{' '}
+                <span style={{ color: couleur(c.satisfaction) }}>{libelleSatisfaction(c.satisfaction)}</span>
+              </li>
+            ))}
+        </ul>
+      </Carte>
+      <Carte titre="🌍 Les grands chantiers">
+        <button className="siege-ligne" onClick={() => aller({ page: 'expansionsiege' })}>
+          <span>
+            🏗️ <strong>Expansion Seattle et Las Vegas</strong>
+          </span>
+          <span className="sous-titre">
+            {ligue.expansion?.active ? '32 équipes' : ex ? etapeEx[ex.etape] : ligue.expansion ? 'décidée' : 'au coup d’envoi'}
+          </span>
+        </button>
+        {ligues.map((l) => (
+          <button key={l.id} className="siege-ligne" onClick={() => aller({ page: 'liguesinter' })}>
+            <span>
+              {CONFIG_INTER[l.id].icone} <strong>{CONFIG_INTER[l.id].nom}</strong>
+            </span>
+            <span className="sous-titre">{l.etat}</span>
+          </button>
+        ))}
+      </Carte>
     </div>
   );
 }
