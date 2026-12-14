@@ -17,7 +17,7 @@ import {
   partirEnVacances,
   patrimoine,
   retirer,
-  salaireCoach,
+  salaireAnnuel,
   vendre,
   viePerso,
   type TypePlacement,
@@ -41,6 +41,7 @@ export function ViePersoVue() {
     await actualiser();
   };
   const bonus = bonusBienEtre(ligue);
+  const comm = ligue.mode === 'commissaire';
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
@@ -56,13 +57,14 @@ export function ViePersoVue() {
               <span>Patrimoine</span>
             </div>
             <div>
-              <strong>{M(salaireCoach(ligue.coach.reputation))}</strong>
+              <strong>{M(salaireAnnuel(ligue))}</strong>
               <span>Salaire annuel</span>
             </div>
           </div>
           <p className="sous-titre">
-            Ton salaire dépend de ta réputation ; il est versé en fin de saison avec les primes : objectif du proprio (+15 %), playoffs, titre, Coach
-            ou GM de l’année.
+            {comm
+              ? 'Ton salaire de commissaire (+1 M$ à chaque renouvellement de mandat) est versé en fin de saison, avec une prime du Board selon ta note : +10 % pour une bonne saison, +25 % pour une excellente.'
+              : 'Ton salaire dépend de ta réputation ; il est versé en fin de saison avec les primes : objectif du proprio (+15 %), playoffs, titre, Coach ou GM de l’année.'}
           </p>
         </Carte>
         <Carte titre="🧘 Bien-être">
@@ -70,11 +72,19 @@ export function ViePersoVue() {
             <div style={{ width: `${v.bienEtre}%`, background: v.bienEtre >= 60 ? 'var(--vert)' : v.bienEtre >= 40 ? 'var(--accent)' : 'var(--rouge)' }} />
           </div>
           <p>
-            <strong>{Math.round(v.bienEtre)}/100</strong> · effet sur ta motivation : <strong>{bonus > 0 ? `+${bonus}` : bonus}</strong>
+            <strong>{Math.round(v.bienEtre)}/100</strong>
+            {!comm && (
+              <>
+                {' '}
+                · effet sur ta motivation : <strong>{bonus > 0 ? `+${bonus}` : bonus}</strong>
+              </>
+            )}
           </p>
           <p className="sous-titre">
-            Les défaites t’usent, les victoires te portent. Ton confort de vie (maison, voiture) relève le niveau vers lequel tu reviens (
-            {Math.round(cibleBienEtre(v))}) ; les vacances te ressourcent.
+            {comm
+              ? 'Les dossiers qui s’empilent et un Board mécontent t’usent ; un commissaire en forme gère mieux les crises (ton image en profite). Ton confort de vie'
+              : 'Les défaites t’usent, les victoires te portent. Ton confort de vie'}{' '}
+            (maison, voiture) relève le niveau vers lequel tu reviens ({Math.round(cibleBienEtre(v))}) ; les vacances te ressourcent.
           </p>
         </Carte>
       </div>
@@ -84,14 +94,20 @@ export function ViePersoVue() {
       <Carte titre="🏖️ Vacances">
         {enVacances(ligue) ? (
           <p>
-            Tu es en vacances jusqu’au <strong>{formaterDate(ligue, v.vacances!.fin)}</strong>. Ton staff dirige les matchs et l’entraînement (intensité{' '}
-            {v.vacances!.entrainement === 'legere' ? 'légère' : v.vacances!.entrainement}). Simule les jours pour revenir.
+            Tu es en vacances jusqu’au <strong>{formaterDate(ligue, v.vacances!.fin)}</strong>.{' '}
+            {comm ? (
+              'Ton chef de cabinet tient la maison : les dossiers en attente seront tranchés selon les recommandations de tes directeurs.'
+            ) : (
+              <>Ton staff dirige les matchs et l’entraînement (intensité {v.vacances!.entrainement === 'legere' ? 'légère' : v.vacances!.entrainement}).</>
+            )}{' '}
+            Simule les jours pour revenir.
           </p>
         ) : ligue.phase === 'saison' && v.vacancesPrises !== ligue.saison ? (
           <>
             <p className="sous-titre">
-              Une fois par saison, pars quelques jours : ton bien-être remonte, ton staff dirige les matchs à ta place selon tes consignes. Partir en
-              pleine série de défaites ne plaira pas au proprio.
+              {comm
+                ? 'Une fois par saison, pars quelques jours : ton bien-être remonte, ton chef de cabinet tient la maison. Partir quand les propriétaires grondent ne plaira pas au Board.'
+                : 'Une fois par saison, pars quelques jours : ton bien-être remonte, ton staff dirige les matchs à ta place selon tes consignes. Partir en pleine série de défaites ne plaira pas au proprio.'}
             </p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <select className="btn" value={jours} onChange={(e) => setJours(Number(e.target.value) as 4 | 7)}>
@@ -105,11 +121,13 @@ export function ViePersoVue() {
                   </option>
                 ))}
               </select>
-              <select className="btn" value={consigne} onChange={(e) => setConsigne(e.target.value as Intensite)}>
-                <option value="legere">Consigne : entraînements légers (ménager les corps)</option>
-                <option value="normale">Consigne : entraînements normaux</option>
-                <option value="intense">Consigne : entraînements intenses</option>
-              </select>
+              {!comm && (
+                <select className="btn" value={consigne} onChange={(e) => setConsigne(e.target.value as Intensite)}>
+                  <option value="legere">Consigne : entraînements légers (ménager les corps)</option>
+                  <option value="normale">Consigne : entraînements normaux</option>
+                  <option value="intense">Consigne : entraînements intenses</option>
+                </select>
+              )}
               <button className="btn btn-principal" onClick={() => agir(() => partirEnVacances(ligue, jours, consigne, destination))}>
                 Partir en vacances
               </button>
@@ -147,10 +165,13 @@ export function ViePersoVue() {
         {(v.voyages?.length ?? 0) > 0 && (
           <p className="sous-titre">
             Derniers voyages :{' '}
-            {v.voyages!
-              .slice(-5)
+            {v
+              .voyages!.slice(-5)
               .reverse()
-              .map((x) => `${DESTINATIONS.find((d) => d.id === x.destination)?.emoji ?? ''} ${DESTINATIONS.find((d) => d.id === x.destination)?.nom ?? x.destination} (${nomSaison(x.saison)}${x.ete ? ', été' : ''})`)
+              .map(
+                (x) =>
+                  `${DESTINATIONS.find((d) => d.id === x.destination)?.emoji ?? ''} ${DESTINATIONS.find((d) => d.id === x.destination)?.nom ?? x.destination} (${nomSaison(x.saison)}${x.ete ? ', été' : ''})`,
+              )
               .join(' · ')}
           </p>
         )}
@@ -169,8 +190,8 @@ export function ViePersoVue() {
         </Carte>
         <Carte titre="💚 Ta fondation">
           <p className="sous-titre">
-            Finance des terrains et des programmes pour les jeunes : +1 de popularité par 0,25 M$ donnés (au plus +5 par saison). Total donné :{' '}
-            {M(v.dons ?? 0)}.
+            Finance des terrains et des programmes pour les jeunes : +1 de popularité par 0,25 M$ donnés (au plus +5 par saison). Total donné : {M(v.dons ?? 0)}
+            .
           </p>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <input className="saisie" style={{ width: 90 }} inputMode="decimal" placeholder="0,25" value={don} onChange={(e) => setDon(e.target.value)} />

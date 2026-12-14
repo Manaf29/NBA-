@@ -78,7 +78,7 @@ import { AnnonceEcran } from './AnnonceEcran';
 
 const CLE_DERNIERE = 'nba-gm:derniere-partie';
 
-type IdRubrique = 'accueil' | 'moi' | 'equipe' | 'club' | 'nba' | 'medias' | 'international' | 'siege' | 'ligue' | 'regles';
+type IdRubrique = 'direction' | 'accueil' | 'moi' | 'equipe' | 'club' | 'nba' | 'medias' | 'international' | 'siege' | 'ligue' | 'regles';
 type Rubrique = { id: IdRubrique; nom: string; icone: string; pages: { page: Vue['page']; nom: string }[] };
 
 /** Mode Commissaire : pas d'équipe, le siège et la ligue. */
@@ -93,12 +93,12 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
       { page: 'dossiers', nom: '📁 Dossiers' },
       { page: 'agenda', nom: '🗓️ Agenda' },
       { page: 'rapports', nom: '🗂️ Rapports' },
-      { page: 'siege', nom: '👔 Équipe de direction' },
       { page: 'audiences', nom: '📺 Audiences et popularité' },
       { page: 'droitstv', nom: '💰 Droits TV' },
       { page: 'expansionsiege', nom: '🏗️ Expansion' },
     ],
   },
+  { id: 'direction', nom: 'Équipe de direction', icone: '👔', pages: [{ page: 'siege', nom: '👔 Équipe de direction' }] },
   {
     id: 'ligue',
     nom: 'Ligue',
@@ -121,6 +121,7 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
       { page: 'expansion', nom: 'Draft d’expansion' },
     ],
   },
+  { id: 'moi', nom: 'Moi', icone: '👤', pages: [{ page: 'vieperso', nom: 'Vie perso' }] },
   { id: 'regles', nom: 'Règles', icone: '🗳️', pages: [{ page: 'commissaire', nom: 'Règles et réunion des propriétaires' }] },
   {
     id: 'medias',

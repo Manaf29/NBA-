@@ -133,13 +133,28 @@ export interface ViePerso {
   dernierPlaisir?: number;
   /** dons à la fondation */
   dons?: number;
+  /** vie perso de commissaire (argent de départ déjà versé) */
+  commissaire?: boolean;
 }
 
 const ARGENT_DEPART: Record<string, number> = { nba: 3_000_000, international: 1_500_000, assistant: 500_000, aucun: 200_000 };
 
+const commissaire = (ligue: Ligue) => ligue.mode === 'commissaire';
+
 export function viePerso(ligue: Ligue): ViePerso {
+  const v = viePersoBrute(ligue);
+  // Anciennes parties Commissaire : la vie perso avait été créée avec l'argent de départ d'un coach.
+  if (commissaire(ligue) && !v.commissaire) {
+    v.commissaire = true;
+    if (!v.historique.length) v.argent = Math.max(v.argent, 8_000_000);
+  }
+  return v;
+}
+
+function viePersoBrute(ligue: Ligue): ViePerso {
   return (ligue.viePerso ??= {
-    argent: ARGENT_DEPART[ligue.coach?.passe ?? 'assistant'] ?? 500_000,
+    // Le commissaire arrive avec une longue carrière de dirigeant derrière lui.
+    argent: commissaire(ligue) ? 8_000_000 : (ARGENT_DEPART[ligue.coach?.passe ?? 'assistant'] ?? 500_000),
     bienEtre: 60,
     biens: [],
     placements: [],
@@ -149,6 +164,16 @@ export function viePerso(ligue: Ligue): ViePerso {
 
 function borne(x: number, a: number, b: number) {
   return Math.max(a, Math.min(b, x));
+}
+
+/** Salaire annuel du commissaire : 10 M$, +1 M$ à chaque renouvellement de mandat. */
+export function salaireCommissaire(ligue: Ligue): number {
+  return 10_000_000 + (ligue.siege?.mandat.renouvellements ?? 0) * 1_000_000;
+}
+
+/** Salaire annuel affiché (coach/GM ou commissaire). */
+export function salaireAnnuel(ligue: Ligue): number {
+  return commissaire(ligue) ? salaireCommissaire(ligue) : (ligue.contratGM?.salaire ?? salaireCoach(ligue.coach.reputation));
 }
 
 /** Salaire annuel du coach selon sa réputation (de 1,5 à 10 M$ environ). */
@@ -183,6 +208,11 @@ export function journeeViePerso(ligue: Ligue, victoire: boolean | null): void {
   const v = viePerso(ligue);
   if (victoire === true) v.bienEtre += 0.3;
   if (victoire === false) v.bienEtre -= 0.5;
+  if (commissaire(ligue) && ligue.siege) {
+    // Le commissaire s'use avec les dossiers qui s'empilent et un Board mécontent.
+    const ouverts = ligue.siege.dossiers.filter((d) => d.choix === undefined).length;
+    v.bienEtre -= Math.max(0, ouverts - 2) * 0.12 + (ligue.siege.indicateurs.proprios < 45 ? 0.2 : 0);
+  }
   v.bienEtre += (cibleBienEtre(v) - v.bienEtre) * (enVacances(ligue) ? 0.08 : 0.02);
   v.bienEtre = borne(v.bienEtre, 0, 100);
   // Retour de vacances : le plan d'entraînement d'avant est remis en place.
@@ -258,6 +288,24 @@ export function partirEnVacances(ligue: Ligue, jours: 4 | 7, entrainementConsign
   ligue.coach.popularite = borne(ligue.coach.popularite + dest.popularite, 0, 100);
   (v.voyages ??= []).push({ saison: ligue.saison, destination: dest.id, ete: false });
   v.vacancesPrises = ligue.saison;
+  if (commissaire(ligue)) {
+    // Ton chef de cabinet tient la maison : les dossiers en suspens seront tranchés selon les recommandations.
+    v.vacances = { debut: ligue.jour, fin: ligue.jour + jours, saison: ligue.saison, entrainement: entrainementConsigne };
+    v.bienEtre = borne(v.bienEtre + 12, 0, 100);
+    const siege = ligue.siege;
+    if (siege && siege.indicateurs.proprios < 45) {
+      siege.indicateurs.proprios = Math.max(0, siege.indicateurs.proprios - 2);
+      publier(ligue, {
+        type: 'rumeur',
+        titre: `${ligue.coach.nom} en vacances en pleine crise`,
+        texte: `Le commissaire s’offre ${jours} jours de repos alors que les propriétaires grondent. Le Board n’a pas apprécié.`,
+        equipes: [],
+        joueurs: [],
+        importance: 2,
+      });
+    }
+    return null;
+  }
   const e = entrainement(ligue);
   v.vacances = { debut: ligue.jour, fin: ligue.jour + jours, saison: ligue.saison, entrainement: entrainementConsigne, planAvant: { ...e.plan } };
   e.plan = { ...e.plan, delegue: false, intensite: entrainementConsigne, focus: 'equilibre' };
@@ -334,8 +382,10 @@ export function faireDon(ligue: Ligue, montant: number): string | null {
     publier(ligue, {
       type: 'evenement',
       titre: `${ligue.coach.nom} donne ${(montant / 1e6).toFixed(1).replace('.', ',')} M$`,
-      texte: `Le coach finance des terrains et des programmes pour les jeunes à travers sa fondation.`,
-      equipes: [ligue.equipeJoueur],
+      texte: commissaire(ligue)
+        ? `Le commissaire de la NBA finance des terrains et des programmes pour les jeunes à travers sa fondation.`
+        : `Le coach finance des terrains et des programmes pour les jeunes à travers sa fondation.`,
+      equipes: commissaire(ligue) ? [] : [ligue.equipeJoueur],
       joueurs: [],
       importance: 1,
     });
@@ -363,7 +413,7 @@ export function paieFinDeSaison(ligue: Ligue, resultat: string): LigneFinance[] 
   const v = viePerso(ligue);
   const lignes: LigneFinance[] = [];
   // Le salaire de ton contrat (anciennes parties sans contrat : selon ta réputation).
-  const salaire = ligue.contratGM?.salaire ?? salaireCoach(ligue.coach.reputation);
+  const salaire = salaireAnnuel(ligue);
   lignes.push({ saison: ligue.saison, libelle: 'Salaire de la saison', montant: salaire });
   const ev = ligue.proprio?.evaluations.find((e) => e.saison === ligue.saison);
   if (ev && ev.delta > 0) lignes.push({ saison: ligue.saison, libelle: 'Prime : objectif du proprio atteint', montant: Math.round(salaire * 0.15) });
@@ -375,6 +425,18 @@ export function paieFinDeSaison(ligue: Ligue, resultat: string): LigneFinance[] 
     if (a?.votes[0]?.equipeId === ligue.equipeJoueur)
       lignes.push({ saison: ligue.saison, libelle: `Prime : ${type === 'coach' ? 'Coach' : 'GM'} de l’année`, montant: 500_000 });
   }
+  for (const l of lignes) v.argent += l.montant;
+  v.historique.push(...lignes);
+  return lignes;
+}
+
+/** Fin de saison du commissaire : salaire et prime selon la note du Board. */
+export function paieCommissaire(ligue: Ligue, note: number): LigneFinance[] {
+  const v = viePerso(ligue);
+  const salaire = salaireCommissaire(ligue);
+  const lignes: LigneFinance[] = [{ saison: ligue.saison, libelle: 'Salaire de commissaire', montant: salaire }];
+  if (note >= 68) lignes.push({ saison: ligue.saison, libelle: 'Prime du Board : excellente saison', montant: Math.round(salaire * 0.25) });
+  else if (note >= 56) lignes.push({ saison: ligue.saison, libelle: 'Prime du Board : bonne saison', montant: Math.round(salaire * 0.1) });
   for (const l of lignes) v.argent += l.montant;
   v.historique.push(...lignes);
   return lignes;

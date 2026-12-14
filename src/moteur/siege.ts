@@ -4,6 +4,7 @@
 // des rapports. Ton chef de cabinet tient ton agenda et t'envoie le rapport de la semaine. Les propriétaires
 // (le Board of Governors) te jugent chaque saison : à toi de garder leur confiance jusqu'au bout du mandat.
 
+import { paieCommissaire } from './vieperso';
 import { publier } from './actualites';
 import { jourAllStar, villeAllStar } from './allstar';
 import { masseSalariale, seuilsCap } from './contrats';
@@ -1613,7 +1614,8 @@ function cibles(ligue: Ligue, siege: Siege): Record<Indicateur, number> {
     audience: 50 + c('medias') + suspense + tele,
     proprios: 50 + c('finances') + revenus,
     joueurs: 52 + c('juridique'),
-    image: 54 + c('communication'),
+    // Ta forme compte : un commissaire épuisé gère moins bien les crises et l'opinion le sent.
+    image: 54 + c('communication') + Math.max(-2, Math.min(2, ((ligue.viePerso?.bienEtre ?? 60) - 55) / 8)),
     arbitrage: 50 + c('arbitrage'),
     mondial: 57 + c('international') + projets + bonusMondialTV(ligue) + bonusMondialLigues(ligue),
   };
@@ -1890,6 +1892,7 @@ function finDeSaisonSiege(ligue: Ligue, siege: Siege): void {
     }
   }
   m.evaluations.push({ saison: ligue.saison, note: noteFinale, verdict });
+  paieCommissaire(ligue, noteFinale);
   ajouterRapport(siege, {
     id: `board-${ligue.saison}`,
     quand: instant(ligue),
