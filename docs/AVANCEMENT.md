@@ -1142,3 +1142,16 @@ les saisons ; longueur de saison réglable.
   - La correction du haut de la ligue est un peu plus ferme (0,8 × l'écart au lieu de 0,5).
   - Sur 10 saisons, 2 graines : top 150 à 81,7-81,8 (départ 81,2), top 10 à 91,0-91,5 (91,8), profondeur à 72,9 (73,5), 75+ à 189-195 (203), 90+ à 7-8 (6). Il reste environ 180 baisses par été, dont 75 % chez les 31 ans et plus (déclin naturel). Les 27 ans et moins ne baissent presque plus.
   - À surveiller : les points par équipe et par match montent à 117-122 selon les saisons (vraie NBA : environ 115).
+
+### Points par match tenus entre 115 et 119
+
+- **Problème** : les points par équipe montaient jusqu'à 120-122 avec les saisons (vraie NBA : environ 115 ; Manaf vise 115-119, idéalement 117-118). L'attaque pèse 3 à 4 fois plus que la défense dans la réussite des tirs, et les notes étaient prises en valeur brute : quand la ligue progresse, les pourcentages montent.
+- **Tirs jugés par rapport à la ligue** (`etalonLigue`, match.ts) : on mesure l'écart des 300 meilleurs avec le début de partie pour le tir à 3 pts, le mi-distance, la finition, la défense extérieure et intérieure, le contre, la passe et la note générale. Chaque attribut est jugé avec cet écart retiré. Un bon shooter reste au-dessus des autres, mais l'efficacité moyenne de la ligue ne gonfle plus.
+- **Volume à 3 pts** : si toute la ligue s'est mise à tirer de loin (part moyenne des tirs à 3 pts), la sélection de tirs est un peu ramenée (±15 % au plus).
+- **Thermostat** (`ajustementPoints`) : après 60 matchs de saison régulière, si la moyenne de la saison s'écarte de 117,5, la réussite s'ajuste un peu (0,3 % par point d'écart, ±2 % au plus). Le calcul se fait uniquement à partir de l'état de la partie, sans cache, pour qu'une partie rechargée continue à l'identique.
+- **Base un peu plus basse** : 63,55 % au cercle, 43,6 % à mi-distance, 38,1 % à 3 pts.
+- **Correctif** : une possession ne peut plus dépasser la fin du quart-temps (quelques secondes de temps de jeu en trop dans certains matchs).
+- **Sur 10 saisons, 3 graines** (30 saisons) : de 114,8 à 118,9 points, environ 117 en moyenne. FG 46-47 %, 3 pts 36-37,5 % (38-44 tentés), lancers francs 19-20, rebonds 46-48, passes 26-28, balles perdues 14.
+- **Tests** : deux seuils de tests trop serrés (ils dépendaient du tirage) ont été mesurés et élargis.
+  - Équipe affaiblie qui gagne : environ 10 % sur 6 000 matchs ; le test passe à 1 000 matchs avec un seuil de 7 %.
+  - Titulaires blessés longtemps : 5 à 16 par saison ; le seuil passe à 4.

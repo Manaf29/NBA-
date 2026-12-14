@@ -16,7 +16,10 @@ describe('moteur de match', () => {
       const r = simulerMatch(equipe(ids[i % 30]), equipe(ids[(i + 11) % 30]), rng, opts);
       expect(r.scoreDom).not.toBe(r.scoreExt);
       const prol = r.quartsDom.length - 4;
-      for (const [eq, score] of [[r.domicile, r.scoreDom], [r.exterieur, r.scoreExt]] as const) {
+      for (const [eq, score] of [
+        [r.domicile, r.scoreDom],
+        [r.exterieur, r.scoreExt],
+      ] as const) {
         const lignes = r.box.filter((l) => l.equipeId === eq);
         expect(lignes.reduce((s, l) => s + l.pts, 0)).toBe(score);
         const sec = lignes.reduce((s, l) => s + l.sec, 0);
@@ -41,8 +44,18 @@ describe('moteur de match', () => {
       if (r.domicile === r.exterieur) continue;
       n += 2;
       for (const l of r.box) {
-        t.pts += l.pts; t.fgm += l.fgm; t.fga += l.fga; t.tpm += l.tpm; t.tpa += l.tpa; t.fta += l.fta; t.ftm += l.ftm;
-        t.reb += l.oreb + l.dreb; t.ast += l.ast; t.stl += l.stl; t.blk += l.blk; t.tov += l.tov;
+        t.pts += l.pts;
+        t.fgm += l.fgm;
+        t.fga += l.fga;
+        t.tpm += l.tpm;
+        t.tpa += l.tpa;
+        t.fta += l.fta;
+        t.ftm += l.ftm;
+        t.reb += l.oreb + l.dreb;
+        t.ast += l.ast;
+        t.stl += l.stl;
+        t.blk += l.blk;
+        t.tov += l.tov;
       }
     }
     expect(t.pts / n).toBeGreaterThan(108);
@@ -75,7 +88,8 @@ describe('moteur de match', () => {
     const affaiblie = base.slice(2);
     const rng = new Aleatoire(99);
     let victoiresFaible = 0;
-    const N = 300;
+    // Taux réel ≈ 9-11 % (mesuré sur 6 000 matchs) : 1 000 matchs et une marge, pour ne pas dépendre du tirage.
+    const N = 1000;
     for (let i = 0; i < N; i++) {
       const domFort = i % 2 === 0;
       const fort = { equipeId: 'MIA', joueurs: base };
@@ -84,7 +98,7 @@ describe('moteur de match', () => {
       const faibleGagne = domFort ? r.scoreExt > r.scoreDom : r.scoreDom > r.scoreExt;
       if (faibleGagne) victoiresFaible++;
     }
-    expect(victoiresFaible / N).toBeGreaterThan(0.1);
+    expect(victoiresFaible / N).toBeGreaterThan(0.07);
     expect(victoiresFaible / N).toBeLessThan(0.45);
   });
 
@@ -122,7 +136,11 @@ describe('tactiques', () => {
     const cinq = bos.slice(0, 5).map((j) => j.id); // les 5 moins bien notés titulaires
     const minutes = Object.fromEntries(bos.map((j, i) => [j.id, i < 5 ? 36 : i < 9 ? 15 : 0]));
     const r = simulerMatch(
-      { equipeId: 'BOS', joueurs: bos, tactique: { rythme: 'normal', attaque: 'equilibre', volume3: 'normal', defense: 'individuelle', priseADeux: false, cinq, minutes } },
+      {
+        equipeId: 'BOS',
+        joueurs: bos,
+        tactique: { rythme: 'normal', attaque: 'equilibre', volume3: 'normal', defense: 'individuelle', priseADeux: false, cinq, minutes },
+      },
       { equipeId: 'MIA', joueurs: mia },
       new Aleatoire(3),
       { id: 't', jour: 0, phase: 'saison' },

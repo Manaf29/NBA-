@@ -124,7 +124,8 @@ describe('saison complète', () => {
     const mjMax = Math.max(...Object.values(ligue.stats.saison).map((s) => s.mj));
     expect(mjMax).toBeLessThanOrEqual(85); // un joueur échangé en cours de saison peut dépasser 82 matchs, comme en NBA
     const absents = Object.values(ligue.stats.saison).filter((s) => s.mj < 70 && moyennes(s).min > 25).length;
-    expect(absents).toBeGreaterThan(5);
+    // Mesuré sur 12 saisons : 5 à 16 titulaires manquent plus de 12 matchs (ça dépend du tirage de la saison).
+    expect(absents).toBeGreaterThanOrEqual(4);
   });
 
   it('les awards de fin de saison sont votés sur les stats, avec le détail des votes', () => {

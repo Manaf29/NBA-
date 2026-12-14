@@ -53,7 +53,7 @@ import { genererCalendrier, type FormatSaison, type MatchPrevu } from './calendr
 import { classementConference, classementLigue } from './classement';
 import { chargerJoueurs, EQUIPES_SOURCE } from './donnees';
 import { appliquerAjustement, generalCalcule, type Ajustements } from './editeur';
-import { simulerMatch, type Intervention } from './match';
+import { ajustementPoints, etalonLigue, simulerMatch, type EtalonLigue, type Intervention } from './match';
 import type { Difficulte } from './trades';
 import { contratInitial } from './contrats';
 import { avancerStaff, directiveStaff, noteStaff, staffInitial, type MembreStaff } from './staff';
@@ -787,7 +787,7 @@ export function jouerMatchPresaison(ligue: Ligue): MatchPresaison | null {
   const jour = x.jour ?? -8;
   const m: MatchCalendrier = { id, jour, domicile: x.domicile ? moi : x.adversaire, exterieur: x.domicile ? x.adversaire : moi, phase: 'saison' };
   const [d, e] = contextesMatch(ligue, m);
-  const r = simulerMatch(d, e, new Aleatoire((hacher(id) ^ ligue.graine) >>> 0), { id, jour, phase: 'saison' });
+  const r = simulerMatch(d, e, new Aleatoire((hacher(id) ^ ligue.graine) >>> 0), { id, jour, phase: 'saison', etalon: etalonDe(ligue) });
   const mesLignes = r.box.filter((l) => l.equipeId === moi).sort((a, b) => b.pts - a.pts);
   x.pour = x.domicile ? r.scoreDom : r.scoreExt;
   x.contre = x.domicile ? r.scoreExt : r.scoreDom;
@@ -844,7 +844,32 @@ export function simulerMatchDirect(ligue: Ligue, interventions: Intervention[] =
   if (!m) return null;
   const [d, e] = contextesMatch(ligue, m);
   const rng = new Aleatoire((hacher('direct-' + m.id) ^ ligue.graine) >>> 0);
-  return simulerMatch(d, e, rng, { id: m.id, jour: m.jour, phase: m.phase, intensitePlayoffs: m.phase === 'playoffs', journal: true, interventions });
+  return simulerMatch(d, e, rng, {
+    id: m.id,
+    jour: m.jour,
+    phase: m.phase,
+    intensitePlayoffs: m.phase === 'playoffs',
+    journal: true,
+    interventions,
+    etalon: etalonDe(ligue),
+  });
+}
+
+/**
+ * Niveau de la ligue pour juger les tirs, plus le thermostat des points : après 60 matchs, si la moyenne de la saison
+ * s'écarte de la cible, la réussite s'ajuste un peu. Calculé uniquement à partir de l'état de la partie (pas de cache),
+ * pour qu'une partie rechargée continue exactement comme l'originale.
+ */
+function etalonDe(ligue: Ligue): EtalonLigue {
+  let n = 0;
+  let pts = 0;
+  for (const r of Object.values(ligue.resultats)) {
+    if (r.phase !== 'saison') continue;
+    n++;
+    pts += r.scoreDom + r.scoreExt;
+  }
+  const base = etalonLigue(Object.values(ligue.joueurs).filter((j) => j.equipeId !== AGENT_LIBRE));
+  return { ...base, ajustement: ajustementPoints(n >= 60 ? pts / (n * 2) : null) };
 }
 
 function jouerMatch(ligue: Ligue, m: MatchCalendrier, rng: Aleatoire, journal = false, impose?: ResultatMatch): ResultatMatch {
@@ -858,6 +883,7 @@ function jouerMatch(ligue: Ligue, m: MatchCalendrier, rng: Aleatoire, journal = 
           phase: m.phase,
           intensitePlayoffs: m.phase === 'playoffs',
           journal,
+          etalon: etalonDe(ligue),
         });
   // Le déroulé action par action n'est jamais sauvegardé (trop lourd) : il sert seulement au direct.
   const { actions, ...sansActions } = r;

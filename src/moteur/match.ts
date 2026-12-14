@@ -31,6 +31,50 @@ export interface OptionsMatch {
   journal?: boolean;
   /** Décisions prises en direct (temps morts, discours, tactique, cinq), appliquées à leur moment. */
   interventions?: Intervention[];
+  /** Écart du niveau de la ligue avec celui du départ (voir `etalonLigue`) : les tirs sont jugés par rapport à la ligue. */
+  etalon?: EtalonLigue;
+}
+
+/** Attributs qui décident de la réussite des tirs. */
+const CLES_ETALON = ['tir3', 'miDistance', 'finition', 'defExt', 'defInt', 'contre', 'passe'] as const;
+export type EtalonLigue = Record<(typeof CLES_ETALON)[number] | 'general' | 'part3', number> & {
+  /** Thermostat de la saison en cours : petit ajustement de la réussite si la moyenne de points s'écarte de la cible. */
+  ajustement?: number;
+};
+
+/** Points visés par équipe et par match (vraie NBA ≈ 115 ; ici 115 à 119, idéalement 117-118). */
+export const POINTS_CIBLE = 117.5;
+
+/** Ajustement de réussite d'après la moyenne de la saison en cours (après assez de matchs), borné à ±2 %. */
+export function ajustementPoints(moyenne: number | null): number {
+  if (moyenne == null) return 0;
+  return Math.max(-0.02, Math.min(0.02, (POINTS_CIBLE - moyenne) * 0.003));
+}
+
+/** Moyennes des 300 meilleurs joueurs au début d'une partie (joueurs réels). */
+export const REFERENCE_ETALON: EtalonLigue = {
+  tir3: 67.5,
+  miDistance: 55.5,
+  finition: 60.4,
+  defExt: 57.8,
+  defInt: 48.7,
+  contre: 38.9,
+  passe: 52.4,
+  general: 77.35,
+  part3: 0.407,
+};
+
+/**
+ * Écart entre le niveau actuel de la ligue (300 meilleurs) et celui du départ, attribut par attribut.
+ * Comme en vraie NBA, si toute la ligue progresse, l'efficacité moyenne bouge peu : un tir se juge face aux autres.
+ */
+export function etalonLigue(joueurs: Joueur[]): EtalonLigue {
+  const top = [...joueurs].sort((a, b) => b.general - a.general).slice(0, 300);
+  const e = {} as EtalonLigue;
+  for (const c of CLES_ETALON) e[c] = top.reduce((s, j) => s + j.attributs[c], 0) / Math.max(1, top.length) - REFERENCE_ETALON[c];
+  e.general = top.reduce((s, j) => s + j.general, 0) / Math.max(1, top.length) - REFERENCE_ETALON.general;
+  e.part3 = top.reduce((s, j) => s + j.tendances.part3, 0) / Math.max(1, top.length) - REFERENCE_ETALON.part3;
+  return e;
 }
 
 export type Discours = 'calme' | 'motivant' | 'exigeant';
@@ -61,7 +105,7 @@ export const CONSTANTES = {
   rebondsEquipe: 0.09,
   tauxAssiste: { cercle: 0.56, mi: 0.42, trois: 0.8 },
   fauteTir: { cercle: 0.155, mi: 0.05, trois: 0.016 },
-  reussiteBase: { cercle: 0.64, mi: 0.44, trois: 0.384 },
+  reussiteBase: { cercle: 0.6355, mi: 0.436, trois: 0.381 },
 };
 
 type TypeTir = 'cercle' | 'mi' | 'trois';
@@ -108,8 +152,25 @@ const estArriere = (j: Joueur) => j.poste === 'PG' || j.poste === 'SG';
 
 function ligneVide(j: Joueur, titulaire: boolean): LigneStats {
   return {
-    joueurId: j.id, equipeId: j.equipeId, titulaire, sec: 0, pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0,
-    ftm: 0, fta: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0, pm: 0,
+    joueurId: j.id,
+    equipeId: j.equipeId,
+    titulaire,
+    sec: 0,
+    pts: 0,
+    fgm: 0,
+    fga: 0,
+    tpm: 0,
+    tpa: 0,
+    ftm: 0,
+    fta: 0,
+    oreb: 0,
+    dreb: 0,
+    ast: 0,
+    stl: 0,
+    blk: 0,
+    tov: 0,
+    pf: 0,
+    pm: 0,
   };
 }
 
@@ -140,7 +201,12 @@ function preparerEquipe(ctx: ContexteEquipe, domicile: boolean, opts: OptionsMat
   const t = ctx.tactique ?? TACTIQUE_DEFAUT;
   // Cinq de départ : celui de la tactique si ses joueurs sont disponibles, complété automatiquement.
   const choisis = (t.cinq ?? []).map((id) => ctx.joueurs.find((j) => j.id === id)).filter((j): j is Joueur => !!j);
-  const cinq = choisis.length === 5 ? choisis : choisis.length ? [...choisis, ...choisirCinq(ctx.joueurs.filter((j) => !choisis.includes(j)))].slice(0, 5) : choisirCinq(ctx.joueurs);
+  const cinq =
+    choisis.length === 5
+      ? choisis
+      : choisis.length
+        ? [...choisis, ...choisirCinq(ctx.joueurs.filter((j) => !choisis.includes(j)))].slice(0, 5)
+        : choisirCinq(ctx.joueurs);
   const minutesManuelles = t.minutes && Object.keys(t.minutes).length > 0;
   const banc = ctx.joueurs
     .filter((j) => !cinq.includes(j))
@@ -207,12 +273,7 @@ function attr(e: EtatJoueur, cle: keyof Joueur['attributs']): number {
   return e.j.attributs[cle] + e.bonus + (e.boost ?? 0) - fatigue;
 }
 
-export function simulerMatch(
-  dom: ContexteEquipe,
-  ext: ContexteEquipe,
-  rng: Aleatoire,
-  opts: OptionsMatch,
-): ResultatMatch {
+export function simulerMatch(dom: ContexteEquipe, ext: ContexteEquipe, rng: Aleatoire, opts: OptionsMatch): ResultatMatch {
   const D = preparerEquipe(dom, true, opts, rng);
   const E = preparerEquipe(ext, false, opts, rng);
   const faits: string[] = [];
@@ -247,7 +308,9 @@ export function simulerMatch(
   };
   const nom = (e: EtatJoueur) => e.j.nom;
 
-  const ajouterTemps = (dt: number) => {
+  const ajouterTemps = (dt0: number) => {
+    // Jamais au-delà de la fin de la période : le temps joué colle toujours à la durée du match.
+    const dt = Math.max(0, Math.min(dt0, dureeCourante - temps));
     for (const eq of [D, E]) {
       for (const e of eq.joueurs) {
         if (e.surTerrain) {
@@ -287,7 +350,11 @@ export function simulerMatch(
         const v = iv.discours === 'calme' ? 2 : iv.discours === 'motivant' ? 3 : retard >= 6 ? 4 : -1;
         booster(v, iv.discours === 'calme' ? 300 : 200);
         if (iv.discours === 'motivant') for (const e of eq.joueurs) e.energie = Math.max(0.45, e.energie - 0.02);
-        const textes = { calme: 'Discours posé : le coach remet de l’ordre.', motivant: 'Discours enflammé : le coach galvanise ses joueurs !', exigeant: retard >= 6 ? 'Le coach hausse le ton : réaction attendue.' : 'Le coach hausse le ton… les joueurs n’apprécient pas.' };
+        const textes = {
+          calme: 'Discours posé : le coach remet de l’ordre.',
+          motivant: 'Discours enflammé : le coach galvanise ses joueurs !',
+          exigeant: retard >= 6 ? 'Le coach hausse le ton : réaction attendue.' : 'Le coach hausse le ton… les joueurs n’apprécient pas.',
+        };
         noter('info', textes[iv.discours], eq);
       }
       if (iv.tactique) {
@@ -324,8 +391,7 @@ export function simulerMatch(
     }
   };
 
-  const choisir = (liste: EtatJoueur[], poids: (e: EtatJoueur) => number): EtatJoueur =>
-    liste[rng.indexPondere(liste.map(poids))];
+  const choisir = (liste: EtatJoueur[], poids: (e: EtatJoueur) => number): EtatJoueur => liste[rng.indexPondere(liste.map(poids))];
 
   /** Rotation : sortir les joueurs fatigués ou au-dessus de leurs minutes, entrer les plus « en retard ». */
   const gererRotation = (eq: EtatEquipe, dureePeriode: number) => {
@@ -440,7 +506,9 @@ export function simulerMatch(
     const tireur =
       tireurImpose ?? choisir(att, (e) => Math.pow(Math.max(4, e.j.tendances.usage), fx.concentration) * (0.7 + e.energie * 0.3) * (e === star ? 0.7 : 1));
     const t = tireur.j.tendances;
-    const part3 = Math.min(0.8, t.part3 * fx.part3);
+    // Volume à 3 pts : si toute la ligue s'est mise à tirer de loin, la sélection de tirs reste à un niveau NBA.
+    const volume3 = opts.etalon ? Math.max(0.85, Math.min(1.15, REFERENCE_ETALON.part3 / (REFERENCE_ETALON.part3 + opts.etalon.part3))) : 1;
+    const part3 = Math.min(0.8, t.part3 * fx.part3 * volume3);
     const p3 = secondeChance ? part3 * 0.6 : part3;
     const pCercle = (1 - p3) * Math.min(0.95, (secondeChance ? t.partCercle + 0.2 : t.partCercle) + fx.partCercle);
     const r = rng.suivant();
@@ -453,27 +521,31 @@ export function simulerMatch(
     const protecteur = choisir(eqDef.terrain, (e) => Math.pow(Math.max(30, attr(e, 'contre') + attr(e, 'defInt')), 3));
 
     let p: number;
+    // Chaque attribut est jugé par rapport au niveau actuel de la ligue (étalon), pas en valeur brute.
+    const et = opts.etalon;
+    const ea = (e: EtatJoueur, c: (typeof CLES_ETALON)[number]) => attr(e, c) - (et ? et[c] : 0);
     if (type === 'trois') {
-      p = C.reussiteBase.trois + (attr(tireur, 'tir3') - 75) / 330 - (attr(def, 'defExt') - 60) * 0.0012;
+      p = C.reussiteBase.trois + (ea(tireur, 'tir3') - 75) / 330 - (ea(def, 'defExt') - 60) * 0.0012;
     } else if (type === 'mi') {
-      p = C.reussiteBase.mi + (attr(tireur, 'miDistance') - 65) * 0.0035 - (attr(def, 'defExt') - 60) * 0.0015;
+      p = C.reussiteBase.mi + (ea(tireur, 'miDistance') - 65) * 0.0035 - (ea(def, 'defExt') - 60) * 0.0015;
     } else {
-      const aide = (attr(protecteur, 'defInt') + attr(protecteur, 'contre')) / 2;
-      p = C.reussiteBase.cercle + (attr(tireur, 'finition') - 65) * 0.0038 - (attr(def, 'defInt') - 55) * 0.0008 - (aide - 65) * 0.0016;
+      const aide = (ea(protecteur, 'defInt') + ea(protecteur, 'contre')) / 2;
+      p = C.reussiteBase.cercle + (ea(tireur, 'finition') - 65) * 0.0038 - (ea(def, 'defInt') - 55) * 0.0008 - (aide - 65) * 0.0016;
       if (secondeChance) p += 0.04;
     }
     if (eqAtt.domicile) p += C.avantageTerrain;
-    p += eqAtt.bonusTirs - eqDef.bonusDefense;
+    p += eqAtt.bonusTirs - eqDef.bonusDefense + (et?.ajustement ?? 0);
     // Fin de match serrée : le sang-froid compte.
-    if (periode >= 3 && Math.abs(D.points - E.points) <= 5 && temps > (C.dureeQuart - 120)) {
+    if (periode >= 3 && Math.abs(D.points - E.points) <= 5 && temps > C.dureeQuart - 120) {
       p += (attr(tireur, 'sangFroid') - 65) * 0.0015;
     }
     // Qualité de l'attaque collective : passeurs et créateurs sur le terrain.
-    const passeMoy = att.reduce((s, e) => s + attr(e, 'passe'), 0) / att.length;
+    const passeMoy = att.reduce((s, e) => s + ea(e, 'passe'), 0) / att.length;
     p += (passeMoy - 55) * 0.0008;
     p -= penaliteCreation(att);
     // Talent global : les meilleurs joueurs se créent de meilleurs tirs, les meilleurs défenseurs les compliquent.
-    p += (tireur.j.general - 78) * 0.0025 - (def.j.general - 78) * 0.0012;
+    const eg = et ? et.general : 0;
+    p += (tireur.j.general - eg - 78) * 0.0025 - (def.j.general - eg - 78) * 0.0012;
     p += type === 'trois' ? fx.p3 : type === 'mi' ? fx.pMi : fx.pCercle;
     if (star) p += tireur === star ? -0.04 : type === 'trois' ? 0.012 : 0.004;
     const plafond = type === 'cercle' ? 0.74 : type === 'mi' ? 0.56 : 0.47;
@@ -533,7 +605,14 @@ export function simulerMatch(
       passe = `, sur une passe de ${nom(passeur)}`;
     }
     if (opts.journal) {
-      const verbe = type === 'trois' ? 'plante un tir à 3 points' : type === 'cercle' ? (tireur.j.attributs.detente >= 72 ? 'conclut au cercle' : 'marque près du cercle') : 'marque à mi-distance';
+      const verbe =
+        type === 'trois'
+          ? 'plante un tir à 3 points'
+          : type === 'cercle'
+            ? tireur.j.attributs.detente >= 72
+              ? 'conclut au cercle'
+              : 'marque près du cercle'
+            : 'marque à mi-distance';
       noter(type === 'trois' ? 'trois' : 'panier', `${nom(tireur)} ${verbe}${passe}${compterTir ? '' : ' et obtient la faute'} (${pts} pts).`, eq);
     }
   };
@@ -541,7 +620,12 @@ export function simulerMatch(
   const possession = (eqAtt: EtatEquipe, dureePeriode: number) => {
     const eqDef = adversaire(eqAtt);
     const restant = dureePeriode - temps;
-    const fx = effets(eqAtt.tactique, eqDef.tactique, eqAtt.terrain.map((e) => e.j), eqDef.terrain.map((e) => e.j));
+    const fx = effets(
+      eqAtt.tactique,
+      eqDef.tactique,
+      eqAtt.terrain.map((e) => e.j),
+      eqDef.terrain.map((e) => e.j),
+    );
     // Le rythme se joue à deux : chaque équipe impose le sien sur ses possessions, en partie seulement.
     let duree = Math.max(4, Math.min(24, rng.normale((C.dureePossession * fx.duree) / ((eqAtt.rythme + eqDef.rythme) / 2), 4.2)));
     if (restant <= 24 && restant < duree + 3) duree = restant; // dernière possession de la période
@@ -550,7 +634,10 @@ export function simulerMatch(
     // Perte de balle ?
     const meneur = choisir(att, (e) => attr(e, 'dribble') + attr(e, 'passe'));
     const intDef = eqDef.terrain.reduce((s, e) => s + attr(e, 'interception'), 0) / 5;
-    const pPerte = fx.pertes * C.tauxPerteBase * (1 + (intDef - 55) / 220 - ((attr(meneur, 'dribble') + attr(meneur, 'passe')) / 2 - 62) / 260 - (eqAtt.domicile ? 0.02 : 0));
+    const pPerte =
+      fx.pertes *
+      C.tauxPerteBase *
+      (1 + (intDef - 55) / 220 - ((attr(meneur, 'dribble') + attr(meneur, 'passe')) / 2 - 62) / 260 - (eqAtt.domicile ? 0.02 : 0));
     if (rng.chance(pPerte)) {
       ajouterTemps(Math.max(2, duree * 0.6));
       const fautif = rng.chance(0.55) ? meneur : choisir(att, (e) => e.j.reference.bp + 0.4);
@@ -609,7 +696,10 @@ export function simulerMatch(
       possession(attaque, duree);
       attaque = adversaire(attaque);
     }
-    noter('periode', periode < 4 ? `Fin du ${['1er', '2e', '3e', '4e'][periode]} quart-temps : ${D.points}-${E.points}.` : `Fin de la prolongation : ${D.points}-${E.points}.`);
+    noter(
+      'periode',
+      periode < 4 ? `Fin du ${['1er', '2e', '3e', '4e'][periode]} quart-temps : ${D.points}-${E.points}.` : `Fin de la prolongation : ${D.points}-${E.points}.`,
+    );
     periode++;
   };
 
