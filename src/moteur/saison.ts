@@ -12,6 +12,7 @@ import { prolongationAutomatique, rappelEcheance } from './carriereGM';
 import { eteViePerso, journeeViePerso, paieFinDeSaison, type ViePerso } from './vieperso';
 import { preparerReunionAnnuelle, tenirReunionAnnuelle, type ReunionAnnuelle } from './commissaire';
 import { creerSiege, debutSaisonSiege, eteSiege, journeeSiege } from './siege';
+import { reglagesCalendrier } from './calendrierSiege';
 import { humeurApresMatch, journeeVestiaire, type EtatVestiaire } from './vestiaire';
 import { apresJourneePresse, conferenceDebutSaison, expirerConferences, type EtatPresse } from './presse';
 import {
@@ -900,12 +901,14 @@ function jouerMatch(ligue: Ligue, m: MatchCalendrier, rng: Aleatoire, journal = 
           jour: m.jour,
           phase: m.phase,
           intensitePlayoffs: m.phase === 'playoffs',
+          neutre: !!m.lieu,
           journal,
           etalon: etalonDe(ligue),
         });
   // Le déroulé action par action n'est jamais sauvegardé (trop lourd) : il sert seulement au direct.
   const { actions, ...sansActions } = r;
-  if (m.phase === 'saison' || m.phase === 'playin' || m.phase === 'playoffs') {
+  if (m.lieu) sansActions.lieu = m.lieu;
+  else if (m.phase === 'saison' || m.phase === 'playin' || m.phase === 'playoffs') {
     sansActions.affluence = enregistrerAffluence(ligue, m.id, m.domicile, m.exterieur, m.phase, r.scoreDom > r.scoreExt);
   }
   ligue.resultats[m.id] = sansActions;
@@ -1444,7 +1447,12 @@ export function lancerSaison(ligue: Ligue, options: { couperAuto?: boolean } = {
     ligue.transactions.splice(0, coupe);
     if (ligue.transactionsPubliees !== undefined) ligue.transactionsPubliees = Math.max(0, ligue.transactionsPubliees - coupe);
   }
-  ligue.calendrier = genererCalendrier(ligue.equipes, rng, 0, ligue.reglages?.format ?? 'nba').map((m) => ({ ...m, phase: 'saison' as const }));
+  // Mode Commissaire : le directeur du calendrier reprend les priorités que tu lui as données la saison passée.
+  const prefs = ligue.siege?.calendrierSaison;
+  ligue.calendrier = genererCalendrier(ligue.equipes, rng, 0, ligue.reglages?.format ?? 'nba', prefs ? reglagesCalendrier(prefs) : {}).map((m) => ({
+    ...m,
+    phase: 'saison' as const,
+  }));
   archiverMesMatchs(ligue);
   ligue.resultats = {};
   ligue.stats = { saison: {}, playoffs: {} };

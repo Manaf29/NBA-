@@ -23,6 +23,8 @@ export interface ContexteEquipe {
 
 export interface OptionsMatch {
   id: string;
+  /** terrain neutre (match à l'étranger) : pas d'avantage du terrain */
+  neutre?: boolean;
   jour: number;
   phase: PhaseMatch;
   /** En playoffs, les titulaires jouent davantage. */
@@ -274,7 +276,7 @@ function attr(e: EtatJoueur, cle: keyof Joueur['attributs']): number {
 }
 
 export function simulerMatch(dom: ContexteEquipe, ext: ContexteEquipe, rng: Aleatoire, opts: OptionsMatch): ResultatMatch {
-  const D = preparerEquipe(dom, true, opts, rng);
+  const D = preparerEquipe(dom, !opts.neutre, opts, rng);
   const E = preparerEquipe(ext, false, opts, rng);
   const faits: string[] = [];
   const actions: ActionMatch[] = [];

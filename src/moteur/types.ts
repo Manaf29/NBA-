@@ -201,6 +201,8 @@ export interface ResultatMatch {
   faits: string[];
   /** spectateurs dans la salle */
   affluence?: number;
+  /** match joué à l'étranger (ville) */
+  lieu?: string;
   /** audience TV en millions de téléspectateurs (mode Commissaire) */
   audience?: number;
   /** chaîne qui a diffusé le match */

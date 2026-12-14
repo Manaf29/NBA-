@@ -27,6 +27,8 @@ const LIBELLES_PAGE: Record<string, string> = {
   droitstv: 'Voir les droits TV',
   expansionsiege: 'Voir l’expansion',
   liguesinter: 'Voir les ligues internationales',
+  calendriersiege: 'Voir le calendrier',
+  etranger: 'Voir les matchs à l’étranger',
 };
 
 export function destinationMessage(n: Notif): { vue: Vue; libelle: string } | null {

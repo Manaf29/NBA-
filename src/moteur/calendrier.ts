@@ -13,6 +13,8 @@ export interface MatchPrevu {
   jour: number;
   domicile: string;
   exterieur: string;
+  /** match délocalisé à l'étranger (ville), sur terrain neutre */
+  lieu?: string;
 }
 
 /** Format NBA réel à 30 équipes (3 divisions de 5 par conférence) : 41 matchs à domicile chacun. */
@@ -61,7 +63,21 @@ export function genererAffiches(equipes: Equipe[]): { domicile: string; exterieu
 /** Durée de l'All-Star break (jours sans match de saison régulière). */
 export const JOURS_PAUSE_ALLSTAR = 6;
 
-export function genererCalendrier(equipes: Equipe[], rng: Aleatoire, jourDebut = 0, format: FormatSaison = 'nba'): MatchPrevu[] {
+/** Réglages demandés au directeur du calendrier (mode Commissaire). */
+export interface ReglagesCalendrier {
+  /** probabilité d'éviter un back-to-back (0,55 par défaut ; plus haut = moins de back-to-backs) */
+  b2b?: number;
+  /** étalement de la saison (1 = normal ; 0,95 resserré ; 1,05 étalé) */
+  etalement?: number;
+}
+
+export function genererCalendrier(
+  equipes: Equipe[],
+  rng: Aleatoire,
+  jourDebut = 0,
+  format: FormatSaison = 'nba',
+  reglages: ReglagesCalendrier = {},
+): MatchPrevu[] {
   const restants = rng.melanger(genererAffichesFormat(equipes, format));
   const total = restants.length;
   const parEquipe = (total * 2) / equipes.length;
@@ -75,7 +91,7 @@ export function genererCalendrier(equipes: Equipe[], rng: Aleatoire, jourDebut =
   }
   // La saison régulière dure ~6 mois (fin octobre → mi-avril) quel que soit le nombre de matchs :
   // une saison courte (65 matchs) est donc plus aérée, avec plus de jours de repos et moins de back-to-back.
-  const nbJours = Math.max(60, Math.round(170 * Math.min(1, parEquipe / 62)));
+  const nbJours = Math.max(60, Math.round(170 * Math.min(1, parEquipe / 62) * (reglages.etalement ?? 1)));
   // All-Star break : 6 jours sans aucun match vers 70 % de la saison (le All-Star Game tombe au 4e jour).
   const debutPause = Math.round(nbJours * 0.7) - 3;
   const pause = new Set(Array.from({ length: JOURS_PAUSE_ALLSTAR }, (_, i) => debutPause + i));
@@ -104,7 +120,7 @@ export function genererCalendrier(equipes: Equipe[], rng: Aleatoire, jourDebut =
       if (fatigue(m.domicile) || fatigue(m.exterieur)) continue;
       // Back-to-back limités (≈ 14 par équipe en NBA) : une équipe qui a joué la veille attend un jour, sauf si elle est en retard.
       const veille = (id: string) => dernierJour[id] === jour - 1 && joues[id] >= attendu - 1.5;
-      if ((veille(m.domicile) || veille(m.exterieur)) && rng.suivant() < 0.55) continue;
+      if ((veille(m.domicile) || veille(m.exterieur)) && rng.suivant() < (reglages.b2b ?? 0.55)) continue;
       occupes.add(m.domicile);
       occupes.add(m.exterieur);
       pris.push(i);

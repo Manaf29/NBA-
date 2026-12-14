@@ -5,6 +5,8 @@
 // (le Board of Governors) te jugent chaque saison : à toi de garder leur confiance jusqu'au bout du mandat.
 
 import { paieCommissaire } from './vieperso';
+import { calendrierSiege, journeeCalendrier, type EtatCalendrier } from './calendrierSiege';
+import { bonusMondialEtranger, etrangerDe, villeEtranger, type EtatEtranger } from './etranger';
 import { publier } from './actualites';
 import { jourAllStar, villeAllStar } from './allstar';
 import { masseSalariale, seuilsCap } from './contrats';
@@ -199,7 +201,8 @@ export type ActionDossier =
   | { type: 'global'; ville: string; equipes: [string, string] }
   | { type: 'tv'; tv: ActionTV }
   | { type: 'expansion'; ex: ActionExpansion }
-  | { type: 'inter'; inter: ActionInter };
+  | { type: 'inter'; inter: ActionInter }
+  | { type: 'prolongerDirection'; qui: 'tous' | 'satisfaits' };
 
 export interface OptionDossier {
   libelle: string;
@@ -290,7 +293,13 @@ export interface Siege {
   historique: { quand: number; valeurs: Record<Indicateur, number>; revenus: number }[];
   /** affiches de Noël retenues */
   noel?: { saison: number; affiches: [string, string][] };
-  /** match délocalisé de la saison */
+  /** contrats des directeurs ramenés à la fin de la saison (migration) */
+  contratsCourts?: boolean;
+  /** calendrier de la saison (proposé par le directeur, validé par toi) */
+  calendrierSaison?: EtatCalendrier;
+  /** matchs à l'étranger de la saison */
+  etranger?: EtatEtranger;
+  /** match délocalisé de la saison (ancien système) */
   globalGame?: { saison: number; ville: string; equipes: [string, string] };
   /** dernière phase vue (pour repérer les changements) */
   dernierePhase?: string;
@@ -369,7 +378,8 @@ function creerDirecteur(rng: Aleatoire, dep: Departement, saison: number, niveau
     personnalite: perso[rng.entier(0, perso.length - 1)],
     parcours: PARCOURS[dep][rng.entier(0, PARCOURS[dep].length - 1)],
     depuis: saison,
-    finContrat: saison + rng.entier(1, 3),
+    // Contrats d'un an à l'arrivée du commissaire : il garde la main sur son équipe dès le premier été.
+    finContrat: saison,
   };
 }
 
@@ -410,6 +420,11 @@ export function creerSiege(ligue: Ligue): Siege {
 
 export function siegeDe(ligue: Ligue): Siege {
   const siege = (ligue.siege ??= creerSiege(ligue));
+  // Anciennes parties : les contrats des directeurs (jusqu'en 2029-2030) sont ramenés à la fin de la saison en cours.
+  if (!siege.contratsCourts) {
+    siege.contratsCourts = true;
+    for (const d of siege.directeurs) if (!d.interim) d.finContrat = Math.min(d.finContrat, ligue.saison);
+  }
   // Budget du siège porté à 50 M$ (anciennes parties à 45 M$).
   if (siege.budget < 50) siege.budget = 50;
   return siege;
@@ -564,6 +579,15 @@ function appliquerAction(ligue: Ligue, siege: Siege, a: ActionDossier): string {
     case 'projet':
       siege.projets[a.projet] = a.etat;
       return '';
+    case 'prolongerDirection': {
+      const faits: string[] = [];
+      for (const d of siege.directeurs) {
+        if (d.interim || d.finContrat > ligue.saison) continue;
+        if (a.qui === 'satisfaits' && d.moral < 55) continue;
+        if (prolongerDirecteur(ligue, d.id) === null) faits.push(d.nom);
+      }
+      return faits.length ? `Prolongés pour deux ans : ${faits.join(', ')}.` : 'Personne n’a été prolongé.';
+    }
     case 'global':
       siege.globalGame = { saison: ligue.saison, ville: a.ville, equipes: a.equipes };
       return `${nomEq(ligue, a.equipes[0])} et ${nomEq(ligue, a.equipes[1])} joueront à ${a.ville}.`;
@@ -715,44 +739,6 @@ function dossierNoel(ligue: Ligue, siege: Siege, rng: Aleatoire) {
         'Le 25 décembre, toute l’Amérique regarde la NBA. Le département du calendrier a préparé trois séries de cinq affiches ; les matchs seront déplacés au 25 décembre.',
       echeance: instant(ligue) + 14,
       options,
-    },
-    rng,
-  );
-}
-
-function dossierGlobalGame(ligue: Ligue, siege: Siege, rng: Aleatoire) {
-  const villes = [
-    { ville: 'Paris', mondial: 4, revenus: 35, joueurs: -1 },
-    { ville: 'Londres', mondial: 3, revenus: 30, joueurs: -1 },
-    { ville: 'Mexico', mondial: 2, revenus: 20, joueurs: 0 },
-    { ville: 'Abu Dhabi', mondial: 2, revenus: 55, joueurs: -2, image: -2 },
-    { ville: 'Berlin', mondial: 3, revenus: 25, joueurs: -1 },
-  ];
-  rng.suivant();
-  const choisies = villes.sort(() => rng.suivant() - 0.5).slice(0, 3);
-  const f = forcesEquipes(ligue);
-  const stars = topJoueurs(ligue, 12);
-  const a = stars[0]?.equipeId ?? f[0].id;
-  const b = stars.find((j) => j.equipeId !== a)?.equipeId ?? f[1].id;
-  ouvrirDossier(
-    ligue,
-    siege,
-    {
-      cle: `global-${ligue.saison}`,
-      dep: 'international',
-      titre: 'Où jouer le match délocalisé de la saison ?',
-      texte: `Chaque saison, la NBA joue un match de saison régulière à l’étranger. Le département international propose ${nomEq(ligue, a)} contre ${nomEq(ligue, b)} et trois villes candidates.`,
-      echeance: instant(ligue) + 10,
-      equipes: [a, b],
-      options: [
-        ...choisies.map((v) => ({
-          libelle: v.ville,
-          effets: { mondial: v.mondial, joueurs: v.joueurs, ...(v.image ? { image: v.image } : {}) },
-          revenus: v.revenus,
-          actions: [{ type: 'global', ville: v.ville, equipes: [a, b] } as ActionDossier],
-        })),
-        { libelle: 'Pas de match à l’étranger cette saison', effets: { mondial: -2, joueurs: 1 } },
-      ],
     },
     rng,
   );
@@ -1526,7 +1512,6 @@ function construireAgenda(ligue: Ligue, siege: Siege): void {
       dep: 'evenements',
     },
     { quand: date(a, 12, 25), titre: 'Matchs de Noël', texte: 'La journée la plus regardée de la saison régulière.', icone: '🎄', dep: 'medias' },
-    { quand: date(s, 1, 22), titre: 'Match délocalisé à l’étranger', texte: 'Le Global Game de la saison.', icone: '🌍', dep: 'international' },
     {
       quand: jour(jourDeadline(ligue)),
       titre: 'Trade deadline',
@@ -1617,7 +1602,7 @@ function cibles(ligue: Ligue, siege: Siege): Record<Indicateur, number> {
     // Ta forme compte : un commissaire épuisé gère moins bien les crises et l'opinion le sent.
     image: 54 + c('communication') + Math.max(-2, Math.min(2, ((ligue.viePerso?.bienEtre ?? 60) - 55) / 8)),
     arbitrage: 50 + c('arbitrage'),
-    mondial: 57 + c('international') + projets + bonusMondialTV(ligue) + bonusMondialLigues(ligue),
+    mondial: 57 + c('international') + projets + bonusMondialTV(ligue) + bonusMondialLigues(ligue) + bonusMondialEtranger(ligue),
   };
 }
 
@@ -1692,7 +1677,6 @@ function tirerDossiers(ligue: Ligue, siege: Siege, resultats: ResultatMatch[], r
   const d = dateDuJour(ligue, ligue.jour);
   const mois = d.getUTCMonth() + 1;
   if (ligue.phase === 'saison') {
-    if (ligue.jour >= 3) dossierGlobalGame(ligue, siege, rng);
     if (mois === 11 || (mois === 12 && d.getUTCDate() < 10)) dossierNoel(ligue, siege, rng);
     if (ligue.jour >= 45) dossierAllStar(ligue, siege, rng);
     if (ligue.jour >= 110 && rng.chance(0.04)) dossierTanking(ligue, siege, rng);
@@ -1767,6 +1751,7 @@ function semaineDepartements(ligue: Ligue, siege: Siege, rng: Aleatoire): void {
 export function journeeSiege(ligue: Ligue, resultats: ResultatMatch[]): void {
   const siege = siegeDe(ligue);
   if (siege.mandat.limoge) return;
+  journeeCalendrier(ligue);
   if (siege.saisonVus !== ligue.saison) {
     siege.saisonVus = ligue.saison;
     siege.vus = siege.vus.filter((c) => !c.includes(String(ligue.saison - 1)) || c.startsWith('allstar'));
@@ -1811,6 +1796,23 @@ export function debutSaisonSiege(ligue: Ligue): void {
   construireAgenda(ligue, siege);
   alertesContratsTV(ligue);
   debutSaisonExpansion(ligue);
+  calendrierSiege(ligue);
+  notifier(ligue, {
+    cat: 'siege',
+    titre: `🗓️ Le calendrier ${ligue.saison - 1}-${String(ligue.saison).slice(2)} est prêt`,
+    texte: `${directeurDe(siege, 'evenements').nom} te présente sa proposition : regarde-la, demande des changements ou déplace des matchs, puis valide-la avant le coup d’envoi.`,
+    page: 'calendriersiege',
+  });
+  const e = etrangerDe(ligue);
+  notifier(ligue, {
+    cat: 'siege',
+    titre: `✈️ Matchs à l’étranger : ${e.candidates.length} villes candidates`,
+    texte: `Ton directeur de l’international : ${e.candidates
+      .slice(0, 4)
+      .map((c) => villeEtranger(c.ville)?.ville)
+      .join(', ')}… veulent accueillir un match. Choisis combien de matchs, les villes et les affiches.`,
+    page: 'etranger',
+  });
   siege.dernierePhase = ligue.phase;
   if (siege.dernierRapport === undefined) siege.dernierRapport = instant(ligue);
 }
@@ -1853,7 +1855,40 @@ export function eteSiege(ligue: Ligue): void {
 }
 
 /** Évaluation du Board à la fin de chaque saison ; à la fin du mandat, vote de renouvellement. */
+/** Fin de saison : les contrats de la direction qui se terminent, à prolonger avant l'été. */
+function dossierContratsDirection(ligue: Ligue, siege: Siege): void {
+  const fins = siege.directeurs.filter((d) => !d.interim && d.finContrat <= ligue.saison);
+  if (!fins.length) return;
+  const contents = fins.filter((d) => d.moral >= 55);
+  ouvrirDossier(
+    ligue,
+    siege,
+    {
+      cle: `contrats-direction-${ligue.saison}`,
+      dep: 'cabinet',
+      titre: `👔 ${fins.length} contrat(s) de ta direction se terminent`,
+      texte: `Ton chef de cabinet : les contrats de ${fins.map((d) => `${d.nom} (${DEPARTEMENTS[d.dep].poste.toLowerCase()})`).join(', ')} se terminent cet été. Tu peux prolonger maintenant, ou décider un par un sur la page Équipe de direction (renvoyer quelqu’un en fin de contrat ne coûte qu’une petite indemnité). Sans décision, ceux qui sont contents restent un an de plus et les autres partent.`,
+      echeance: instant(ligue) + 30,
+      options: [
+        { libelle: 'Je décide un par un (page Équipe de direction)', effets: {} },
+        ...(contents.length
+          ? [
+              {
+                libelle: `Prolonger ceux qui sont satisfaits (${contents.length}) pour deux ans`,
+                effets: {},
+                actions: [{ type: 'prolongerDirection' as const, qui: 'satisfaits' as const }],
+              },
+            ]
+          : []),
+        { libelle: 'Prolonger tout le monde pour deux ans', effets: {}, actions: [{ type: 'prolongerDirection' as const, qui: 'tous' as const }] },
+      ],
+    },
+    rngDe(ligue, `contrats-${ligue.saison}`),
+  );
+}
+
 function finDeSaisonSiege(ligue: Ligue, siege: Siege): void {
+  dossierContratsDirection(ligue, siege);
   // Revenus de la saison écoulée : croissance naturelle, audiences et popularité mondiale (en plus des décisions prises).
   const i = siege.indicateurs;
   const bilanTele = finSaisonAudiences(ligue);

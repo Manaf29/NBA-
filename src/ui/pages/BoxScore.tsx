@@ -1,3 +1,4 @@
+import { villeParNom } from '../../moteur/etranger';
 import { salleDe } from '../../moteur/salles';
 import { equipeParId, formaterDate, trouverResultat } from '../../moteur/saison';
 import type { LigneStats } from '../../moteur/types';
@@ -172,6 +173,13 @@ export function BoxScore({ id }: { id: string }) {
           <div className="sous-titre" style={{ marginTop: 6 }}>
             🏟️ {salleDe(ligue, r.domicile).nom} · {r.affluence.toLocaleString('fr-FR')} spectateurs
             {r.affluence >= salleDe(ligue, r.domicile).capacite ? ' (guichets fermés)' : ''}
+          </div>
+        )}
+        {r.lieu && (
+          <div className="sous-titre" style={{ marginTop: 6 }}>
+            🌍 Match joué à {r.lieu}
+            {villeParNom(r.lieu) ? ` (${villeParNom(r.lieu)!.salle}, ${villeParNom(r.lieu)!.places.toLocaleString('fr-FR')} spectateurs)` : ''}, sur terrain
+            neutre
           </div>
         )}
         {r.audience !== undefined && (

@@ -1,3 +1,4 @@
+import { CalendrierSiege, MatchsEtranger } from './pages/Organisation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   dateDuJour,
@@ -92,6 +93,7 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
       { page: 'messages', nom: 'Messages' },
       { page: 'dossiers', nom: '📁 Dossiers' },
       { page: 'agenda', nom: '🗓️ Agenda' },
+      { page: 'calendriersiege', nom: '📅 Calendrier de la saison' },
       { page: 'rapports', nom: '🗂️ Rapports' },
       { page: 'audiences', nom: '📺 Audiences et popularité' },
       { page: 'droitstv', nom: '💰 Droits TV' },
@@ -145,6 +147,7 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
     nom: 'International',
     icone: '🌍',
     pages: [
+      { page: 'etranger', nom: '✈️ Matchs à l’étranger' },
       { page: 'liguesinter', nom: '🌍 NBA Europe et NBA Africa' },
       { page: 'international', nom: 'Compétitions' },
     ],
@@ -835,6 +838,8 @@ export function App() {
               {vue.page === 'droitstv' && <DroitsTV />}
               {vue.page === 'expansionsiege' && <ExpansionSiege />}
               {vue.page === 'liguesinter' && <LiguesInter />}
+              {vue.page === 'calendriersiege' && <CalendrierSiege />}
+              {vue.page === 'etranger' && <MatchsEtranger />}
               {vue.page === 'calendrier' && <Calendrier jourInitial={vue.jour} />}
               {vue.page === 'classements' && <Classements />}
               {vue.page === 'leaders' && <Leaders />}

@@ -58,6 +58,8 @@ export type Vue =
   | { page: 'droitstv' }
   | { page: 'expansionsiege' }
   | { page: 'liguesinter' }
+  | { page: 'calendriersiege' }
+  | { page: 'etranger' }
   | { page: 'mesmatchs'; saison?: number };
 
 export interface ContexteJeu {
