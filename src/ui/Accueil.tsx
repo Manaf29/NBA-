@@ -84,10 +84,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
     if (!choix && mode === 'gm') return;
     setOccupe(true);
     try {
-      const expansion =
-        modeExpansion === 'aucune' || mode === 'commissaire'
-          ? undefined
-          : { annee: modeExpansion === '2027' ? (2027 as const) : (2028 as const), versEst, vegas };
+      const expansion = modeExpansion === 'aucune' ? undefined : { annee: modeExpansion === '2027' ? (2027 as const) : (2028 as const), versEst, vegas };
       const l = nouvellePartie(choix ?? '', undefined, await chargerAjustements(), coach, {
         mode,
         format,
@@ -263,13 +260,19 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
             </small>
           </label>
           {mode === 'commissaire' ? (
-            <div className="champ-tactique">
+            <label className="champ-tactique">
               <span>Expansion (Las Vegas et Seattle)</span>
+              <select className="btn" value={modeExpansion} onChange={(e) => setModeExpansion(e.target.value as ModeExpansion)}>
+                <option value="aucune">Pilotée par moi (vote du Board, arrivée en 2027-28)</option>
+                <option value="2027">Déjà décidée : dès 2026-27 (32 équipes tout de suite)</option>
+                <option value="2028">Déjà décidée : en 2027-28 (après une saison à 30)</option>
+              </select>
               <small className="sous-titre">
-                C’est toi qui la pilotes : droit d’entrée, choix des propriétaires, identité de Las Vegas, réalignement et vote du Board, pour une arrivée en
-                2027-28.
+                {modeExpansion === 'aucune'
+                  ? 'C’est toi qui la pilotes : droit d’entrée, choix des propriétaires, identité de Las Vegas, réalignement et vote du Board.'
+                  : 'L’expansion est actée avant ta prise de fonctions : tu choisis ici l’identité de Las Vegas et qui passe à l’Est, puis la draft d’expansion a lieu.'}
               </small>
-            </div>
+            </label>
           ) : (
             <label className="champ-tactique">
               <span>Expansion (Las Vegas et Seattle)</span>
@@ -291,7 +294,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
               </small>
             </label>
           )}
-          {modeExpansion !== 'aucune' && mode === 'gm' && (
+          {modeExpansion !== 'aucune' && (
             <label className="champ-tactique">
               <span>Qui passe à l’Est ?</span>
               <select className="btn" value={versEst} onChange={(e) => setVersEst(e.target.value as 'MEM' | 'MIN')}>
@@ -360,7 +363,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
             Règles de la ligue ».
           </small>
         </details>
-        {modeExpansion !== 'aucune' && mode === 'gm' && (
+        {modeExpansion !== 'aucune' && (
           <div className="carte" style={{ marginBottom: 12 }}>
             <h3 style={{ marginTop: 0 }}>Crée ta franchise de Las Vegas</h3>
             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>

@@ -1220,3 +1220,4 @@ les saisons ; longueur de saison réglable.
 - **Menu Siège** : la page « 🏗️ Expansion » (pilotage Seattle / Las Vegas) est passée de la rubrique Ligue (fin de liste) au menu du Siège, après Droits TV.
 - **Budget du siège** : 50 M$ par an (au lieu de 45), y compris dans les parties en cours.
 - **Mon bureau** : une phrase explique les notes (0 à 100 = satisfaction ou confiance de chaque groupe, 50 = neutre) et chaque note a son explication sous la jauge.
+- **Création d'une partie Commissaire** : le menu déroulant de l'expansion est de retour (« Pilotée par moi » par défaut, ou « déjà décidée » dès 2026-27 / en 2027-28, avec l'identité de Las Vegas et le choix de l'équipe qui passe à l'Est).
