@@ -1294,7 +1294,7 @@ Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par 
 - Vestiaire : l’entretien s’ouvre dans une fenêtre, là où on est ; venir d’un « veut te voir » descend jusqu’au joueur et ouvre l’entretien.
 - Options d’équipe : plus rien n’est levé tout seul. Avant la free agency, une action obligatoire demande pour chaque joueur : lever l’option, refuser, ou lui proposer un nouveau contrat (ou laisser le staff décider). Les messages d’options disent clairement qui a décidé quoi. Testé.
 - Partie et Quitter déplacés en haut, à côté de la recherche ; Quitter demande confirmation (« Sauvegarder et quitter »).
-- Menu principal : Carrière GM gratuite 4 saisons (passé de 3 à 4 à la demande de Manaf) ; Commissaire et Expansion draft affichés avec leur prix (plan Pro, débloqué pour toujours). Au-delà de 3 saisons, « Lancer la saison » ouvre la fenêtre du plan Pro. Prix provisoire 3,99 € (constante `PRIX_PRO` dans `src/ui/Pro.tsx`).
+- Menu principal : Carrière GM gratuite 4 saisons (passé de 3 à 4 à la demande de Manaf) ; Commissaire et Expansion draft affichés avec leur prix (plan Pro, débloqué pour toujours). Au-delà de 4 saisons, « Lancer la saison » ouvre la fenêtre du plan Pro. Prix 5 $ (décidé par Manaf, en dollars comme les versements Gumroad) (constante `PRIX_PRO` dans `src/ui/Pro.tsx`).
 - Crédits : « Un jeu de Manaf ». « Options » devient « Communauté » (Reddit, Discord à venir, packs de données).
 
 ## Paiement du plan Pro : Gumroad (23 décembre 2026)

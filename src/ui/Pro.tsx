@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Fenetre } from './panneau';
 
 /** Prix affiché (le prix réel est celui du produit sur Gumroad). */
-export const PRIX_PRO = '3,99 €';
+export const PRIX_PRO = '5 $';
 /** Saisons jouables gratuitement en Carrière GM. */
 export const SAISONS_GRATUITES = 4;
 /** Appareils sur lesquels un même code peut être activé. */
