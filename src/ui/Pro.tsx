@@ -180,7 +180,7 @@ export function FenetrePro({ fermer, raison, debloque }: { fermer: () => void; r
             </ul>
             <div className="pro-prix">
               <strong>{PRIX_PRO}</strong>
-              <span>une seule fois · débloqué pour toujours · TVA comprise</span>
+              <span>une seule fois · débloqué pour toujours · TVA ajoutée au paiement selon ton pays</span>
             </div>
             {paiementPret() ? (
               <button className="btn btn-principal pro-acheter" onClick={() => window.open(GUMROAD.lienAchat, '_blank', 'noopener')}>

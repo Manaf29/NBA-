@@ -1304,4 +1304,5 @@ Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par 
 - À remplir quand le produit existe : `GUMROAD.lienAchat` et `GUMROAD.productId`. Tant qu’ils sont vides, le bouton d’achat affiche « le paiement ouvre très bientôt ».
 - Android : `CapacitorHttp` activé pour que l’appel au serveur de licences passe dans l’appli.
 - Mode créateur : plus de 5 clics sur le logo ni de `?createur` dans l’adresse. Il s’active avec un code créateur tapé dans « Plan Pro » (seule son empreinte est dans le jeu) ; le badge « Mode créateur ✕ » permet de le quitter.
+- Lu sur l’aide Gumroad : frais 10 % + 0,50 $ + frais de carte (2,9 % + 0,30 $) par vente directe (30 % via leur vitrine Discover) ; TVA européenne ajoutée au prix au paiement (Gumroad est revendeur officiel) ; versement par banque (pays listés) ou PayPal (en dollars, 2 % de frais), à partir de 100 $ ; appel de vérification possible depuis le navigateur (testé : le serveur répond).
 - Non testé ici : la vérification d’un vrai code Gumroad (le produit n’existe pas encore et le serveur n’est pas joignable depuis l’environnement de développement).
