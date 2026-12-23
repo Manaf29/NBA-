@@ -8,7 +8,8 @@
   "main": "main.cjs",
   "scripts": {
     "windows": "electron-builder --win --x64 --publish never",
-    "linux": "electron-builder --linux dir --x64 --publish never"
+    "linux": "electron-builder --linux AppImage deb --publish never",
+    "essai-local": "electron-builder --linux dir --publish never"
   },
   "dependencies": {
     "fflate": "^0.8.2"
@@ -21,11 +22,32 @@
     "appId": "com.manaf.frontoffice27",
     "productName": "Front Office 27",
     "copyright": "© 2026 Manaf",
-    "electronLanguages": ["fr", "en-US"],
-    "files": ["main.cjs", "preload.cjs", "icone.png", { "from": "../dist", "to": "jeu", "filter": ["**/*", "!app.zip"] }],
-    "directories": { "output": "sortie", "buildResources": "." },
+    "electronLanguages": [
+      "fr",
+      "en-US"
+    ],
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "icone.png",
+      {
+        "from": "../dist",
+        "to": "jeu",
+        "filter": [
+          "**/*",
+          "!app.zip"
+        ]
+      }
+    ],
+    "directories": {
+      "output": "sortie",
+      "buildResources": "."
+    },
     "icon": "icone.png",
-    "win": { "target": "nsis", "artifactName": "FrontOffice27-PC.exe" },
+    "win": {
+      "target": "nsis",
+      "artifactName": "FrontOffice27-PC.exe"
+    },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
@@ -34,6 +56,29 @@
       "shortcutName": "Front Office 27",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false
-    }
-  }
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "executableName": "front-office-27",
+      "category": "Game",
+      "synopsis": "Basketball Manager",
+      "maintainer": "Manaf <manaf29@users.noreply.github.com>",
+      "artifactName": "FrontOffice27-Linux-${arch}.${ext}",
+      "syncDesktopName": true,
+      "icon": "icones"
+    },
+    "deb": {
+      "artifactName": "FrontOffice27-Chromebook-${arch}.${ext}",
+      "packageName": "front-office-27"
+    },
+    "publish": null
+  },
+  "homepage": "https://frontoffice.gumroad.com/l/olnstw",
+  "desktopName": "front-office-27.desktop"
 }

@@ -1340,3 +1340,9 @@ Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par 
 - Mise à jour automatique : au lancement, le jeu compare sa date à celle du site (`version.json`), télécharge `app.zip`, contrôle l’empreinte et propose « Mettre à jour ». Une version qui ne démarre pas est abandonnée au troisième lancement. **Dépend du site GitHub Pages** : si on le coupe, il faudra héberger ces deux fichiers ailleurs.
 - Fabrication : `.github/workflows/pc.yml`, sur un vrai Windows, à chaque mise à jour de main. Le fichier est installé et essayé (carrière commencée, fermeture, relance, partie retrouvée) avant d’être mis dans les Releases, version « pc ».
 - Fichier non signé : Windows affiche « Windows a protégé votre ordinateur » au premier lancement (Informations complémentaires › Exécuter quand même). Une signature payante enlèverait ce message.
+
+## Versions Linux et Chromebook (23 décembre 2026) ✅
+
+- `FrontOffice27-Linux.AppImage` (Linux, Steam Deck), `FrontOffice27-Chromebook.deb` (Chromebook Intel/AMD, Ubuntu, Debian) et `FrontOffice27-Chromebook-ARM.deb` (Chromebook ARM). Même jeu, mêmes sauvegardes et même mise à jour automatique que sous Windows (`~/.config/Front Office 27`).
+- Fabriqués et essayés par `.github/workflows/pc.yml` comme la version Windows (tâche `linux`), et mis dans la même version « pc » des Releases.
+- Mac : reporté (compte Apple payant nécessaire pour une ouverture sans blocage).

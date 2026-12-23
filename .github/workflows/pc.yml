@@ -1,5 +1,5 @@
-# Construit la version PC (un seul fichier d'installation Windows) à chaque mise à jour de main, l'installe et
-# l'essaie, puis la met en téléchargement sur la page « Releases » du dépôt (version « pc »).
+# Construit les versions PC (Windows, Linux et Chromebook) à chaque mise à jour de main, les installe et
+# les essaie, puis les met en téléchargement sur la page « Releases » du dépôt (version « pc »).
 name: Version PC
 
 on:
@@ -72,3 +72,62 @@ jobs:
             gh release create pc --title "Front Office 27 · version PC" --notes "Télécharge FrontOffice27-PC.exe (Windows 10 ou 11) et ouvre-le : le jeu s'installe et se lance. Si Windows affiche « Windows a protégé votre ordinateur » : Informations complémentaires, puis Exécuter quand même." --target main
           fi
           gh release upload pc pc/sortie/FrontOffice27-PC.exe --clobber
+
+  # Linux et Steam Deck : AppImage. Chromebook, Ubuntu, Debian : .deb (double-clic). En Intel/AMD et en ARM.
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - machine: ubuntu-latest
+            arch: x64
+          - machine: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            pc/package-lock.json
+      - run: npm ci
+      - name: Construction du jeu
+        env:
+          VERSION_JEU: ${{ github.sha }}
+        run: DATE_JEU=$(git log -1 --format=%ct) npm run build
+      - name: Fichiers Linux et Chromebook
+        working-directory: pc
+        run: |
+          npm ci
+          npm version "1.0.${{ github.run_number }}" --no-git-tag-version
+          npm run linux -- --${{ matrix.arch }}
+          cd sortie
+          if [ "${{ matrix.arch }}" = x64 ]; then
+            mv FrontOffice27-Linux-*.AppImage FrontOffice27-Linux.AppImage
+            mv FrontOffice27-Chromebook-*.deb FrontOffice27-Chromebook.deb
+          else
+            rm FrontOffice27-Linux-*.AppImage
+            mv FrontOffice27-Chromebook-*.deb FrontOffice27-Chromebook-ARM.deb
+          fi
+          ls -la
+      - name: Installer et essayer le jeu
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb ./pc/sortie/FrontOffice27-Chromebook*.deb
+          cat /usr/share/applications/front-office-27.desktop
+          xvfb-run -a node pc/essai.mjs front-office-27 pc/sortie/captures
+          if [ -f pc/sortie/FrontOffice27-Linux.AppImage ]; then
+            rm -rf "$HOME/.config/Front Office 27"
+            chmod +x pc/sortie/FrontOffice27-Linux.AppImage
+            xvfb-run -a node pc/essai.mjs ./pc/sortie/FrontOffice27-Linux.AppImage pc/sortie/captures
+          fi
+      - name: Mettre dans les Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fichiers=$(ls pc/sortie/FrontOffice27-*.deb pc/sortie/FrontOffice27-Linux.AppImage 2>/dev/null || true)
+          gh release upload pc $fichiers --clobber
