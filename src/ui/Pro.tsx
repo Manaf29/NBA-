@@ -16,7 +16,7 @@ const APPAREILS_MAX = 3;
  * - productId : l'identifiant du produit (page du produit → Content → « License key » → product_id).
  * Le produit doit avoir « Generate a unique license key per sale » coché : Gumroad envoie le code par e-mail.
  */
-export const GUMROAD = { lienAchat: '', productId: '' };
+export const GUMROAD = { lienAchat: '', productId: 'Ra1-H8FwC0HxAoBc4CMtUw==' };
 
 const API = 'https://api.gumroad.com/v2/licenses/verify';
 const CLE_LICENCE = 'fo27-licence';
