@@ -830,7 +830,7 @@ export function App() {
         <div className="zone">
           <header className="entete">
             <div className="entete-haut">
-              <h1 className="titre-jeu">{rubriques.find((r) => r.id === idRubrique)?.nom ?? 'Accueil'}</h1>
+              <h1 className="titre-jeu">{vue.page === 'joueur' ? 'Fiche joueur' : (rubriques.find((r) => r.id === idRubrique)?.nom ?? 'Accueil')}</h1>
               <Recherche />
             </div>
             <nav className="nav">

@@ -1271,7 +1271,8 @@ Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par 
 - Barre latérale comme la maquette : « FO Front Office 27 » en haut, écusson carré de l'équipe avec bilan et rang, rubriques en police normale, date et nombre de messages au-dessus du bouton Continuer.
 - En-tête : titre de la rubrique en grand (ACCUEIL, MON ÉQUIPE…).
 - Accueil refait comme la maquette : Prochain match (affiche, forme des 5 derniers, boutons rapport / tactique / conférence), Ma saison (bilan, objectif, confiance du proprio, moral du vestiaire), Classement de la conférence, Messages, « À la une » sur papier (Le Parquet).
-- À faire : Moi, Club, Ligue, Médias, International fidèles à leurs maquettes ; maquette de la fiche joueur à valider.
+- Fiche joueur refaite d'après la maquette validée (« tout d'un coup d'œil ») : bandeau compact (numéro, nom, poste, âge, taille, pays, équipe ; tuiles Note, Potentiel, Forme, Moral, État ; boutons Entretien, Proposer en échange, Mettre sur le marché, Numéro, favori). Onglet Profil en 3 colonnes : les 20 attributs toujours visibles (code couleur), profil, points forts et faibles ; stats de la saison avec rangs dans la ligue et course au MVP ; 5 derniers matchs ; contrat (part du plafond), palmarès, humeur et rôle. Onglets de détail : Statistiques et carrière, Contrat, Matchs (tous), Palmarès et médias.
+- À faire : Moi, Club, Ligue, Médias, International fidèles à leurs maquettes.
 
 ### Reste à faire
 - Retouches au fil des retours de Manaf (pages à refaire plus en profondeur si besoin).

@@ -5700,3 +5700,337 @@ button.tdb-clt:hover {
     font-size: 20px;
   }
 }
+
+/* ---------- Fiche joueur (maquette validée : tout d'un coup d'œil) ---------- */
+.fjn {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.fjn-bandeau {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 22px;
+  border: 1px solid var(--bord);
+  border-radius: 14px;
+  flex-wrap: wrap;
+}
+.fjn-numero {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--titre);
+  font-weight: 800;
+  font-size: 34px;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+.fjn-identite {
+  flex: 1 1 360px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fjn-nom {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fjn-nom h1 {
+  margin: 0;
+  font-family: var(--titre);
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.fjn-tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+.fjn-bio {
+  font-size: 13px;
+  color: #c5ccd6;
+}
+.fjn-bio .btn-lien {
+  font-size: 13px;
+}
+.fjn-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 2px;
+}
+.fjn-actions > .btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid #3a4553;
+  background: rgba(18, 23, 32, 0.8);
+  font-size: 12px;
+  font-weight: 500;
+}
+.fjn-actions > .btn.btn-principal {
+  background: var(--accent);
+  color: #16100a;
+  border-color: var(--accent);
+}
+.fjn-actions .question-presse,
+.fjn-actions > .sous-titre {
+  flex-basis: 100%;
+}
+.fjn-tuiles {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.fjn-tuiles > div {
+  width: 84px;
+  height: 78px;
+  border-radius: 10px;
+  background: rgba(11, 14, 19, 0.65);
+  border: 1px solid var(--bord);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-align: center;
+}
+.fjn-tuiles > div.large {
+  width: 100px;
+}
+.fjn-tuiles small {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texte-2);
+}
+.fjn-tuiles b {
+  font-size: 14px;
+  font-weight: 700;
+}
+.fjn-note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 32px;
+  border-radius: 6px;
+  color: #0b0e13;
+  font-weight: 700;
+  font-size: 18px;
+}
+.fjn-pot .note,
+.fjn-pot > * {
+  font-size: 17px;
+}
+.fjn-tuiles .fm-forme i {
+  width: 11px;
+  height: 11px;
+}
+.fjn-grille {
+  display: grid;
+  grid-template-columns: minmax(380px, 440px) minmax(0, 1fr) minmax(260px, 300px);
+  gap: 16px;
+  align-items: start;
+}
+.fjn-colonne {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.fjn-carte {
+  border: 1px solid var(--bord);
+  border-radius: 12px;
+  background: var(--carte);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.fjn-tete {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+.fjn-tete small {
+  font-size: 12px;
+  color: var(--texte-2);
+  white-space: nowrap;
+}
+.fjn-attributs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.fjn-groupe {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 12px;
+}
+.fjn-groupe:last-child {
+  margin-bottom: 0;
+}
+.fjn-groupe-nom {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--bord);
+}
+.fjn-attr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  height: 25px;
+  border-bottom: 1px solid #1a212b;
+  font-size: 13px;
+}
+.fjn-attr span {
+  color: #c5ccd6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fjn-attr b {
+  font-weight: 700;
+}
+.fjn-infos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.fjn-infos > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fjn-infos span {
+  color: var(--texte-2);
+}
+.fjn-infos b {
+  font-weight: 600;
+  text-align: right;
+}
+.fjn-pied {
+  padding-top: 12px;
+  border-top: 1px solid var(--bord);
+}
+.fjn-stats {
+  display: flex;
+  gap: 26px;
+}
+.fjn-stats strong {
+  display: block;
+  font-family: var(--titre);
+  font-weight: 800;
+  font-size: 40px;
+  line-height: 1;
+}
+.fjn-stats small,
+.fjn-salaire small {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--texte-2);
+}
+.fjn-petites {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  row-gap: 4px;
+  font-size: 12px;
+  color: var(--texte-2);
+}
+.fjn-petites b {
+  color: var(--texte);
+}
+.fjn-rangs {
+  padding-top: 10px;
+  border-top: 1px solid #1e2630;
+}
+.fjn-liste {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.fjn-liste > .fjn-tete {
+  padding: 14px 18px 10px;
+}
+.fjn-table {
+  margin: 0;
+}
+.fjn-table th {
+  background: #161c25;
+  padding: 7px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texte-2);
+}
+.fjn-table td {
+  height: 38px;
+  padding: 0 10px;
+  border-top: 1px solid #1e2630;
+}
+.fjn-table tr.cliquable:hover td {
+  background: #161c25;
+}
+.fjn-salaire {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.fjn-salaire strong {
+  font-family: var(--titre);
+  font-weight: 800;
+  font-size: 32px;
+  line-height: 1;
+}
+.fjn-vestiaire p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #c5ccd6;
+}
+@media (max-width: 1250px) {
+  .fjn-grille {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .fjn-grille > :first-child {
+    grid-row: span 2;
+  }
+}
+@media (max-width: 760px) {
+  .fjn-grille,
+  .fjn-attributs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fjn-grille > :first-child {
+    grid-row: auto;
+  }
+  .fjn-nom h1 {
+    font-size: 30px;
+  }
+}

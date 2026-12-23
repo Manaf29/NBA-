@@ -6,7 +6,12 @@ import { useState } from 'react';
 import { filActualites } from '../../moteur/actualites';
 import { LigneActu } from './Actualites';
 import { FicheRetraite } from './FicheRetraite';
-import type { Joueur } from '../../moteur/types';
+import type { Joueur, LigneStats } from '../../moteur/types';
+import type { Ligue } from '../../moteur/saison';
+import { formaterDate, matchsJouesMax } from '../../moteur/saison';
+import { leaders, type CategorieLeader } from '../../moteur/stats';
+import { franchisePlayer } from '../../moteur/trades';
+import { seuilsCap } from '../../moteur/contrats';
 import { ATTRIBUTS } from '../../moteur/notes';
 import { profilJoueur } from '../../moteur/profils';
 import { palmaresJoueur } from '../../moteur/palmaresJoueur';
@@ -14,13 +19,13 @@ import { nomSaison } from '../../moteur/saison';
 import { moyennes } from '../../moteur/stats';
 import { libelleContrat } from '../contrat';
 import { CarteContrat } from '../CarteContrat';
-import { INFOS_COMPETITION, MEDAILLE, carriereInternationale, drapeau } from '../../moteur/international';
+import { INFOS_COMPETITION, MEDAILLE, carriereInternationale } from '../../moteur/international';
 import { LIBELLE_RAISON } from '../../moteur/vestiaire';
 import { libelleChoix, rechercherPreneurs, rechercherPrix, tradesOuverts, type OffreTrade } from '../../moteur/trades';
 import { basculerDansBrouillon, dansBrouillon } from '../brouillonEchange';
 import { CarteRecordsPerso } from './Records';
 import { projetApresCarriere, retraiteEnvisagee } from '../../moteur/projets';
-import { Carte, Logo, NomEquipe, NomJoueur, Note, Potentiel, couleurNote, f1, pct, useJeu } from '../commun';
+import { Carte, NomEquipe, NomJoueur, Potentiel, f1, pct, useJeu } from '../commun';
 
 const COULEUR_STYLE: Record<string, string> = { Offensif: 'orange', Défensif: 'vert', Équilibré: '' };
 
@@ -37,11 +42,11 @@ export function nomPays(code: string): string {
   }
 }
 
-type Onglet = 'apercu' | 'stats' | 'attributs';
+type Onglet = 'profil' | 'stats' | 'contrat' | 'matchs' | 'palmares';
 
 export function FicheJoueur({ id }: { id: string }) {
   const { ligue, aller } = useJeu();
-  const [onglet, setOnglet] = useEtatVue<Onglet>('onglet', 'apercu');
+  const [onglet, setOnglet] = useEtatVue<Onglet>('onglet', 'profil');
   const [voirSemaines, setVoirSemaines] = useState(false);
   const [choixNumero, setChoixNumero] = useState(false);
   const j = ligue.joueurs[id];
@@ -86,7 +91,7 @@ export function FicheJoueur({ id }: { id: string }) {
         }
       : j.reference?.pts !== undefined && !j.genere
         ? {
-            titre: 'Ses moyennes réelles (dernières saisons)',
+            titre: 'Moyennes réelles récentes',
             mj: undefined,
             min: j.reference.min,
             pts: j.reference.pts,
@@ -114,81 +119,155 @@ export function FicheJoueur({ id }: { id: string }) {
   const intl = carriereInternationale(ligue, j.id);
   const actus = filActualites(ligue, { joueur: j.id });
 
+  // ---- Données de la nouvelle fiche (tout d'un coup d'œil) ----
+  const moralTxt: [string, string] =
+    j.moral >= 75
+      ? ['Très bon', 'var(--vert)']
+      : j.moral >= 60
+        ? ['Bon', '#a7d98c']
+        : j.moral >= 45
+          ? ['Correct', 'var(--texte)']
+          : j.moral >= 32
+            ? ['Moyen', 'var(--jaune)']
+            : ['Mauvais', 'var(--rouge)'];
+  const pleins = Math.max(0, Math.min(5, Math.round((j.forme + 10) / 4)));
+  const triAttr = [...ATTRIBUTS].sort((x, y) => j.attributs[y.cle] - j.attributs[x.cle]);
+  const forts = triAttr.slice(0, 3).map((x) => x.nom.toLowerCase());
+  const faibles = triAttr.slice(-2).map((x) => x.nom.toLowerCase());
+  const groupes = [...new Set(ATTRIBUTS.map((x) => x.groupe))];
+  const mien = j.equipeId === ligue.equipeJoueur;
+  const fp = equipe ? franchisePlayer(ligue, equipe.id) : null;
+  const rangEquipe = equipe
+    ? Object.values(ligue.joueurs)
+        .filter((x) => x.equipeId === equipe.id)
+        .sort((x, y) => y.general - x.general)
+        .findIndex((x) => x.id === j.id)
+    : -1;
+  const role =
+    fp?.id === j.id
+      ? 'Franchise player'
+      : !equipe
+        ? 'Agent libre'
+        : saison
+          ? saison.min >= 28
+            ? 'Titulaire'
+            : saison.min >= 16
+              ? 'Rotation'
+              : 'Bout de banc'
+          : rangEquipe < 5
+            ? 'Titulaire'
+            : rangEquipe < 9
+              ? 'Rotation'
+              : 'Bout de banc';
+  const rangDans = (cat: CategorieLeader) => {
+    if (!saison) return 0;
+    const l = leaders(ligue.stats.saison, cat, matchsJouesMax(ligue), 60);
+    const i = l.findIndex((x) => x.joueurId === j.id);
+    return i >= 0 ? i + 1 : 0;
+  };
+  const ladder = [...ligue.ladders].reverse().find((l) => l.saison === ligue.saison);
+  const rangMvp = ladder?.entrees.find((e) => e.joueurId === j.id)?.rang;
+  const rangs = [
+    rangMvp ? { l: 'Course au MVP', v: `${rangMvp}e` } : null,
+    ...(['pts', 'reb', 'ast'] as CategorieLeader[]).map((c) => {
+      const r = rangDans(c);
+      return r && r <= 20 ? { l: { pts: 'Points', reb: 'Rebonds', ast: 'Passes' }[c as 'pts'], v: r === 1 ? '1er de la ligue' : `${r}e` } : null;
+    }),
+  ].filter(Boolean) as { l: string; v: string }[];
+  const matchs = matchsDuJoueur(ligue, j.id);
+  const humeur = j.demandeTransfert
+    ? `Il demande à partir${j.demandeTransfert.raison ? ` : ${LIBELLE_RAISON[j.demandeTransfert.raison].texte.toLowerCase()}` : ''}.`
+    : j.moral >= 75
+      ? 'Heureux de son rôle et en confiance avec le staff.'
+      : j.moral >= 60
+        ? 'Content de sa situation.'
+        : j.moral >= 45
+          ? 'Ni heureux ni malheureux : à surveiller.'
+          : 'Frustré : un entretien serait utile.';
+  const capSaison = seuilsCap(ligue.saison).cap;
+
   return (
-    <div className="fiche-joueur">
+    <div className="fiche-joueur fjn">
       {choixNumero && <ChoixNumero joueurId={j.id} onFermer={() => setChoixNumero(false)} />}
-      <section className="fj-hero" style={{ background: `linear-gradient(120deg, ${c1} 0%, ${c1}cc 45%, ${c2} 100%)` }}>
-        <div className="fj-identite">
-          {equipe && <Logo equipe={equipe} taille={72} />}
+      <section className="fjn-bandeau" style={{ background: `linear-gradient(100deg, ${c1}66 0%, #121720 55%)` }}>
+        <span className="fjn-numero" style={{ background: c1, boxShadow: `inset 0 -5px 0 ${c2}` }}>
+          {numeroDe(j)}
+        </span>
+        <div className="fjn-identite">
+          <div className="fjn-nom">
+            <h1>{j.nom}</h1>
+            {fp?.id === j.id && <span className="fjn-tag">FRANCHISE PLAYER</span>}
+            {j.rookie && (
+              <span className="fjn-tag" style={{ color: '#9bb4ff' }}>
+                ROOKIE
+              </span>
+            )}
+            <BadgeAllStar id={j.id} />
+          </div>
+          <div className="fjn-bio">
+            {j.poste} · {j.age} ans · {(j.taille / 100).toFixed(2).replace('.', ',')} m · {j.pays ? nomPays(j.pays) : '—'} ·{' '}
+            {equipe ? (
+              <button className="btn-lien" onClick={() => aller({ page: 'equipe', id: equipe.id })}>
+                {equipe.ville} {equipe.nom}
+              </button>
+            ) : (
+              'Agent libre'
+            )}
+            {bio.length > 0 && <> · {bio.join(' · ')}</>}
+          </div>
+          <div className="fjn-actions">
+            {mien && (
+              <button className="btn" onClick={() => aller({ page: 'vestiaire', id: j.id })}>
+                Entretien
+              </button>
+            )}
+            {j.equipeId !== 'FA' && <MettreDansEchange joueurId={j.id} />}
+            {j.equipeId !== 'FA' && <RechercheEchange joueurId={j.id} />}
+            {mien && (
+              <button className="btn" onClick={() => setChoixNumero((x) => !x)}>
+                Numéro
+              </button>
+            )}
+            <EtoileFavori id={j.id} />
+          </div>
+        </div>
+        <div className="fjn-tuiles">
           <div>
-            <div className="fj-surtitre">
-              {equipe ? `${equipe.ville} ${equipe.nom}` : 'Agent libre'} · {j.poste}
-            </div>
-            <h1 className="fj-nom">
-              <span className="fj-numero">#{numeroDe(j)}</span> {j.nom} <BadgeAllStar id={j.id} /> <EtoileFavori id={j.id} />
-              {j.equipeId === ligue.equipeJoueur && (
-                <button className="btn fj-btn-numero" onClick={() => setChoixNumero((x) => !x)} title="Changer son numéro">
-                  ✏️ Numéro
-                </button>
-              )}
-            </h1>
-            <div className="fj-bio">
-              {drapeau(j.pays ?? 'US')} {j.pays ? nomPays(j.pays) : ''} · {j.age} ans · {(j.taille / 100).toFixed(2).replace('.', ',')} m
-              {bio.length > 0 && <> · {bio.join(' · ')}</>}
-            </div>
-            <div className="fj-bio">{j.contrat ? `${salaire(j.contrat.salaire)} · ${libelleContrat(j.contrat)}` : 'Sans contrat'}</div>
+            <span className="fjn-note" style={{ background: fondNote(j.general) }}>
+              {Math.round(j.general)}
+            </span>
+            <small>Note</small>
           </div>
-        </div>
-        <div className="fj-notes">
-          <div className="fj-rond">
-            <Note valeur={j.general} />
-            <span>Note</span>
+          <div>
+            <span className="fjn-pot">
+              <Potentiel j={j} />
+            </span>
+            <small>Potentiel</small>
           </div>
-          <div className="fj-rond">
-            <Potentiel j={j} />
-            <span>Potentiel</span>
+          <div className="large" title={`Forme : ${j.forme > 0 ? '+' : ''}${f1(j.forme)}`}>
+            <span className="fm-forme">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <i key={i} className={i < pleins ? (pleins >= 3 ? 'v' : 'j') : ''} />
+              ))}
+            </span>
+            <small>Forme</small>
           </div>
-          <div className="fj-rond petit">
-            <strong>
-              {j.forme > 0 ? '+' : ''}
-              {f1(j.forme)}
-            </strong>
-            <span>Forme</span>
+          <div className="large" title={`Moral : ${Math.round(j.moral)}/100`}>
+            <b style={{ color: moralTxt[1] }}>{moralTxt[0]}</b>
+            <small>Moral</small>
           </div>
-          <div className="fj-rond petit">
-            <strong>{Math.round(j.moral)}</strong>
-            <span>Moral</span>
+          <div className="large" title={j.blessure ? j.blessure.nom : undefined}>
+            <b style={{ color: j.blessure ? 'var(--rouge)' : undefined }}>{j.blessure ? `Blessé ${j.blessure.joursRestants} j` : 'Disponible'}</b>
+            <small>État</small>
           </div>
-        </div>
-        <div className="fj-stats">
-          <div className="fj-stats-titre">{vedette ? vedette.titre : 'Pas encore de match joué'}</div>
-          {vedette && (
-            <div className="fj-stats-ligne">
-              <StatVedette v={f1(vedette.pts)} l="PTS" grand />
-              <StatVedette v={f1(vedette.reb)} l="REB" grand />
-              <StatVedette v={f1(vedette.ast)} l="PD" grand />
-              <StatVedette v={f1(vedette.stl)} l="INT" />
-              <StatVedette v={f1(vedette.blk)} l="CTR" />
-              <StatVedette v={pct(vedette.fg)} l="TR%" />
-              {vedette.tp !== undefined && <StatVedette v={pct(vedette.tp)} l="3P%" />}
-              {vedette.ft !== undefined && <StatVedette v={pct(vedette.ft)} l="LF%" />}
-              <StatVedette v={f1(vedette.min)} l="MIN" />
-              {vedette.mj !== undefined && <StatVedette v={String(vedette.mj)} l="MJ" />}
-            </div>
-          )}
-          {po && (
-            <div className="fj-po">
-              Playoffs : {po.mj} m · {f1(po.pts)} pts · {f1(po.reb)} reb · {f1(po.ast)} pd · {pct(po.fgPct)} au tir
-            </div>
-          )}
         </div>
       </section>
 
-      {(j.blessure || j.demandeTransfert || (ev?.e && ev.e.apres !== ev.e.avant) || j.equipeId !== 'FA') && (
+      {(j.blessure || j.demandeTransfert || (ev?.e && ev.e.apres !== ev.e.avant)) && (
         <div className="fj-alertes">
           {j.blessure && (
             <span className="badge rouge">
-              🩹 {j.blessure.nom}, encore {j.blessure.joursRestants} j
+              {j.blessure.nom}, encore {j.blessure.joursRestants} j
             </span>
           )}
           {j.demandeTransfert && (
@@ -199,23 +278,17 @@ export function FicheJoueur({ id }: { id: string }) {
               Été {nomSaison(ev.b.saison)} : {ev.e.avant} → {ev.e.apres} · {ev.e.raison}
             </span>
           )}
-          <span style={{ flex: 1 }} />
-          {j.equipeId === ligue.equipeJoueur && (
-            <button className="btn" onClick={() => aller({ page: 'vestiaire', id: j.id })}>
-              💬 Entretien individuel
-            </button>
-          )}
-          {j.equipeId !== 'FA' && <MettreDansEchange joueurId={j.id} />}
-          {j.equipeId !== 'FA' && <RechercheEchange joueurId={j.id} />}
         </div>
       )}
 
       <nav className="onglets-fiche">
         {(
           [
-            ['apercu', 'Aperçu'],
+            ['profil', 'Profil'],
             ['stats', 'Statistiques et carrière'],
-            ['attributs', 'Attributs'],
+            ['contrat', 'Contrat'],
+            ['matchs', 'Matchs'],
+            ['palmares', 'Palmarès et médias'],
           ] as [Onglet, string][]
         ).map(([o, n]) => (
           <button key={o} className={onglet === o ? 'actif' : ''} onClick={() => setOnglet(o)}>
@@ -224,7 +297,212 @@ export function FicheJoueur({ id }: { id: string }) {
         ))}
       </nav>
 
-      {onglet === 'apercu' && (
+      {onglet === 'profil' && (
+        <div className="fjn-grille">
+          <section className="fjn-carte">
+            <div className="fjn-tete">
+              <div className="tdb-sur">Attributs</div>
+              <small>sur 99</small>
+            </div>
+            <div className="fjn-attributs">
+              {[groupes.filter((_, i) => i % 2 === 0), groupes.filter((_, i) => i % 2 === 1)].map((col, k) => (
+                <div key={k}>
+                  {col.map((g) => (
+                    <div key={g} className="fjn-groupe">
+                      <div className="fjn-groupe-nom">{g}</div>
+                      {ATTRIBUTS.filter((x) => x.groupe === g).map((x) => {
+                        const v = j.attributs[x.cle];
+                        return (
+                          <div key={x.cle} className="fjn-attr">
+                            <span>{x.nom}</span>
+                            <b style={{ color: couleurAttr(v) }}>{v}</b>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+            <div className="fjn-infos fjn-pied">
+              <div>
+                <span>Profil</span>
+                <b>{profil.archetype}</b>
+              </div>
+              <div>
+                <span>Points forts</span>
+                <b style={{ color: 'var(--vert)' }}>{forts.join(', ')}</b>
+              </div>
+              <div>
+                <span>Points faibles</span>
+                <b style={{ color: 'var(--jaune)' }}>{faibles.join(', ')}</b>
+              </div>
+            </div>
+          </section>
+
+          <div className="fjn-colonne">
+            <section className="fjn-carte">
+              <div className="fjn-tete">
+                <div className="tdb-sur">{vedette ? vedette.titre : 'Statistiques'}</div>
+                {vedette && (
+                  <small>
+                    {vedette.mj !== undefined ? `${vedette.mj} matchs · ` : ''}
+                    {f1(vedette.min)} min
+                  </small>
+                )}
+              </div>
+              {vedette ? (
+                <>
+                  <div className="fjn-stats">
+                    <div>
+                      <strong>{f1(vedette.pts)}</strong>
+                      <small>PTS</small>
+                    </div>
+                    <div>
+                      <strong>{f1(vedette.reb)}</strong>
+                      <small>REB</small>
+                    </div>
+                    <div>
+                      <strong>{f1(vedette.ast)}</strong>
+                      <small>PD</small>
+                    </div>
+                  </div>
+                  <div className="fjn-petites">
+                    <span>
+                      INT <b>{f1(vedette.stl)}</b>
+                    </span>
+                    <span>
+                      CTR <b>{f1(vedette.blk)}</b>
+                    </span>
+                    <span>
+                      TR <b>{pct(vedette.fg)}%</b>
+                    </span>
+                    {vedette.tp !== undefined && (
+                      <span>
+                        3P <b>{pct(vedette.tp)}%</b>
+                      </span>
+                    )}
+                    {vedette.ft !== undefined && (
+                      <span>
+                        LF <b>{pct(vedette.ft)}%</b>
+                      </span>
+                    )}
+                  </div>
+                  {(rangs.length > 0 || po) && (
+                    <div className="fjn-petites fjn-rangs">
+                      {rangs.map((r) => (
+                        <span key={r.l}>
+                          {r.l} <b style={{ color: r.l === 'Course au MVP' ? 'var(--accent)' : undefined }}>{r.v}</b>
+                        </span>
+                      ))}
+                      {po && (
+                        <span>
+                          Playoffs <b>{f1(po.pts)} pts</b> en {po.mj} m
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="sous-titre">Pas encore de match joué.</p>
+              )}
+            </section>
+
+            <section className="fjn-carte fjn-liste">
+              <div className="fjn-tete">
+                <div className="tdb-sur">5 derniers matchs</div>
+                {matchs.length > 5 && (
+                  <button className="btn-lien" onClick={() => setOnglet('matchs')}>
+                    Tous les matchs
+                  </button>
+                )}
+              </div>
+              <TableMatchs lignes={matchs.slice(0, 5)} />
+            </section>
+          </div>
+
+          <div className="fjn-colonne">
+            <section className="fjn-carte">
+              <div className="tdb-sur">Contrat</div>
+              {j.contrat ? (
+                <>
+                  <div className="fjn-salaire">
+                    <strong>{salaire(j.contrat.salaire)}</strong>
+                    <small>par an</small>
+                  </div>
+                  <div className="fjn-infos">
+                    <div>
+                      <span>Contrat</span>
+                      <b>{libelleContrat(j.contrat)}</b>
+                    </div>
+                    <div>
+                      <span>Part du plafond</span>
+                      <b>{Math.round((j.contrat.salaire / capSaison) * 100)} %</b>
+                    </div>
+                  </div>
+                  <button className="btn" onClick={() => setOnglet('contrat')}>
+                    {mien ? 'Détail et prolongation' : 'Voir le détail'}
+                  </button>
+                </>
+              ) : (
+                <p className="sous-titre">Sans contrat.</p>
+              )}
+            </section>
+            <section className="fjn-carte">
+              <div className="fjn-tete">
+                <div className="tdb-sur">Palmarès</div>
+                {(palmares.groupes.length > 0 || palmares.avantPartie.length > 0) && (
+                  <button className="btn-lien" onClick={() => setOnglet('palmares')}>
+                    Tout voir
+                  </button>
+                )}
+              </div>
+              <div className="fjn-infos">
+                {[...palmares.groupes.map((g) => ({ l: g.libelle, n: g.details.length })), ...palmares.avantPartie.map((x) => ({ l: x.libelle, n: x.n }))]
+                  .slice(0, 5)
+                  .map((x, i) => (
+                    <div key={i}>
+                      <span style={{ color: 'var(--texte)' }}>{x.l}</span>
+                      <b>{x.n > 1 ? `${x.n}×` : '1×'}</b>
+                    </div>
+                  ))}
+                {palmares.groupes.length === 0 && palmares.avantPartie.length === 0 && <span className="sous-titre">Pas encore de récompense.</span>}
+              </div>
+            </section>
+            <section className="fjn-carte fjn-vestiaire">
+              <div className="tdb-sur">Dans le vestiaire</div>
+              <p>{humeur}</p>
+              <div className="fjn-infos" style={{ marginTop: 'auto' }}>
+                <div>
+                  <span>Rôle</span>
+                  <b>{role}</b>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      )}
+
+      {onglet === 'stats' && <StatsCarriere j={j} saison={saison} po={po} />}
+
+      {onglet === 'contrat' && (
+        <div style={{ display: 'grid', gap: 16, maxWidth: 900 }}>
+          <CarteContrat j={j} />
+          <CarteProjets j={j} />
+        </div>
+      )}
+
+      {onglet === 'matchs' && (
+        <section className="fjn-carte fjn-liste">
+          <div className="fjn-tete">
+            <div className="tdb-sur">Tous ses matchs</div>
+            <small>{matchs.length} matchs</small>
+          </div>
+          <TableMatchs lignes={matchs} />
+        </section>
+      )}
+
+      {onglet === 'palmares' && (
         <div className="fj-colonnes">
           <div style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
             <Carte titre="Palmarès">
@@ -232,7 +510,6 @@ export function FicheJoueur({ id }: { id: string }) {
               <div className="palmares-liste">
                 {palmares.groupes.map((g) => (
                   <div key={g.cle} className="palmares-ligne">
-                    <span className="palmares-icone">{g.icone}</span>
                     <span className="palmares-nombre">{g.details.length > 1 ? `${g.details.length}×` : ''}</span>
                     <div>
                       <strong>{g.libelle}</strong>
@@ -257,7 +534,7 @@ export function FicheJoueur({ id }: { id: string }) {
             </Carte>
             <CarteRecordsPerso id={j.id} />
             {intl.length > 0 && (
-              <Carte titre={`${drapeau(j.pays ?? 'US')} En sélection`}>
+              <Carte titre="En sélection">
                 <ul className="liste-simple">
                   {intl.map(({ t, s, rang }) => (
                     <li key={t.comp + t.annee}>
@@ -274,7 +551,6 @@ export function FicheJoueur({ id }: { id: string }) {
             )}
           </div>
           <div style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
-            <CarteContrat j={j} />
             <Carte titre="Profil de jeu">
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 <strong className="fj-archetype">{profil.archetype}</strong>
@@ -292,11 +568,10 @@ export function FicheJoueur({ id }: { id: string }) {
               )}
               <p style={{ marginBottom: 0 }}>{profil.description}</p>
             </Carte>
-            <CarteProjets j={j} />
             {actus.length > 0 && (
               <Carte titre="Dans les médias">
                 <div className="fil-actus">
-                  {actus.slice(0, 4).map((a) => (
+                  {actus.slice(0, 8).map((a) => (
                     <LigneActu key={a.id} a={a} />
                   ))}
                 </div>
@@ -305,41 +580,87 @@ export function FicheJoueur({ id }: { id: string }) {
           </div>
         </div>
       )}
-
-      {onglet === 'stats' && <StatsCarriere j={j} saison={saison} po={po} />}
-
-      {onglet === 'attributs' && (
-        <Carte titre="Attributs">
-          <div className="attributs">
-            {[...new Set(ATTRIBUTS.map((a) => a.groupe))].map((g) => (
-              <div key={g}>
-                <h3>{g}</h3>
-                {ATTRIBUTS.filter((a) => a.groupe === g).map((a) => {
-                  const v = j.attributs[a.cle];
-                  return (
-                    <div key={a.cle} className="attribut">
-                      <span>{a.nom}</span>
-                      <strong style={{ color: couleurNote(v), textAlign: 'right' }}>{v}</strong>
-                      <div className="jauge">
-                        <div style={{ width: `${v}%`, background: couleurNote(v) }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        </Carte>
-      )}
     </div>
   );
 }
 
-function StatVedette({ v, l, grand }: { v: string; l: string; grand?: boolean }) {
+/** Couleur d'un attribut (même code que les notes de l'effectif). */
+function couleurAttr(v: number): string {
+  return v >= 85 ? 'var(--accent)' : v >= 75 ? 'var(--vert)' : v >= 65 ? 'var(--jaune)' : '#9aa4b2';
+}
+function fondNote(v: number): string {
+  return v >= 85 ? 'var(--accent)' : v >= 75 ? 'var(--vert)' : v >= 68 ? 'var(--jaune)' : '#9aa4b2';
+}
+
+interface LigneMatchJoueur {
+  id: string;
+  jour: number;
+  adv: string;
+  dom: boolean;
+  victoire: boolean;
+  score: string;
+  l: LigneStats;
+}
+
+/** Les matchs joués par le joueur cette saison, du plus récent au plus ancien. */
+function matchsDuJoueur(ligue: Ligue, id: string): LigneMatchJoueur[] {
+  const res: LigneMatchJoueur[] = [];
+  for (const r of Object.values(ligue.resultats)) {
+    const l = r.box.find((x) => x.joueurId === id);
+    if (!l || !l.sec) continue;
+    const dom = l.equipeId === r.domicile;
+    const pour = dom ? r.scoreDom : r.scoreExt;
+    const contre = dom ? r.scoreExt : r.scoreDom;
+    res.push({ id: r.id, jour: r.jour, adv: dom ? r.exterieur : r.domicile, dom, victoire: pour > contre, score: `${pour}-${contre}`, l });
+  }
+  return res.sort((a, b) => b.jour - a.jour);
+}
+
+function TableMatchs({ lignes }: { lignes: LigneMatchJoueur[] }) {
+  const { ligue, aller } = useJeu();
+  if (!lignes.length)
+    return (
+      <div className="vide" style={{ padding: '10px 18px' }}>
+        Pas encore de match joué cette saison.
+      </div>
+    );
   return (
-    <div className={`fj-stat ${grand ? 'grand' : ''}`}>
-      <strong>{v}</strong>
-      <span>{l}</span>
+    <div className="table-defile">
+      <table className="fjn-table">
+        <thead>
+          <tr>
+            <th className="gauche">Date</th>
+            <th className="gauche">Adversaire</th>
+            <th className="gauche">Score</th>
+            <th>Min</th>
+            <th>Pts</th>
+            <th>Reb</th>
+            <th>Pd</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lignes.map((m) => {
+            const e = ligue.equipes.find((x) => x.id === m.adv);
+            return (
+              <tr key={m.id} className="cliquable" onClick={() => aller({ page: 'match', id: m.id })}>
+                <td className="gauche sous-titre">{formaterDate(ligue, m.jour, true)}</td>
+                <td className="gauche">
+                  {m.dom ? 'vs' : '@'} {e?.nom ?? m.adv}
+                </td>
+                <td className="gauche" style={{ color: m.victoire ? 'var(--vert)' : 'var(--rouge)', fontWeight: 600 }}>
+                  {m.victoire ? 'V' : 'D'} {m.score}
+                </td>
+                <td className="sous-titre">{Math.round(m.l.sec / 60)}</td>
+                <td>
+                  <b>{m.l.pts}</b>
+                </td>
+                <td>{m.l.oreb + m.l.dreb}</td>
+                <td>{m.l.ast}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -561,7 +882,7 @@ function MettreDansEchange({ joueurId }: { joueurId: string }) {
         onClick={() => setMessage(basculerDansBrouillon(ligue, joueurId))}
         title={dedans ? 'Retirer de l’échange en préparation' : 'Mettre dans l’échange en préparation'}
       >
-        {dedans ? '✓ Dans l’échange' : '➕ Mettre dans l’échange'}
+        {dedans ? '✓ Dans l’échange' : 'Proposer en échange'}
       </button>
       {message && (
         <span className="sous-titre">
@@ -627,7 +948,7 @@ function RechercheEchange({ joueurId }: { joueurId: string }) {
   return (
     <>
       <button className="btn" onClick={lancer} disabled={cours}>
-        🔎 {cours ? 'Recherche…' : mien ? 'Le mettre sur le marché' : 'Que demandent-ils ?'}
+        {cours ? 'Recherche…' : mien ? 'Mettre sur le marché' : 'Que demandent-ils ?'}
       </button>
       {res && (
         <div className="question-presse" style={{ marginTop: 10 }}>
