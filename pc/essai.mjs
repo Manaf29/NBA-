@@ -12,14 +12,16 @@ mkdirSync(captures, { recursive: true });
 async function lancer() {
   const proc = spawn(exe, [`--remote-debugging-port=${PORT}`, ...plus], { stdio: 'inherit' });
   let cible;
+  let vues = 'rien';
+  proc.once('exit', (code) => console.log('Appli fermée, code', code));
   for (let i = 0; i < 60 && !cible; i++) {
     await pause(500);
     cible = await fetch(`http://127.0.0.1:${PORT}/json`)
       .then((r) => r.json())
-      .then((l) => l.find((x) => x.url.startsWith('jeu://app/')))
+      .then((l) => ((vues = JSON.stringify(l.map((x) => [x.type, x.url]))), l).find((x) => x.url.startsWith('jeu://app/')))
       .catch(() => undefined);
   }
-  if (!cible) throw new Error("l'appli ne s'est pas ouverte");
+  if (!cible) throw new Error(`l'appli ne s'est pas ouverte (fenêtres vues : ${vues})`);
   const ws = new WebSocket(cible.webSocketDebuggerUrl);
   await new Promise((ok, non) => ((ws.onopen = ok), (ws.onerror = non)));
   const attentes = new Map();

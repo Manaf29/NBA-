@@ -25,7 +25,9 @@ const TYPES = {
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'jeu', privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } }]);
 
-if (!app.requestSingleInstanceLock()) app.quit();
+// Le jeu est déjà ouvert : on ramène sa fenêtre devant (voir « second-instance ») au lieu d'en ouvrir une deuxième.
+const seul = app.requestSingleInstanceLock();
+if (!seul) app.exit(0);
 
 /** @type {BrowserWindow | null} */
 let fenetre = null;
@@ -178,6 +180,7 @@ app.on('second-instance', () => {
 });
 
 app.whenReady().then(() => {
+  if (!seul) return;
   Menu.setApplicationMenu(null);
   choisirJeu();
   protocol.handle('jeu', servir);

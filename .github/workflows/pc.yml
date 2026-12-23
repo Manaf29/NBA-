@@ -53,6 +53,10 @@ jobs:
           done
           sleep 10
           echo "Installé : $jeu"
+          # L'installeur peut avoir déjà ouvert le jeu : on le ferme avant l'essai.
+          tasklist //FI "IMAGENAME eq Front Office 27.exe"
+          taskkill //F //T //IM "Front Office 27.exe" || true
+          sleep 3
           node pc/essai.mjs "$(cygpath -w "$jeu")"
       - uses: actions/upload-artifact@v4
         if: always()
