@@ -1,5 +1,6 @@
 import { FenetrePro, PRIX_PRO, SAISONS_GRATUITES, estCreateur, estPro, quitterModeCreateur } from './Pro';
 import { VersionJeu } from './MiseAJour';
+import { pc } from './pc';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { annoncerPriseDeFonction } from './PriseDeFonction';
 import { chargerJoueurs, EQUIPES_SOURCE } from '../moteur/donnees';
@@ -395,6 +396,12 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
                 <Icone nom="credits" />
                 <span>Crédits</span>
               </button>
+              {pc && (
+                <button onClick={() => pc?.quitter()}>
+                  <Icone nom="quitter" />
+                  <span>Quitter le jeu</span>
+                </button>
+              )}
             </nav>
             <p className="sous-titre">Le pack de données permet d’importer un fichier de noms (joueurs, équipes) pour remplacer la ligue fictive.</p>
           </aside>

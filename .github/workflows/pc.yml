@@ -1,0 +1,70 @@
+# Construit la version PC (un seul fichier d'installation Windows) à chaque mise à jour de main, l'installe et
+# l'essaie, puis la met en téléchargement sur la page « Releases » du dépôt (version « pc »).
+name: Version PC
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pc
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            pc/package-lock.json
+      - run: npm ci
+      - name: Construction du jeu
+        env:
+          VERSION_JEU: ${{ github.sha }}
+        run: DATE_JEU=$(git log -1 --format=%ct) npm run build
+      - name: Fichier d'installation Windows
+        working-directory: pc
+        run: |
+          npm ci
+          npm version "1.0.${{ github.run_number }}" --no-git-tag-version
+          npm run windows
+          ls -la sortie
+      - name: Installer et essayer le jeu
+        run: |
+          ./pc/sortie/FrontOffice27-PC.exe /S
+          jeu=""
+          for i in $(seq 60); do
+            jeu=$(find "$(cygpath "$LOCALAPPDATA")/Programs" -name "Front Office 27.exe" 2>/dev/null | head -1)
+            [ -n "$jeu" ] && break
+            sleep 2
+          done
+          sleep 10
+          echo "Installé : $jeu"
+          node pc/essai.mjs "$(cygpath -w "$jeu")"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-pc
+          path: pc/sortie/captures
+          if-no-files-found: ignore
+      - name: Mettre dans les Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view pc >/dev/null 2>&1; then
+            gh release create pc --title "Front Office 27 · version PC" --notes "Télécharge FrontOffice27-PC.exe (Windows 10 ou 11) et ouvre-le : le jeu s'installe et se lance. Si Windows affiche « Windows a protégé votre ordinateur » : Informations complémentaires, puis Exécuter quand même." --target main
+          fi
+          gh release upload pc pc/sortie/FrontOffice27-PC.exe --clobber

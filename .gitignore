@@ -6,5 +6,9 @@ dist
 *.tsbuildinfo
 .cache-bbref
 
+# Version PC (construite par GitHub Actions)
+pc/node_modules
+pc/sortie
+
 # Projet Android généré par Capacitor (construit par GitHub Actions)
 android/

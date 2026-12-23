@@ -40,8 +40,9 @@ jobs:
           cd dist
           zip -qr ../app.zip . -x version.json
           mv ../app.zip .
+          DATE_JEU=$(git log -1 --format=%ct)
           EMPREINTE=$(sha256sum app.zip | cut -d' ' -f1)
-          echo "{\"version\":\"$VERSION_JEU\",\"checksum\":\"$EMPREINTE\"}" > version.json
+          echo "{\"version\":\"$VERSION_JEU\",\"date\":$DATE_JEU,\"checksum\":\"$EMPREINTE\"}" > version.json
           cat version.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

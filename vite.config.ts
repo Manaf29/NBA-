@@ -5,11 +5,13 @@ import react from '@vitejs/plugin-react';
 // Numéro de version du jeu (le commit publié). L'appli Android compare le sien à celui du site
 // (version.json) pour se mettre à jour toute seule.
 const VERSION_JEU = process.env.VERSION_JEU ?? 'dev';
+// Date du commit (en secondes) : l'appli PC ne prend une mise à jour que si elle est plus récente que la sienne.
+const DATE_JEU = Number(process.env.DATE_JEU ?? 0);
 
 const fichierVersion: Plugin = {
   name: 'version-jeu',
   generateBundle() {
-    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: VERSION_JEU }) });
+    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: VERSION_JEU, date: DATE_JEU }) });
   },
 };
 

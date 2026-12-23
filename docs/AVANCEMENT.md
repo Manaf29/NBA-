@@ -1330,3 +1330,13 @@ Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par 
 
 - Choix de Manaf : **National League of Basketball (NLB)**, à la place de PBL. Défini dans `src/moteur/marque.ts` ; affiché partout (Finales NLB, champion NLB, All-NLB, NLB Europe, NLB Africa), nom complet sur l’écran d’ouverture et dans les crédits.
 - Parties déjà commencées : les anciens messages, articles et palmarès sont corrigés une fois au chargement. Testé.
+
+## Version PC à télécharger (23 décembre 2026) ✅
+
+- Priorité donnée par Manaf : **le PC**. La version mise en ligne est la version PC ; plus de travail sur Android ni le mobile pour l’instant.
+- Un seul fichier : `FrontOffice27-PC.exe` (Windows 10 et 11, 64 bits). Double-clic : le jeu s’installe, crée un raccourci sur le bureau et se lance dans sa propre fenêtre. Jouable sans internet.
+- Dossier `pc/` (Electron) : `main.cjs` (fenêtre, sauvegardes, mises à jour), `preload.cjs`, `icone.png` (logo FO), `essai.mjs` (essai automatique). Côté jeu : `src/ui/pc.ts`. Ajouts propres au PC : F11 plein écran, « Quitter le jeu » dans le menu, exports dans Téléchargements, liens ouverts dans le navigateur.
+- Sauvegardes dans `%APPDATA%\Front Office 27` : gardées quand on met à jour, réinstalle ou désinstalle.
+- Mise à jour automatique : au lancement, le jeu compare sa date à celle du site (`version.json`), télécharge `app.zip`, contrôle l’empreinte et propose « Mettre à jour ». Une version qui ne démarre pas est abandonnée au troisième lancement. **Dépend du site GitHub Pages** : si on le coupe, il faudra héberger ces deux fichiers ailleurs.
+- Fabrication : `.github/workflows/pc.yml`, sur un vrai Windows, à chaque mise à jour de main. Le fichier est installé et essayé (carrière commencée, fermeture, relance, partie retrouvée) avant d’être mis dans les Releases, version « pc ».
+- Fichier non signé : Windows affiche « Windows a protégé votre ordinateur » au premier lancement (Informations complémentaires › Exécuter quand même). Une signature payante enlèverait ce message.

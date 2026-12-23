@@ -1,10 +1,11 @@
-// Appli Android : mise à jour automatique du jeu, sans réinstaller l'APK.
+// Applis Android et PC : mise à jour automatique du jeu, sans réinstaller l'APK.
 // Au lancement (et au retour dans l'appli), on regarde la version publiée sur le site. Si elle est plus récente,
 // l'appli la télécharge en arrière-plan ; elle s'installe au prochain lancement, ou tout de suite avec le bouton.
 // La partie est gardée : le jeu reste à la même adresse dans l'appli, donc la sauvegarde ne bouge pas.
 // La carte « Version du jeu » (page Partie et accueil) affiche la version et permet de vérifier à la main.
 
 import { useEffect, useState } from 'react';
+import { pc } from './pc';
 
 const SITE = 'https://manaf29.github.io/NBA-/';
 
@@ -35,6 +36,11 @@ function useEtat(): Etat {
   return e;
 }
 
+/** Dans l'appli (Android ou PC), pas dans un navigateur. */
+async function estAppli(): Promise<boolean> {
+  return !!pc || (await estNatif());
+}
+
 async function estNatif(): Promise<boolean> {
   const { Capacitor } = await import('@capacitor/core');
   return Capacitor.isNativePlatform();
@@ -43,9 +49,10 @@ async function estNatif(): Promise<boolean> {
 /** Regarde la version publiée et télécharge la nouvelle si besoin. */
 export async function verifierMiseAJour(): Promise<void> {
   if (etat.etape === 'verification' || etat.etape === 'telechargement') return;
-  if (!(await estNatif())) return;
+  if (!(await estAppli())) return;
   if (etat.etape === 'prete') return changer(etat);
   changer({ etape: 'verification' });
+  if (pc) return changer(await pc.verifierMaj());
   try {
     const { CapacitorUpdater } = await import('@capgo/capacitor-updater');
     const r = await fetch(`${SITE}version.json?t=${Date.now()}`, {
@@ -76,6 +83,7 @@ export async function verifierMiseAJour(): Promise<void> {
 }
 
 async function installer(id: string): Promise<void> {
+  if (pc) return pc.installerMaj();
   const { CapacitorUpdater } = await import('@capgo/capacitor-updater');
   await CapacitorUpdater.set({ id });
 }
@@ -88,6 +96,7 @@ export function MiseAJour() {
   useEffect(() => {
     let enlever: (() => void) | undefined;
     void (async () => {
+      if (pc) return void verifierMiseAJour();
       if (!(await estNatif())) return;
       const { CapacitorUpdater } = await import('@capgo/capacitor-updater');
       // Indique que cette version démarre bien (sinon l'appli reviendrait à la précédente).
@@ -118,7 +127,7 @@ export function MiseAJour() {
 export function VersionJeu() {
   const e = useEtat();
   const [natif, setNatif] = useState(false);
-  useEffect(() => void estNatif().then(setNatif), []);
+  useEffect(() => void estAppli().then(setNatif), []);
   const texte: Record<Etat['etape'], string> = {
     inactif: '',
     verification: 'Vérification…',

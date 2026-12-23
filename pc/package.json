@@ -1,0 +1,39 @@
+{
+  "name": "front-office-27",
+  "productName": "Front Office 27",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Front Office 27 · Basketball Manager",
+  "author": "Manaf",
+  "main": "main.cjs",
+  "scripts": {
+    "windows": "electron-builder --win --x64 --publish never",
+    "linux": "electron-builder --linux dir --x64 --publish never"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.manaf.frontoffice27",
+    "productName": "Front Office 27",
+    "copyright": "© 2026 Manaf",
+    "electronLanguages": ["fr", "en-US"],
+    "files": ["main.cjs", "preload.cjs", "icone.png", { "from": "../dist", "to": "jeu", "filter": ["**/*", "!app.zip"] }],
+    "directories": { "output": "sortie", "buildResources": "." },
+    "icon": "icone.png",
+    "win": { "target": "nsis", "artifactName": "FrontOffice27-PC.exe" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Front Office 27",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

@@ -354,6 +354,8 @@
 ["Choix de 1er tour {0} (via {1})", "{0} 1st-round pick (via {1})"],
 ["Choix de 2e tour {0} (via {1})", "{0} 2nd-round pick (via {1})"],
 ["{0} ({1}) · ligue fictive", "{0} ({1}) · fictional league"],
+["Quitter le jeu", "Quit the game"],
+["pas de connexion internet", "no internet connection"],
 ["saison régulière", "regular season"],
 ["saison terminée", "season over"],
 ["Facile", "Easy"],
