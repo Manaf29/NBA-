@@ -13,6 +13,9 @@
       "channelUrl": "",
       "resetWhenUpdate": true,
       "appReadyTimeout": 15000
+    },
+    "CapacitorHttp": {
+      "enabled": true
     }
   }
 }

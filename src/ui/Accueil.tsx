@@ -1,6 +1,6 @@
-import { FenetrePro, PRIX_PRO, SAISONS_GRATUITES, estPro } from './Pro';
+import { FenetrePro, PRIX_PRO, SAISONS_GRATUITES, estCreateur, estPro, quitterModeCreateur } from './Pro';
 import { VersionJeu } from './MiseAJour';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { chargerJoueurs, EQUIPES_SOURCE } from '../moteur/donnees';
 import { appliquerAjustement, type Ajustements } from '../moteur/editeur';
 import { noteEquipe } from '../moteur/notes';
@@ -34,17 +34,6 @@ const PHASES: Record<string, string> = {
   intersaison: 'intersaison',
 };
 
-/** Mode créateur : l'éditeur de notes et le mode Commissaire, réservés au créateur du jeu. */
-const CLE_CREATEUR = 'fo27-createur';
-function lireCreateur(): boolean {
-  try {
-    if (new URLSearchParams(location.search).has('createur')) localStorage.setItem(CLE_CREATEUR, '1');
-    return localStorage.getItem(CLE_CREATEUR) === '1';
-  } catch {
-    return false;
-  }
-}
-
 /** Difficulté d'une franchise d'après sa note, du point de vue du GM qui arrive. */
 const DEFIS = {
   facile: { nom: 'Facile', couleur: 'var(--vert)', attente: 'Jouer le titre' },
@@ -74,7 +63,8 @@ function introDejaVue(): boolean {
 
 export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; erreur: string | null }) {
   const [ecran, setEcran] = useState<Ecran>(() => (introDejaVue() ? 'menu' : 'intro'));
-  const [createur, setCreateur] = useState(lireCreateur);
+  const [createur, setCreateur] = useState(estCreateur);
+  const [, setProVersion] = useState(0);
   const [parties, setParties] = useState<ResumePartie[]>([]);
   const [choix, setChoix] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(erreur);
@@ -95,7 +85,6 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
   const pro = estPro() || createur;
   const [nomCommissaire, setNomCommissaire] = useState('');
   const [pack, setPack] = useState(packActif());
-  const clicsLogo = useRef<number[]>([]);
 
   const equipesDepart = useMemo(() => {
     const eq: Equipe[] = EQUIPES_SOURCE.map((e) => ({ ...e }));
@@ -207,22 +196,6 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
     }
   };
 
-  // Cinq clics rapides sur le logo du menu : bascule le mode créateur (éditeur, Commissaire).
-  const clicLogo = () => {
-    const t = Date.now();
-    clicsLogo.current = [...clicsLogo.current.filter((x) => t - x < 2500), t];
-    if (clicsLogo.current.length < 5) return;
-    clicsLogo.current = [];
-    const v = !createur;
-    try {
-      if (v) localStorage.setItem(CLE_CREATEUR, '1');
-      else localStorage.removeItem(CLE_CREATEUR);
-    } catch {
-      // rien
-    }
-    setCreateur(v);
-  };
-
   if (ecran === 'intro') return <Intro onFin={() => setEcran('menu')} />;
   if (ecran === 'editeur') return <Editeur onRetour={() => setEcran('menu')} />;
   if (ecran === 'creation' && choix)
@@ -242,7 +215,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
     return (
       <div className="fo-ecran fo-menu">
         <header className="fo-entete">
-          <button className="fo-marque" onClick={clicLogo} title="Front Office 27">
+          <button className="fo-marque" title="Front Office 27">
             <span className="fo-monogramme">
               F<span>O</span>
             </span>
@@ -250,7 +223,19 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
               Front Office <b>27</b>
             </span>
           </button>
-          {createur && <span className="badge">Mode créateur</span>}
+          {createur && (
+            <button
+              className="badge"
+              title="Quitter le mode créateur sur cet appareil"
+              onClick={() => {
+                if (!window.confirm('Quitter le mode créateur sur cet appareil ?')) return;
+                quitterModeCreateur();
+                setCreateur(false);
+              }}
+            >
+              Mode créateur ✕
+            </button>
+          )}
         </header>
         {message && <div className="erreur fo-message">{message}</div>}
         <main className="fo-menu-corps">
@@ -401,6 +386,11 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
                   <small>{Object.keys(ajustements).length || ''}</small>
                 </button>
               )}
+              <button onClick={() => setFenetrePro('')}>
+                <Icone nom="credits" />
+                <span>Plan Pro</span>
+                <small>{pro ? 'Débloqué' : `${PRIX_PRO} · j’ai un code`}</small>
+              </button>
               <button onClick={() => setEcran('options')}>
                 <Icone nom="options" />
                 <span>Communauté</span>
@@ -415,7 +405,16 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
           </aside>
         </main>
         <VersionJeu />
-        {fenetrePro && <FenetrePro raison={fenetrePro} fermer={() => setFenetrePro(null)} />}
+        {fenetrePro !== null && (
+          <FenetrePro
+            raison={fenetrePro || undefined}
+            fermer={() => setFenetrePro(null)}
+            debloque={() => {
+              setCreateur(estCreateur());
+              setProVersion((v) => v + 1);
+            }}
+          />
+        )}
       </div>
     );
 

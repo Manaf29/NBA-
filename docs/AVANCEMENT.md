@@ -1294,5 +1294,14 @@ Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par 
 - Vestiaire : l’entretien s’ouvre dans une fenêtre, là où on est ; venir d’un « veut te voir » descend jusqu’au joueur et ouvre l’entretien.
 - Options d’équipe : plus rien n’est levé tout seul. Avant la free agency, une action obligatoire demande pour chaque joueur : lever l’option, refuser, ou lui proposer un nouveau contrat (ou laisser le staff décider). Les messages d’options disent clairement qui a décidé quoi. Testé.
 - Partie et Quitter déplacés en haut, à côté de la recherche ; Quitter demande confirmation (« Sauvegarder et quitter »).
-- Menu principal : Carrière GM gratuite 3 saisons ; Commissaire et Expansion draft affichés avec leur prix (plan Pro, débloqué pour toujours). Au-delà de 3 saisons, « Lancer la saison » ouvre la fenêtre du plan Pro. Prix provisoire 3,99 € (constante `PRIX_PRO` dans `src/ui/Pro.tsx`). Le paiement n’est pas encore branché ; le mode créateur débloque tout pour les tests.
+- Menu principal : Carrière GM gratuite 4 saisons (passé de 3 à 4 à la demande de Manaf) ; Commissaire et Expansion draft affichés avec leur prix (plan Pro, débloqué pour toujours). Au-delà de 3 saisons, « Lancer la saison » ouvre la fenêtre du plan Pro. Prix provisoire 3,99 € (constante `PRIX_PRO` dans `src/ui/Pro.tsx`).
 - Crédits : « Un jeu de Manaf ». « Options » devient « Communauté » (Reddit, Discord à venir, packs de données).
+
+## Paiement du plan Pro : Lemon Squeezy (23 décembre 2026)
+
+- Choix de Manaf : Lemon Squeezy (revendeur officiel : encaisse partout, gère la TVA européenne, envoie un code de licence par e-mail).
+- Dans le jeu (`src/ui/Pro.tsx`) : « Acheter le plan Pro » ouvre la page de paiement ; le joueur colle le code reçu, le jeu l’active en ligne (API des licences Lemon Squeezy) et vérifie qu’il vient de notre boutique et de notre produit. Le Pro reste ensuite débloqué hors ligne ; une vérification discrète par semaine retire un code remboursé ou désactivé.
+- À remplir quand le compte existe : `LEMON.lienAchat`, `LEMON.storeId`, `LEMON.productId`. Tant que le lien est vide, le bouton d’achat affiche « le paiement ouvre très bientôt » (le champ code reste là).
+- Android : `CapacitorHttp` activé pour que l’appel au serveur de licences passe dans l’appli.
+- Mode créateur : plus de 5 clics sur le logo ni de `?createur` dans l’adresse. Il s’active avec un code créateur tapé dans « Plan Pro » (seule son empreinte est dans le jeu) ; le badge « Mode créateur ✕ » permet de le quitter.
+- Non testé ici : l’activation d’un vrai code (le serveur Lemon Squeezy n’est pas joignable depuis l’environnement de développement, et le compte n’existe pas encore).

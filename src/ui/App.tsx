@@ -71,7 +71,7 @@ import { TableauDeBord } from './pages/TableauDeBord';
 import { InternationalVue } from './pages/InternationalVue';
 import { GLeagueVue } from './pages/GLeagueVue';
 import { Fenetre } from './panneau';
-import { FenetrePro, SAISONS_GRATUITES, saisonVerrouillee } from './Pro';
+import { FenetrePro, SAISONS_GRATUITES, saisonVerrouillee, verifierLicence } from './Pro';
 import { MonCalendrier } from './pages/MonCalendrier';
 import { Magazine } from './pages/Magazine';
 import { Sauvegardes } from './pages/Sauvegardes';
@@ -288,6 +288,10 @@ export function App() {
   const [arret, setArret] = useState<Arret | null>(null);
   const [confirmQuitter, setConfirmQuitter] = useState(false);
   const [fenetrePro, setFenetrePro] = useState(false);
+  // Licence Pro : vérification discrète au lancement (un code remboursé est retiré ; hors ligne, rien ne change).
+  useEffect(() => {
+    void verifierLicence();
+  }, []);
   /** Grand moment annoncé en plein écran (All-Star, playoffs, Finales). */
   const [annonce, setAnnonce] = useState<Annonce | null>(null);
   // Partie chargée pile sur un grand moment pas encore annoncé : on l'annonce tout de suite.

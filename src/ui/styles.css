@@ -7367,3 +7367,23 @@ button.fil-match:hover {
 .fo-lien-communaute small {
   color: var(--texte-2);
 }
+.pro-acheter {
+  width: 100%;
+  padding: 12px;
+  font-size: 15px;
+  margin: 6px 0 14px;
+}
+.pro-code {
+  border-top: 1px solid #1e2630;
+  padding-top: 12px;
+}
+.pro-code input {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.05em;
+}
+.fo-entete .badge {
+  cursor: pointer;
+  border: 0;
+}
