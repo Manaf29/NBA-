@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 import { describe, expect, it } from 'vitest';
 import { finances } from './proprio';
 import { offresNaming, refuserNaming, signerNaming, coutNouvelleSalle, demanderDemenagement, lancerNouvelleSalle, lancerRenovation, salleDe } from './salles';
@@ -17,12 +18,12 @@ const saisonSuivante = async (l: Ligue) => {
 
 describe('salles et billetterie', () => {
   it('chaque club joue dans sa vraie salle', () => {
-    expect(salleDe(ligue, 'LAL').nom).toBe('Crypto.com Arena');
-    expect(salleDe(ligue, 'NYK').nom).toBe('Madison Square Garden');
+    expect(salleDe(ligue, 'LAL').nom).toBe('Kryptos Arena');
+    expect(salleDe(ligue, 'NYK').nom).toBe('Midtown Square Garden');
     expect(salleDe(ligue, 'GSW').capacite).toBe(18064);
   });
 
-  it('affluence proche de la NBA : ~90-97 % en moyenne, toujours sous la capacité', () => {
+  it(`affluence proche de la ${LIGUE} : ~90-97 % en moyenne, toujours sous la capacité`, () => {
     let spect = 0;
     let places = 0;
     for (const e of ligue.equipes) {
@@ -45,12 +46,12 @@ describe('salles et billetterie', () => {
       expect(f.billetterie).toBeGreaterThan(50e6);
       expect(f.billetterie).toBeLessThan(300e6);
       expect(f.revenus).toBeGreaterThan(210e6);
-      // Un gros marché qui va loin en playoffs (matchs à domicile en plus) peut dépasser 520 M$ (vrais Warriors : bien plus).
+      // Un gros marché qui va loin en playoffs (matchs à domicile en plus) peut dépasser 520 M$ (vrais Warriorz : bien plus).
       expect(f.revenus).toBeLessThan(560e6);
     }
   });
 
-  it('projets : rénovation, nouvelle salle avec vote, déménagement voté par la NBA', async () => {
+  it(`projets : rénovation, nouvelle salle avec vote, déménagement voté par la ${LIGUE}`, async () => {
     const l: Ligue = structuredClone(ligue);
     l.proprio!.confiance = 90;
     l.proprio!.personnalite = 'flambeur';
@@ -62,14 +63,14 @@ describe('salles et billetterie', () => {
     expect(salleDe(l, 'MEM').etat).toBeGreaterThan(90);
     expect(coutNouvelleSalle(l, 18000, 'centre')).toBeGreaterThan(1e9);
     // Juste après des travaux, le proprio ne paie pas une salle neuve ; avec une salle usée, si.
-    expect(lancerNouvelleSalle(l, { nom: 'Grizzlies Arena', capacite: 18500, emplacement: 'centre', partPublique: 0, naming: 0 }).ok).toBe(false);
+    expect(lancerNouvelleSalle(l, { nom: 'Grizzliez Arena', capacite: 18500, emplacement: 'centre', partPublique: 0, naming: 0 }).ok).toBe(false);
     Object.assign(salleDe(l, 'MEM'), { etat: 35, standing: 2 });
     l.proprio!.confiance = 90;
-    const n = lancerNouvelleSalle(l, { nom: 'Grizzlies Arena', capacite: 18500, emplacement: 'centre', partPublique: 0, naming: 0 });
+    const n = lancerNouvelleSalle(l, { nom: 'Grizzliez Arena', capacite: 18500, emplacement: 'centre', partPublique: 0, naming: 0 });
     expect(n.ok).toBe(true);
     for (let k = 0; k < 3; k++) await saisonSuivante(l);
-    expect(salleDe(l, 'MEM').nom).toBe('Grizzlies Arena');
-    expect(salleDe(l, 'MEM').anciennes[0].nom).toBe('FedExForum');
+    expect(salleDe(l, 'MEM').nom).toBe('Grizzliez Arena');
+    expect(salleDe(l, 'MEM').anciennes[0].nom).toBe('FastShip Forum');
     // Déménagement : la demande part, la NBA tranche à l'intersaison.
     const d = demanderDemenagement(l, 'Kansas City', true);
     if (d.ok) {
@@ -85,7 +86,7 @@ describe('droits de nom', () => {
   it('le sponsor réel court, puis le marketing apporte des offres ; on signe ou on refuse', () => {
     const l: Ligue = structuredClone(ligue);
     const s = salleDe(l, 'MEM');
-    expect(s.contratNaming?.sponsor).toBe('FedExForum');
+    expect(s.contratNaming?.sponsor).toBe('FastShip');
     s.contratNaming!.jusqua = l.saison; // dernière saison du contrat
     const offres = offresNaming(l);
     expect(offres.length).toBe(4);

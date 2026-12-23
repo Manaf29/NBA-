@@ -1,3 +1,4 @@
+import { LIGUE, LIGUE_DEV } from '../../moteur/marque';
 import {
   EXPLICATION_ENTRAINEMENT,
   LIBELLE_FOCUS,
@@ -37,9 +38,9 @@ export function EntrainementVue() {
     <div style={{ display: 'grid', gap: 16 }}>
       <Carte titre="Délégation des matchs">
         <p className="sous-titre">
-          <strong>Je dirige</strong> : ta tactique s’applique telle quelle, avec ton sens tactique ({tactiqueCoach}). <strong>Je délègue</strong> :
-          tes assistants (note moyenne {Math.round(assistants)}) appliquent ta tactique et l’ajustent à l’adversaire ; leur note décide de la qualité
-          de leurs choix.
+          <strong>Je dirige</strong> : ta tactique s’applique telle quelle, avec ton sens tactique ({tactiqueCoach}). <strong>Je délègue</strong> : tes
+          assistants (note moyenne {Math.round(assistants)}) appliquent ta tactique et l’ajustent à l’adversaire ; leur note décide de la qualité de leurs
+          choix.
         </p>
         <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
           <label className="champ-tactique">
@@ -66,13 +67,17 @@ export function EntrainementVue() {
             </label>
           )}
         </div>
-        {e.dernierAjustement && <div className="succes" style={{ marginTop: 8 }}>{e.dernierAjustement.texte}</div>}
+        {e.dernierAjustement && (
+          <div className="succes" style={{ marginTop: 8 }}>
+            {e.dernierAjustement.texte}
+          </div>
+        )}
       </Carte>
 
       <Carte titre="Entraînement">
         <p className="sous-titre">
-          Les jours sans match, ton équipe s’entraîne. L’intensité joue sur la forme, les blessures et la progression à l’intersaison ; le thème
-          oriente les progrès.
+          Les jours sans match, ton équipe s’entraîne. L’intensité joue sur la forme, les blessures et la progression à l’intersaison ; le thème oriente les
+          progrès.
         </p>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '6px 0' }}>
           <input type="checkbox" checked={e.plan.delegue} onChange={(ev) => changer(() => (e.plan.delegue = ev.target.checked))} />
@@ -134,11 +139,11 @@ export function EntrainementVue() {
         )}
       </Carte>
 
-      <Carte titre="G-League">
+      <Carte titre={`${LIGUE_DEV}`}>
         <p className="sous-titre">
-          Envoie tes jeunes (3 saisons ou moins, ou contrat two-way) jouer en G-League : ils ne jouent plus en NBA mais enchaînent les minutes et
-          progressent avec ton coach G-League ({noteStaff(ligue, moi, 'coachGLeague')}) et son assistant ({noteStaff(ligue, moi, 'assistantGLeague')}).
-          Tout le monde rentre à l’intersaison.
+          Envoie tes jeunes (3 saisons ou moins, ou contrat two-way) jouer en {LIGUE_DEV} : ils ne jouent plus en {LIGUE} mais enchaînent les minutes et
+          progressent avec ton coach {LIGUE_DEV} ({noteStaff(ligue, moi, 'coachGLeague')}) et son assistant ({noteStaff(ligue, moi, 'assistantGLeague')}). Tout
+          le monde rentre à l’intersaison.
         </p>
         {jeunes.length === 0 ? (
           <p className="sous-titre">Aucun joueur éligible.</p>
@@ -150,7 +155,7 @@ export function EntrainementVue() {
                   <th className="gauche">Joueur</th>
                   <th>Âge</th>
                   <th>Note</th>
-                  <th>Min/m NBA</th>
+                  <th>Min/m {LIGUE}</th>
                   <th className="gauche">Statut</th>
                   <th />
                 </tr>
@@ -170,14 +175,14 @@ export function EntrainementVue() {
                       <td>{s && s.mj ? f1(moyennes(s).min) : '–'}</td>
                       <td className="gauche">
                         {j.gLeague ? (
-                          <span className={`badge ${bonusGLeague(ligue, j) > 0 ? 'vert' : 'rouge'}`}>En G-League</span>
+                          <span className={`badge ${bonusGLeague(ligue, j) > 0 ? 'vert' : 'rouge'}`}>En {LIGUE_DEV}</span>
                         ) : (
-                          <span className="sous-titre">{j.contrat?.type === 'twoWay' ? 'Two-way, avec l’équipe NBA' : 'Avec l’équipe NBA'}</span>
+                          <span className="sous-titre">{j.contrat?.type === 'twoWay' ? `Two-way, avec l’équipe ${LIGUE}` : `Avec l’équipe ${LIGUE}`}</span>
                         )}
                       </td>
                       <td>
                         <button className="btn" onClick={() => changer(() => basculerGLeague(ligue, j.id))}>
-                          {j.gLeague ? 'Rappeler' : 'Envoyer en G-League'}
+                          {j.gLeague ? 'Rappeler' : `Envoyer en ${LIGUE_DEV}`}
                         </button>
                       </td>
                     </tr>

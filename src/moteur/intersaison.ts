@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Intersaison : retraites, fins de contrat, prolongations et marché des agents libres.
 // Les équipes de l'IA décident selon la valeur du joueur, son coût, leurs besoins et leur masse salariale.
 
@@ -49,12 +50,12 @@ export function noter(ligue: Ligue, t: Omit<Transaction, 'saison'>) {
 /** Retraites : l'âge, le niveau et l'envie décident. Un vieux joueur encore très fort continue. */
 /** Longévité propre à chaque joueur (corps, hygiène de vie, envie) : de −2,5 à +3 ans ; les légendes en plus. */
 const LONGEVITE_CONNUE: Record<string, number> = {
-  'lebron-james': 3,
-  'stephen-curry': 3,
-  'kevin-durant': 2,
-  'al-horford': 2,
+  'lebrun-jaymes': 3,
+  'stefan-kurry': 3,
+  'kevyn-durrant': 2,
+  'al-horforde': 2,
   'chris-paul': 1,
-  'mike-conley': 1,
+  'mike-connely': 1,
 };
 export function longevite(j: Pick<Joueur, 'id'>): number {
   return LONGEVITE_CONNUE[j.id] ?? bruitStable(j.id, 'longevite') * 2.75 + 0.25;
@@ -163,7 +164,7 @@ export function annoncerRetraitesEte(ligue: Ligue, liste: Retraite[], departs: T
   ];
   if (departs.length) {
     corps.push(
-      `Ils quittent la NBA : ${departs.length} agent${departs.length > 1 ? 's' : ''} libre${departs.length > 1 ? 's' : ''} partent jouer à l'étranger.`,
+      `Ils quittent la ${LIGUE} : ${departs.length} agent${departs.length > 1 ? 's' : ''} libre${departs.length > 1 ? 's' : ''} partent jouer à l'étranger.`,
     );
     corps.push(...departs.slice(0, 25).map((d) => d.texte));
   }
@@ -173,7 +174,7 @@ export function annoncerRetraitesEte(ligue: Ligue, liste: Retraite[], departs: T
       type: 'article',
       titre: liste.length
         ? `Ils raccrochent : ${liste.length} retraite${liste.length > 1 ? 's' : ''} cet été${grands.length ? `, dont ${grands[0]}` : ''}`
-        : `Ils quittent la NBA : ${departs.length} départs à l'étranger`,
+        : `Ils quittent la ${LIGUE} : ${departs.length} départs à l'étranger`,
       texte: corps[0],
       corps,
       equipes: [...new Set(liste.map((r) => r.equipeId).filter((id) => id && id !== AGENT_LIBRE))],
@@ -415,7 +416,7 @@ export function departsEtranger(ligue: Ligue, rng: Aleatoire, exclure: (j: Joueu
     const p = j.general < 60 ? 0.85 : j.general < 64 ? 0.6 : j.general < 68 ? 0.25 : 0.05;
     if (rng.chance(p)) {
       const ou = DESTINATIONS_ETRANGER[rng.entier(0, DESTINATIONS_ETRANGER.length - 1)];
-      noter(ligue, { type: 'depart', joueurId: j.id, nom: j.nom, equipeId: AGENT_LIBRE, texte: `${j.nom} quitte la NBA pour jouer ${ou}.` });
+      noter(ligue, { type: 'depart', joueurId: j.id, nom: j.nom, equipeId: AGENT_LIBRE, texte: `${j.nom} quitte la ${LIGUE} pour jouer ${ou}.` });
       envoyerEtranger(ligue, j, rng, ou);
     }
   }
@@ -453,7 +454,7 @@ export function retoursEtranger(ligue: Ligue, rng: Aleatoire, evoluer: (j: Joueu
         joueurId: id,
         nom: j.nom,
         equipeId: AGENT_LIBRE,
-        texte: `${j.nom} revient d'un passage ${e.ou} et cherche un contrat NBA.`,
+        texte: `${j.nom} revient d'un passage ${e.ou} et cherche un contrat ${LIGUE}.`,
       });
     }
   }

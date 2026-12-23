@@ -1,3 +1,4 @@
+import { LIGUE, LIGUE_DEV } from '../moteur/marque';
 import { formaterMillions, seuilsCap, valeurMarche } from '../moteur/contrats';
 import { nomSaison } from '../moteur/saison';
 import type { Joueur } from '../moteur/types';
@@ -19,8 +20,8 @@ const TYPE: Record<string, { nom: string; texte: string }> = {
   rookie: { nom: 'Contrat rookie', texte: 'Échelle des salaires des choix de draft. À la fin, le club peut le prolonger avant qu’il soit libre.' },
   standard: { nom: 'Contrat standard', texte: 'Négocié librement entre le joueur et le club.' },
   max: { nom: 'Contrat max', texte: 'Le salaire le plus haut autorisé (25 à 35 % du plafond selon l’ancienneté).' },
-  minimum: { nom: 'Contrat minimum', texte: 'Le salaire le plus bas autorisé pour un joueur NBA.' },
-  twoWay: { nom: 'Contrat two-way', texte: 'Partagé entre la NBA et la G League ; ne compte pas dans la masse salariale.' },
+  minimum: { nom: 'Contrat minimum', texte: `Le salaire le plus bas autorisé pour un joueur ${LIGUE}.` },
+  twoWay: { nom: 'Contrat two-way', texte: `Partagé entre la ${LIGUE} et la ${LIGUE_DEV} ; ne compte pas dans la masse salariale.` },
 };
 
 /** Contrat détaillé : salaire année par année, options, statut à la fin du contrat. */

@@ -1,3 +1,4 @@
+import { LIGUE } from '../../moteur/marque';
 // Mode Commissaire : l'expansion pilotée (Seattle, Las Vegas) et les ligues internationales (NBA Europe, NBA Africa).
 import { useState } from 'react';
 import { equipesExpansion, type IdentiteVegas } from '../../moteur/expansion';
@@ -180,7 +181,7 @@ export function ExpansionSiege() {
             </button>
           </div>
           <p className="sous-titre">
-            Seattle reprend le nom des SuperSonics.{' '}
+            Seattle reprend le nom des SuperSoniks.{' '}
             {p.versEst ? `${p.versEst === 'MEM' ? 'Memphis' : 'Minnesota'} passera à l’Est.` : 'Le réalignement des conférences reste à trancher (dossiers).'}
           </p>
           {msg && <p className="siege-bilan">{msg}</p>}
@@ -271,12 +272,12 @@ function Consultations({ li }: { li: LigueInter }) {
           </label>
           {dev ? (
             <label className="champ-tactique">
-              <span>Investissement NBA par club et par an</span>
+              <span>Investissement {LIGUE} par club et par an</span>
               {choix('investissement', cfg.investissements ?? [], (x) => `${x} M$`)}
             </label>
           ) : (
             <label className="champ-tactique">
-              <span>Part des revenus pour la NBA</span>
+              <span>Part des revenus pour la {LIGUE}</span>
               {choix('partage', cfg.partages, (x) => `${x} %`)}
             </label>
           )}
@@ -287,14 +288,14 @@ function Consultations({ li }: { li: LigueInter }) {
         </div>
         {dev ? (
           <p className="sous-titre">
-            Ici, la NBA ne cherche pas à gagner de l’argent : elle investit. Chaque million par club finance l’académie, la salle et la diffusion des matchs.
-            Plus l’investissement est fort, plus les clubs modestes sont partants, plus ils gagnent en visibilité et en revenus, et plus les académies révèlent
-            de talents. Le droit d’entrée reste symbolique.
+            Ici, la {LIGUE} ne cherche pas à gagner de l’argent : elle investit. Chaque million par club finance l’académie, la salle et la diffusion des
+            matchs. Plus l’investissement est fort, plus les clubs modestes sont partants, plus ils gagnent en visibilité et en revenus, et plus les académies
+            révèlent de talents. Le droit d’entrée reste symbolique.
           </p>
         ) : (
           <p className="sous-titre">
-            Un droit d’entrée élevé rapporte aux propriétaires NBA mais écarte les clubs modestes ; une grosse part pour la NBA rapporte chaque année mais
-            froisse les hommes d’affaires ; les grands clubs historiques veulent des places permanentes.
+            Un droit d’entrée élevé rapporte aux propriétaires {LIGUE} mais écarte les clubs modestes ; une grosse part pour la {LIGUE} rapporte chaque année
+            mais froisse les hommes d’affaires ; les grands clubs historiques veulent des places permanentes.
           </p>
         )}
       </Carte>
@@ -370,7 +371,7 @@ function LigueActive({ li }: { li: LigueInter }) {
         {dev ? (
           <>
             <div className="siege-indicateur">
-              <div className="sous-titre">🤲 Investissement de la NBA</div>
+              <div className="sous-titre">🤲 Investissement de la {LIGUE}</div>
               <div className="siege-valeur">{membres.length * (li.conditions.investissement ?? 3)} M$</div>
               <div className="sous-titre">par an · {li.conditions.investissement ?? 3} M$ par club</div>
             </div>
@@ -382,12 +383,14 @@ function LigueActive({ li }: { li: LigueInter }) {
             <div className="siege-indicateur">
               <div className="sous-titre">🎓 Académies</div>
               <div className="siege-valeur">{li.academie?.formes ?? 0}</div>
-              <div className="sous-titre">jeunes formés · {li.academie?.reperes ?? 0} repérés par la NBA</div>
+              <div className="sous-titre">
+                jeunes formés · {li.academie?.reperes ?? 0} repérés par la {LIGUE}
+              </div>
             </div>
           </>
         ) : (
           <div className="siege-indicateur">
-            <div className="sous-titre">💵 Revenus pour la NBA</div>
+            <div className="sous-titre">💵 Revenus pour la {LIGUE}</div>
             <div className="siege-valeur">{li.revenus} M$</div>
             <div className="sous-titre">par an · {li.conditions.partage} % des revenus</div>
           </div>
@@ -524,7 +527,7 @@ function LigueActive({ li }: { li: LigueInter }) {
             {[...li.palmares].reverse().map((p) => (
               <li key={p.saison}>
                 {nomSaison(p.saison)} : <strong>{nomClub(li, p.champion)}</strong> (finale contre {nomClub(li, p.finaliste)}) ·{' '}
-                {dev ? `${-p.revenus} M$ investis par la NBA` : `${p.revenus} M$ pour la NBA`}
+                {dev ? `${-p.revenus} M$ investis par la ${LIGUE}` : `${p.revenus} M$ pour la ${LIGUE}`}
               </li>
             ))}
           </ul>
@@ -555,14 +558,14 @@ export function LiguesInter() {
         <Carte titre={`${cfg.icone} ${cfg.nom} : le projet`}>
           {onglet === 'europe' ? (
             <p>
-              Une ligue européenne de la NBA, avec les plus grands clubs (Real Madrid, Fenerbahçe, Olympiacos…) et de nouvelles franchises à Londres, Manchester
-              ou Rome. Il faudra convaincre leurs propriétaires de quitter l’EuroLeague.
+              Une ligue européenne de la {LIGUE}, avec les plus grands clubs (Madrid Royal, Istanbul Kadıköy, Le Pirée BC…) et de nouvelles franchises à
+              Londres, Manchester ou Rome. Il faudra convaincre leurs propriétaires de quitter la ligue européenne actuelle.
             </p>
           ) : (
             <p>
               Un projet de développement, pas une affaire d’argent : une académie dans chaque club, des salles, la diffusion des matchs pour donner de la
-              visibilité aux clubs et aux joueurs, et des clubs qui gagnent enfin leur vie. Avec les clubs historiques (Petro de Luanda, Al Ahly, AS Douanes…)
-              et de nouvelles franchises à Lagos, Nairobi, Lomé, Kinshasa, Accra ou Johannesburg.
+              visibilité aux clubs et aux joueurs, et des clubs qui gagnent enfin leur vie. Avec les clubs historiques (Luanda BC, Le Caire BC, AS Douanes…) et
+              de nouvelles franchises à Lagos, Nairobi, Lomé, Kinshasa, Accra ou Johannesburg.
             </p>
           )}
           <p className="sous-titre">

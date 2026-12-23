@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Droits TV (mode Commissaire), comme en vrai : aux États-Unis, trois diffuseurs nationaux se partagent les matchs
 // (ESPN/ABC, NBC/Peacock, Prime Video : l'accord de 11 ans signé en 2024, 76 milliards de dollars, jusqu'en 2036),
 // chacun avec ses soirées, ses affiches de Noël, ses tours de playoffs. À l'étranger, un contrat par marché (Chine,
@@ -46,15 +47,15 @@ export interface Diffuseur {
 export const DIFFUSEURS: Diffuseur[] = [
   {
     id: 'espn',
-    nom: 'ESPN / ABC (Disney)',
+    nom: 'Hoop Network / ABN (groupe Magicland)',
     icone: '🔴',
     type: 'tv',
     marches: ['us'],
     puissance: 95,
     portee: 1,
-    chaine: 'ESPN',
+    chaine: 'Hoop Network',
     chainePremium: 'ABC',
-    chaineStreaming: 'ESPN+',
+    chaineStreaming: 'Hoop+',
   },
   {
     id: 'nbc',
@@ -70,54 +71,54 @@ export const DIFFUSEURS: Diffuseur[] = [
   },
   {
     id: 'amazon',
-    nom: 'Prime Video (Amazon)',
+    nom: 'StreamBox (groupe Nile)',
     icone: '📦',
     type: 'streaming',
     marches: ['us', 'royaumeuni', 'france', 'europe', 'japon', 'bresil', 'inde'],
     puissance: 98,
     portee: 0.85,
-    chaine: 'Prime Video',
+    chaine: 'StreamBox',
   },
   {
     id: 'tnt',
-    nom: 'TNT Sports (Warner)',
+    nom: 'Titan Sports (groupe Brothers)',
     icone: '🟦',
     type: 'tv',
     marches: ['us', 'royaumeuni'],
     puissance: 70,
     portee: 0.95,
-    chaine: 'TNT',
+    chaine: 'Titan Sports',
     chaineStreaming: 'Max',
   },
   {
     id: 'netflix',
-    nom: 'Netflix',
+    nom: 'ScreenFlow',
     icone: '🎬',
     type: 'streaming',
     marches: ['us', 'canada', 'france', 'royaumeuni', 'europe', 'bresil', 'amlat', 'inde'],
     puissance: 92,
     portee: 0.9,
-    chaine: 'Netflix',
+    chaine: 'ScreenFlow',
   },
   {
     id: 'youtube',
-    nom: 'YouTube (Google)',
+    nom: 'ClipTube (groupe Search)',
     icone: '▶️',
     type: 'streaming',
     marches: ['us', 'inde', 'afrique', 'philippines', 'bresil'],
     puissance: 88,
     portee: 0.8,
-    chaine: 'YouTube',
+    chaine: 'ClipTube',
   },
   {
     id: 'apple',
-    nom: 'Apple TV',
+    nom: 'Orchard TV',
     icone: '🍎',
     type: 'streaming',
     marches: ['us', 'canada', 'royaumeuni', 'australie'],
     puissance: 90,
     portee: 0.6,
-    chaine: 'Apple TV',
+    chaine: 'Orchard TV',
   },
   {
     id: 'cbs',
@@ -143,17 +144,17 @@ export const DIFFUSEURS: Diffuseur[] = [
     chainePremium: 'FOX',
     chaineStreaming: 'Fox One',
   },
-  { id: 'tencent', nom: 'Tencent Video', icone: '🐧', type: 'streaming', marches: ['chine'], puissance: 85, portee: 0, chaine: 'Tencent' },
+  { id: 'tencent', nom: 'Dragon Video', icone: '🐧', type: 'streaming', marches: ['chine'], puissance: 85, portee: 0, chaine: 'Dragon Video' },
   { id: 'migu', nom: 'Migu (China Mobile)', icone: '📱', type: 'streaming', marches: ['chine'], puissance: 72, portee: 0, chaine: 'Migu' },
   { id: 'cctv', nom: 'CCTV-5', icone: '📺', type: 'tv', marches: ['chine'], puissance: 60, portee: 0, chaine: 'CCTV-5' },
   { id: 'rogers', nom: 'Sportsnet (Rogers)', icone: '🍁', type: 'tv', marches: ['canada'], puissance: 70, portee: 0, chaine: 'Sportsnet' },
   { id: 'tsn', nom: 'TSN (Bell)', icone: '🇨🇦', type: 'tv', marches: ['canada'], puissance: 66, portee: 0, chaine: 'TSN' },
-  { id: 'bein', nom: 'beIN Sports', icone: '🟣', type: 'tv', marches: ['france', 'moyenorient', 'afrique'], puissance: 62, portee: 0, chaine: 'beIN Sports' },
-  { id: 'canalplus', nom: 'Canal+', icone: '⚫', type: 'tv', marches: ['france', 'afrique'], puissance: 64, portee: 0, chaine: 'Canal+' },
-  { id: 'sky', nom: 'Sky Sports', icone: '🔵', type: 'tv', marches: ['royaumeuni', 'europe'], puissance: 72, portee: 0, chaine: 'Sky Sports' },
-  { id: 'dazn', nom: 'DAZN', icone: '🥊', type: 'streaming', marches: ['europe', 'japon', 'bresil', 'canada'], puissance: 66, portee: 0, chaine: 'DAZN' },
+  { id: 'bein', nom: 'Crescent Sports', icone: '🟣', type: 'tv', marches: ['france', 'moyenorient', 'afrique'], puissance: 62, portee: 0, chaine: 'Crescent Sports' },
+  { id: 'canalplus', nom: 'Hexagone Sport', icone: '⚫', type: 'tv', marches: ['france', 'afrique'], puissance: 64, portee: 0, chaine: 'Hexagone Sport' },
+  { id: 'sky', nom: 'Isles Sports', icone: '🔵', type: 'tv', marches: ['royaumeuni', 'europe'], puissance: 72, portee: 0, chaine: 'Isles Sports' },
+  { id: 'dazn', nom: 'Arena Stream', icone: '🥊', type: 'streaming', marches: ['europe', 'japon', 'bresil', 'canada'], puissance: 66, portee: 0, chaine: 'Arena Stream' },
   { id: 'rakuten', nom: 'Rakuten', icone: '🗾', type: 'streaming', marches: ['japon'], puissance: 62, portee: 0, chaine: 'Rakuten TV' },
-  { id: 'espnint', nom: 'ESPN International', icone: '🌎', type: 'tv', marches: ['amlat', 'bresil', 'australie'], puissance: 68, portee: 0, chaine: 'ESPN' },
+  { id: 'espnint', nom: 'Hoop Network International', icone: '🌎', type: 'tv', marches: ['amlat', 'bresil', 'australie'], puissance: 68, portee: 0, chaine: 'Hoop Network' },
   { id: 'supersport', nom: 'SuperSport', icone: '🦁', type: 'tv', marches: ['afrique'], puissance: 46, portee: 0, chaine: 'SuperSport' },
   { id: 'startimes', nom: 'StarTimes', icone: '⭐', type: 'tv', marches: ['afrique'], puissance: 40, portee: 0, chaine: 'StarTimes' },
   { id: 'jiostar', nom: 'JioStar', icone: '🇮🇳', type: 'streaming', marches: ['inde'], puissance: 74, portee: 0, chaine: 'JioHotstar' },
@@ -194,7 +195,7 @@ export interface Grille {
 export interface ContratTV {
   id: string;
   marche: Marche;
-  /** nom du lot (« Lot A : ESPN/ABC », « France »…) */
+  /** nom du lot (« Lot A : Hoop Network/ABN », « France »…) */
   lot: string;
   diffuseur: string;
   /** M$ par an (cette saison) */
@@ -263,7 +264,7 @@ function contratsInitiaux(saison: number): ContratTV[] {
     c({
       id: 'us-a',
       marche: 'us',
-      lot: 'Lot A — ESPN / ABC',
+      lot: 'Lot A — Hoop Network / ABN',
       diffuseur: 'espn',
       montant: 2600,
       fin: 2028,
@@ -295,7 +296,7 @@ function contratsInitiaux(saison: number): ContratTV[] {
     c({
       id: 'us-c',
       marche: 'us',
-      lot: 'Lot C — Prime Video',
+      lot: 'Lot C — StreamBox',
       diffuseur: 'amazon',
       montant: 1800,
       fin: 2028,
@@ -628,7 +629,7 @@ export function lancerAppelOffres(ligue: Ligue, marche: Marche, contratId?: stri
       titre: `📺 Droits TV ${MARCHES[marche].drapeau} ${nom} : ${tour > 1 ? `les enchères relancées (tour ${tour})` : 'les offres sont arrivées'}`,
       texte: contrat
         ? `Le contrat de ${diffuseur(contrat.diffuseur).nom} (${contrat.montant.toLocaleString('fr-FR')} M$/an) se termine après la saison ${contrat.fin}. ${offres.length} diffuseur(s) ont fait une offre. Le nouveau contrat démarrera à la fin de l’actuel.`
-        : `Personne ne diffuse la NBA en ${MARCHES[marche].nom} en dehors du League Pass. ${offres.length} diffuseur(s) ont répondu à l’appel d’offres ; le contrat démarrerait tout de suite.`,
+        : `Personne ne diffuse la ${LIGUE} en ${MARCHES[marche].nom} en dehors du League Pass. ${offres.length} diffuseur(s) ont répondu à l’appel d’offres ; le contrat démarrerait tout de suite.`,
       echeance: instantDe(ligue) + 14,
       options: optionsOffres(marche, contrat, offres, tour),
     },
@@ -678,8 +679,8 @@ export function appliquerActionTV(ligue: Ligue, siege: Siege, a: ActionTV): stri
       tv.contrats = tv.contrats.filter((x) => x.id !== c.id);
       tv.contrats.push(c);
       siege.revenus += a.montant;
-      annoncer(ligue, `${d.nom} signe pour diffuser la NBA (${a.lot})`, a.montant, ligue.saison, c.fin);
-      return `${d.nom} diffuse la NBA dès maintenant : +${a.montant} M$/an jusqu’en ${c.fin}.`;
+      annoncer(ligue, `${d.nom} signe pour diffuser la ${LIGUE} (${a.lot})`, a.montant, ligue.saison, c.fin);
+      return `${d.nom} diffuse la ${LIGUE} dès maintenant : +${a.montant} M$/an jusqu’en ${c.fin}.`;
     }
     case 'relance': {
       lancerAppelOffres(ligue, a.marche, a.contrat, a.tour, a.offres);
@@ -710,7 +711,7 @@ export function appliquerActionTV(ligue: Ligue, siege: Siege, a: ActionTV): stri
       c.fin += a.annees;
       siege.revenus += gain;
       c.satisfaction = Math.min(100, c.satisfaction + 5);
-      annoncer(ligue, `${diffuseur(c.diffuseur).nom} prolonge son contrat avec la NBA`, a.montant, ligue.saison, c.fin);
+      annoncer(ligue, `${diffuseur(c.diffuseur).nom} prolonge son contrat avec la ${LIGUE}`, a.montant, ligue.saison, c.fin);
       return `${diffuseur(c.diffuseur).nom} : ${a.montant.toLocaleString('fr-FR')} M$/an jusqu’en ${c.fin}.`;
     }
     case 'satisfaction': {
@@ -886,7 +887,7 @@ export function finSaisonTV(ligue: Ligue): string[] {
       notifier(ligue, {
         cat: 'siege',
         titre: `📺 ${d.nom} active sa clause de sortie !`,
-        texte: `Furieux des audiences, ${d.nom} quittera la NBA après la saison ${c.fin}. Il faudra trouver un nouveau diffuseur pour le ${c.lot}.`,
+        texte: `Furieux des audiences, ${d.nom} quittera la ${LIGUE} après la saison ${c.fin}. Il faudra trouver un nouveau diffuseur pour le ${c.lot}.`,
         page: 'droitstv',
       });
       siege.indicateurs.proprios = Math.max(0, siege.indicateurs.proprios - 4);
@@ -894,7 +895,7 @@ export function finSaisonTV(ligue: Ligue): string[] {
         type: 'evenement',
         equipes: [],
         joueurs: [],
-        titre: `📺 ${d.nom} va quitter la NBA`,
+        titre: `📺 ${d.nom} va quitter la ${LIGUE}`,
         texte: `Le diffuseur active sa clause de sortie après des audiences décevantes.`,
         importance: 3,
       });

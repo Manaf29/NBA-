@@ -1,3 +1,4 @@
+import { LIGUE } from '../../moteur/marque';
 import { useState } from 'react';
 import {
   candidatsVoteCoach,
@@ -303,7 +304,7 @@ function Weekend({ a }: { a: AllStar }) {
             ))}
           </div>
           <div className="as-intro-texte">
-            <div className="as-intro-sur">NBA All-Star Weekend</div>
+            <div className="as-intro-sur">{LIGUE} All-Star Weekend</div>
             <h1>{ville}</h1>
             <div className="as-intro-annee">Février {annee(a.saison)}</div>
             <p>Au programme : le match des rookies, le concours à 3 points, le concours de dunk et le All-Star Game, Est contre Ouest.</p>

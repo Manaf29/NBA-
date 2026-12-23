@@ -8,13 +8,13 @@ simulerJours(ligue, 30);
 
 describe('maillots retirés', () => {
   it('les vrais maillots retirés de chaque club', () => {
-    expect(maillotsRetires(ligue, 'CHI').some((m) => m.numero === '23' && m.nom === 'Michael Jordan')).toBe(true);
-    expect(maillotsRetires(ligue, 'LAL').filter((m) => m.nom === 'Kobe Bryant')).toHaveLength(2);
+    expect(maillotsRetires(ligue, 'CHI').some((m) => m.numero === '23' && m.nom === 'Michael Jordon')).toBe(true);
+    expect(maillotsRetires(ligue, 'LAL').filter((m) => m.nom === 'Kobe Briant')).toHaveLength(2);
   });
 
-  it('LeBron prend sa retraite : cérémonies chez les Lakers et le Heat, et ton club (Cleveland) décide', () => {
+  it('LeBron prend sa retraite : cérémonies chez les Lakerz et le Heet, et ton club (Cleveland) décide', () => {
     const l: Ligue = structuredClone(ligue);
-    const lebron = l.joueurs['lebron-james'];
+    const lebron = l.joueurs['lebrun-jaymes'];
     const avant = { ...l.joueurs };
     l.retraites.push({ joueurId: lebron.id, nom: lebron.nom, saison: l.saison, age: lebron.age, equipeId: lebron.equipeId, general: lebron.general });
     delete l.joueurs[lebron.id];
@@ -25,13 +25,13 @@ describe('maillots retirés', () => {
     l.saison++;
     l.jour = 200;
     journeeMaillots(l);
-    expect(maillotsRetires(l, 'LAL').some((m) => m.nom === 'LeBron James' && m.ceremonie)).toBe(true);
+    expect(maillotsRetires(l, 'LAL').some((m) => m.nom === 'LeBrun Jaymes' && m.ceremonie)).toBe(true);
     // Cleveland, c'est toi : il apparaît parmi les candidats.
-    const c = candidatsMaillot(l).find((x) => x.joueurId === 'lebron-james');
+    const c = candidatsMaillot(l).find((x) => x.joueurId === 'lebrun-jaymes');
     expect(c?.numero).toBe('23');
-    retirerMaillot(l, 'lebron-james', false);
-    expect(maillotsRetires(l, 'CLE').some((m) => m.nom === 'LeBron James')).toBe(true);
-    expect(candidatsMaillot(l).some((x) => x.joueurId === 'lebron-james')).toBe(false);
+    retirerMaillot(l, 'lebrun-jaymes', false);
+    expect(maillotsRetires(l, 'CLE').some((m) => m.nom === 'LeBrun Jaymes')).toBe(true);
+    expect(candidatsMaillot(l).some((x) => x.joueurId === 'lebrun-jaymes')).toBe(false);
   });
 });
 
@@ -43,7 +43,9 @@ describe('franchise player', () => {
     const avec = l.equipes.filter((e) => franchisePlayer(l, e.id)).length;
     expect(avec).toBeGreaterThan(8);
     expect(avec).toBeLessThan(l.equipes.length - 3);
-    const star = Object.values(l.joueurs).filter((j) => j.equipeId === 'CLE').sort((a, b) => b.general - a.general)[0];
+    const star = Object.values(l.joueurs)
+      .filter((j) => j.equipeId === 'CLE')
+      .sort((a, b) => b.general - a.general)[0];
     const moral = star.moral;
     designerFranchise(l, star.id);
     expect(franchisePlayer(l, 'CLE')?.id).toBe(star.id);
@@ -59,9 +61,11 @@ describe('numéros des joueurs', () => {
   it('uniques dans chaque club, jamais un numéro retiré, et modifiables pour ton équipe', async () => {
     const { numeroDe, numerosRetiresClub, numerosPourJoueur, changerNumero } = await import('./maillots');
     const l: Ligue = structuredClone(ligue);
-    expect(numeroDe(l.joueurs['lebron-james'])).toBe('23');
+    expect(numeroDe(l.joueurs['lebrun-jaymes'])).toBe('23');
     for (const e of l.equipes) {
-      const nums = Object.values(l.joueurs).filter((j) => j.equipeId === e.id).map((j) => numeroDe(j));
+      const nums = Object.values(l.joueurs)
+        .filter((j) => j.equipeId === e.id)
+        .map((j) => numeroDe(j));
       expect(new Set(nums).size).toBe(nums.length);
       const retires = numerosRetiresClub(l, e.id);
       for (const n of nums) expect(retires.has(n)).toBe(false);

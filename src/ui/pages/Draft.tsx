@@ -1,3 +1,4 @@
+import { LIGUE } from '../../moteur/marque';
 import { lancerLoterie } from '../../moteur/finsaison';
 import { useState, type ReactNode } from 'react';
 import {
@@ -739,7 +740,7 @@ function DraftsPassees() {
                     ) : ligue.etranger?.[c.joueurId] ? (
                       <span className="sous-titre">joue {ligue.etranger[c.joueurId].ou}</span>
                     ) : (
-                      <span className="sous-titre">hors NBA / retraité</span>
+                      <span className="sous-titre">hors {LIGUE} / retraité</span>
                     )}
                   </td>
                 </tr>

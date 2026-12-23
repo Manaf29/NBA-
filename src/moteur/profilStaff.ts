@@ -1,3 +1,4 @@
+import { LIGUE, LIGUE_DEV } from './marque';
 // Fiche d'un membre du staff : son parcours avant ton club, ce qu'il a fait chez toi, ses consignes,
 // et les discussions (faire le point, féliciter, recadrer, prolonger).
 
@@ -21,8 +22,8 @@ const POSTES_AVANT: Record<MembreStaff['role'], string[]> = {
   developpement: ['Coach individuel', 'Coach du développement', 'Coach de shoot'],
   recruteur: ['Recruteur', 'Recruteur international', 'Directeur du scouting'],
   analyste: ['Analyste vidéo', 'Analyste data', 'Responsable analytics'],
-  coachGLeague: ['Assistant G-League', 'Coach en NCAA', 'Assistant NBA'],
-  assistantGLeague: ['Coach de jeunes', 'Assistant NCAA'],
+  coachGLeague: [`Assistant ${LIGUE_DEV}`, 'Coach universitaire', `Assistant ${LIGUE}`],
+  assistantGLeague: ['Coach de jeunes', 'Assistant universitaire'],
   marketing: ['Chef de projet marketing', 'Responsable sponsoring', 'Directeur commercial'],
   financier: ['Analyste financier', 'Contrôleur de gestion', 'Directeur administratif'],
 };
@@ -42,7 +43,7 @@ export function carriereStaff(ligue: Ligue, m: MembreStaff): { de: number; a: nu
       else out.push({ de: l.saison, a: l.saison, club, poste: 'Joueur' });
     }
     const rc = ligue.reconversions?.[m.ancienJoueur];
-    if (rc) out.push({ de: rc.depuis - (out.length ? 0 : 10), a: rc.depuis, club: 'NBA', poste: `Joueur (${rc.resume})` });
+    if (rc) out.push({ de: rc.depuis - (out.length ? 0 : 10), a: rc.depuis, club: `${LIGUE}`, poste: `Joueur (${rc.resume})` });
     return out.slice(-6);
   }
   const rng = new Aleatoire(hacher('carriere' + m.id + m.nom));
@@ -58,7 +59,7 @@ export function carriereStaff(ligue: Ligue, m: MembreStaff): { de: number; a: nu
     const r = rng.suivant();
     const club =
       m.role === 'marketing' || m.role === 'financier'
-        ? ['Nike', 'une banque d’affaires', 'Adidas', 'une agence de sport', 'la NFL', 'un club de MLS', 'la NBA (bureaux)'][rng.entier(0, 6)]
+        ? ['un équipementier sportif', 'une banque d’affaires', 'une marque de sport', 'une agence de sport', 'une ligue de football américain', 'un club de soccer', `la ${LIGUE} (bureaux)`][rng.entier(0, 6)]
         : r < 0.5 + i * 0.1
           ? nba[rng.entier(0, nba.length - 1)]
           : r < 0.8
@@ -74,7 +75,7 @@ export function carriereStaff(ligue: Ligue, m: MembreStaff): { de: number; a: nu
 
 /** Ce qu'il a fait chez toi : saisons, bilans, et les chiffres de son domaine. */
 export function realisationsStaff(ligue: Ligue, m: MembreStaff): { saisons: { saison: number; texte: string }[]; domaine: string[] } {
-  const debut = m.arrivee ?? (ligue.bilansSaisons?.[0]?.saison ?? ligue.saison);
+  const debut = m.arrivee ?? ligue.bilansSaisons?.[0]?.saison ?? ligue.saison;
   const moi = ligue.equipeJoueur;
   const saisons = (ligue.bilansSaisons ?? [])
     .filter((b) => b.saison >= debut && b.bilans[moi])
@@ -89,7 +90,9 @@ export function realisationsStaff(ligue: Ligue, m: MembreStaff): { saisons: { sa
       const b = billetterieSaison(ligue, moi);
       const s = salleDe(ligue, moi);
       domaine.push(`Remplissage de ${s.nom} : ${P(b.remplissage)}.`, `Sponsors cette saison : ${M(sponsorsSaison(ligue, moi))}.`);
-      for (const h of s.historique.slice(-3)) if (h.saison >= debut) domaine.push(`${nomSaison(h.saison)} : ${P(h.spectateurs / h.matchs / s.capacite)} de remplissage, ${M(h.recette)} de billetterie.`);
+      for (const h of s.historique.slice(-3))
+        if (h.saison >= debut)
+          domaine.push(`${nomSaison(h.saison)} : ${P(h.spectateurs / h.matchs / s.capacite)} de remplissage, ${M(h.recette)} de billetterie.`);
       break;
     }
     case 'financier': {
@@ -120,7 +123,9 @@ export function realisationsStaff(ligue: Ligue, m: MembreStaff): { saisons: { sa
       break;
     }
     case 'recruteur': {
-      const picks = (ligue.historiqueDrafts ?? []).filter((d) => d.saison >= debut).flatMap((d) => d.choix.filter((c) => c.equipeId === moi).map((c) => `${c.nom} (n°${c.numero}, ${d.saison})`));
+      const picks = (ligue.historiqueDrafts ?? [])
+        .filter((d) => d.saison >= debut)
+        .flatMap((d) => d.choix.filter((c) => c.equipeId === moi).map((c) => `${c.nom} (n°${c.numero}, ${d.saison})`));
       domaine.push(picks.length ? `Drafts avec lui : ${picks.join(', ')}.` : 'Pas encore de draft avec lui.');
       break;
     }
@@ -129,7 +134,11 @@ export function realisationsStaff(ligue: Ligue, m: MembreStaff): { saisons: { sa
       if (rs.length) {
         const pour = rs.reduce((s, r) => s + (r.domicile === moi ? r.scoreDom : r.scoreExt), 0) / rs.length;
         const contre = rs.reduce((s, r) => s + (r.domicile === moi ? r.scoreExt : r.scoreDom), 0) / rs.length;
-        domaine.push(m.role === 'assistantDefense' ? `Points encaissés par match : ${contre.toFixed(1).replace('.', ',')}.` : `Points marqués par match : ${pour.toFixed(1).replace('.', ',')}.`);
+        domaine.push(
+          m.role === 'assistantDefense'
+            ? `Points encaissés par match : ${contre.toFixed(1).replace('.', ',')}.`
+            : `Points marqués par match : ${pour.toFixed(1).replace('.', ',')}.`,
+        );
       }
     }
   }
@@ -152,7 +161,9 @@ export function rapportStaff(ligue: Ligue, m: MembreStaff): string {
             ? 'Il y a des trous en tribune : baissons les prix pour faire revenir les gens.'
             : 'Les prix sont bien calés, je continue.';
       const offres = offresNaming(ligue);
-      const naming = offres.length ? ` J’ai ${offres.length} propositions de sponsors pour le nom de la salle (jusqu’à ${Math.max(...offres.map((o) => o.montant))} M$ par an).` : '';
+      const naming = offres.length
+        ? ` J’ai ${offres.length} propositions de sponsors pour le nom de la salle (jusqu’à ${Math.max(...offres.map((o) => o.montant))} M$ par an).`
+        : '';
       return `On remplit ${s.nom} à ${P(b.remplissage)}. Billetterie prévue : ${M(b.prevue)}, sponsors : ${M(sponsorsSaison(ligue, moi))}. ${conseil} (Prix actuel : ${LIBELLE_PRIX[s.prix].nom.toLowerCase()}.)${naming}`;
     }
     case 'financier': {
@@ -178,7 +189,14 @@ export function rapportStaff(ligue: Ligue, m: MembreStaff): string {
       if (!jeunes.length) return 'Pas de vrai jeune dans l’effectif : je travaille avec tout le monde.';
       const j = jeunes[0];
       const pot = fiable ? `${j.potentiel}` : `${j.potentiel - 4} à ${j.potentiel + 4}`;
-      return `Mon plus gros chantier : ${j.nom} (${j.age} ans, ${j.general} aujourd’hui, potentiel ${pot}). ${jeunes.length > 1 ? `Je bosse aussi avec ${jeunes.slice(1, 3).map((x) => x.nom).join(' et ')}.` : ''}`;
+      return `Mon plus gros chantier : ${j.nom} (${j.age} ans, ${j.general} aujourd’hui, potentiel ${pot}). ${
+        jeunes.length > 1
+          ? `Je bosse aussi avec ${jeunes
+              .slice(1, 3)
+              .map((x) => x.nom)
+              .join(' et ')}.`
+          : ''
+      }`;
     }
     case 'recruteur':
     case 'analyste': {
@@ -244,4 +262,3 @@ export function humeurStaff(m: MembreStaff): string {
 }
 
 export const libelleRole = (m: MembreStaff) => INFOS_ROLE[m.role].nom;
-

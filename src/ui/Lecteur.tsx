@@ -18,7 +18,7 @@ export function Lecteur({ a, onFermer }: { a: Actu; onFermer: () => void }) {
       <article className="lecteur" onClick={(e) => e.stopPropagation()}>
         <header className="lecteur-tete" style={{ background: `linear-gradient(135deg, ${c1} 0%, ${c1}dd 50%, ${c2}99 100%)` }}>
           <div className="mag-bandeau">
-            <span className="mag-titre-journal">{a.media ?? 'NBA GM MAGAZINE'}</span>
+            <span className="mag-titre-journal">{a.media ?? 'LE PARQUET'}</span>
             <span>{a.saison === ligue.saison ? formaterDate(ligue, a.jour) : nomSaison(a.saison)}</span>
           </div>
           <div className="mag-rubrique">{LIBELLE_ACTU[a.type]}</div>
@@ -38,11 +38,13 @@ export function Lecteur({ a, onFermer }: { a: Actu; onFermer: () => void }) {
           {(a.joueurs.length > 0 || a.equipes.length > 0) && (
             <div className="lecteur-liens">
               Dans cet article :{' '}
-              {a.joueurs.filter((id) => ligue.joueurs[id]).map((id) => (
-                <span key={id} className="lecteur-tag" onClick={onFermer}>
-                  <NomJoueur id={id} />
-                </span>
-              ))}
+              {a.joueurs
+                .filter((id) => ligue.joueurs[id])
+                .map((id) => (
+                  <span key={id} className="lecteur-tag" onClick={onFermer}>
+                    <NomJoueur id={id} />
+                  </span>
+                ))}
               {a.equipes.map((id) => (
                 <span key={id} className="lecteur-tag" onClick={onFermer}>
                   <NomEquipe id={id} court />

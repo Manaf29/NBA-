@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Salles (arénas) : chaque club joue dans sa vraie salle. L'affluence dépend des résultats, des stars,
 // du confort de la salle, du prix des billets et du marché ; la billetterie et les sponsors font les revenus.
 // Tu peux rénover, construire une nouvelle salle (avec l'accord du proprio et, s'il faut de l'argent public,
@@ -166,7 +167,7 @@ export function salleDe(ligue: Ligue, equipeId: string): EtatSalle {
       etat: Math.round(clamp(100 - (saisonRef - derniere) * 2.2, 45, 100)),
       marche: d.marche ?? 1,
       prix: 'normal',
-      naming: d.wiki && !d.sansSponsor ? NAMING_MARCHE[d.marche ?? 1] : 0,
+      naming: SALLES[equipeId] && d.ouverture < ligue.saison && !d.sansSponsor ? NAMING_MARCHE[d.marche ?? 1] : 0,
       prestige: d.prestige,
       courante: { saison: ligue.saison, matchs: 0, spectateurs: 0, recette: 0, complets: 0, v: 0, d: 0 },
       historique: [],
@@ -521,7 +522,7 @@ export function demanderDemenagement(ligue: Ligue, ville: string, garderNom: boo
   if (projetEnCours(ligue)) return { ok: false, message: 'Un projet est déjà en cours.' };
   const v = VILLES_CANDIDATES.find((x) => x.ville === ville);
   if (!v) return { ok: false, message: 'Ville inconnue.' };
-  if (ligue.equipes.some((e) => e.ville === ville)) return { ok: false, message: `${ville} a déjà une équipe NBA.` };
+  if (ligue.equipes.some((e) => e.ville === ville)) return { ok: false, message: `${ville} a déjà une équipe ${LIGUE}.` };
   const s = salleDe(ligue, ligue.equipeJoueur);
   const p = ligue.proprio;
   const proprietaire = ligue.rachats?.propriete?.equipeId === ligue.equipeJoueur;
@@ -545,21 +546,21 @@ export function demanderDemenagement(ligue: Ligue, ville: string, garderNom: boo
     annuite: 0,
     nouveauNom: !garderNom && nouveauNom?.trim() ? nouveauNom.trim() : undefined,
     journal: [
-      `Demande envoyée à la NBA. Les propriétaires voteront à la fin de la saison${!garderNom && nouveauNom?.trim() ? ` ; nouveau nom : ${nouveauNom.trim()}` : ''}.`,
+      `Demande envoyée à la ${LIGUE}. Les propriétaires voteront à la fin de la saison${!garderNom && nouveauNom?.trim() ? ` ; nouveau nom : ${nouveauNom.trim()}` : ''}.`,
     ],
   });
   const e = ligue.equipes.find((x) => x.id === ligue.equipeJoueur)!;
   publier(ligue, {
     type: 'article',
     titre: `Coup de tonnerre : les ${e.nom} demandent à partir pour ${ville}`,
-    texte: `Le club a déposé une demande officielle auprès de la NBA. Les fans de ${e.ville} sont sous le choc. Les propriétaires des autres franchises voteront à la fin de la saison.`,
+    texte: `Le club a déposé une demande officielle auprès de la ${LIGUE}. Les fans de ${e.ville} sont sous le choc. Les propriétaires des autres franchises voteront à la fin de la saison.`,
     equipes: [e.id],
     joueurs: [],
     importance: 3,
   });
   // Les fans n'apprécient pas.
   if (ligue.coach) ligue.coach.popularite = Math.max(0, ligue.coach.popularite - 8);
-  return { ok: true, message: 'Demande envoyée à la NBA : vote des propriétaires à la fin de la saison.' };
+  return { ok: true, message: `Demande envoyée à la ${LIGUE} : vote des propriétaires à la fin de la saison.` };
 }
 
 export function annulerProjet(ligue: Ligue): void {
@@ -590,7 +591,7 @@ function resoudreDemenagement(ligue: Ligue, p: ProjetSalle): void {
     p.journal.push(`Vote des propriétaires : ${pour} pour, ${ligue.equipes.length - 1 - pour} contre (${requis} voix nécessaires). Refusé.`);
     publier(ligue, {
       type: 'article',
-      titre: `La NBA refuse le départ des ${e.nom} pour ${p.ville}`,
+      titre: `La ${LIGUE} refuse le départ des ${e.nom} pour ${p.ville}`,
       texte: `${pour} propriétaires pour, il en fallait ${requis}. Le club reste à ${e.ville}.`,
       equipes: [e.id],
       joueurs: [],
@@ -625,7 +626,7 @@ function resoudreDemenagement(ligue: Ligue, p: ProjetSalle): void {
   publier(ligue, {
     type: 'article',
     titre: `Historique : les ${ancienneVille} ${nouveauNom ? `deviennent les ${e.ville} ${e.nom}` : `${e.nom} déménagent à ${e.ville}`}`,
-    texte: `La NBA approuve le déménagement (${pour} voix pour). Le club jouera au ${s.nom} (${s.capacite.toLocaleString('fr-FR')} places).`,
+    texte: `La ${LIGUE} approuve le déménagement (${pour} voix pour). Le club jouera au ${s.nom} (${s.capacite.toLocaleString('fr-FR')} places).`,
     equipes: [e.id],
     joueurs: [],
     importance: 3,

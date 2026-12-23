@@ -1,3 +1,4 @@
+import { LIGUE } from '../../moteur/marque';
 import { LIBELLE_FORMAT_PLAYOFFS, nomSaison, type Serie } from '../../moteur/saison';
 import type { Conference } from '../../moteur/types';
 import { Carte, LigneMatch, NomEquipe, NomJoueur, Seed, useJeu } from '../commun';
@@ -6,7 +7,7 @@ const NOMS_TOURS: Record<number, string> = {
   1: '1er tour',
   2: 'Demi-finales de conférence',
   3: 'Finale de conférence',
-  4: 'Finales NBA',
+  4: `Finales ${LIGUE}`,
 };
 
 function BlocSerie({ s }: { s: Serie }) {
@@ -47,7 +48,7 @@ function BlocSerie({ s }: { s: Serie }) {
       </div>
       {s.mvp && ligue.joueurs[s.mvp] && (
         <div className="sous-titre" style={{ marginTop: 4 }}>
-          🥇 {s.tour === 4 ? 'MVP des Finales' : s.conference === 'Est' ? 'MVP (trophée Larry Bird)' : 'MVP (trophée Magic Johnson)'} : <NomJoueur id={s.mvp} />
+          🥇 {s.tour === 4 ? 'MVP des Finales' : s.conference === 'Est' ? 'MVP (trophée Larry Byrd)' : 'MVP (trophée Majik Johnsen)'} : <NomJoueur id={s.mvp} />
         </div>
       )}
     </div>
@@ -98,7 +99,7 @@ export function Playoffs() {
     <div style={{ display: 'grid', gap: 16 }}>
       {playInDabord && carteBloc}
       {ligue.champion && (
-        <Carte titre={`🏆 Champion NBA ${nomSaison(ligue.saison)}`}>
+        <Carte titre={`🏆 Champion ${LIGUE} ${nomSaison(ligue.saison)}`}>
           <div style={{ fontSize: 22, fontWeight: 800 }}>
             <NomEquipe id={ligue.champion} />
           </div>

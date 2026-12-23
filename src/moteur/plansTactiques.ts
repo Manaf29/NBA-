@@ -1,3 +1,4 @@
+import { LIGUE_DEV } from './marque';
 import type { Ligue } from './saison';
 import type { PlanTactique, Tactique } from './tactiques';
 
@@ -53,7 +54,9 @@ export function chargerPlan(ligue: Ligue, nom: string): { ok: boolean; message: 
   const noms = [...partis].map((id) => ligue.joueurs[id]?.nom ?? 'un joueur parti').join(', ');
   return {
     ok: true,
-    message: partis.size ? `Plan « ${plan.nom} » chargé. Indisponibles (partis ou en G-League) : ${noms} (le staff complète).` : `Plan « ${plan.nom} » chargé.`,
+    message: partis.size
+      ? `Plan « ${plan.nom} » chargé. Indisponibles (partis ou en ${LIGUE_DEV}) : ${noms} (le staff complète).`
+      : `Plan « ${plan.nom} » chargé.`,
   };
 }
 

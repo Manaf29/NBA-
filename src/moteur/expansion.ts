@@ -1,5 +1,5 @@
 // Expansion (cahier des charges, sections 2 et 13) : Las Vegas (nom, couleurs et symbole créés par toi) et
-// Seattle SuperSonics rejoignent la ligue en 2027 ou 2028. Conférences 16-16 : les deux nouvelles vont à l'Ouest,
+// Seattle SuperSoniks rejoignent la ligue en 2027 ou 2028. Conférences 16-16 : les deux nouvelles vont à l'Ouest,
 // Memphis ou Minnesota passe à l'Est. Draft d'expansion : chaque équipe protège 8 joueurs, puis les nouvelles
 // franchises choisissent à tour de rôle dans le reste (14 joueurs chacune, au plus un joueur par équipe).
 
@@ -49,7 +49,7 @@ export interface EtatExpansion {
 
 export function equipesExpansion(v: IdentiteVegas): Equipe[] {
   return [
-    { id: 'SEA', ville: 'Seattle', nom: 'SuperSonics', conference: 'Ouest', division: 'Pacifique', couleurs: ['#00653A', '#FFC200'], expansion: true },
+    { id: 'SEA', ville: 'Seattle', nom: 'SuperSoniks', conference: 'Ouest', division: 'Pacifique', couleurs: ['#00653A', '#FFC200'], expansion: true },
     {
       id: 'LVG',
       ville: 'Las Vegas',

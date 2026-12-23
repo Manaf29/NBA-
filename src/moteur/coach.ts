@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Ton personnage : GM et head coach (cahier des charges, section 3).
 // Le passé fixe la réputation de départ ; les attributs agissent chacun sur un domaine précis du jeu.
 
@@ -42,7 +43,7 @@ export interface Coach {
 }
 
 export const LIBELLE_PASSE: Record<Passe, string> = {
-  nba: 'Ancien joueur NBA',
+  nba: `Ancien joueur ${LIGUE}`,
   international: 'Ancien joueur international',
   assistant: 'Ancien assistant',
   aucun: 'Aucun passé (jeune diplômé)',

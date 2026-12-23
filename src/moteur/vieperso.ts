@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Vie perso du coach : salaire et primes de fin de saison, achats (maison, voitures),
 // placements, et vacances. Le « bien-être » du coach (usé par les défaites, regonflé par
 // les vacances et le confort de sa vie) module sa motivation, donc le moral du vestiaire.
@@ -76,7 +77,7 @@ export const PLAISIRS = [
   { id: 'concert', nom: 'Concert en loge', emoji: '🎤', prix: 10_000, bienEtre: 4 },
   { id: 'spa', nom: 'Journée au spa', emoji: '💆', prix: 3_000, bienEtre: 3 },
   { id: 'golf', nom: 'Partie de golf avec des amis', emoji: '⛳', prix: 1_500, bienEtre: 3 },
-  { id: 'match', nom: 'Match d’un autre sport (NFL, MLB, NHL)', emoji: '🏈', prix: 5_000, bienEtre: 3 },
+  { id: 'match', nom: 'Match d’un autre sport (football américain, baseball, hockey)', emoji: '🏈', prix: 5_000, bienEtre: 3 },
 ] as const;
 
 export type TypePlacement = 'livret' | 'bourse' | 'restaurant' | 'startup';
@@ -383,7 +384,7 @@ export function faireDon(ligue: Ligue, montant: number): string | null {
       type: 'evenement',
       titre: `${ligue.coach.nom} donne ${(montant / 1e6).toFixed(1).replace('.', ',')} M$`,
       texte: commissaire(ligue)
-        ? `Le commissaire de la NBA finance des terrains et des programmes pour les jeunes à travers sa fondation.`
+        ? `Le commissaire de la ${LIGUE} finance des terrains et des programmes pour les jeunes à travers sa fondation.`
         : `Le coach finance des terrains et des programmes pour les jeunes à travers sa fondation.`,
       equipes: commissaire(ligue) ? [] : [ligue.equipeJoueur],
       joueurs: [],
@@ -419,7 +420,7 @@ export function paieFinDeSaison(ligue: Ligue, resultat: string): LigneFinance[] 
   if (ev && ev.delta > 0) lignes.push({ saison: ligue.saison, libelle: 'Prime : objectif du proprio atteint', montant: Math.round(salaire * 0.15) });
   if (resultat !== 'Pas de playoffs' && resultat !== 'Éliminé au play-in')
     lignes.push({ saison: ligue.saison, libelle: 'Prime : qualification en playoffs', montant: 250_000 });
-  if (resultat === 'Champion') lignes.push({ saison: ligue.saison, libelle: 'Prime : titre NBA', montant: 1_000_000 });
+  if (resultat === 'Champion') lignes.push({ saison: ligue.saison, libelle: `Prime : titre ${LIGUE}`, montant: 1_000_000 });
   for (const type of ['coach', 'gm'] as const) {
     const a = (ligue.awards ?? []).find((x) => x.saison === ligue.saison && x.type === type);
     if (a?.votes[0]?.equipeId === ligue.equipeJoueur)

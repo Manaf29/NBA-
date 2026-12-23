@@ -1,3 +1,4 @@
+import { LIGUE } from '../moteur/marque';
 // Annonce plein écran des grands moments (All-Star, playoffs, Finales NBA) : elle apparaît où que tu sois,
 // même en pleine simulation, puis « Entrer » t'emmène directement sur la page de l'événement.
 
@@ -9,10 +10,10 @@ import { Logo } from './commun';
 import type { Vue } from './commun';
 
 const TEXTES: Record<Annonce['type'], { sur: string; titre: string; bouton: string }> = {
-  allstar: { sur: 'NBA All-Star Weekend', titre: 'ALL-STAR', bouton: 'Entrer dans la salle' },
+  allstar: { sur: `${LIGUE} All-Star Weekend`, titre: 'ALL-STAR', bouton: 'Entrer dans la salle' },
   playin: { sur: 'Dernière chance', titre: 'PLAY-IN', bouton: 'Entrer au play-in' },
   playoffs: { sur: 'Le moment de vérité', titre: 'PLAYOFFS', bouton: 'Entrer en playoffs' },
-  finales: { sur: 'Le dernier combat', titre: 'FINALES NBA', bouton: 'Place aux Finales' },
+  finales: { sur: 'Le dernier combat', titre: `FINALES ${LIGUE}`, bouton: 'Place aux Finales' },
 };
 
 export function AnnonceEcran({ a, ligue, fermer, aller }: { a: Annonce; ligue: Ligue; fermer: () => void; aller: (v: Vue) => void }) {

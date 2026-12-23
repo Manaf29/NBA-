@@ -1,9 +1,10 @@
+import { LIGUE_DEV } from './marque';
 import { describe, expect, it } from 'vitest';
 import { changerPoste, noteAuPoste } from './staff';
 import { nouvellePartie } from './saison';
 
 describe('changer un membre du staff de poste', () => {
-  it('promotion de l’assistant G-League : il garde presque toute sa note, échange avec le coach, et il est content', () => {
+  it(`promotion de l’assistant ${LIGUE_DEV} : il garde presque toute sa note, échange avec le coach, et il est content`, () => {
     const l = nouvellePartie('BOS', 3);
     const a = l.staff.find((x) => x.role === 'assistantGLeague')!;
     const c = l.staff.find((x) => x.role === 'coachGLeague')!;

@@ -53,22 +53,22 @@ describe('progression des joueurs', () => {
   });
 
   it('un jeune qui joue progresse plus qu’un jeune qui reste au bout du banc', () => {
-    const joue = moyenne('cameron-boozer', 75, 32);
-    const banc = moyenne('cameron-boozer', 8, 6);
+    const joue = moyenne('kameron-bouzer', 75, 32);
+    const banc = moyenne('kameron-bouzer', 8, 6);
     expect(joue).toBeGreaterThan(banc + 0.5);
     expect(banc).toBeGreaterThan(0); // l'entraînement fait quand même progresser
   });
 
   it('un trentenaire qui domine décline moins que s’il passe une saison ratée', () => {
-    const domine = moyenne('stephen-curry', 70, 32, 1.35, 34);
-    const rate = moyenne('stephen-curry', 70, 32, 0.7, 34);
+    const domine = moyenne('stefan-kurry', 70, 32, 1.35, 34);
+    const rate = moyenne('stefan-kurry', 70, 32, 0.7, 34);
     expect(domine).toBeGreaterThan(rate + 1);
   });
 
   it('le potentiel reste un plafond la plupart du temps et la note reste cohérente', () => {
     let depassements = 0;
     for (let i = 0; i < 200; i++) {
-      const j = parId('aj-dybantsa');
+      const j = parId('aj-dybanza');
       const pot = j.potentiel;
       const e = faireEvoluer(j, saison(j, 80, 34, 1.3), new Aleatoire(i + 7));
       if (e.apres > pot) depassements++;
@@ -82,11 +82,11 @@ describe('progressions maîtrisées', () => {
   it('jamais plus de +7, +6/+7 rares même pour une saison énorme, et un vétéran qui produit perd 5 au plus', () => {
     let gros = 0;
     for (let i = 0; i < 300; i++) {
-      const j = parId('cameron-boozer');
+      const j = parId('kameron-bouzer');
       const e = faireEvoluer(j, saison(j, 82, 34, 1.4), new Aleatoire(i + 3));
       expect(e.apres - e.avant).toBeLessThanOrEqual(7);
       if (e.apres - e.avant >= 6) gros++;
-      const v = parId('james-harden');
+      const v = parId('jaymes-hardin');
       v.age = 37;
       const ev = faireEvoluer(v, saison(v, 75, 32, 0.95), new Aleatoire(i + 5));
       expect(ev.apres - ev.avant).toBeGreaterThanOrEqual(-5);
@@ -98,17 +98,17 @@ describe('progressions maîtrisées', () => {
     let six = 0;
     for (let i = 0; i < 300; i++) {
       // Saison simplement normale : +4 au plus (sauf rare coup d'éclat d'un été).
-      const j = parId('cameron-boozer');
+      const j = parId('kameron-bouzer');
       j.potentiel = j.general + 12;
       const e = faireEvoluer(j, saison(j, 82, 32, 1), new Aleatoire(i + 11));
       if (!e.raison.startsWith('Énorme')) expect(e.apres - e.avant).toBeLessThanOrEqual(4);
       // Grosse saison, mais à 6 de son potentiel : +4 au plus (cas Traoré).
-      const t = parId('cameron-boozer');
+      const t = parId('kameron-bouzer');
       t.potentiel = t.general + 6;
       const et = faireEvoluer(t, saison(t, 82, 32, 1.4), new Aleatoire(i + 13));
       if (!et.raison.startsWith('Énorme')) expect(et.apres - et.avant).toBeLessThanOrEqual(4);
       // Énorme saison avec beaucoup de marge : +6 reste exceptionnel.
-      const g = parId('cameron-boozer');
+      const g = parId('kameron-bouzer');
       g.potentiel = g.general + 15;
       const eg = faireEvoluer(g, saison(g, 82, 34, 1.5), new Aleatoire(i + 17));
       if (eg.apres - eg.avant >= 6) six++;
@@ -118,7 +118,7 @@ describe('progressions maîtrisées', () => {
 
   it('un jeune qui ne joue pas progresse peu (+3 au plus)', () => {
     for (let i = 0; i < 200; i++) {
-      const j = parId('cameron-boozer');
+      const j = parId('kameron-bouzer');
       const e = faireEvoluer(j, saison(j, 3, 4), new Aleatoire(i + 11));
       expect(e.apres - e.avant).toBeLessThanOrEqual(4);
     }
@@ -128,7 +128,7 @@ describe('progressions maîtrisées', () => {
 describe('équilibre des notes', () => {
   it('jusqu’à 27 ans, une saison normale avec un vrai rôle ne fait pas reculer', () => {
     for (let i = 0; i < 200; i++) {
-      const j = parId('shaedon-sharpe');
+      const j = parId('shaedon-sharpee');
       j.age = 26;
       j.potentiel = j.general;
       const e = faireEvoluer(j, saison(j, 70, 30, 1), new Aleatoire(i + 1), 0, 0, -0.8);
@@ -159,7 +159,7 @@ describe('équilibre des notes', () => {
 
   it('une grosse saison ne finit jamais par une baisse, même quand la ligue doit freiner (cas Sharpe : collé à son potentiel)', () => {
     for (let i = 0; i < 200; i++) {
-      const j = parId('shaedon-sharpe');
+      const j = parId('shaedon-sharpee');
       j.age = 24;
       j.potentiel = j.general + 1;
       const e = faireEvoluer(j, saison(j, 62, 31, 1.6), new Aleatoire(i + 1), 0, 0, -0.6);

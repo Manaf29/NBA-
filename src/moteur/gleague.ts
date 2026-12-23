@@ -1,3 +1,4 @@
+import { LIGUE_DEV } from './marque';
 // G-League : chaque franchise a son équipe affiliée. Classement, stats des joueurs envoyés et des two-way,
 // playoffs et champion. Simulation légère (pas de match détaillé) : la force de l'équipe vient de ses joueurs
 // (les jeunes envoyés, les two-way) complétés par des joueurs de G-League.
@@ -8,16 +9,40 @@ import { dernierJourSaison, type Ligue } from './saison';
 import type { Joueur } from './types';
 
 const NOMS_AFFILIES: Record<string, string> = {
-  ATL: 'College Park Skyhawks', BOS: 'Maine Celtics', BKN: 'Long Island Nets', CHA: 'Greensboro Swarm', CHI: 'Windy City Bulls',
-  CLE: 'Cleveland Charge', DAL: 'Texas Legends', DEN: 'Grand Rapids Gold', DET: 'Motor City Cruise', GSW: 'Santa Cruz Warriors',
-  HOU: 'Rio Grande Valley Vipers', IND: 'Noblesville Boom', LAC: 'San Diego Clippers', LAL: 'South Bay Lakers', MEM: 'Memphis Hustle',
-  MIA: 'Sioux Falls Skyforce', MIL: 'Wisconsin Herd', MIN: 'Iowa Wolves', NOP: 'Birmingham Squadron', NYK: 'Westchester Knicks',
-  OKC: 'Oklahoma City Blue', ORL: 'Osceola Magic', PHI: 'Delaware Blue Coats', PHX: 'Valley Suns', POR: 'Rip City Remix',
-  SAC: 'Stockton Kings', SAS: 'Austin Spurs', TOR: 'Raptors 905', UTA: 'Salt Lake City Stars', WAS: 'Capital City Go-Go',
+  ATL: 'College Park Skyhawkz',
+  BOS: 'Maine Celtix',
+  BKN: 'Long Island Netz',
+  CHA: 'Greensboro Swarmz',
+  CHI: 'Windy City Bullz',
+  CLE: 'Cleveland Chargerz',
+  DAL: 'Texas Legendz',
+  DEN: 'Grand Rapids Goldz',
+  DET: 'Motor City Cruizers',
+  GSW: 'Santa Cruz Warriorz',
+  HOU: 'Rio Grande Valley Viperz',
+  IND: 'Noblesville Boomerz',
+  LAC: 'San Diego Clipperz',
+  LAL: 'South Bay Lakerz',
+  MEM: 'Memphis Hustlerz',
+  MIA: 'Sioux Falls Skyforcez',
+  MIL: 'Wisconsin Herdz',
+  MIN: 'Iowa Wolvez',
+  NOP: 'Birmingham Squadronz',
+  NYK: 'Westchester Kniks',
+  OKC: 'Oklahoma City Bluez',
+  ORL: 'Osceola Majik',
+  PHI: 'Delaware Blue Coatz',
+  PHX: 'Valley Sunz',
+  POR: 'Rip City Remixerz',
+  SAC: 'Stockton Kingz',
+  SAS: 'Austin Spurz',
+  TOR: 'Raptorz 906',
+  UTA: 'Salt Lake City Starz',
+  WAS: 'Capital City Go-Goz',
 };
 
 export function nomAffilie(ligue: Ligue, equipeId: string): string {
-  return NOMS_AFFILIES[equipeId] ?? `${ligue.equipes.find((e) => e.id === equipeId)?.ville ?? equipeId} G-League`;
+  return NOMS_AFFILIES[equipeId] ?? `${ligue.equipes.find((e) => e.id === equipeId)?.ville ?? equipeId} ${LIGUE_DEV}`;
 }
 
 export interface LigneGL {
@@ -139,7 +164,7 @@ function playoffsGLeague(ligue: Ligue, rng: Aleatoire): void {
   e.palmares = [...e.palmares, { saison: ligue.saison, champion: e.champion, finaliste, mvp: mvp ? ligue.joueurs[mvp].nom : undefined }].slice(-30);
   publier(ligue, {
     type: 'evenement',
-    titre: `G-League : les ${nomAffilie(ligue, e.champion)} champions`,
+    titre: `${LIGUE_DEV} : les ${nomAffilie(ligue, e.champion)} champions`,
     texte: `En finale, les ${nomAffilie(ligue, e.champion)} (affiliés aux ${ligue.equipes.find((x) => x.id === e.champion)?.nom}) battent les ${nomAffilie(ligue, finaliste)}.`,
     equipes: [e.champion],
     joueurs: [],

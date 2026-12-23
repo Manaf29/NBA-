@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Hall of Fame (cahier des charges, section 11) : intronisations chaque année. Un joueur devient éligible
 // 3 saisons après sa retraite. Les votants regardent tout le palmarès : celui d'avant la partie (vrai palmarès
 // des joueurs réels, fichier src/data/palmares_reels.json) et celui gagné dans la partie (MVP, titres, All-NBA,
@@ -71,7 +72,7 @@ export function resumePalmares(p: PalmaresComplet): string {
   ajout(p.titres, 'titre', 'titres');
   ajout(p.mvpFinales, 'MVP des Finales');
   ajout(p.dpoy, 'DPOY');
-  ajout(p.allNba, 'All-NBA');
+  ajout(p.allNba, `All-${LIGUE}`);
   ajout(p.allStar, 'All-Star');
   ajout(p.roy, 'ROY');
   return t.join(' · ') || 'Une belle carrière';

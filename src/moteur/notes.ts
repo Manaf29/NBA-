@@ -2,7 +2,7 @@
 // Principe : on ramène les stats sur 36 minutes, on les « rétrécit » vers un niveau de remplaçant
 // quand le joueur a peu joué (petit échantillon), puis chaque attribut est une formule lisible.
 
-import { bruitStable } from './rng';
+import { bruitDepuisGraine, bruitStable } from './rng';
 import type { Attributs, CleAttribut, JoueurSource, Poste, StatsReference, Tendances } from './types';
 
 const borne = (x: number, min = 25, max = 99) => Math.max(min, Math.min(max, Math.round(x)));
@@ -92,7 +92,7 @@ export function calculerAttributs(j: JoueurSource): Attributs {
   const def = j.profil?.includes('defenseur') ? 1 : 0;
   const age = j.age;
   const declin = Math.max(0, age - 30);
-  const n = (sel: string, amp: number) => bruitStable(j.id, sel) * amp;
+  const n = (sel: string, amp: number) => (j.graine !== undefined ? bruitDepuisGraine(j.graine, sel) : bruitStable(j.id, sel)) * amp;
   const posteBonus = { PG: 8, SG: 6, SF: 2, PF: -2, C: -6 }[j.poste];
 
   // Tir à 3 pts : % rétréci selon le volume total estimé (70 matchs), plus un bonus de volume.
@@ -351,7 +351,7 @@ const CROISSANCE: Record<number, number> = { 18: 20, 19: 18, 20: 15, 21: 12, 22:
 export function calculerPotentiel(j: JoueurSource, general: number, a: Attributs): number {
   const base = CROISSANCE[j.age] ?? (j.age < 18 ? 22 : 0);
   if (base === 0) return general;
-  const bonus = (a.ethique - 62) / 8 + bruitStable(j.id, 'pot') * 4;
+  const bonus = (a.ethique - 62) / 8 + (j.graine !== undefined ? bruitDepuisGraine(j.graine, 'pot') : bruitStable(j.id, 'pot')) * 4;
   // Le potentiel garde la hiérarchie de l'ancienne échelle (marge de progression selon l'âge et le travail)…
   const ancien = echelle(noteBruteGenerale(j, a) + base + bonus);
   // …mais un jeune reste au-dessus de sa note actuelle.

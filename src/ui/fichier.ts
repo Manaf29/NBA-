@@ -1,3 +1,4 @@
+import { LIGUE } from '../moteur/marque';
 // Enregistrer un fichier (sauvegarde exportée, notes modifiées…).
 // Navigateur : téléchargement classique. Appli Android : le lien « télécharger » ne fait rien dans l'appli,
 // donc on écrit le fichier dans Documents/NBA-GM du téléphone, et on peut aussi le partager (Drive, WhatsApp, Fichiers…).
@@ -11,7 +12,7 @@ export interface FichierEnregistre {
   partage?: string;
 }
 
-const DOSSIER = 'NBA-GM';
+const DOSSIER = `${LIGUE}-GM`;
 const TAILLE_MORCEAU = 256 * 1024;
 
 export async function enregistrerFichier(nom: string, contenu: string): Promise<FichierEnregistre> {

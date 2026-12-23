@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 import { describe, expect, it } from 'vitest';
 import { nouvellePartie, simulerJours, nouvelleSaison } from './saison';
 import { coachParDefaut } from './coach';
@@ -74,7 +75,7 @@ describe('mode Commissaire : audiences, droits TV, expansion, ligues internation
     } else expect(p.etape).toBe('refusee');
   });
 
-  it('NBA Europe : consultations, invitations, lancement, une saison complète', () => {
+  it(`${LIGUE} Europe : consultations, invitations, lancement, une saison complète`, () => {
     const l = partie(11);
     simulerJours(l, 10);
     expect(lancerProjet(l, 'europe')).toBeNull();
@@ -103,7 +104,7 @@ describe('mode Commissaire : audiences, droits TV, expansion, ligues internation
     expect(li.courante?.champion).toBeTruthy();
   });
 
-  it('NBA Africa League : un projet de développement, la NBA investit et les clubs gagnent de l’argent', () => {
+  it(`${LIGUE} Africa League : un projet de développement, la ${LIGUE} investit et les clubs gagnent de l’argent`, () => {
     const l = partie(12);
     const li = ligueInter(l, 'afrique');
     expect(li.conditions.investissement).toBe(3);

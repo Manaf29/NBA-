@@ -1,3 +1,4 @@
+import { LIGUE, LIGUE_DEV } from '../../moteur/marque';
 import { classementGLeague, etatGLeague, joueursGLeague, nomAffilie } from '../../moteur/gleague';
 import { nomSaison } from '../../moteur/saison';
 import { Carte, NomEquipe, NomJoueur, f1, useJeu } from '../commun';
@@ -14,9 +15,11 @@ export function GLeagueVue() {
     .slice(0, 10);
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <Carte titre={`🏀 ${nomAffilie(ligue, moi)} (ton équipe de G-League)`}>
+      <Carte titre={`🏀 ${nomAffilie(ligue, moi)} (ton équipe de ${LIGUE_DEV})`}>
         {mes.length === 0 ? (
-          <p className="sous-titre">Aucun de tes joueurs n’y joue en ce moment. Envoie un jeune en G-League depuis sa fiche ou l’entraînement ; tes two-way y jouent aussi.</p>
+          <p className="sous-titre">
+            Aucun de tes joueurs n’y joue en ce moment. Envoie un jeune en {LIGUE_DEV} depuis sa fiche ou l’entraînement ; tes two-way y jouent aussi.
+          </p>
         ) : (
           <div className="table-defile">
             <table>
@@ -52,14 +55,17 @@ export function GLeagueVue() {
         )}
       </Carte>
       <div className="deux-colonnes">
-        <Carte titre={`Classement G-League ${nomSaison(ligue.saison)}`}>
+        <Carte titre={`Classement ${LIGUE_DEV} ${nomSaison(ligue.saison)}`}>
           <table>
             <tbody>
               {classement.map((l, i) => (
                 <tr key={l.equipeId} className={l.equipeId === moi ? 'moi' : undefined}>
                   <td>{i + 1}</td>
                   <td className="gauche">
-                    {nomAffilie(ligue, l.equipeId)} <span className="sous-titre">(<NomEquipe id={l.equipeId} court lien={false} />)</span>
+                    {nomAffilie(ligue, l.equipeId)}{' '}
+                    <span className="sous-titre">
+                      (<NomEquipe id={l.equipeId} court lien={false} />)
+                    </span>
                   </td>
                   <td>
                     {l.v}-{l.d}
@@ -80,10 +86,14 @@ export function GLeagueVue() {
                   </li>
                 ))}
               </ul>
-              {e.champion && <p>🏆 Champion : <strong>{nomAffilie(ligue, e.champion)}</strong></p>}
+              {e.champion && (
+                <p>
+                  🏆 Champion : <strong>{nomAffilie(ligue, e.champion)}</strong>
+                </p>
+              )}
             </Carte>
           )}
-          <Carte titre="Meilleurs marqueurs (joueurs NBA en G-League)">
+          <Carte titre={`Meilleurs marqueurs (joueurs ${LIGUE} en ${LIGUE_DEV})`}>
             <ol className="liste-simple">
               {leaders.map(([id, l]) => (
                 <li key={id}>

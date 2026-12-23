@@ -48,61 +48,61 @@ const REELS = reels as unknown as Record<string, [string, string][]>;
 
 /** Numéros connus des légendes encore en activité (sinon un numéro stable tiré pour chaque joueur). */
 const NUMEROS: Record<string, string> = {
-  'lebron-james': '23',
-  'stephen-curry': '30',
-  'kevin-durant': '35',
-  'giannis-antetokounmpo': '34',
-  'nikola-jokic': '15',
-  'shai-gilgeous-alexander': '2',
-  'luka-doncic': '77',
-  'joel-embiid': '21',
-  'jayson-tatum': '0',
-  'victor-wembanyama': '1',
-  'anthony-edwards': '5',
-  'devin-booker': '1',
-  'jalen-brunson': '11',
-  'damian-lillard': '0',
-  'klay-thompson': '11',
-  'draymond-green': '23',
+  'lebrun-jaymes': '23',
+  'stefan-kurry': '30',
+  'kevyn-durrant': '35',
+  'yannis-antetokoumbo': '34',
+  'nikolai-jokovic': '15',
+  'shay-gilgeous-alexandar': '2',
+  'luka-donchic': '77',
+  'joel-embid': '21',
+  'jayson-tatem': '0',
+  'viktor-wembanyamo': '1',
+  'antony-edwardz': '5',
+  'devyn-bouker': '1',
+  'jalen-brunsen': '11',
+  'damien-lilard': '0',
+  'klay-tompson': '11',
+  'draymon-greene': '23',
   'chris-paul': '3',
   'russell-westbrook': '0',
-  'james-harden': '13',
-  'kawhi-leonard': '2',
+  'jaymes-hardin': '13',
+  'kawi-leonhard': '2',
   'kyle-lowry': '7',
-  'mike-conley': '11',
-  'al-horford': '42',
-  'jimmy-butler': '22',
-  'paul-george': '13',
-  'anthony-davis': '3',
-  'donovan-mitchell': '45',
-  'trae-young': '11',
-  'ja-morant': '12',
-  'zion-williamson': '1',
-  'tyrese-haliburton': '0',
-  'jaylen-brown': '7',
-  'bam-adebayo': '13',
-  'karl-anthony-towns': '32',
-  'kyrie-irving': '11',
+  'mike-connely': '11',
+  'al-horforde': '42',
+  'jimmie-buttler': '22',
+  'paul-georges': '13',
+  'antony-davies': '3',
+  'donovan-mitchel': '45',
+  'trey-younge': '11',
+  'ja-moranth': '12',
+  'zion-williamsen': '1',
+  'tyrese-halliburton': '0',
+  'jaylon-browne': '7',
+  'bam-adebayou': '13',
+  'karl-antony-townes': '32',
+  'kyrie-irvin': '11',
   'deaaron-fox': '4',
 };
 
 /** Ce que chaque club fait de ses légendes actuelles quand elles raccrochent (club → numéro). */
 const LEGENDES: Record<string, string[]> = {
-  'lebron-james': ['CLE', 'LAL', 'MIA'],
-  'stephen-curry': ['GSW'],
-  'kevin-durant': ['OKC', 'GSW'],
+  'lebrun-jaymes': ['CLE', 'LAL', 'MIA'],
+  'stefan-kurry': ['GSW'],
+  'kevyn-durrant': ['OKC', 'GSW'],
   'russell-westbrook': ['OKC'],
-  'james-harden': ['HOU'],
+  'jaymes-hardin': ['HOU'],
   'chris-paul': ['NOP'],
-  'klay-thompson': ['GSW'],
-  'draymond-green': ['GSW'],
+  'klay-tompson': ['GSW'],
+  'draymon-greene': ['GSW'],
   'kyle-lowry': ['TOR'],
-  'mike-conley': ['MEM'],
-  'damian-lillard': ['POR'],
-  'giannis-antetokounmpo': ['MIL'],
-  'nikola-jokic': ['DEN'],
-  'kawhi-leonard': ['SAS'],
-  'al-horford': ['ATL'],
+  'mike-connely': ['MEM'],
+  'damien-lilard': ['POR'],
+  'yannis-antetokoumbo': ['MIL'],
+  'nikolai-jokovic': ['DEN'],
+  'kawi-leonhard': ['SAS'],
+  'al-horforde': ['ATL'],
 };
 
 const COURANTS = [
@@ -377,9 +377,9 @@ export function journeeMaillots(ligue: Ligue): void {
 /** Tous les numéros possibles en NBA : 0 à 99, plus 00. */
 export const TOUS_NUMEROS = ['0', '00', ...Array.from({ length: 99 }, (_, i) => String(i + 1))];
 
-/** Numéros qu'un club ne peut plus donner : ses maillots retirés, et le 6 de Bill Russell (toute la ligue). */
+/** Numéros qu'un club ne peut plus donner : ses maillots retirés, et le 6 de Bill Russel (toute la ligue). */
 export function numerosRetiresClub(ligue: Ligue, equipeId: string): Map<string, string> {
-  const m = new Map<string, string>([['6', 'Bill Russell (toute la ligue)']]);
+  const m = new Map<string, string>([['6', 'Bill Russel (toute la ligue)']]);
   for (const x of maillotsRetires(ligue, equipeId)) m.set(x.numero, x.nom);
   return m;
 }

@@ -227,7 +227,8 @@ export async function importerFichier(texte: string): Promise<Ligue> {
     throw new Error('Ce fichier n’est pas une sauvegarde lisible.');
   }
   const ligue = (donnees as { format?: string; ligue?: Ligue })?.ligue;
-  if ((donnees as { format?: string })?.format !== 'nba-gm' || !ligue?.id || !ligue.joueurs) throw new Error('Ce fichier n’est pas une sauvegarde de NBA GM.');
+  if ((donnees as { format?: string })?.format !== 'nba-gm' || !ligue?.id || !ligue.joueurs)
+    throw new Error(`Ce fichier n’est pas une sauvegarde de Front Office 27.`);
   migrerLigue(ligue);
   if (ligue.version !== VERSION_SAUVEGARDE) throw new Error('Cette sauvegarde vient d’une version du jeu incompatible.');
   const db = await ouvrir();

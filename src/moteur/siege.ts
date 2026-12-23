@@ -1,3 +1,4 @@
+import { LIGUE, LIGUE_DEV } from './marque';
 // Mode Commissaire : le siège de la ligue (comme le vrai siège de la NBA à New York).
 // Tu ne diriges aucune équipe : tu diriges la ligue. Tes directeurs de département t'apportent des dossiers
 // (avec leur recommandation), mènent les missions que tu leur confies, agissent seuls au quotidien et te font
@@ -95,14 +96,14 @@ export const DEPARTEMENTS: Record<Departement, { nom: string; icone: string; pos
     poste: 'Directeur du calendrier et des événements',
     role: 'Construit le calendrier, les affiches de Noël, l’All-Star, la draft.',
   },
-  international: { nom: 'International', icone: '🌍', poste: 'Directeur de l’international', role: 'Matchs à l’étranger, Afrique (BAL), Europe.' },
+  international: { nom: 'International', icone: '🌍', poste: 'Directeur de l’international', role: 'Matchs à l’étranger, Afrique, Europe.' },
   juridique: {
     nom: 'Juridique et syndicat',
     icone: '⚖️',
     poste: 'Directeur juridique',
     role: 'Négociations avec le syndicat des joueurs (NBPA), litiges, votes des propriétaires.',
   },
-  communication: { nom: 'Communication', icone: '📣', poste: 'Directeur de la communication', role: 'Image de la ligue, réseaux sociaux, NBA Cares.' },
+  communication: { nom: 'Communication', icone: '📣', poste: 'Directeur de la communication', role: `Image de la ligue, réseaux sociaux, ${LIGUE} Cares.` },
 };
 
 export const ORDRE_DEPARTEMENTS = Object.keys(DEPARTEMENTS) as Departement[];
@@ -117,13 +118,13 @@ export const LIBELLE_PERSONNALITE: Record<Personnalite, { nom: string; descripti
 };
 
 const PARCOURS: Record<Departement, string[]> = {
-  cabinet: ['ancien directeur de cabinet au Congrès', 'ancienne avocate d’affaires', 'ancien chef de cabinet d’un gouverneur', 'ex-cadre de la WNBA'],
-  operations: ['ancien GM', 'ancien joueur NBA (12 saisons)', 'ancien coach assistant', 'ex-directeur du basket d’une franchise'],
-  arbitrage: ['ancien arbitre NBA (1 200 matchs)', 'ancienne arbitre FIBA', 'ex-superviseur des arbitres NCAA', 'ancien arbitre des Finales'],
+  cabinet: ['ancien directeur de cabinet au Congrès', 'ancienne avocate d’affaires', 'ancien chef de cabinet d’un gouverneur', 'ex-cadre de la ligue féminine'],
+  operations: ['ancien GM', `ancien joueur ${LIGUE} (12 saisons)`, 'ancien coach assistant', 'ex-directeur du basket d’une franchise'],
+  arbitrage: [`ancien arbitre ${LIGUE} (1 200 matchs)`, 'ancienne arbitre internationale', 'ex-superviseur des arbitres universitaires', 'ancien arbitre des Finales'],
   finances: ['ancien banquier d’affaires', 'ex-directeur financier d’une franchise', 'ancienne associée d’un cabinet d’audit', 'ex-trader'],
   medias: ['ancien dirigeant d’une chaîne sportive', 'ex-cadre d’une plateforme de streaming', 'ancien producteur TV', 'ancienne journaliste vedette'],
-  evenements: ['ancien organisateur des JO', 'ex-directeur d’une salle', 'ancienne responsable du Super Bowl', 'ex-logisticien de la FIBA'],
-  international: ['ancien dirigeant de la FIBA', 'ex-patron de la BAL (Afrique)', 'ancien GM en EuroLeague', 'ancienne diplomate'],
+  evenements: ['ancien organisateur de grands événements', 'ex-directeur d’une salle', 'ancienne responsable d’une grande finale de football américain', 'ex-logisticien de la fédération internationale'],
+  international: ['ancien dirigeant de la fédération internationale', 'ex-patron de la ligue africaine', 'ancien GM en ligue européenne', 'ancienne diplomate'],
   juridique: ['ancien avocat du syndicat des joueurs', 'ancienne juge fédérale', 'ex-avocat d’une franchise', 'professeur de droit du sport'],
   communication: ['ancienne porte-parole de la Maison-Blanche', 'ex-directeur de la com’ d’une marque', 'ancien journaliste', 'ex-agent de joueurs'],
 };
@@ -173,7 +174,7 @@ export const INDICATEURS: Record<Indicateur, { nom: string; icone: string; aide:
   joueurs: { nom: 'Joueurs (NBPA)', icone: '✊', aide: 'La satisfaction du syndicat des joueurs (NBPA) envers toi. Trop bas : grève, lock-out.' },
   image: { nom: 'Image', icone: '✨', aide: 'La réputation de la ligue dans l’opinion : équité, scandales, engagement.' },
   arbitrage: { nom: 'Arbitrage', icone: '🦓', aide: 'La confiance des équipes et du public dans les arbitres.' },
-  mondial: { nom: 'Popularité mondiale', icone: '🌍', aide: 'La popularité de la NBA hors des États-Unis : Europe, Afrique, Asie.' },
+  mondial: { nom: 'Popularité mondiale', icone: '🌍', aide: `La popularité de la ${LIGUE} hors des États-Unis : Europe, Afrique, Asie.` },
 };
 export const ORDRE_INDICATEURS = Object.keys(INDICATEURS) as Indicateur[];
 
@@ -476,7 +477,7 @@ const PHRASES: Record<Personnalite, string[]> = {
   audacieux: ['Il faut frapper fort.', 'Les grands commissaires prennent des risques.', 'C’est le moment d’oser.'],
   diplomate: ['Les propriétaires et les joueurs l’accepteront.', 'Ça ménage tout le monde.', 'Gardons le Board avec nous.'],
   franc: ['C’est la chose juste à faire, point.', 'L’équité d’abord, l’image suivra.', 'Je préfère vous le dire franchement.'],
-  innovant: ['Pensez aux audiences et au public mondial.', 'C’est l’option qui fait parler de la NBA.', 'Regardons vers l’avenir.'],
+  innovant: ['Pensez aux audiences et au public mondial.', `C’est l’option qui fait parler de la ${LIGUE}.`, 'Regardons vers l’avenir.'],
 };
 
 function recommander(rng: Aleatoire, d: Directeur, options: OptionDossier[], competence: number): number {
@@ -735,8 +736,7 @@ function dossierNoel(ligue: Ligue, siege: Siege, rng: Aleatoire) {
       cle: `noel-${ligue.saison}`,
       dep: 'evenements',
       titre: 'Les affiches du jour de Noël',
-      texte:
-        'Le 25 décembre, toute l’Amérique regarde la NBA. Le département du calendrier a préparé trois séries de cinq affiches ; les matchs seront déplacés au 25 décembre.',
+      texte: `Le 25 décembre, toute l’Amérique regarde la ${LIGUE}. Le département du calendrier a préparé trois séries de cinq affiches ; les matchs seront déplacés au 25 décembre.`,
       echeance: instant(ligue) + 14,
       options,
     },
@@ -964,7 +964,7 @@ function dossierStreaming(ligue: Ligue, siege: Siege, rng: Aleatoire) {
     {
       cle: `streaming-${ligue.saison}`,
       dep: 'medias',
-      titre: `${offre.d.icone} ${offre.d.nom} veut son lot de matchs NBA`,
+      titre: `${offre.d.icone} ${offre.d.nom} veut son lot de matchs ${LIGUE}`,
       texte: `${offre.d.nom} n’a pas eu de lot lors du grand contrat national. La plateforme propose un 4e lot : un match chaque dimanche après-midi, en plus des trois diffuseurs actuels. Le département des médias a négocié deux versions de l’accord.`,
       echeance: instant(ligue) + 10,
       options: offre.options,
@@ -1012,8 +1012,7 @@ function dossierAfrique(ligue: Ligue, siege: Siege, rng: Aleatoire) {
       cle: `afrique-${ligue.saison}`,
       dep: 'international',
       titre: 'Afrique : un grand projet de développement du basket ?',
-      texte:
-        'Le talent est partout en Afrique, les moyens beaucoup moins. Le département international propose un projet de développement, pas une affaire d’argent : des académies dans chaque club, des salles, la diffusion des matchs pour donner de la visibilité aux clubs et aux joueurs, et des clubs qui gagnent enfin leur vie. Le grand plan ouvre les consultations pour une NBA Africa League.',
+      texte: `Le talent est partout en Afrique, les moyens beaucoup moins. Le département international propose un projet de développement, pas une affaire d’argent : des académies dans chaque club, des salles, la diffusion des matchs pour donner de la visibilité aux clubs et aux joueurs, et des clubs qui gagnent enfin leur vie. Le grand plan ouvre les consultations pour une ${LIGUE} Africa League.`,
       echeance: instant(ligue) + 25,
       options: [
         {
@@ -1042,8 +1041,7 @@ function dossierEurope(ligue: Ligue, siege: Siege, rng: Aleatoire) {
       cle: `europe-${ligue.saison}`,
       dep: 'international',
       titre: 'Des propriétaires de clubs européens veulent te rencontrer',
-      texte:
-        'Des propriétaires de clubs de Madrid, Londres, Paris et Milan sont prêts à discuter d’une « NBA Europe ». Ton directeur de l’international peut organiser une première réunion.',
+      texte: `Des propriétaires de clubs de Madrid, Londres, Paris et Milan sont prêts à discuter d’une « ${LIGUE} Europe ». Ton directeur de l’international peut organiser une première réunion.`,
       echeance: instant(ligue) + 30,
       options: [
         {
@@ -1124,7 +1122,7 @@ function dossierNBACares(ligue: Ligue, siege: Siege, rng: Aleatoire) {
     {
       cle: `cares-${ligue.saison}`,
       dep: 'communication',
-      titre: 'Campagne NBA Cares de la saison',
+      titre: `Campagne ${LIGUE} Cares de la saison`,
       texte: 'Le département communication propose la grande campagne caritative de la saison, avec les joueurs volontaires.',
       echeance: instant(ligue) + 15,
       options: [
@@ -1225,7 +1223,7 @@ export const MISSIONS: TypeMission[] = [
     id: 'formation',
     dep: 'arbitrage',
     titre: 'Programme de formation des arbitres',
-    texte: 'Stages vidéo, nouveaux arbitres de la G-League.',
+    texte: `Stages vidéo, nouveaux arbitres de la ${LIGUE_DEV}.`,
     duree: 35,
     cout: 2,
   },
@@ -1250,7 +1248,7 @@ export const MISSIONS: TypeMission[] = [
   {
     id: 'etudeEurope',
     dep: 'international',
-    titre: 'Étude de faisabilité NBA Europe',
+    titre: `Étude de faisabilité ${LIGUE} Europe`,
     texte: 'Villes, salles, clubs partenaires, calendrier.',
     duree: 60,
     cout: 3,
@@ -1355,7 +1353,7 @@ function terminerMission(ligue: Ligue, siege: Siege, d: Directeur, rng: Aleatoir
     case 'reseaux':
       bouger('audience', reussi ? 2 : 0.5);
       bouger('image', reussi ? 1.5 : -0.5);
-      lignes.push(reussi ? 'Campagne virale : la NBA rajeunit son public.' : 'Campagne passée inaperçue, un post maladroit a même été critiqué.');
+      lignes.push(reussi ? `Campagne virale : la ${LIGUE} rajeunit son public.` : 'Campagne passée inaperçue, un post maladroit a même été critiqué.');
       break;
     case 'nbpa':
       bouger('joueurs', reussi ? 4 : 1);
@@ -1451,7 +1449,7 @@ export function renvoyer(ligue: Ligue, directeurId: string): string | null {
   siege.directeurs[i] = { ...d, id: `interim-${d.dep}-${instant(ligue)}`, nom: 'Poste vacant', interim: true, mission: undefined, competence: 42, salaire: 0 };
   publier(ligue, {
     type: 'evenement',
-    titre: `NBA : ${d.nom} quitte son poste de ${DEPARTEMENTS[d.dep].poste.toLowerCase()}`,
+    titre: `${LIGUE} : ${d.nom} quitte son poste de ${DEPARTEMENTS[d.dep].poste.toLowerCase()}`,
     texte: `Le bureau du commissaire se sépare de ${d.nom}. Le cabinet assure l’intérim.`,
     equipes: [],
     joueurs: [],
@@ -1472,7 +1470,7 @@ export function recruter(ligue: Ligue, candidatId: string): string | null {
   siege.candidats = siege.candidats.filter((x) => x.id !== c.id);
   publier(ligue, {
     type: 'evenement',
-    titre: `NBA : ${c.nom} nommé ${DEPARTEMENTS[c.dep].poste.toLowerCase()}`,
+    titre: `${LIGUE} : ${c.nom} nommé ${DEPARTEMENTS[c.dep].poste.toLowerCase()}`,
     texte: `${c.nom}, ${c.parcours}, rejoint le bureau du commissaire.`,
     equipes: [],
     joueurs: [],
@@ -1528,8 +1526,8 @@ function construireAgenda(ligue: Ligue, siege: Siege): void {
     },
     { quand: jour(finSaison), titre: 'Fin de la saison régulière', texte: 'Le classement final, puis le play-in.', icone: '🏁' },
     { quand: jour(finSaison) + 15, titre: 'Début des playoffs', texte: 'Seize équipes, un trophée.', icone: '🏆' },
-    { quand: date(s, 6, 4), titre: 'Finales NBA', texte: 'Tu remettras le trophée Larry O’Brien.', icone: '🏆', dep: 'evenements' },
-    { quand: date(s, 6, 22), titre: 'Draft NBA', texte: 'Tu annonces les choix du premier tour sur la scène.', icone: '🎓', dep: 'evenements' },
+    { quand: date(s, 6, 4), titre: `Finales ${LIGUE}`, texte: 'Tu remettras le trophée Larry O’Brian.', icone: '🏆', dep: 'evenements' },
+    { quand: date(s, 6, 22), titre: `Draft ${LIGUE}`, texte: 'Tu annonces les choix du premier tour sur la scène.', icone: '🎓', dep: 'evenements' },
     { quand: date(s, 6, 23), titre: 'Évaluation par le Board of Governors', texte: 'Les propriétaires jugent ta saison.', icone: '🎩', dep: 'cabinet' },
     { quand: date(s, 7, 1), titre: 'Ouverture de la free agency', texte: 'Le département juridique enregistre les contrats.', icone: '✍️', dep: 'juridique' },
     {
@@ -1945,7 +1943,7 @@ function finDeSaisonSiege(ligue: Ligue, siege: Siege): void {
               titre: 'Audiences de la saison',
               lignes: [
                 `Moyenne des matchs nationaux : ${millions(bilanTele.moyenneNationale)} de téléspectateurs (${bilanTele.matchsNationaux} matchs).`,
-                ...(bilanTele.finales ? [`Finales NBA : ${millions(bilanTele.finales)} en moyenne.`] : []),
+                ...(bilanTele.finales ? [`Finales ${LIGUE} : ${millions(bilanTele.finales)} en moyenne.`] : []),
               ],
             },
           ]

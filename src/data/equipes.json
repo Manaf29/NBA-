@@ -2,7 +2,7 @@
   {
     "id": "ATL",
     "ville": "Atlanta",
-    "nom": "Hawks",
+    "nom": "Hawkz",
     "conference": "Est",
     "division": "Sud-Est",
     "couleurs": [
@@ -13,7 +13,7 @@
   {
     "id": "BOS",
     "ville": "Boston",
-    "nom": "Celtics",
+    "nom": "Celtix",
     "conference": "Est",
     "division": "Atlantique",
     "couleurs": [
@@ -24,7 +24,7 @@
   {
     "id": "BKN",
     "ville": "Brooklyn",
-    "nom": "Nets",
+    "nom": "Netz",
     "conference": "Est",
     "division": "Atlantique",
     "couleurs": [
@@ -35,7 +35,7 @@
   {
     "id": "CHA",
     "ville": "Charlotte",
-    "nom": "Hornets",
+    "nom": "Hornetz",
     "conference": "Est",
     "division": "Sud-Est",
     "couleurs": [
@@ -46,7 +46,7 @@
   {
     "id": "CHI",
     "ville": "Chicago",
-    "nom": "Bulls",
+    "nom": "Bullz",
     "conference": "Est",
     "division": "Centrale",
     "couleurs": [
@@ -57,7 +57,7 @@
   {
     "id": "CLE",
     "ville": "Cleveland",
-    "nom": "Cavaliers",
+    "nom": "Cavalierz",
     "conference": "Est",
     "division": "Centrale",
     "couleurs": [
@@ -68,7 +68,7 @@
   {
     "id": "DAL",
     "ville": "Dallas",
-    "nom": "Mavericks",
+    "nom": "Maverickz",
     "conference": "Ouest",
     "division": "Sud-Ouest",
     "couleurs": [
@@ -79,7 +79,7 @@
   {
     "id": "DEN",
     "ville": "Denver",
-    "nom": "Nuggets",
+    "nom": "Nuggetz",
     "conference": "Ouest",
     "division": "Nord-Ouest",
     "couleurs": [
@@ -90,7 +90,7 @@
   {
     "id": "DET",
     "ville": "Detroit",
-    "nom": "Pistons",
+    "nom": "Pistonz",
     "conference": "Est",
     "division": "Centrale",
     "couleurs": [
@@ -101,7 +101,7 @@
   {
     "id": "GSW",
     "ville": "Golden State",
-    "nom": "Warriors",
+    "nom": "Warriorz",
     "conference": "Ouest",
     "division": "Pacifique",
     "couleurs": [
@@ -112,7 +112,7 @@
   {
     "id": "HOU",
     "ville": "Houston",
-    "nom": "Rockets",
+    "nom": "Rocketz",
     "conference": "Ouest",
     "division": "Sud-Ouest",
     "couleurs": [
@@ -123,7 +123,7 @@
   {
     "id": "IND",
     "ville": "Indiana",
-    "nom": "Pacers",
+    "nom": "Pacerz",
     "conference": "Est",
     "division": "Centrale",
     "couleurs": [
@@ -134,7 +134,7 @@
   {
     "id": "LAC",
     "ville": "Los Angeles",
-    "nom": "Clippers",
+    "nom": "Clipperz",
     "conference": "Ouest",
     "division": "Pacifique",
     "couleurs": [
@@ -145,7 +145,7 @@
   {
     "id": "LAL",
     "ville": "Los Angeles",
-    "nom": "Lakers",
+    "nom": "Lakerz",
     "conference": "Ouest",
     "division": "Pacifique",
     "couleurs": [
@@ -156,7 +156,7 @@
   {
     "id": "MEM",
     "ville": "Memphis",
-    "nom": "Grizzlies",
+    "nom": "Grizzliez",
     "conference": "Ouest",
     "division": "Sud-Ouest",
     "couleurs": [
@@ -167,7 +167,7 @@
   {
     "id": "MIA",
     "ville": "Miami",
-    "nom": "Heat",
+    "nom": "Heet",
     "conference": "Est",
     "division": "Sud-Est",
     "couleurs": [
@@ -178,7 +178,7 @@
   {
     "id": "MIL",
     "ville": "Milwaukee",
-    "nom": "Bucks",
+    "nom": "Buckz",
     "conference": "Est",
     "division": "Centrale",
     "couleurs": [
@@ -189,7 +189,7 @@
   {
     "id": "MIN",
     "ville": "Minnesota",
-    "nom": "Timberwolves",
+    "nom": "Timberwolvez",
     "conference": "Ouest",
     "division": "Nord-Ouest",
     "couleurs": [
@@ -200,7 +200,7 @@
   {
     "id": "NOP",
     "ville": "New Orleans",
-    "nom": "Pelicans",
+    "nom": "Pelicanz",
     "conference": "Ouest",
     "division": "Sud-Ouest",
     "couleurs": [
@@ -211,7 +211,7 @@
   {
     "id": "NYK",
     "ville": "New York",
-    "nom": "Knicks",
+    "nom": "Kniks",
     "conference": "Est",
     "division": "Atlantique",
     "couleurs": [
@@ -222,7 +222,7 @@
   {
     "id": "OKC",
     "ville": "Oklahoma City",
-    "nom": "Thunder",
+    "nom": "Thunderz",
     "conference": "Ouest",
     "division": "Nord-Ouest",
     "couleurs": [
@@ -233,7 +233,7 @@
   {
     "id": "ORL",
     "ville": "Orlando",
-    "nom": "Magic",
+    "nom": "Majik",
     "conference": "Est",
     "division": "Sud-Est",
     "couleurs": [
@@ -244,7 +244,7 @@
   {
     "id": "PHI",
     "ville": "Philadelphie",
-    "nom": "76ers",
+    "nom": "76erz",
     "conference": "Est",
     "division": "Atlantique",
     "couleurs": [
@@ -255,7 +255,7 @@
   {
     "id": "PHX",
     "ville": "Phoenix",
-    "nom": "Suns",
+    "nom": "Sunz",
     "conference": "Ouest",
     "division": "Pacifique",
     "couleurs": [
@@ -266,7 +266,7 @@
   {
     "id": "POR",
     "ville": "Portland",
-    "nom": "Trail Blazers",
+    "nom": "Trail Blazerz",
     "conference": "Ouest",
     "division": "Nord-Ouest",
     "couleurs": [
@@ -277,7 +277,7 @@
   {
     "id": "SAC",
     "ville": "Sacramento",
-    "nom": "Kings",
+    "nom": "Kingz",
     "conference": "Ouest",
     "division": "Pacifique",
     "couleurs": [
@@ -288,7 +288,7 @@
   {
     "id": "SAS",
     "ville": "San Antonio",
-    "nom": "Spurs",
+    "nom": "Spurz",
     "conference": "Ouest",
     "division": "Sud-Ouest",
     "couleurs": [
@@ -299,7 +299,7 @@
   {
     "id": "TOR",
     "ville": "Toronto",
-    "nom": "Raptors",
+    "nom": "Raptorz",
     "conference": "Est",
     "division": "Atlantique",
     "couleurs": [
@@ -310,7 +310,7 @@
   {
     "id": "UTA",
     "ville": "Utah",
-    "nom": "Jazz",
+    "nom": "Jaz",
     "conference": "Ouest",
     "division": "Nord-Ouest",
     "couleurs": [
@@ -321,7 +321,7 @@
   {
     "id": "WAS",
     "ville": "Washington",
-    "nom": "Wizards",
+    "nom": "Wizardz",
     "conference": "Est",
     "division": "Sud-Est",
     "couleurs": [

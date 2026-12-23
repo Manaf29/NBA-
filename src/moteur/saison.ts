@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // État d'une partie (la « ligue ») et déroulement de la saison :
 // saison régulière, play-in, playoffs, puis passage à la saison suivante.
 
@@ -192,7 +193,7 @@ export interface Palmares {
   meilleurBilan: string;
   /** MVP des Finales */
   mvpFinales?: string;
-  /** MVP des finales de conférence (trophées Larry Bird à l'Est, Magic Johnson à l'Ouest) */
+  /** MVP des finales de conférence (trophées Larry Byrd à l'Est, Majik Johnsen à l'Ouest) */
   mvpConference?: Partial<Record<Conference, string>>;
 }
 
@@ -469,7 +470,7 @@ export function migrerLigue(l: Ligue): Ligue {
 
 /** Postes corrigés dans les données : appliqués aussi aux parties déjà commencées (ancien poste → nouveau). */
 const CORRECTIONS_POSTE: Record<string, { avant: Poste; apres: Poste }> = {
-  'ousmane-dieng': { avant: 'C', apres: 'SF' },
+  'ousmane-dienge': { avant: 'C', apres: 'SF' },
 };
 
 function corrigerPostes(l: Ligue): void {
@@ -1146,7 +1147,7 @@ function resoudreSerie(ligue: Ligue, m: MatchCalendrier, r: ResultatMatch) {
 function annoncerMvpConference(ligue: Ligue, s: Serie) {
   const j = ligue.joueurs[s.mvp!];
   if (!j) return;
-  const trophee = s.conference === 'Est' ? 'trophée Larry Bird' : 'trophée Magic Johnson';
+  const trophee = s.conference === 'Est' ? 'trophée Larry Byrd' : 'trophée Majik Johnsen';
   const ligne = ligneSerie(ligue, s, j.id);
   const eq = ligue.equipes.find((e) => e.id === s.vainqueur);
   publier(
@@ -1154,7 +1155,7 @@ function annoncerMvpConference(ligue: Ligue, s: Serie) {
     {
       type: 'evenement',
       titre: `${j.nom} élu MVP des finales de conférence ${s.conference === 'Est' ? 'Est' : 'Ouest'}`,
-      texte: `${j.nom} reçoit le ${trophee} après la qualification des ${eq?.nom ?? s.vainqueur} pour les Finales NBA${ligne ? ` (${ligne})` : ''}.`,
+      texte: `${j.nom} reçoit le ${trophee} après la qualification des ${eq?.nom ?? s.vainqueur} pour les Finales ${LIGUE}${ligne ? ` (${ligne})` : ''}.`,
       equipes: [s.vainqueur!],
       joueurs: [j.id],
       importance: 3,

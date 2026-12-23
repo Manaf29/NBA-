@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 import { describe, expect, it } from 'vitest';
 import { genererAffiches, genererCalendrier } from './calendrier';
 import { EQUIPES_SOURCE } from './donnees';
@@ -14,7 +15,7 @@ describe('calendrier', () => {
     }
   });
 
-  it('respecte la répartition NBA : 4 matchs par adversaire de division, 2 contre l’autre conférence', () => {
+  it(`respecte la répartition ${LIGUE} : 4 matchs par adversaire de division, 2 contre l’autre conférence`, () => {
     const bos = EQUIPES_SOURCE.find((e) => e.id === 'BOS')!;
     const compte = (adv: string) =>
       affiches.filter((m) => (m.domicile === 'BOS' && m.exterieur === adv) || (m.domicile === adv && m.exterieur === 'BOS')).length;

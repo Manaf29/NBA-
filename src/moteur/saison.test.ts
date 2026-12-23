@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 import { describe, expect, it } from 'vitest';
 import { classementConference } from './classement';
 import { dateDuJour, nouvellePartie, nouvelleSaison, simulerJours, type Ligue } from './saison';
@@ -77,7 +78,7 @@ describe('saison complète', () => {
       expect(cl).toHaveLength(15);
       expect(cl[0].v).toBeLessThanOrEqual(74);
       expect(cl[0].v).toBeGreaterThanOrEqual(50);
-      // Équipe très faible possible (Clippers sans star : 5 à 21 victoires selon les graines), mais pas ridicule.
+      // Équipe très faible possible (Clipperz sans star : 5 à 21 victoires selon les graines), mais pas ridicule.
       expect(cl[14].v).toBeGreaterThanOrEqual(5);
       expect(cl[14].v).toBeLessThanOrEqual(35);
       for (let i = 1; i < cl.length; i++) expect(cl[i].pct).toBeLessThanOrEqual(cl[i - 1].pct);
@@ -103,7 +104,7 @@ describe('saison complète', () => {
     expect(finale.conference).toBe('Finale');
   });
 
-  it('les leaders statistiques restent proches des vraies moyennes NBA', () => {
+  it(`les leaders statistiques restent proches des vraies moyennes ${LIGUE}`, () => {
     const pts = leaders(ligue.stats.saison, 'pts', 82);
     expect(pts[0].pts).toBeGreaterThan(26);
     expect(pts[0].pts).toBeLessThan(40);
@@ -173,13 +174,13 @@ describe('saison complète', () => {
 
   it('enchaîne sur une nouvelle saison', () => {
     const copie: Ligue = structuredClone(ligue);
-    const age = copie.joueurs['shai-gilgeous-alexander'].age;
+    const age = copie.joueurs['shay-gilgeous-alexandar'].age;
     nouvelleSaison(copie);
     expect(copie.saison).toBe(2028);
     expect(copie.phase).toBe('saison');
     expect(Object.keys(copie.resultats)).toHaveLength(0);
     expect(copie.calendrier).toHaveLength(1230);
-    expect(copie.joueurs['shai-gilgeous-alexander'].age).toBe(age + 1);
+    expect(copie.joueurs['shay-gilgeous-alexandar'].age).toBe(age + 1);
     // Intersaison : retraites, contrats et effectifs complets.
     expect(copie.retraites.length).toBeGreaterThan(5);
     expect(copie.retraites.length).toBeLessThan(80);

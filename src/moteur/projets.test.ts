@@ -20,13 +20,13 @@ describe('projets du joueur', () => {
       if (r.annee) expect(r.annee - l.saison).toBeLessThanOrEqual(7);
       expect(projetApresCarriere(l, j)).toEqual(projetApresCarriere(l, j));
     }
-    expect(projetApresCarriere(l, l.joueurs['lebron-james']).voie).toBe('gm');
+    expect(projetApresCarriere(l, l.joueurs['lebrun-jaymes']).voie).toBe('gm');
   });
 
   it('tournée d’adieu : une star proche de la fin l’annonce, et elle prend sa retraite à coup sûr', () => {
     const l = nouvellePartie('BOS', 99);
     l.saison += 2; // après la période où les stars actuelles sont protégées
-    const star = Object.values(l.joueurs).find((j) => j.id === 'demar-derozan')!;
+    const star = Object.values(l.joueurs).find((j) => j.id === 'demarr-derozen')!;
     annoncesDebutSaison(l);
     expect(l.dernieresSaisons?.[l.saison]).toContain(star.id);
     expect(retraiteEnvisagee(l, star).statut).toBe('derniere');

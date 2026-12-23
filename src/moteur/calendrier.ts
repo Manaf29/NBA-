@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Génération du calendrier de saison régulière, selon le format choisi (cahier des charges, section 8).
 // Format NBA à 30 équipes (le vrai) :
 // - 4 matchs contre chacun des 4 adversaires de division (16)
@@ -142,7 +143,7 @@ export function genererCalendrier(
 export type FormatSaison = 'nba' | 'courte' | 'foot' | 'conference';
 
 export const LIBELLE_FORMAT: Record<FormatSaison, string> = {
-  nba: 'NBA classique (82 matchs)',
+  nba: `${LIGUE} classique (82 matchs)`,
   courte: 'Saison courte (65 matchs environ)',
   foot: 'Format « foot » : aller-retour contre toutes les équipes',
   conference: 'Aller-retour dans sa conférence seulement',

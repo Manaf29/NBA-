@@ -75,3 +75,17 @@ export function hacher(texte: string): number {
 export function bruitStable(texte: string, sel: string): number {
   return (hacher(texte + '#' + sel) / 4294967295) * 2 - 1;
 }
+
+/**
+ * Même chose, mais en repartant d'une graine (état du hachage déjà calculé) : les joueurs de la base gardent
+ * exactement leurs notes même quand leur nom (et donc leur identifiant) change.
+ */
+export function bruitDepuisGraine(graine: number, sel: string): number {
+  let h = graine >>> 0;
+  const texte = '#' + sel;
+  for (let i = 0; i < texte.length; i++) {
+    h ^= texte.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return ((h >>> 0) / 4294967295) * 2 - 1;
+}

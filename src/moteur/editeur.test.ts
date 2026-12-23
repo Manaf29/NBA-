@@ -8,7 +8,7 @@ const parId = (id: string) => chargerJoueurs().find((j) => j.id === id)!;
 
 describe('éditeur de notes', () => {
   it('fixer la note générale fait bouger les attributs de jeu', () => {
-    const j = parId('giannis-antetokounmpo');
+    const j = parId('yannis-antetokoumbo');
     const avant = { ...j.attributs };
     const cible = j.general + 4;
     fixerGeneral(j, cible);
@@ -20,7 +20,7 @@ describe('éditeur de notes', () => {
   });
 
   it('les notes restent entre 25 et 99', () => {
-    const j = parId('stephen-curry');
+    const j = parId('stefan-kurry');
     fixerAttribut(j, 'tir3', 150);
     expect(j.attributs.tir3).toBe(99);
     fixerPotentiel(j, 10);
@@ -28,26 +28,26 @@ describe('éditeur de notes', () => {
   });
 
   it('une note sans les attributs reste fixée à la main', () => {
-    const j = parId('joel-embiid');
+    const j = parId('joel-embid');
     fixerGeneral(j, 90, false);
     expect(j.general).toBe(90);
     expect(j.generalManuel).toBe(true);
   });
 
   it('un ajustement se retrouve à l’identique dans une nouvelle partie', () => {
-    const origine = parId('cooper-flagg');
-    const j = parId('cooper-flagg');
+    const origine = parId('cooper-flagge');
+    const j = parId('cooper-flagge');
     fixerGeneral(j, 85);
     fixerPotentiel(j, 97);
     j.archetype = 'Ailier polyvalent';
     const aj = ajustementDe(j, origine)!;
-    const ligue = nouvellePartie('DAL', 1, { 'cooper-flagg': aj });
-    const k = ligue.joueurs['cooper-flagg'];
+    const ligue = nouvellePartie('DAL', 1, { 'cooper-flagge': aj });
+    const k = ligue.joueurs['cooper-flagge'];
     expect(k.general).toBe(85);
     expect(k.potentiel).toBe(97);
     expect(k.archetype).toBe('Ailier polyvalent');
     expect(k.attributs).toEqual(j.attributs);
-    const copie = parId('cooper-flagg');
+    const copie = parId('cooper-flagge');
     appliquerAjustement(copie, aj);
     expect(copie.general).toBe(85);
   });
@@ -63,10 +63,10 @@ describe('profils de joueurs', () => {
   });
 
   it('les profils collent aux joueurs connus', () => {
-    expect(profilJoueur(parId('nikola-jokic')).etiquettes).toContain('Playmaker');
-    expect(profilJoueur(parId('rudy-gobert')).style).toBe('Défensif');
-    expect(['Shooteur d’élite', 'Meneur scoreur', 'Scoreur']).toContain(archetypeAuto(parId('stephen-curry')));
-    expect(['Protecteur de cercle', 'Rebondeur']).toContain(archetypeAuto(parId('rudy-gobert')));
+    expect(profilJoueur(parId('nikolai-jokovic')).etiquettes).toContain('Playmaker');
+    expect(profilJoueur(parId('rudy-gobbert')).style).toBe('Défensif');
+    expect(['Shooteur d’élite', 'Meneur scoreur', 'Scoreur']).toContain(archetypeAuto(parId('stefan-kurry')));
+    expect(['Protecteur de cercle', 'Rebondeur']).toContain(archetypeAuto(parId('rudy-gobbert')));
   });
 
   it('les archétypes sont variés dans la ligue', () => {

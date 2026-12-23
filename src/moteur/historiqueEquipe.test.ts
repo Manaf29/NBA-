@@ -7,7 +7,7 @@ describe('historique et trophées des équipes', () => {
     const l = nouvellePartie('DEN', 2024);
     expect(trophees(l, 'BOS').nba.filter((t) => t.reel)).toHaveLength(18);
     expect(trophees(l, 'LAL').nba.filter((t) => t.reel)).toHaveLength(17);
-    expect(trophees(l, 'OKC').nba.find((t) => t.saison === 1979)?.ancienNom).toBe('Seattle SuperSonics');
+    expect(trophees(l, 'OKC').nba.find((t) => t.saison === 1979)?.ancienNom).toBe('Seattle SuperSoniks');
     expect(visionClub(l, 'BOS').vision.length).toBeGreaterThan(5);
     // Par tranches : Vitest garde la main sur les machines lentes.
     for (let k = 0; k < 20; k++) {

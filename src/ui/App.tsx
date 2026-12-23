@@ -1,3 +1,4 @@
+import { LIGUE, LIGUE_DEV } from '../moteur/marque';
 import { CalendrierSiege, MatchsEtranger } from './pages/Organisation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -20,6 +21,7 @@ import { dossiersOuverts } from '../moteur/siege';
 import { charger, sauvegarder } from '../sauvegarde/db';
 import { Accueil } from './Accueil';
 import { Icone, LogoJeu } from './Icones';
+import { renommerPartie } from '../moteur/packNoms';
 import { Recherche } from './Recherche';
 import { Jeu, Logo, memoireVues, type Vue, NoteEquipe, VueCourante } from './commun';
 import { BoxScore } from './pages/BoxScore';
@@ -150,7 +152,7 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
     icone: '🌍',
     pages: [
       { page: 'etranger', nom: 'Matchs à l’étranger' },
-      { page: 'liguesinter', nom: 'NBA Europe et NBA Africa' },
+      { page: 'liguesinter', nom: `${LIGUE} Europe et ${LIGUE} Africa` },
       { page: 'international', nom: 'Compétitions' },
     ],
   },
@@ -189,7 +191,7 @@ const RUBRIQUES: Rubrique[] = [
       { page: 'entrainement', nom: 'Entraînement' },
       { page: 'trainingcamp', nom: 'Training camp' },
       { page: 'staff', nom: 'Staff' },
-      { page: 'gleague', nom: 'G-League' },
+      { page: 'gleague', nom: `${LIGUE_DEV}` },
     ],
   },
   {
@@ -285,7 +287,10 @@ export function App() {
   const [annonce, setAnnonce] = useState<Annonce | null>(null);
   // Partie chargée pile sur un grand moment pas encore annoncé : on l'annonce tout de suite.
   useEffect(() => {
-    if (ligue) setAnnonce(annonceDue(ligue));
+    if (!ligue) return;
+    // Pack de noms importé (ou retiré) depuis la dernière fois : la partie suit.
+    if (renommerPartie(ligue)) setVersion((v) => v + 1);
+    setAnnonce(annonceDue(ligue));
   }, [ligue]);
 
   // Façon FM : la touche Espace appuie sur le grand bouton Continuer (sauf pendant une saisie).
@@ -305,11 +310,12 @@ export function App() {
     return () => window.removeEventListener('keydown', touche);
   }, []);
 
-  // Reprend automatiquement la dernière partie jouée.
+  // Au lancement du jeu : l'intro puis le menu principal. Un simple rechargement de la page en pleine partie
+  // (même session) reprend directement la dernière partie jouée.
   useEffect(() => {
     const id = (() => {
       try {
-        return localStorage.getItem(CLE_DERNIERE);
+        return sessionStorage.getItem('fo27-intro-vue') ? localStorage.getItem(CLE_DERNIERE) : null;
       } catch {
         return null;
       }

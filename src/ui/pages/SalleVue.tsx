@@ -1,3 +1,4 @@
+import { LIGUE } from '../../moteur/marque';
 import { useState } from 'react';
 import { formaterMillions } from '../../moteur/contrats';
 import { finances } from '../../moteur/proprio';
@@ -45,7 +46,7 @@ const LIBELLE_TYPE: Record<ProjetSalle['type'], string> = {
 };
 const LIBELLE_STATUT: Record<ProjetSalle['statut'], string> = {
   vote: 'Vote des habitants à venir',
-  demande: 'En attente du vote de la NBA (fin de saison)',
+  demande: `En attente du vote de la ${LIGUE} (fin de saison)`,
   chantier: 'Chantier en cours',
   livre: 'Terminé',
   refuse: 'Refusé / abandonné',
@@ -367,8 +368,8 @@ function Projets({
       ) : (
         <>
           <p className="sous-titre">
-            Le proprio paie : il faut son accord. Pour une nouvelle salle payée en partie par la ville, les habitants votent. Pour déménager, la NBA vote à la
-            fin de la saison (il faut les 3/4 des propriétaires).
+            Le proprio paie : il faut son accord. Pour une nouvelle salle payée en partie par la ville, les habitants votent. Pour déménager, la {LIGUE} vote à
+            la fin de la saison (il faut les 3/4 des propriétaires).
           </p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
             <button className={`btn ${mode === 'renovation' ? 'btn-principal' : ''}`} onClick={() => setMode(mode === 'renovation' ? null : 'renovation')}>
@@ -519,7 +520,7 @@ function Projets({
                       . Les fans de {s.ville} vont mal le prendre (popularité en baisse).
                     </div>
                     <button className="btn btn-principal" onClick={() => onResultat(demanderDemenagement(ligue, ville, garderNom, nouveauNom))}>
-                      Envoyer la demande à la NBA
+                      Envoyer la demande à la {LIGUE}
                     </button>
                   </>
                 )}
@@ -543,7 +544,7 @@ function SallesLigue({ onChoisir }: { onChoisir: (id: string) => void }) {
     })
     .sort((a, b) => (b.moy ?? 0) - (a.moy ?? 0) || b.s.capacite - a.s.capacite);
   return (
-    <Carte titre="Les salles de la NBA">
+    <Carte titre={`Les salles de la ${LIGUE}`}>
       <div className="table-defile">
         <table>
           <thead>

@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 import { describe, expect, it } from 'vitest';
 import { chargerJoueurs } from './donnees';
 import { simulerMatch, choisirCinq } from './match';
@@ -35,7 +36,7 @@ describe('moteur de match', () => {
     }
   });
 
-  it('les moyennes par équipe sont proches de la NBA réelle', () => {
+  it(`les moyennes par équipe sont proches de la ${LIGUE} réelle`, () => {
     const rng = new Aleatoire(2026);
     const t = { pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, fta: 0, ftm: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0 };
     let n = 0;

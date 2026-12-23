@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Palmarès d'un joueur regroupé : chaque récompense une seule fois, avec le nombre et les années
 // (« 2× MVP : 2028, 2030 »). Seules les vraies récompenses comptent (pas les places dans les votes).
 
@@ -27,11 +28,11 @@ export interface PalmaresJoueur {
 type Reel = Partial<Record<'mvp' | 'titres' | 'allNba' | 'allStar' | 'dpoy' | 'roy', number>>;
 const REELS = palmaresJson as unknown as Record<string, Reel>;
 const LIBELLE_REEL: Record<keyof Reel, string> = {
-  titres: 'champion NBA',
+  titres: `champion ${LIGUE}`,
   mvp: 'MVP',
   dpoy: 'DPOY',
   roy: 'Rookie de l’année',
-  allNba: 'All-NBA',
+  allNba: `All-${LIGUE}`,
   allStar: 'All-Star',
 };
 
@@ -74,7 +75,7 @@ export function palmaresJoueur(ligue: Ligue, id: string): PalmaresJoueur {
   // Titres et MVP des Finales.
   for (const p of [...ligue.palmares].sort((a, b) => b.saison - a.saison)) {
     const champion = ligue.carrieres?.[id]?.some((l) => l.saison === p.saison && l.equipeId === p.champion && l.po);
-    if (champion) ajouter('titre', '🏆', 'Champion NBA', 1, annee(p.saison));
+    if (champion) ajouter('titre', '🏆', `Champion ${LIGUE}`, 1, annee(p.saison));
     if (p.mvpFinales === id) ajouter('mvpFinales', '🏆', 'MVP des Finales', 2, annee(p.saison));
     for (const [conf, mvp] of Object.entries(p.mvpConference ?? {}))
       if (mvp === id) ajouter('mvpConference', '🥇', 'MVP des finales de conférence', 3, `${annee(p.saison)} (${conf})`);

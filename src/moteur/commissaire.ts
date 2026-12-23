@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Réunion annuelle du commissaire (l'été) : le commissaire met parfois un changement de règle au vote
 // (rarement deux, et certaines années aucun), tu peux en proposer un, et les propriétaires des 30 (ou 32)
 // équipes votent ; tu y représentes ton propriétaire. Les propriétaires tiennent au statu quo : la plupart des
@@ -19,7 +20,7 @@ export type CleRegle = 'loterie' | 'format' | 'deadline' | 'playin';
 
 export const LIBELLE_DEADLINE: Record<string, string> = {
   '0.55': 'Avancée (vers la mi-janvier)',
-  '0.635': 'Début février (actuelle NBA)',
+  '0.635': `Début février (actuelle ${LIGUE})`,
   '0.72': 'Repoussée (fin février)',
 };
 export const LIBELLE_PLAYIN: Record<string, string> = {
@@ -67,7 +68,7 @@ export interface ReunionAnnuelle {
 }
 
 /** Le commissaire de la NBA. */
-export const COMMISSAIRE = 'Adam Silver';
+export const COMMISSAIRE = 'Adam Sterling';
 
 export const MAJORITE = 0.75;
 /** Méfiance des propriétaires envers tout changement. */

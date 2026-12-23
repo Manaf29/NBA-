@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 import { describe, expect, it } from 'vitest';
 import { arretCalendrier, tourEnCours } from './continuer';
 import { annonceDue, marquerAnnonce } from './annonces';
@@ -24,7 +25,7 @@ describe('playoffs tour par tour', () => {
       'Les playoffs commencent',
       'Fin du 1er tour : place aux demi-finales de conférence',
       'Fin des demi-finales de conférence : place aux finales de conférence',
-      'Fin des finales de conférence : place aux Finales NBA',
+      `Fin des finales de conférence : place aux Finales ${LIGUE}`,
     ]);
   }, 300000);
 });

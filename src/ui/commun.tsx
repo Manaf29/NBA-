@@ -116,29 +116,10 @@ function contraste(hex: string): string {
 }
 
 /** Code des logos officiels sur le CDN d'ESPN (usage personnel, cahier des charges section 2). */
-const CODE_LOGO: Record<string, string> = { GSW: 'gs', NOP: 'no', NYK: 'ny', SAS: 'sa', UTA: 'utah', WAS: 'wsh' };
-const logosEnErreur = new Set<string>();
 
 export function Logo({ equipe, taille = 28 }: { equipe: Equipe; taille?: number }) {
   const [c1, c2] = equipe.couleurs;
-  const [erreur, setErreur] = useState(logosEnErreur.has(equipe.id));
   if (equipe.id === 'LVG' && equipe.nom === 'Scorpions') return <LogoScorpions taille={taille} fond={c1} accent={c2} titre={nomComplet(equipe)} />;
-  if (!erreur && !equipe.expansion)
-    return (
-      <img
-        className="logo-img"
-        src={`https://a.espncdn.com/i/teamlogos/nba/500/${CODE_LOGO[equipe.id] ?? equipe.id.toLowerCase()}.png`}
-        alt={equipe.id}
-        title={nomComplet(equipe)}
-        width={taille}
-        height={taille}
-        loading="lazy"
-        onError={() => {
-          logosEnErreur.add(equipe.id);
-          setErreur(true);
-        }}
-      />
-    );
   return (
     <span
       className="logo"

@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Expansion pilotée par le commissaire : Seattle et Las Vegas rejoignent la ligue la saison suivant ta prise de
 // fonctions (2027-28), si tu mènes le processus à bien. Tu fixes le droit d'entrée, tu choisis les groupes de
 // propriétaires parmi les candidats, l'identité de Las Vegas et le réalignement des conférences, puis le Board of
@@ -84,16 +85,16 @@ const PROFILS: Record<VilleExpansion, Omit<GroupeProprio, 'id' | 'ville' | 'mene
       solidite: 88,
       local: 75,
       risque: 15,
-      salle: 'Climate Pledge Arena',
+      salle: 'Climate Promise Arena',
     },
     {
-      nom: 'Sonics Return Group',
-      profil: 'Un ancien All-Star des SuperSonics mène un groupe de fans et d’investisseurs. Les supporters l’adorent ; l’argent est plus juste.',
+      nom: 'Soniks Return Group',
+      profil: 'Un ancien All-Star des SuperSoniks mène un groupe de fans et d’investisseurs. Les supporters l’adorent ; l’argent est plus juste.',
       solidite: 58,
       local: 95,
       risque: 20,
-      celebrite: 'un ancien All-Star des Sonics',
-      salle: 'Climate Pledge Arena',
+      celebrite: 'un ancien All-Star des Soniks',
+      salle: 'Climate Promise Arena',
     },
     {
       nom: 'Puget Sound Capital',
@@ -101,7 +102,7 @@ const PROFILS: Record<VilleExpansion, Omit<GroupeProprio, 'id' | 'ville' | 'mene
       solidite: 74,
       local: 35,
       risque: 30,
-      salle: 'Climate Pledge Arena',
+      salle: 'Climate Promise Arena',
     },
     {
       nom: 'Rainier Sports & Entertainment',
@@ -123,12 +124,12 @@ const PROFILS: Record<VilleExpansion, Omit<GroupeProprio, 'id' | 'ville' | 'mene
     },
     {
       nom: 'Neon Sports Ventures',
-      profil: 'Une légende de la NBA associée à des stars du spectacle. Énorme coup de projecteur, finances moins solides.',
+      profil: `Une légende de la ${LIGUE} associée à des stars du spectacle. Énorme coup de projecteur, finances moins solides.`,
       solidite: 55,
       local: 60,
       risque: 25,
-      celebrite: 'une légende de la NBA',
-      salle: 'T-Mobile Arena',
+      celebrite: `une légende de la ${LIGUE}`,
+      salle: 'Strip Arena',
     },
     {
       nom: 'Desert Basketball Holdings',
@@ -144,7 +145,7 @@ const PROFILS: Record<VilleExpansion, Omit<GroupeProprio, 'id' | 'ville' | 'mene
       solidite: 70,
       local: 80,
       risque: 15,
-      salle: 'T-Mobile Arena',
+      salle: 'Strip Arena',
     },
   ],
 };
@@ -200,7 +201,7 @@ function dossierDroitEntree(ligue: Ligue, siege: Siege, p: ProcessusExpansion) {
       cle: `expansion-droit-${ligue.saison}`,
       dep: 'finances',
       titre: '🏗️ Expansion : fixer le droit d’entrée',
-      texte: `Seattle et Las Vegas attendent la NBA depuis des années. Avant d’ouvrir les candidatures, il faut fixer le droit d’entrée de chaque franchise : il sera partagé entre les ${ligue.equipes.length} propriétaires actuels. Trop bas, ils grinceront ; trop haut, les meilleurs groupes ne suivront pas.`,
+      texte: `Seattle et Las Vegas attendent la ${LIGUE} depuis des années. Avant d’ouvrir les candidatures, il faut fixer le droit d’entrée de chaque franchise : il sera partagé entre les ${ligue.equipes.length} propriétaires actuels. Trop bas, ils grinceront ; trop haut, les meilleurs groupes ne suivront pas.`,
       echeance: instant(ligue) + 14,
       options: [
         {
@@ -274,7 +275,7 @@ function dossiersIdentite(ligue: Ligue, siege: Siege, p: ProcessusExpansion) {
         cle: `expansion-identite-${ligue.saison}`,
         dep: 'communication',
         titre: '🏗️ Las Vegas : le nom et les couleurs',
-        texte: `${groupe ? `${groupe.nom} propose` : 'Le groupe propose'} trois identités pour la franchise de Las Vegas, testées auprès des fans. Seattle reprend le nom des SuperSonics. Tu peux aussi créer ta propre identité sur la page de l’expansion.`,
+        texte: `${groupe ? `${groupe.nom} propose` : 'Le groupe propose'} trois identités pour la franchise de Las Vegas, testées auprès des fans. Seattle reprend le nom des SuperSoniks. Tu peux aussi créer ta propre identité sur la page de l’expansion.`,
         echeance: instant(ligue) + 21,
         options: proposees.map((v, i) => ({
           libelle: `${v.symbole} Las Vegas ${v.nom}`,
@@ -298,7 +299,7 @@ function dossiersIdentite(ligue: Ligue, siege: Siege, p: ProcessusExpansion) {
         options: [
           {
             libelle: 'Memphis passe à l’Est',
-            detail: 'Moins de voyages pour les Grizzlies, rivalités avec Atlanta et Miami.',
+            detail: 'Moins de voyages pour les Grizzliez, rivalités avec Atlanta et Miami.',
             effets: { proprios: 0.5, joueurs: 0.5 },
             actions: [{ type: 'expansion', ex: { op: 'realignement', versEst: 'MEM' } }],
           },
@@ -329,7 +330,7 @@ export function appliquerActionExpansion(ligue: Ligue, siege: Siege, a: ActionEx
         type: 'evenement',
         equipes: [],
         joueurs: [],
-        titre: '🏗️ La NBA ouvre officiellement les candidatures pour Seattle et Las Vegas',
+        titre: `🏗️ La ${LIGUE} ouvre officiellement les candidatures pour Seattle et Las Vegas`,
         texte: `Droit d’entrée : ${(a.montant / 1000).toFixed(1).replace('.', ',')} milliards de dollars par franchise. Les groupes ont trois semaines pour déposer leur dossier.`,
         importance: 3,
       });
@@ -437,8 +438,8 @@ export function voterExpansion(ligue: Ligue): string | null {
       type: 'evenement',
       equipes: [],
       joueurs: [],
-      titre: `🏗️ C’est officiel : Seattle et Las Vegas rejoignent la NBA en ${p.saisonCible - 1}-${String(p.saisonCible).slice(2)}`,
-      texte: `Le Board of Governors a approuvé l’expansion (${pour} voix pour, ${votants - pour} contre). Chaque propriétaire touchera environ ${part} millions de dollars de droits d’entrée. Les SuperSonics font leur retour, et les Las Vegas ${p.vegas.nom} naissent.`,
+      titre: `🏗️ C’est officiel : Seattle et Las Vegas rejoignent la ${LIGUE} en ${p.saisonCible - 1}-${String(p.saisonCible).slice(2)}`,
+      texte: `Le Board of Governors a approuvé l’expansion (${pour} voix pour, ${votants - pour} contre). Chaque propriétaire touchera environ ${part} millions de dollars de droits d’entrée. Les SuperSoniks font leur retour, et les Las Vegas ${p.vegas.nom} naissent.`,
       importance: 3,
     });
     notifier(ligue, {

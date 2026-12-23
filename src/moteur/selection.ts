@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Étape 7b : coacher une sélection nationale, en plus de ta franchise. Les sélections te font des offres (head coach
 // ou assistant) selon tes résultats récents, puis ta réputation. Head coach, tu choisis les 12 joueurs ; ton sens
 // tactique et ta motivation pèsent sur le tournoi. Une médaille rapporte prestige et réputation ; un fiasco peut te
@@ -80,7 +81,7 @@ function attrait(ligue: Ligue): { score: number; motif: string } {
   const derniere = h.at(-1);
   if (derniere && (derniere.resultat === 'Champion' || derniere.v >= 60)) {
     bonus = Math.max(bonus, 14);
-    motif = derniere.resultat === 'Champion' ? 'Ton titre NBA' : 'Ta saison exceptionnelle';
+    motif = derniere.resultat === 'Champion' ? `Ton titre ${LIGUE}` : 'Ta saison exceptionnelle';
   }
   return { score: c.reputation + bonus, motif };
 }
@@ -96,7 +97,11 @@ export function genererOffresSelection(ligue: Ligue): OffreSelection[] {
   const pays = ligue.coach.nationalite;
   const offres: OffreSelection[] = [];
   const candidates = NATIONS_LISTE.filter((n) => n.code !== e.poste?.pays && (n.code !== 'US' || pays === 'US')).map((n) => ({ n, p: prestigeNation(n.code) }));
-  const melanger = <T,>(l: T[]) => l.map((x) => ({ x, r: rng.suivant() })).sort((a, b) => a.r - b.r).map((x) => x.x);
+  const melanger = <T>(l: T[]) =>
+    l
+      .map((x) => ({ x, r: rng.suivant() }))
+      .sort((a, b) => a.r - b.r)
+      .map((x) => x.x);
   // Head coach : des sélections à ta portée (ton pays te fait davantage confiance).
   const head = melanger(candidates.filter(({ n, p }) => p <= score - 8 + (n.code === pays ? 18 : 0) && p >= score - 40 && p + 10 > actuel));
   for (const { n } of head.slice(0, n0(score))) offres.push({ pays: n.code, role: 'head', motif });
@@ -185,7 +190,11 @@ export function convoquerMesJoueurs(ligue: Ligue, t: Tournoi, noms: string[]): s
   if (choisis.length !== 12) return 'Joueur introuvable.';
   if (choisis.some((s) => s.id && eq.forfaits.includes(s.id))) return 'Un joueur a décliné la convocation.';
   eq.joueurs = choisis;
-  eq.force = forceSelection(ligue, eq, (ligue.international?.tournois ?? []).filter((x) => x.joue));
+  eq.force = forceSelection(
+    ligue,
+    eq,
+    (ligue.international?.tournois ?? []).filter((x) => x.joue),
+  );
   return null;
 }
 

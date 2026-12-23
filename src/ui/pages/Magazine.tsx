@@ -25,7 +25,7 @@ function Une({ a, lire }: { a: Actu; lire: (a: Actu) => void }) {
   return (
     <article className="mag-une cliquable" onClick={() => lire(a)} style={{ background: `linear-gradient(135deg, ${c1} 0%, ${c1}cc 45%, ${c2}88 100%)` }}>
       <div className="mag-bandeau">
-        <span className="mag-titre-journal">NBA GM MAGAZINE</span>
+        <span className="mag-titre-journal">LE PARQUET</span>
         <span>
           {nomSaison(a.saison)} · {formaterDate(ligue, a.jour)}
         </span>

@@ -1,3 +1,4 @@
+import { LIGUE } from '../../moteur/marque';
 // Mode Commissaire : audiences TV et popularité des équipes, droits TV (diffuseurs, contrats, appels d'offres).
 import { useMemo, useState } from 'react';
 import { audiencesDe, millions } from '../../moteur/audiences';
@@ -88,7 +89,9 @@ export function Audiences() {
         <div className="siege-indicateur">
           <div className="sous-titre">📺 Moyenne nationale ({nomSaison(ligue.saison)})</div>
           <div className="siege-valeur">{moyNat ? millions(moyNat) : '—'}</div>
-          <div className="sous-titre">saison régulière · {encours ? a.nationaux.matchs : 0} matchs · la norme NBA : ~1,5 M</div>
+          <div className="sous-titre">
+            saison régulière · {encours ? a.nationaux.matchs : 0} matchs · la norme {LIGUE} : ~1,5 M
+          </div>
         </div>
         <div className="siege-indicateur">
           <div className="sous-titre">📡 Tous les matchs</div>
@@ -96,7 +99,7 @@ export function Audiences() {
           <div className="sous-titre">chaînes locales comprises</div>
         </div>
         <div className="siege-indicateur">
-          <div className="sous-titre">🏆 Finales NBA</div>
+          <div className="sous-titre">🏆 Finales {LIGUE}</div>
           <div className="siege-valeur">{encours && a.finales.matchs ? millions(a.finales.total / a.finales.matchs) : '—'}</div>
           <div className="sous-titre">moyenne par match</div>
         </div>
@@ -189,7 +192,7 @@ export function Audiences() {
                   <th className="gauche">Saison</th>
                   <th>Moy. nationale</th>
                   <th>Tous les matchs</th>
-                  <th>Finales NBA</th>
+                  <th>Finales {LIGUE}</th>
                 </tr>
               </thead>
               <tbody>
@@ -220,7 +223,7 @@ function Grille({ c }: { c: ContratTV }) {
   if (c.playin) items.push('Play-in');
   if (c.playoffs) items.push('Playoffs (1er et 2e tours)');
   if (c.finaleConf) items.push('Une finale de conférence');
-  if (c.finales) items.push('Finales NBA 🏆');
+  if (c.finales) items.push(`Finales ${LIGUE} 🏆`);
   return <span>{items.join(' · ') || '—'}</span>;
 }
 
@@ -369,7 +372,7 @@ export function DroitsTV() {
       {libres.length > 0 && (
         <Carte titre="🗺️ Marchés sans diffuseur (League Pass seulement)">
           <p className="sous-titre" style={{ marginTop: 0 }}>
-            Ces pays ne voient la NBA que sur le League Pass. Un contrat rapporte de l’argent tout de suite et fait grimper la popularité mondiale.
+            Ces pays ne voient la {LIGUE} que sur le League Pass. Un contrat rapporte de l’argent tout de suite et fait grimper la popularité mondiale.
           </p>
           {libres.map((m) => (
             <div key={m} className="siege-ligne" style={{ cursor: 'default' }}>

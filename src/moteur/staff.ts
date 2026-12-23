@@ -1,3 +1,4 @@
+import { LIGUE, LIGUE_DEV } from './marque';
 // Organigramme du club (cahier des charges, section 4) : chaque membre du staff a sa note,
 // et chaque note agit sur un domaine précis (progression, blessures, moral, rapports, revenus).
 // Seul ton club a un staff détaillé ; les équipes de l'IA ont un staff « moyen » (neutre).
@@ -86,7 +87,7 @@ export function directiveStaff(ligue: Pick<Ligue, 'staff' | 'equipeJoueur'>, equ
 export const POLES: { nom: string; roles: RoleStaff[] }[] = [
   { nom: 'Staff sportif', roles: ['assistantAttaque', 'assistantDefense', 'preparateur', 'medical', 'psychologue', 'developpement'] },
   { nom: 'Scouting et analyse', roles: ['recruteur', 'analyste'] },
-  { nom: 'G-League', roles: ['coachGLeague', 'assistantGLeague'] },
+  { nom: `${LIGUE_DEV}`, roles: ['coachGLeague', 'assistantGLeague'] },
   { nom: 'Administration', roles: ['marketing', 'financier'] },
 ];
 
@@ -99,8 +100,8 @@ export const INFOS_ROLE: Record<RoleStaff, { nom: string; effet: string }> = {
   developpement: { nom: 'Coach développement', effet: 'Progression des joueurs de 25 ans et moins.' },
   recruteur: { nom: 'Recruteur en chef', effet: 'Estimations des prospects de la draft plus justes.' },
   analyste: { nom: 'Analyste', effet: 'Rapport sur chaque adversaire (plus complet s’il est bon), fourchettes de potentiel plus serrées.' },
-  coachGLeague: { nom: 'Coach G-League', effet: 'Progression des jeunes qui jouent peu (temps de jeu en G-League).' },
-  assistantGLeague: { nom: 'Assistant G-League', effet: 'Complète le travail du coach G-League.' },
+  coachGLeague: { nom: `Coach ${LIGUE_DEV}`, effet: `Progression des jeunes qui jouent peu (temps de jeu en ${LIGUE_DEV}).` },
+  assistantGLeague: { nom: `Assistant ${LIGUE_DEV}`, effet: `Complète le travail du coach ${LIGUE_DEV}.` },
   marketing: { nom: 'Directeur marketing', effet: 'Revenus des sponsors et de la billetterie.' },
   financier: { nom: 'Directeur financier', effet: 'Gestion du budget : marge de manœuvre accordée par le proprio.' },
 };
@@ -114,16 +115,16 @@ export function salaireStaff(role: RoleStaff, note: number): number {
 }
 
 const PARCOURS: Record<RoleStaff, string[]> = {
-  assistantAttaque: ['Ancien meneur NBA', 'Ex-coach en Euroligue', 'Ancien assistant universitaire', 'Spécialiste du jeu rapide'],
-  assistantDefense: ['Ancien défenseur NBA', 'Ex-coach défensif en NCAA', 'Ancien assistant en Euroligue'],
-  preparateur: ['Ancien préparateur olympique', 'Diplômé en sciences du sport', 'Ex-préparateur en NFL'],
-  medical: ['Kiné du sport', 'Médecin du sport', 'Ex-staff médical en Euroligue'],
-  psychologue: ['Psychologue du sport', 'Ancien coach mental olympique'],
+  assistantAttaque: [`Ancien meneur ${LIGUE}`, 'Ex-coach en ligue européenne', 'Ancien assistant universitaire', 'Spécialiste du jeu rapide'],
+  assistantDefense: [`Ancien défenseur ${LIGUE}`, 'Ex-coach défensif universitaire', 'Ancien assistant en ligue européenne'],
+  preparateur: ['Ancien préparateur d’équipe nationale', 'Diplômé en sciences du sport', 'Ex-préparateur en football américain'],
+  medical: ['Kiné du sport', 'Médecin du sport', 'Ex-staff médical en ligue européenne'],
+  psychologue: ['Psychologue du sport', 'Ancien coach mental de haut niveau'],
   developpement: ['Spécialiste du shoot', 'Ancien coach de jeunes', 'Ex-entraîneur individuel de stars'],
-  recruteur: ['Ancien recruteur international', 'Ex-recruteur NCAA', 'Spécialiste de l’Europe'],
+  recruteur: ['Ancien recruteur international', 'Ex-recruteur universitaire', 'Spécialiste de l’Europe'],
   analyste: ['Data scientist', 'Ancien analyste vidéo', 'Ingénieur statisticien'],
-  coachGLeague: ['Ancien assistant NBA', 'Ex-coach en NCAA', 'Ancien joueur de G-League'],
-  assistantGLeague: ['Jeune coach diplômé', 'Ancien joueur de G-League'],
+  coachGLeague: [`Ancien assistant ${LIGUE}`, 'Ex-coach universitaire', `Ancien joueur de ${LIGUE_DEV}`],
+  assistantGLeague: ['Jeune coach diplômé', `Ancien joueur de ${LIGUE_DEV}`],
   marketing: ['Ex-directeur marketing d’une marque de sport', 'Spécialiste des sponsors'],
   financier: ['Ancien banquier d’affaires', 'Contrôleur de gestion'],
 };
@@ -175,7 +176,8 @@ export function masseStaff(staff: MembreStaff[]): number {
 export function embaucher(ligue: Ligue, m: MembreStaff, budget: number): string | null {
   const actuel = ligue.staff.find((x) => x.role === m.role);
   const apres = masseStaff(ligue.staff) - (actuel?.salaire ?? 0) + m.salaire;
-  if (apres > budget) return `Budget staff dépassé : ${(apres / 1e6).toFixed(2).replace('.', ',')} M$ pour ${(budget / 1e6).toFixed(2).replace('.', ',')} M$ autorisés par le proprio.`;
+  if (apres > budget)
+    return `Budget staff dépassé : ${(apres / 1e6).toFixed(2).replace('.', ',')} M$ pour ${(budget / 1e6).toFixed(2).replace('.', ',')} M$ autorisés par le proprio.`;
   if (actuel) noterDepart(ligue, actuel);
   const recrue: MembreStaff = { ...m, id: `staff-${ligue.saison}-${m.role}`, annees: 3, arrivee: ligue.saison, satisfaction: 65 };
   ligue.staff = [...ligue.staff.filter((x) => x.role !== m.role), recrue];

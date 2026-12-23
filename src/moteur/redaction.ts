@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Rédaction des grands articles : titre de champion, séries de playoffs, récompenses de fin de saison.
 // Chaque article raconte vraiment ce qui s'est passé (parcours, chiffres, adversaires, votes, surprise)
 // au lieu de répéter le bilan de l'équipe.
@@ -61,7 +62,7 @@ function statsSerie(ligue: Ligue, s: Serie, equipeId: string) {
     .sort((a, b) => b.pts - a.pts);
 }
 
-const NOM_TOUR: Record<Serie['tour'], string> = { 1: '1er tour', 2: 'demi-finale de conférence', 3: 'finale de conférence', 4: 'Finales NBA' };
+const NOM_TOUR: Record<Serie['tour'], string> = { 1: '1er tour', 2: 'demi-finale de conférence', 3: 'finale de conférence', 4: `Finales ${LIGUE}` };
 
 function score(s: Serie): string {
   return `${Math.max(s.vHaut, s.vBas)}-${Math.min(s.vHaut, s.vBas)}`;
@@ -80,7 +81,7 @@ export function corpsChampion(ligue: Ligue, finale: Serie): string[] {
   const issue =
     vg === 0 ? 'un balayage sans appel' : vg === 3 ? 'une série étouffante allée jusqu’au match 7' : vg === 2 ? 'une série disputée' : 'une série maîtrisée';
   p.push(
-    `Les ${villeEq(ligue, ch)} sont champions NBA ${ligue.saison - 1}-${String(ligue.saison).slice(2)}. En Finales, ils ont dominé les ${villeEq(ligue, fin)} ${score(finale)}, au terme d’${issue}.`,
+    `Les ${villeEq(ligue, ch)} sont champions ${LIGUE} ${ligue.saison - 1}-${String(ligue.saison).slice(2)}. En Finales, ils ont dominé les ${villeEq(ligue, fin)} ${score(finale)}, au terme d’${issue}.`,
   );
   // Parcours en playoffs.
   const parcours = ligue.series

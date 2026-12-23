@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Après la carrière : certains joueurs retraités restent dans le basket. Ils deviennent assistants,
 // head coachs, GM ou dirigeants (marketing), d'autres consultants à la télé. Les plus malins et les
 // meneurs d'hommes y vont plus souvent. On les retrouve ensuite dans les staffs, sur les bancs et
@@ -69,11 +70,11 @@ export const LIBELLE_VOIE: Record<VoieReconversion, string> = {
 export function resumeCarriere(ligue: Ligue, j: Pick<Joueur, 'id' | 'experience'>): { texte: string; titres: number; allStar: number; saisons: number } {
   const p = palmaresJoueur(ligue, j.id);
   const reel = (cle: string) => p.avantPartie.find((x) => x.libelle === cle)?.n ?? 0;
-  const titres = reel('champion NBA') + (p.groupes.find((g) => g.cle === 'titre')?.details.length ?? 0);
+  const titres = reel(`champion ${LIGUE}`) + (p.groupes.find((g) => g.cle === 'titre')?.details.length ?? 0);
   const allStar = reel('All-Star') + (p.groupes.find((g) => g.cle === 'allStar')?.details.length ?? 0);
   const mvp = reel('MVP') + (p.groupes.find((g) => g.cle === 'mvp')?.details.length ?? 0);
   const saisons = (j.experience ?? 0) + 1;
-  const morceaux = [`${saisons} saison${saisons > 1 ? 's' : ''} en NBA`];
+  const morceaux = [`${saisons} saison${saisons > 1 ? 's' : ''} en ${LIGUE}`];
   if (titres) morceaux.push(`${titres}× champion`);
   if (mvp) morceaux.push(`${mvp}× MVP`);
   if (allStar) morceaux.push(`${allStar}× All-Star`);
@@ -268,7 +269,7 @@ export function finDeSaisonGMs(ligue: Ligue, bilan: (equipeId: string) => { v: n
       type: 'transaction',
       titre: `${e.ville} ${e.nom} : ${g.nom} remercié, ${nouveau.nom} nouveau GM`,
       texte: nouveau.ancienJoueur
-        ? `Ancien joueur NBA, ${nouveau.nom} passe dans les bureaux : il prend la direction sportive de la franchise.`
+        ? `Ancien joueur ${LIGUE}, ${nouveau.nom} passe dans les bureaux : il prend la direction sportive de la franchise.`
         : `La direction change de cap après une saison décevante.`,
       equipes: [e.id],
       joueurs: [],
@@ -295,7 +296,7 @@ export function candidatsAnciens(ligue: Ligue, role: RoleStaff): MembreStaff[] {
       age: rc.age,
       salaire: Math.round((salaireStaff(role, rc.note) * 1.15) / 10_000) * 10_000,
       annees: 3,
-      parcours: `Ancien joueur NBA (${rc.resume})`,
+      parcours: `Ancien joueur ${LIGUE} (${rc.resume})`,
       ancienJoueur: rc.joueurId,
     }));
 }

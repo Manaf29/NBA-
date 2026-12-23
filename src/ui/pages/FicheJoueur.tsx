@@ -1,3 +1,4 @@
+import { LIGUE } from '../../moteur/marque';
 import type { LigneCarriere } from '../../moteur/awards';
 import { changerNumero, numeroDe, numerosPourJoueur } from '../../moteur/maillots';
 import { BadgeAllStar, EtoileFavori, useEtatVue } from '../commun';
@@ -101,7 +102,7 @@ export function FicheJoueur({ id }: { id: string }) {
 
   const bio: string[] = [];
   if (j.rookie) bio.push('Rookie');
-  else if (j.experience !== undefined) bio.push(j.experience <= 1 ? `${j.experience} saison NBA` : `${j.experience} saisons NBA`);
+  else if (j.experience !== undefined) bio.push(j.experience <= 1 ? `${j.experience} saison ${LIGUE}` : `${j.experience} saisons ${LIGUE}`);
   if (j.draft) bio.push(`Draft ${j.draft.annee}, ${j.draft.choix === 1 ? '1er' : `${j.draft.choix}e`} choix`);
   else if (j.genere && j.experience !== undefined) bio.push('Non drafté');
   if (j.formation) bio.push(j.formation);

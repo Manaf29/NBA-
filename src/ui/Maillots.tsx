@@ -77,7 +77,7 @@ export function CarteMaillots({ id }: { id: string }) {
           ))}
         </div>
       )}
-      <p className="sous-titre">Le n°6 de Bill Russell est retiré dans toute la ligue.</p>
+      <p className="sous-titre">Le n°6 de Bill Russel est retiré dans toute la ligue.</p>
       {prevues.length > 0 && (
         <div style={{ marginTop: 8 }}>
           {prevues.map((c) => (

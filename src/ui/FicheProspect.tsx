@@ -9,7 +9,7 @@ import { Lecteur } from './Lecteur';
 import { nomPays } from './pages/FicheJoueur';
 
 const ORIGINE: Record<Prospect['origine'], string> = {
-  college: 'College (NCAA)',
+  college: 'Université',
   international: 'International',
   prepa: 'Lycée / prépa',
 };

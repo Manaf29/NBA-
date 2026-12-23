@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Awards de fin de saison (cahier des charges, section 10). Ils récompensent la saison réalisée (stats et bilan),
 // jamais la note générale. Environ 100 journalistes votent, chacun avec ses petites préférences : le meilleur
 // dossier gagne le plus souvent, mais il y a de vrais débats. Le détail des votes est gardé.
@@ -38,8 +39,8 @@ export const INFOS_AWARD: Record<TypeAward, { nom: string; court: string; criter
   allRookie: { nom: 'All-Rookie', court: 'All-Rookie', critere: 'Les meilleurs rookies (2 équipes).' },
   allDefense: { nom: 'All-Defensive', court: 'All-Defensive', critere: 'Suit le classement du DPOY, 2 équipes (3 joueurs d’un même poste au plus).' },
   allNba: {
-    nom: 'All-NBA',
-    court: 'All-NBA',
+    nom: `All-${LIGUE}`,
+    court: `All-${LIGUE}`,
     critere: 'Suit le classement du MVP, 3 équipes sans poste fixe : 2 ou 3 arrières, 2 ou 3 intérieurs, 2 pivots au plus.',
   },
   mvp: {

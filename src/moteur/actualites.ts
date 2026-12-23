@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Fil d'actualités de la ligue : résultats, grosses performances, blessures, transactions,
 // séries, rumeurs, et articles des magazines (portraits, reportages, classements).
 // Tout est généré à partir de ce qui s'est vraiment passé dans la partie.
@@ -296,13 +297,13 @@ function playoffs(ligue: Ligue, j: Journee) {
     const perdant = s.vainqueur === s.haut ? s.bas : s.haut;
     const vg = Math.max(s.vHaut, s.vBas);
     const vp = Math.min(s.vHaut, s.vBas);
-    const tour = s.tour === 4 ? 'Finales NBA' : s.tour === 3 ? 'finale de conférence' : s.tour === 2 ? 'demi-finale de conférence' : '1er tour';
+    const tour = s.tour === 4 ? `Finales ${LIGUE}` : s.tour === 3 ? 'finale de conférence' : s.tour === 2 ? 'demi-finale de conférence' : '1er tour';
     const exploit = s.vainqueur === s.bas && s.seedBas - s.seedHaut >= 3 ? ' Énorme surprise !' : '';
     publier(ligue, {
       type: s.tour === 4 ? 'evenement' : 'match',
       titre:
         s.tour === 4
-          ? `Les ${villeEq(ligue, s.vainqueur)} sont champions NBA !`
+          ? `Les ${villeEq(ligue, s.vainqueur)} sont champions ${LIGUE} !`
           : `Les ${nomEq(ligue, s.vainqueur)} éliminent les ${nomEq(ligue, perdant)} (${vg}-${vp})`,
       texte: `${tour} : victoire ${vg}-${vp} des ${nomEq(ligue, s.vainqueur)} face aux ${nomEq(ligue, perdant)}.${exploit}`,
       corps: s.tour === 4 ? corpsChampion(ligue, s) : corpsSerie(ligue, s),
@@ -595,7 +596,7 @@ export function actusDebutSaison(ligue: Ligue): void {
     publier(ligue, {
       type: 'evenement',
       titre: `${COMMISSAIRE} : l’All-Star Weekend aura lieu à ${hote.ville}`,
-      texte: `Le commissaire de la NBA a confirmé que ${hote.ville} et les ${hote.nom} accueilleront le All-Star Weekend en février.`,
+      texte: `Le commissaire de la ${LIGUE} a confirmé que ${hote.ville} et les ${hote.nom} accueilleront le All-Star Weekend en février.`,
       equipes: [hote.id],
       joueurs: [],
       importance: 1,

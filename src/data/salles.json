@@ -1,151 +1,131 @@
 {
   "salles": {
     "ATL": {
-      "nom": "State Farm Arena",
-      "wiki": "State Farm Arena",
+      "nom": "Stateline Arena",
       "capacite": 16888,
       "ouverture": 1999,
       "renovee": 2018,
       "marche": 2
     },
     "BOS": {
-      "nom": "TD Garden",
-      "wiki": "TD Garden",
+      "nom": "Harbor Garden",
       "capacite": 19156,
       "ouverture": 1995,
       "renovee": 2019,
       "marche": 3
     },
     "BKN": {
-      "nom": "Barclays Center",
-      "wiki": "Barclays Center",
+      "nom": "Bartley Center",
       "capacite": 17732,
       "ouverture": 2012,
       "marche": 3
     },
     "CHA": {
-      "nom": "Spectrum Center",
-      "wiki": "Spectrum Center (arena)",
+      "nom": "Spectra Center",
       "capacite": 19077,
       "ouverture": 2005,
       "renovee": 2025,
       "marche": 1
     },
     "CHI": {
-      "nom": "United Center",
-      "wiki": "United Center",
+      "nom": "Unity Center",
       "capacite": 20917,
       "ouverture": 1994,
       "renovee": 2010,
       "marche": 3
     },
     "CLE": {
-      "nom": "Rocket Arena",
-      "wiki": "Rocket Mortgage FieldHouse",
+      "nom": "Rockport Arena",
       "capacite": 19432,
       "ouverture": 1994,
       "renovee": 2019,
       "marche": 1
     },
     "DAL": {
-      "nom": "American Airlines Center",
-      "wiki": "American Airlines Center",
+      "nom": "Americana Air Center",
       "capacite": 19200,
       "ouverture": 2001,
       "marche": 3
     },
     "DEN": {
-      "nom": "Ball Arena",
-      "wiki": "Ball Arena",
+      "nom": "Bolt Arena",
       "capacite": 19520,
       "ouverture": 1999,
       "marche": 2
     },
     "DET": {
-      "nom": "Little Caesars Arena",
-      "wiki": "Little Caesars Arena",
+      "nom": "Little Romans Arena",
       "capacite": 20332,
       "ouverture": 2017,
       "marche": 2
     },
     "GSW": {
-      "nom": "Chase Center",
-      "wiki": "Chase Center",
+      "nom": "Bayline Center",
       "capacite": 18064,
       "ouverture": 2019,
       "marche": 4
     },
     "HOU": {
-      "nom": "Toyota Center",
-      "wiki": "Toyota Center",
+      "nom": "Torino Motors Center",
       "capacite": 18055,
       "ouverture": 2003,
       "marche": 3
     },
     "IND": {
-      "nom": "Gainbridge Fieldhouse",
-      "wiki": "Gainbridge Fieldhouse",
+      "nom": "Gainbrook Fieldhouse",
       "capacite": 17274,
       "ouverture": 1999,
       "renovee": 2022,
       "marche": 1
     },
     "LAC": {
-      "nom": "Intuit Dome",
-      "wiki": "Intuit Dome",
+      "nom": "Insight Dome",
       "capacite": 18000,
       "ouverture": 2024,
       "marche": 3
     },
     "LAL": {
-      "nom": "Crypto.com Arena",
-      "wiki": "Crypto.com Arena",
+      "nom": "Kryptos Arena",
       "capacite": 18997,
       "ouverture": 1999,
       "renovee": 2023,
       "marche": 4
     },
     "MEM": {
-      "nom": "FedExForum",
-      "wiki": "FedExForum",
+      "nom": "FastShip Forum",
       "capacite": 17794,
       "ouverture": 2004,
       "marche": 1
     },
     "MIA": {
-      "nom": "Kaseya Center",
-      "wiki": "Kaseya Center",
+      "nom": "Kaseo Center",
       "capacite": 19600,
       "ouverture": 1999,
       "renovee": 2023,
       "marche": 3
     },
     "MIL": {
-      "nom": "Fiserv Forum",
-      "wiki": "Fiserv Forum",
+      "nom": "Fivestar Forum",
       "capacite": 17341,
       "ouverture": 2018,
       "marche": 1
     },
     "MIN": {
-      "nom": "Target Center",
-      "wiki": "Target Center",
+      "nom": "Bullseye Center",
       "capacite": 18978,
       "ouverture": 1990,
       "renovee": 2017,
       "marche": 2
     },
     "NOP": {
-      "nom": "Smoothie King Center",
-      "wiki": "Smoothie King Center",
+      "nom": "Smoothie Queen Center",
       "capacite": 16867,
       "ouverture": 1999,
       "renovee": 2014,
       "marche": 1
     },
     "NYK": {
-      "nom": "Madison Square Garden",
-      "wiki": "Madison Square Garden",
+      "nom": "Midtown Square Garden",
       "capacite": 19812,
       "ouverture": 1968,
       "renovee": 2013,
@@ -153,85 +133,74 @@
       "sansSponsor": true
     },
     "OKC": {
-      "nom": "Paycom Center",
-      "wiki": "Paycom Center",
+      "nom": "Payline Center",
       "capacite": 18203,
       "ouverture": 2002,
       "marche": 1
     },
     "ORL": {
-      "nom": "Kia Center",
-      "wiki": "Kia Center",
+      "nom": "Kai Center",
       "capacite": 18846,
       "ouverture": 2010,
       "marche": 2
     },
     "PHI": {
-      "nom": "Xfinity Mobile Arena",
-      "wiki": "Wells Fargo Center (Philadelphia)",
+      "nom": "Infinity Mobile Arena",
       "capacite": 20478,
       "ouverture": 1996,
       "renovee": 2019,
       "marche": 3
     },
     "PHX": {
-      "nom": "Mortgage Matchup Center",
-      "wiki": "Footprint Center",
+      "nom": "Mortgage Market Center",
       "capacite": 17071,
       "ouverture": 1992,
       "renovee": 2020,
       "marche": 2
     },
     "POR": {
-      "nom": "Moda Center",
-      "wiki": "Moda Center",
+      "nom": "Mode Center",
       "capacite": 19393,
       "ouverture": 1995,
       "renovee": 2021,
       "marche": 1
     },
     "SAC": {
-      "nom": "Golden 1 Center",
-      "wiki": "Golden 1 Center",
+      "nom": "Golden Crown Center",
       "capacite": 17608,
       "ouverture": 2016,
       "marche": 1
     },
     "SAS": {
-      "nom": "Frost Bank Center",
-      "wiki": "Frost Bank Center",
+      "nom": "Frostline Bank Center",
       "capacite": 18418,
       "ouverture": 2002,
       "renovee": 2015,
       "marche": 1
     },
     "TOR": {
-      "nom": "Scotiabank Arena",
-      "wiki": "Scotiabank Arena",
+      "nom": "Maple Bank Arena",
       "capacite": 19800,
       "ouverture": 1999,
       "renovee": 2018,
       "marche": 3
     },
     "UTA": {
-      "nom": "Delta Center",
-      "wiki": "Delta Center",
+      "nom": "Wasatch Center",
       "capacite": 18306,
       "ouverture": 1991,
       "renovee": 2017,
       "marche": 1
     },
     "WAS": {
-      "nom": "Capital One Arena",
-      "wiki": "Capital One Arena",
+      "nom": "Capital City Arena",
       "capacite": 20356,
       "ouverture": 1997,
       "renovee": 2018,
       "marche": 2
     },
     "SEA": {
-      "nom": "Climate Pledge Arena",
-      "wiki": "Climate Pledge Arena",
+      "nom": "Climate Promise Arena",
       "capacite": 18100,
       "ouverture": 2021,
       "marche": 2
@@ -257,7 +226,7 @@
       "nom": "Nouvelle salle de South Philadelphia",
       "capacite": 19500,
       "livraison": 2032,
-      "texte": "Projet commun avec Comcast, à côté des autres stades de la ville."
+      "texte": "Projet commun avec un grand groupe de médias, à côté des autres stades de la ville."
     }
   ],
   "villes": [
@@ -266,8 +235,7 @@
       "etat": "Washington",
       "marche": 2,
       "salle": {
-        "nom": "Climate Pledge Arena",
-        "wiki": "Climate Pledge Arena",
+        "nom": "Climate Promise Arena",
         "capacite": 18100,
         "ouverture": 2021
       }
@@ -277,8 +245,7 @@
       "etat": "Nevada",
       "marche": 3,
       "salle": {
-        "nom": "T-Mobile Arena",
-        "wiki": "T-Mobile Arena",
+        "nom": "Strip Arena",
         "capacite": 18000,
         "ouverture": 2016
       },
@@ -289,8 +256,7 @@
       "etat": "Missouri",
       "marche": 1,
       "salle": {
-        "nom": "T-Mobile Center",
-        "wiki": "T-Mobile Center",
+        "nom": "Heartland Center",
         "capacite": 18972,
         "ouverture": 2007
       }
@@ -300,8 +266,7 @@
       "etat": "Kentucky",
       "marche": 1,
       "salle": {
-        "nom": "KFC Yum! Center",
-        "wiki": "KFC Yum! Center",
+        "nom": "Yum Yum Center",
         "capacite": 22090,
         "ouverture": 2010
       }
@@ -311,8 +276,7 @@
       "etat": "Tennessee",
       "marche": 1,
       "salle": {
-        "nom": "Bridgestone Arena",
-        "wiki": "Bridgestone Arena",
+        "nom": "Bridgeport Arena",
         "capacite": 17159,
         "ouverture": 1996
       }
@@ -322,8 +286,7 @@
       "etat": "Canada",
       "marche": 2,
       "salle": {
-        "nom": "Rogers Arena",
-        "wiki": "Rogers Arena",
+        "nom": "Pacific Arena",
         "capacite": 19700,
         "ouverture": 1995
       }
@@ -333,8 +296,7 @@
       "etat": "Canada",
       "marche": 2,
       "salle": {
-        "nom": "Centre Bell",
-        "wiki": "Bell Centre",
+        "nom": "Centre Cloche",
         "capacite": 21105,
         "ouverture": 1996
       }
@@ -345,7 +307,6 @@
       "marche": 3,
       "salle": {
         "nom": "Arena CDMX",
-        "wiki": "Arena CDMX",
         "capacite": 22300,
         "ouverture": 2012
       }
@@ -355,8 +316,7 @@
       "etat": "Californie",
       "marche": 2,
       "salle": {
-        "nom": "Pechanga Arena",
-        "wiki": "Pechanga Arena",
+        "nom": "Pacifica Arena",
         "capacite": 14000,
         "ouverture": 1966
       }
@@ -366,8 +326,7 @@
       "etat": "Pennsylvanie",
       "marche": 1,
       "salle": {
-        "nom": "PPG Paints Arena",
-        "wiki": "PPG Paints Arena",
+        "nom": "Three Rivers Arena",
         "capacite": 18387,
         "ouverture": 2010
       }
@@ -377,8 +336,7 @@
       "etat": "Texas",
       "marche": 2,
       "salle": {
-        "nom": "Moody Center",
-        "wiki": "Moody Center",
+        "nom": "Lone Star Center",
         "capacite": 15000,
         "ouverture": 2022
       }
@@ -388,8 +346,7 @@
       "etat": "Floride",
       "marche": 2,
       "salle": {
-        "nom": "Amalie Arena",
-        "wiki": "Amalie Arena",
+        "nom": "Bay Arena",
         "capacite": 20500,
         "ouverture": 1996
       }
@@ -399,8 +356,7 @@
       "etat": "Missouri",
       "marche": 1,
       "salle": {
-        "nom": "Enterprise Center",
-        "wiki": "Enterprise Center",
+        "nom": "Gateway Center",
         "capacite": 18096,
         "ouverture": 1994
       }
@@ -410,8 +366,7 @@
       "etat": "Maryland",
       "marche": 1,
       "salle": {
-        "nom": "CFG Bank Arena",
-        "wiki": "CFG Bank Arena",
+        "nom": "Harbor Bank Arena",
         "capacite": 14000,
         "ouverture": 1962
       }
@@ -421,8 +376,7 @@
       "etat": "Ohio",
       "marche": 1,
       "salle": {
-        "nom": "Heritage Bank Center",
-        "wiki": "Heritage Bank Center",
+        "nom": "Queen City Center",
         "capacite": 17556,
         "ouverture": 1975
       }
@@ -432,8 +386,7 @@
       "etat": "Nebraska",
       "marche": 1,
       "salle": {
-        "nom": "CHI Health Center",
-        "wiki": "CHI Health Center Omaha",
+        "nom": "Heartland Health Center",
         "capacite": 18320,
         "ouverture": 2003
       }

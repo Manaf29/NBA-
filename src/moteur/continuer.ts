@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Bouton « Continuer » (façon Football Manager) : on avance jour après jour et on s'arrête tout seul dès qu'un
 // événement te concerne (jour de match, conférence de presse, joueur qui veut te voir, blessure, deadline,
 // All-Star, fin de phase, grosse actu sur ton équipe).
@@ -96,7 +97,7 @@ export function arretCalendrier(l: Ligue): Arret | null {
     // Grand moment pas encore annoncé (début des playoffs, Finales NBA) : on s'arrête toujours, l'annonce plein écran suit.
     const annonce = annonceDue(l);
     if (!fini && annonce?.type === 'playoffs') return { raison: 'Les playoffs commencent', page: 'playoffs' };
-    if (!fini && annonce?.type === 'finales') return { raison: 'Les Finales NBA commencent', page: 'playoffs' };
+    if (!fini && annonce?.type === 'finales') return { raison: `Les Finales ${LIGUE} commencent`, page: 'playoffs' };
     return fini
       ? {
           raison: `Fin ${NOMS_TOURS_DE[fini]} : place ${NOMS_TOURS_DE[fini + 1].replace(/^d(u|es) /, (m) => (m === 'du ' ? 'au ' : 'aux '))}`,
@@ -120,7 +121,7 @@ export const NOMS_TOURS_DE: Record<number, string> = {
   1: 'du 1er tour',
   2: 'des demi-finales de conférence',
   3: 'des finales de conférence',
-  4: 'des Finales NBA',
+  4: `des Finales ${LIGUE}`,
 };
 const NB_SERIES: Record<number, number> = { 1: 8, 2: 4, 3: 2 };
 

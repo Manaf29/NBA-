@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Ligues internationales (mode Commissaire) : NBA Europe et NBA Africa League. Tu lances le projet, tu fixes les
 // conditions (droit d'entrée, part des revenus pour la NBA, places permanentes), tu rencontres les propriétaires des
 // clubs un par un (chacun répond selon ses moyens, son ambition et sa fidélité à sa ligue actuelle), tu invites ceux
@@ -139,7 +140,7 @@ export interface ConfigLigueInter {
 
 export const CONFIG_INTER: Record<IdLigueInter, ConfigLigueInter> = {
   europe: {
-    nom: 'NBA Europe',
+    nom: `${LIGUE} Europe`,
     icone: '🇪🇺',
     min: 12,
     max: 16,
@@ -147,13 +148,13 @@ export const CONFIG_INTER: Record<IdLigueInter, ConfigLigueInter> = {
     partages: [15, 25, 40],
     permanentes: [8, 12, 16],
     revenuParClub: 25,
-    concurrente: 'l’EuroLeague',
+    concurrente: 'la ligue européenne actuelle',
     cout: 2,
     score: 80,
     continent: 'européens',
   },
   afrique: {
-    nom: 'NBA Africa League',
+    nom: `${LIGUE} Africa League`,
     icone: '🌍',
     min: 10,
     max: 16,
@@ -161,7 +162,7 @@ export const CONFIG_INTER: Record<IdLigueInter, ConfigLigueInter> = {
     partages: [0, 0, 0],
     permanentes: [6, 10, 16],
     revenuParClub: 4,
-    concurrente: 'la FIBA et la BAL',
+    concurrente: 'la fédération internationale et la ligue africaine',
     cout: 1,
     score: 74,
     continent: 'africains',
@@ -186,39 +187,39 @@ const c = (
 
 const CLUBS: Record<IdLigueInter, Modele[]> = {
   europe: [
-    c('rma', 'Real Madrid', 'Madrid', 'Espagne', 74, 92, 95, 72, 'traditionnel'),
-    c('fcb', 'FC Barcelone', 'Barcelone', 'Espagne', 72, 88, 78, 68, 'traditionnel'),
-    c('fen', 'Fenerbahçe', 'Istanbul', 'Turquie', 74, 80, 85, 50, 'ambitieux'),
-    c('efs', 'Anadolu Efes', 'Istanbul', 'Turquie', 71, 70, 75, 58, 'businessman'),
-    c('oly', 'Olympiacos', 'Le Pirée', 'Grèce', 73, 78, 70, 62, 'traditionnel'),
-    c('pao', 'Panathinaïkos', 'Athènes', 'Grèce', 74, 80, 80, 45, 'ambitieux'),
-    c('par', 'Partizan Belgrade', 'Belgrade', 'Serbie', 70, 75, 45, 58, 'traditionnel'),
-    c('zve', 'Étoile rouge de Belgrade', 'Belgrade', 'Serbie', 70, 72, 45, 60, 'traditionnel'),
-    c('mon', 'AS Monaco', 'Monaco', 'Monaco', 71, 55, 72, 38, 'businessman'),
-    c('pba', 'Paris Basketball', 'Paris', 'France', 69, 62, 68, 22, 'ambitieux'),
-    c('asv', 'LDLC ASVEL', 'Lyon', 'France', 66, 58, 55, 30, 'ambitieux'),
-    c('zal', 'Žalgiris Kaunas', 'Kaunas', 'Lituanie', 68, 74, 40, 70, 'traditionnel'),
-    c('bay', 'Bayern Munich', 'Munich', 'Allemagne', 69, 72, 85, 42, 'businessman'),
+    c('rma', 'Madrid Royal', 'Madrid', 'Espagne', 74, 92, 95, 72, 'traditionnel'),
+    c('fcb', 'Barcelone BC', 'Barcelone', 'Espagne', 72, 88, 78, 68, 'traditionnel'),
+    c('fen', 'Istanbul Kadıköy', 'Istanbul', 'Turquie', 74, 80, 85, 50, 'ambitieux'),
+    c('efs', 'Istanbul Anatolia', 'Istanbul', 'Turquie', 71, 70, 75, 58, 'businessman'),
+    c('oly', 'Le Pirée BC', 'Le Pirée', 'Grèce', 73, 78, 70, 62, 'traditionnel'),
+    c('pao', 'Athènes BC', 'Athènes', 'Grèce', 74, 80, 80, 45, 'ambitieux'),
+    c('par', 'Belgrade Partisans', 'Belgrade', 'Serbie', 70, 75, 45, 58, 'traditionnel'),
+    c('zve', 'Belgrade Étoile', 'Belgrade', 'Serbie', 70, 72, 45, 60, 'traditionnel'),
+    c('mon', 'Monaco Basket', 'Monaco', 'Monaco', 71, 55, 72, 38, 'businessman'),
+    c('pba', 'Paris BC', 'Paris', 'France', 69, 62, 68, 22, 'ambitieux'),
+    c('asv', 'Lyon-Villeurbanne', 'Lyon', 'France', 66, 58, 55, 30, 'ambitieux'),
+    c('zal', 'Kaunas BC', 'Kaunas', 'Lituanie', 68, 74, 40, 70, 'traditionnel'),
+    c('bay', 'Munich BC', 'Munich', 'Allemagne', 69, 72, 85, 42, 'businessman'),
     c('alb', 'ALBA Berlin', 'Berlin', 'Allemagne', 64, 62, 45, 40, 'prudent'),
     c('oli', 'Olimpia Milan', 'Milan', 'Italie', 70, 70, 78, 48, 'businessman'),
-    c('vir', 'Virtus Bologne', 'Bologne', 'Italie', 68, 60, 60, 55, 'prudent'),
-    c('mta', 'Maccabi Tel-Aviv', 'Tel-Aviv', 'Israël', 68, 70, 55, 55, 'traditionnel'),
+    c('vir', 'Bologne Basket', 'Bologne', 'Italie', 68, 60, 60, 55, 'prudent'),
+    c('mta', 'Tel-Aviv BC', 'Tel-Aviv', 'Israël', 68, 70, 55, 55, 'traditionnel'),
     c('val', 'Valence Basket', 'Valence', 'Espagne', 66, 55, 55, 50, 'prudent'),
     c('bas', 'Baskonia', 'Vitoria', 'Espagne', 66, 58, 48, 64, 'traditionnel'),
-    c('dub', 'Dubaï Basketball', 'Dubaï', 'Émirats arabes unis', 66, 45, 92, 18, 'ambitieux'),
+    c('dub', 'Dubaï BC', 'Dubaï', 'Émirats arabes unis', 66, 45, 92, 18, 'ambitieux'),
     c('lon', 'Londres (nouvelle franchise)', 'Londres', 'Royaume-Uni', 63, 52, 88, 0, 'businessman', true),
     c('man', 'Manchester (nouvelle franchise)', 'Manchester', 'Royaume-Uni', 61, 42, 72, 0, 'businessman', true),
     c('rom', 'Rome (nouvelle franchise)', 'Rome', 'Italie', 61, 48, 66, 0, 'ambitieux', true),
   ],
   afrique: [
-    c('pet', 'Petro de Luanda', 'Luanda', 'Angola', 62, 70, 58, 52, 'traditionnel'),
-    c('ahl', 'Al Ahly', 'Le Caire', 'Égypte', 62, 82, 72, 50, 'traditionnel'),
+    c('pet', 'Luanda BC', 'Luanda', 'Angola', 62, 70, 58, 52, 'traditionnel'),
+    c('ahl', 'Le Caire BC', 'Le Caire', 'Égypte', 62, 82, 72, 50, 'traditionnel'),
     c('itt', 'Al Ittihad', 'Alexandrie', 'Égypte', 59, 62, 55, 48, 'traditionnel'),
-    c('usm', 'US Monastir', 'Monastir', 'Tunisie', 60, 55, 48, 46, 'prudent'),
+    c('usm', 'Monastir BC', 'Monastir', 'Tunisie', 60, 55, 48, 46, 'prudent'),
     c('dou', 'AS Douanes', 'Dakar', 'Sénégal', 58, 60, 38, 38, 'ambitieux'),
-    c('riv', 'Rivers Hoopers', 'Port Harcourt', 'Nigeria', 58, 55, 42, 32, 'ambitieux'),
-    c('fus', 'FUS Rabat', 'Rabat', 'Maroc', 59, 60, 58, 44, 'prudent'),
-    c('apr', 'APR', 'Kigali', 'Rwanda', 58, 58, 48, 38, 'ambitieux'),
+    c('riv', 'Port Harcourt BC', 'Port Harcourt', 'Nigeria', 58, 55, 42, 32, 'ambitieux'),
+    c('fus', 'Rabat BC', 'Rabat', 'Maroc', 59, 60, 58, 44, 'prudent'),
+    c('apr', 'Kigali BC', 'Kigali', 'Rwanda', 58, 58, 48, 38, 'ambitieux'),
     c('reg', 'REG', 'Kigali', 'Rwanda', 57, 50, 45, 40, 'prudent'),
     c('stm', 'Stade Malien', 'Bamako', 'Mali', 56, 52, 32, 44, 'traditionnel'),
     c('ctt', 'Cape Town Tigers', 'Le Cap', 'Afrique du Sud', 57, 50, 52, 28, 'businessman'),
@@ -314,7 +315,7 @@ function demarrer(ligue: Ligue, li: LigueInter) {
     type: 'evenement',
     equipes: [],
     joueurs: [],
-    titre: `${cfg.icone} La NBA lance officiellement le projet ${cfg.nom}`,
+    titre: `${cfg.icone} La ${LIGUE} lance officiellement le projet ${cfg.nom}`,
     texte: `Le commissaire va rencontrer les propriétaires des grands clubs ${cfg.continent}. ${cfg.concurrente[0].toUpperCase()}${cfg.concurrente.slice(1)} observe la manœuvre avec inquiétude.`,
     importance: 3,
   });
@@ -372,7 +373,7 @@ export function scoreClub(ligue: Ligue, li: LigueInter, club: ClubInter, bruit =
     fidelite: `Nous sommes très attachés à ${cfg.concurrente}. Partir serait une trahison pour nos supporters.`,
     partage: dev
       ? `Avec ${cond.investissement ?? 0} M$ par an, nous ne pouvons pas bâtir une vraie académie.`
-      : `La NBA garderait ${cond.partage} % des revenus : c’est trop.`,
+      : `La ${LIGUE} garderait ${cond.partage} % des revenus : c’est trop.`,
     permanent:
       cond.permanentes < cfg.permanentes[1] ? 'Sans place permanente garantie, nous ne prendrons pas le risque.' : 'Nous voulons des garanties sportives.',
   };
@@ -493,7 +494,7 @@ export function lancerLigue(ligue: Ligue, id: IdLigueInter): string | null {
       .map((x) => nomClub(li, x.id))
       .join(', ')}…) disputeront la première saison. ${
       dev
-        ? `Chaque club ouvre une académie : la NBA investira ${li.conditions.investissement ?? 3} M$ par club et par an (salles, formation, diffusion des matchs).`
+        ? `Chaque club ouvre une académie : la ${LIGUE} investira ${li.conditions.investissement ?? 3} M$ par club et par an (salles, formation, diffusion des matchs).`
         : `${droits.toLocaleString('fr-FR')} millions de dollars de droits d’entrée.`
     }`,
     importance: 3,
@@ -730,14 +731,14 @@ function bilanAcademies(ligue: Ligue, li: LigueInter, rng: Aleatoire) {
   siege.indicateurs.mondial = Math.min(100, siege.indicateurs.mondial + 1 + invest / 6);
   siege.indicateurs.image = Math.min(100, siege.indicateurs.image + 0.5 + invest / 6);
   siege.indicateurs.joueurs = Math.min(100, siege.indicateurs.joueurs + 0.5);
-  noter(ligue, li, `Académies : ${formes} jeunes formés, ${reperes} prospects suivis par les recruteurs NBA. Les clubs ont gagné ${revenusClubs} M$.`);
+  noter(ligue, li, `Académies : ${formes} jeunes formés, ${reperes} prospects suivis par les recruteurs ${LIGUE}. Les clubs ont gagné ${revenusClubs} M$.`);
   if (revelation)
     publier(ligue, {
       type: 'evenement',
       equipes: [],
       joueurs: [],
       titre: `${cfg.icone} La révélation des académies : ${nom}`,
-      texte: `Formé à l’académie de ${nomClub(li, club.id)}, ${revelation.split(', ')[1].replace(/ \(.*\)/, '')} attire déjà les recruteurs NBA. Cette saison, ${reperes} jeunes de la ${cfg.nom} ont été repérés et les clubs ont généré ${revenusClubs} M$ de revenus.`,
+      texte: `Formé à l’académie de ${nomClub(li, club.id)}, ${revelation.split(', ')[1].replace(/ \(.*\)/, '')} attire déjà les recruteurs ${LIGUE}. Cette saison, ${reperes} jeunes de la ${cfg.nom} ont été repérés et les clubs ont généré ${revenusClubs} M$ de revenus.`,
       importance: 2,
     });
 }

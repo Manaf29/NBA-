@@ -1234,3 +1234,32 @@ les saisons ; longueur de saison réglable.
 - **Matchs à l'étranger** (`moteur/etranger.ts`, page « ✈️ Matchs à l'étranger » d'International) : de 1 à 4 matchs par saison (2 par défaut, la NBPA grogne au-delà). Chaque saison, 5 à 10 villes candidates (parmi 17 : Paris, Londres, Mexico, Berlin, Madrid, Milan, Belgrade, Istanbul, Abu Dhabi, Tokyo, Manille, Shanghai, Melbourne, Lagos, Dakar, Rio, Johannesburg) avec leur demande, leurs revenus, leur effet mondial et la longueur du voyage. Le commissaire choisit la ville, puis l'affiche parmi celles qu'elle réclame (popularité, stars, joueurs du pays, rivalité) ; le directeur international conseille, sans rien imposer. Le match prévu entre les deux équipes est déplacé dans la fenêtre de la ville et se joue sur terrain neutre (pas d'avantage du terrain, lieu affiché sur le box score). Revenus pour la ligue, popularité mondiale, un peu de fatigue et de mécontentement des joueurs.
 - **Contrats de la direction** : tous les contrats des directeurs se terminent à la fin de la saison en cours (parties en cours migrées : fini les contrats jusqu'en 2030 et les grosses indemnités). Virer coûte une demi-saison de salaire. En fin de saison, un dossier propose de prolonger tout le monde (2 ans), seulement les satisfaits, ou de décider au cas par cas ; sans décision, les satisfaits restent un an et les autres partent.
 - Le « Global Game » unique d'autrefois disparaît, remplacé par les matchs à l'étranger.
+
+## Refonte « Front Office 27 » (décembre 2026)
+
+Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par an : 27, 28…).
+
+### Refonte 1 — thème façon jeu de gestion ✅
+- Polices embarquées (fonctionnent hors ligne et dans l'APK) : Barlow Condensed (titres), Inter (texte), Source Serif 4 (articles seulement).
+- Nouvelles couleurs (fond sombre, accent orange), barre latérale à gauche avec icônes au trait, logo de l'équipe en haut.
+- Gros bouton **Continuer** en bas à gauche ; la touche **Espace** l'actionne (sauf dans un champ).
+- Barre de recherche (joueurs, équipes) en haut ; « Tableau de bord » devient « Accueil ».
+
+### Refonte 2 — lancement ✅
+- Intro animée (logo FO qui se dessine, « Cliquez pour commencer », respecte « réduire les animations »).
+- Menu principal : Carrière GM (disponible), Commissaire (« Bientôt »), Reprendre la dernière partie, Charger, Importer, Pack de données, Options, Crédits.
+- Nouvelle carrière en étapes : franchise classée par défi (Facile / Moyen / Difficile / Reconstruction, d'après la note de l'effectif), réglages de la ligue, puis profil du GM.
+- **Mode créateur** (réservé à Manaf) : 5 clics rapides sur le logo du menu, ou l'adresse `?createur`. Il débloque l'éditeur de notes et le mode Commissaire.
+- Au lancement du jeu on passe par l'intro et le menu ; un simple rechargement de page en pleine partie reprend la partie.
+
+### Refonte 3 — ligue fictive ✅
+- Les villes restent, les noms de franchises sont des jeux de mots proches (Lakerz, Celtix, Kniks…), les joueurs ont des noms proches (LeBrun Jaymes…), légendes, salles, médias, clubs étrangers et diffuseurs aussi.
+- Logos : initiales aux couleurs de l'équipe (plus aucun logo officiel).
+- Nom de la ligue provisoire : **PBL** (modifiable dans `src/moteur/marque.ts`), ligue de développement : « Ligue de développement ».
+- Les notes ne changent pas : le champ `graine` garde le tirage d'origine de chaque joueur.
+- **Pack de données** (`src/moteur/packNoms.ts`) : un fichier JSON importé depuis le menu remplace les noms (ligue, équipes, joueurs, salles, médias, clubs). Il s'applique aussi aux parties en cours, sauf les noms changés à la main ; on peut revenir à la ligue fictive. Exemple : `packs/pack-noms-reels.json` (non inclus dans le jeu).
+- Les anciennes sauvegardes (vrais noms) restent telles quelles.
+
+### Reste à faire
+- Refonte 4 : pages principales au style des maquettes (Accueil, Moi, Effectif, Club, Ligue, Médias, International), sans émojis dans les titres.
+- Choisir le nom définitif de la ligue.

@@ -15,6 +15,10 @@ import '@fontsource/source-serif-4/latin-400-italic.css';
 import '@fontsource/source-serif-4/latin-700.css';
 import '@fontsource/source-serif-4/latin-800.css';
 import './ui/styles.css';
+import { activerPack, packEnregistre } from './moteur/packNoms';
+
+// Pack de noms importé sur cet appareil : appliqué avant tout affichage.
+activerPack(packEnregistre());
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

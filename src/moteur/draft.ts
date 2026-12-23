@@ -266,7 +266,7 @@ function identite(rng: Aleatoire, nomsPris: Set<string>): { nom: string; pays: s
   } else {
     origine = 'prepa';
     formation = choisirDans(rng, PREPAS);
-    o = formation === 'NBA Academy Africa' ? ORIGINES_INTER[5] : ORIGINES_US;
+    o = formation === 'Académie de Dakar' ? ORIGINES_INTER[5] : ORIGINES_US;
     age = 19;
   }
   let nom = '';

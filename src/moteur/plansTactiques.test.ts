@@ -1,3 +1,4 @@
+import { LIGUE_DEV } from './marque';
 import { describe, expect, it } from 'vitest';
 import { absentsDuPlan, chargerPlan, enregistrerPlan, plansTactiques, supprimerPlan } from './plansTactiques';
 import { nouvellePartie } from './saison';
@@ -32,8 +33,8 @@ describe('plans tactiques', () => {
   });
 });
 
-describe('G-League et tactique', () => {
-  it('un joueur envoyé en G-League sort de la tactique et des plans', async () => {
+describe(`${LIGUE_DEV} et tactique`, () => {
+  it(`un joueur envoyé en ${LIGUE_DEV} sort de la tactique et des plans`, async () => {
     const { basculerGLeague, eligibleGLeague } = await import('./entrainement');
     const l = nouvellePartie('BOS', 3);
     const mes = Object.values(l.joueurs).filter((j) => j.equipeId === 'BOS');

@@ -1,3 +1,4 @@
+import { LIGUE_DEV } from '../moteur/marque';
 import { useState } from 'react';
 import { PLANS_MAX, absentsDuPlan, chargerPlan, enregistrerPlan, planIdentique, plansTactiques, supprimerPlan } from '../moteur/plansTactiques';
 import { formaterDate } from '../moteur/saison';
@@ -83,7 +84,7 @@ export function PlansTactiques({ tactique }: { tactique: Tactique }) {
                       <strong>{p.nom}</strong>
                       {absents.length > 0 && (
                         <div className="sous-titre">
-                          ⚠ {absents.length} joueur{absents.length > 1 ? 's' : ''} indisponible(s) (parti ou en G-League)
+                          ⚠ {absents.length} joueur{absents.length > 1 ? 's' : ''} indisponible(s) (parti ou en {LIGUE_DEV})
                         </div>
                       )}
                     </td>
@@ -116,7 +117,7 @@ export function PlansTactiques({ tactique }: { tactique: Tactique }) {
         <p className="sous-titre">Aucun plan pour l’instant.</p>
       )}
       <p className="sous-titre">
-        {plans.length}/{PLANS_MAX} plans. Un joueur parti ou envoyé en G-League est retiré au chargement et le staff complète automatiquement.
+        {plans.length}/{PLANS_MAX} plans. Un joueur parti ou envoyé en {LIGUE_DEV} est retiré au chargement et le staff complète automatiquement.
       </p>
     </Carte>
   );

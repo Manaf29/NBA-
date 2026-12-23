@@ -114,17 +114,17 @@ const HORS_BASKET: { tendance: string; penche: string; decide: string }[] = [
 
 /** Les légendes ont un avenir tout tracé (mêmes voies que les reconversions). */
 export const VOIES_CONNUES: Record<string, VoieReconversion> = {
-  'lebron-james': 'gm',
+  'lebrun-jaymes': 'gm',
   'chris-paul': 'coach',
-  'stephen-curry': 'dirigeant',
-  'kevin-durant': 'gm',
-  'al-horford': 'assistant',
-  'mike-conley': 'assistant',
+  'stefan-kurry': 'dirigeant',
+  'kevyn-durrant': 'gm',
+  'al-horforde': 'assistant',
+  'mike-connely': 'assistant',
   'kyle-lowry': 'coach',
-  'draymond-green': 'consultant',
-  'jrue-holiday': 'assistant',
+  'draymon-greene': 'consultant',
+  'jrue-holliday': 'assistant',
   'russell-westbrook': 'dirigeant',
-  'james-harden': 'consultant',
+  'jaymes-hardin': 'consultant',
 };
 
 /** Probabilité de rester dans le basket après la carrière (même formule que les reconversions). */

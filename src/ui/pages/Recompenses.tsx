@@ -1,3 +1,4 @@
+import { LIGUE } from '../../moteur/marque';
 import { useMemo, useState } from 'react';
 import { libelleRecompense, mediaParId, type Ladder, type Recompense, type TypeRecompense } from '../../moteur/recompenses';
 import { nomSaison } from '../../moteur/saison';
@@ -196,7 +197,7 @@ export function Recompenses({ type: typeDemande }: { type?: string } = {}) {
             <div className="vide">Le premier MVP ladder sort le 1er décembre, quand assez de matchs auront été joués.</div>
           )}
         </Carte>
-        <Carte titre="Récompenses de la NBA">
+        <Carte titre={`Récompenses de la ${LIGUE}`}>
           <div className="onglets" style={{ marginBottom: 8 }}>
             {(['semaine', 'mois', 'rookieMois'] as TypeRecompense[]).map((t) => (
               <button key={t} className={`btn ${type === t ? 'actif' : ''}`} onClick={() => setType(t)}>

@@ -1,10 +1,12 @@
+import { LIGUE } from './marque';
 import { describe, expect, it } from 'vitest';
 import { nouvellePartie, ouvrirIntersaison, simulerJour, lancerSaison, coupEnvoi } from './saison';
 import { campPossible, CLUBS, invitables, organiserCamp, potentielRevele, signerInvite } from './trainingcamp';
 
 describe('training camp', () => {
   it('tournée à l’étranger : matchs, effets, invités testés et signés', () => {
-    const l = nouvellePartie('DAL', 41); coupEnvoi(l);
+    const l = nouvellePartie('DAL', 41);
+    coupEnvoi(l);
     expect(campPossible(l)).not.toBeNull(); // pas pendant la saison
     while (l.phase !== 'terminee') simulerJour(l);
     ouvrirIntersaison(l);
@@ -14,7 +16,9 @@ describe('training camp', () => {
     francais.pays = 'FR';
     const moralAvant = francais.moral;
     const pop = l.coach.popularite;
-    const invites = invitables(l).slice(0, 2).map((j) => j.id);
+    const invites = invitables(l)
+      .slice(0, 2)
+      .map((j) => j.id);
     expect(invites).toHaveLength(2);
     expect(organiserCamp(l, 'europe', ['rma', 'oly'], []).ok).toBe(false); // il faut 3 ou 4 clubs
     const r = organiserCamp(l, 'europe', ['rma', 'oly', 'asv'], invites);
@@ -32,7 +36,7 @@ describe('training camp', () => {
     expect(l.actualites!.some((a) => a.titre.includes('tournée en Europe'))).toBe(true);
   }, 30000);
 
-  it('chaque continent propose au moins 4 clubs, plus faibles que les équipes NBA', () => {
+  it(`chaque continent propose au moins 4 clubs, plus faibles que les équipes ${LIGUE}`, () => {
     for (const clubs of Object.values(CLUBS)) {
       expect(clubs.length).toBeGreaterThanOrEqual(4);
       for (const c of clubs) expect(c.niveau).toBeLessThan(73);

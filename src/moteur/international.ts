@@ -1,3 +1,4 @@
+import { LIGUE_DEV } from './marque';
 // Compétitions internationales (cahier des charges, section 12) : Coupe du monde FIBA, Jeux olympiques,
 // EuroBasket. Elles tombent l'été, entre la fin des playoffs et l'intersaison.
 // Les sélections mêlent joueurs NBA (selon leur pays) et joueurs locaux inventés.
@@ -29,12 +30,12 @@ const PAR_CODE: Record<string, Nation> = Object.fromEntries(NATIONS_LISTE.map((n
 export const nation = (code: string): Nation | undefined => PAR_CODE[code];
 
 export const INFOS_COMPETITION: Record<Competition, { nom: string; emoji: string; equipes: number; prestige: number }> = {
-  cdm: { nom: 'Coupe du monde FIBA', emoji: '🌍', equipes: 32, prestige: 0.7 },
-  jo: { nom: 'Jeux olympiques', emoji: '🏅', equipes: 12, prestige: 1 },
-  euro: { nom: 'EuroBasket', emoji: '🇪🇺', equipes: 24, prestige: 0.55 },
-  americup: { nom: 'AmeriCup', emoji: '🌎', equipes: 12, prestige: 0.3 },
-  afro: { nom: 'AfroBasket', emoji: '🌍', equipes: 16, prestige: 0.35 },
-  asie: { nom: 'Asia Cup', emoji: '🌏', equipes: 16, prestige: 0.35 },
+  cdm: { nom: 'Coupe du monde', emoji: '🌍', equipes: 32, prestige: 0.7 },
+  jo: { nom: 'Tournoi mondial d’été', emoji: '🏅', equipes: 12, prestige: 1 },
+  euro: { nom: 'Championnat d’Europe', emoji: '🇪🇺', equipes: 24, prestige: 0.55 },
+  americup: { nom: 'Championnat des Amériques', emoji: '🌎', equipes: 12, prestige: 0.3 },
+  afro: { nom: 'Championnat d’Afrique', emoji: '🌍', equipes: 16, prestige: 0.35 },
+  asie: { nom: 'Championnat d’Asie', emoji: '🌏', equipes: 16, prestige: 0.35 },
 };
 
 /** Zone d'une compétition continentale (null : compétition mondiale). */
@@ -148,7 +149,10 @@ function hote(ligue: Ligue, comp: Competition, annee: number): string {
   if (connu) return connu;
   const zone = ZONE_COMPETITION[comp];
   // Pas un pays qui a déjà accueilli cette compétition lors des 3 dernières éditions.
-  const recents = (ligue.international?.tournois ?? []).filter((t) => t.comp === comp).slice(-3).map((t) => t.hote);
+  const recents = (ligue.international?.tournois ?? [])
+    .filter((t) => t.comp === comp)
+    .slice(-3)
+    .map((t) => t.hote);
   const rng = new Aleatoire((hacher(`hote-${comp}-${annee}`) ^ ligue.graine) >>> 0);
   const possibles = NATIONS_LISTE.filter((n) => n.force >= (zone ? 57 : 60) && (!zone || n.zone === zone) && !recents.includes(n.code));
   return possibles[rng.entier(0, possibles.length - 1)].code;
@@ -171,7 +175,7 @@ function originePour(n: Nation): { prenoms: string[]; noms: string[] } {
 }
 
 const POSTES: Poste[] = ['PG', 'SG', 'SF', 'PF', 'C'];
-const CLUB_LOCAL: Record<Zone, string> = { europe: 'EuroLigue', ameriques: 'Ligue locale', afrique: 'BAL', asie: 'Ligue locale' };
+const CLUB_LOCAL: Record<Zone, string> = { europe: 'Ligue européenne', ameriques: 'Ligue locale', afrique: 'Ligue africaine', asie: 'Ligue locale' };
 
 /** Les meilleurs joueurs locaux d'un pays (stables sur une génération de 4 ans). */
 export function joueursLocaux(n: Nation, annee: number, graine: number, interdits: Set<string> = new Set()): JoueurSelection[] {
@@ -182,14 +186,15 @@ export function joueursLocaux(n: Nation, annee: number, graine: number, interdit
   const res: JoueurSelection[] = [];
   for (let i = 0; i < 14; i++) {
     let nom = '';
-    for (let k = 0; k < 30 && (!nom || pris.has(nom) || interdits.has(nom)); k++) nom = `${o.prenoms[rng.entier(0, o.prenoms.length - 1)]} ${o.noms[rng.entier(0, o.noms.length - 1)]}`;
+    for (let k = 0; k < 30 && (!nom || pris.has(nom) || interdits.has(nom)); k++)
+      nom = `${o.prenoms[rng.entier(0, o.prenoms.length - 1)]} ${o.noms[rng.entier(0, o.noms.length - 1)]}`;
     pris.add(nom);
     res.push({
       nom,
       poste: POSTES[i % 5],
       general: Math.round(clamp(rng.normale(n.force - i * 0.7, 2), 45, 78)),
       age: rng.entier(22, 33) + (annee % 4),
-      club: n.code === 'US' ? 'G League' : CLUB_LOCAL[n.zone],
+      club: n.code === 'US' ? `${LIGUE_DEV}` : CLUB_LOCAL[n.zone],
       mj: 0,
       pts: 0,
       reb: 0,
@@ -431,7 +436,10 @@ function classerGroupe(groupe: string[], matchs: MatchInter[]): { pays: string; 
 }
 
 export function classementGroupe(t: Tournoi, i: number) {
-  return classerGroupe(t.groupes[i], t.matchs.filter((m) => m.tour === `Groupe ${String.fromCharCode(65 + i)}`));
+  return classerGroupe(
+    t.groupes[i],
+    t.matchs.filter((m) => m.tour === `Groupe ${String.fromCharCode(65 + i)}`),
+  );
 }
 
 /** Dispute toute la compétition : poules, puis élimination directe jusqu'à la finale et la petite finale. */

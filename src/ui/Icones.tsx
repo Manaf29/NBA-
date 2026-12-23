@@ -16,6 +16,10 @@ const TRACES: Record<string, string> = {
   quitter: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10',
   continuer: 'M6 4l8 8-8 8M13 4l8 8-8 8',
   recherche: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
+  importer: 'M12 3v12M7 10l5 5 5-5M4 17v3h16v-3',
+  pack: 'M4 4h16v16H4zM4 9h16M9 9v11',
+  options: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
+  credits: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v.01M11 12h1v5h1',
 };
 
 export function Icone({ nom, taille = 19, epaisseur = 1.7 }: { nom: string; taille?: number; epaisseur?: number }) {

@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Le proprio (cahier des charges, sections 4, 5 et 11) : il te recrute, fixe la vision et le budget,
 // te donne un objectif chaque saison et te juge dessus. Si sa confiance s'effondre, il te renvoie ;
 // d'autres clubs te font alors des offres selon ta réputation.
@@ -84,7 +85,7 @@ export const LIBELLE_OBJECTIF: Record<Objectif, string> = {
   playoffs: 'Se qualifier pour les playoffs',
   deuxiemeTour: 'Atteindre le 2e tour des playoffs',
   finaleConf: 'Atteindre la finale de conférence',
-  finale: 'Atteindre la finale NBA',
+  finale: `Atteindre la finale ${LIGUE}`,
   titre: 'Gagner le titre',
 };
 

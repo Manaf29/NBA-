@@ -1,3 +1,4 @@
+import { LIGUE } from '../../moteur/marque';
 import { renegociationOuverte } from '../../moteur/carriereGM';
 import { RapportAnalyste } from '../RapportAnalyste';
 import { useMemo } from 'react';
@@ -55,7 +56,7 @@ export function TableauDeBord() {
     const contre = maSerie.haut === moi ? maSerie.vBas : maSerie.vHaut;
     const adv = equipeParId(ligue, maSerie.haut === moi ? maSerie.bas : maSerie.haut);
     const tour =
-      maSerie.tour === 4 ? 'Finales NBA' : maSerie.tour === 3 ? 'Finale de conférence' : maSerie.tour === 2 ? 'Demi-finale de conférence' : '1er tour';
+      maSerie.tour === 4 ? `Finales ${LIGUE}` : maSerie.tour === 3 ? 'Finale de conférence' : maSerie.tour === 2 ? 'Demi-finale de conférence' : '1er tour';
     const texte = maSerie.vainqueur
       ? maSerie.vainqueur === moi
         ? `Série gagnée ${pour}-${contre}`
@@ -388,7 +389,7 @@ export function TableauDeBord() {
         )}
         {ligue.phase === 'terminee' && (ligue.awards ?? []).some((a) => a.saison === ligue.saison) && (ligue.ceremonieVue ?? 0) < ligue.saison && (
           <Carte titre="🏆 Cérémonie des awards">
-            <p>Les votes des journalistes sont tombés : MVP, DPOY, Rookie de l’année, All-NBA… Découvre les lauréats un par un.</p>
+            <p>Les votes des journalistes sont tombés : MVP, DPOY, Rookie de l’année, All-{LIGUE}… Découvre les lauréats un par un.</p>
             <button className="btn btn-principal" onClick={() => aller({ page: 'ceremonie' })}>
               Lancer la cérémonie
             </button>
@@ -469,7 +470,7 @@ export function TableauDeBord() {
             <div style={{ fontSize: 20, fontWeight: 800 }}>
               <NomEquipe id={champion} />
             </div>
-            <p className="sous-titre">{champion === moi ? 'Félicitations, tes joueurs sont champions NBA !' : 'Place à l’intersaison.'}</p>
+            <p className="sous-titre">{champion === moi ? `Félicitations, tes joueurs sont champions ${LIGUE} !` : 'Place à l’intersaison.'}</p>
             <p>
               Prochaine étape : la <strong>loterie et la draft</strong>. Tu peux la jouer toi-même, ou lancer directement la saison suivante (la draft se fera
               alors automatiquement).

@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Conférences de presse : début de saison, avant et après les gros matchs, arrivée d'une recrue.
 // Chaque question propose quatre tons de réponse. Le ton agit sur le moral du groupe ou d'un joueur,
 // sur ta popularité auprès des fans et des médias, et parfois sur la confiance du proprio.
@@ -93,7 +94,11 @@ export interface EtatPresse {
 }
 
 export type ContexteReglable = 'avantMatch' | 'apresMatch' | 'recrue';
-export const LIBELLE_CONTEXTE: Record<ContexteReglable, string> = { avantMatch: 'Avant les gros matchs', apresMatch: 'Après les gros matchs', recrue: 'Présentation des recrues' };
+export const LIBELLE_CONTEXTE: Record<ContexteReglable, string> = {
+  avantMatch: 'Avant les gros matchs',
+  apresMatch: 'Après les gros matchs',
+  recrue: 'Présentation des recrues',
+};
 
 export function changerReglagePresse(ligue: Ligue, contexte: ContexteReglable, qui: 'moi' | 'assistant'): void {
   const p = etatPresse(ligue);
@@ -183,42 +188,90 @@ export function conferenceDebutSaison(ligue: Ligue): void {
   const faible = rang > n - 8;
   const g = `rentree-${moi}`;
   const questions: QuestionPresse[] = [
-    q(ligue, g + 1, favori ? 'Les médias vous voient parmi les favoris. Le titre est-il l’objectif ?' : faible ? 'Personne ne vous attend cette saison. Quel est l’objectif réel ?' : 'Quel est votre objectif cette saison ?', [
-      { ton: 'confiant', texte: favori ? 'Oui. On joue pour le titre, rien d’autre.' : 'On vise les playoffs, et on y sera.', effet: { moralEquipe: 3, popularite: faible ? -1 : 2 } },
-      { ton: 'prudent', texte: 'On avance match après match. Le classement, on en parlera en avril.', effet: { moralEquipe: 1 } },
-      { ton: 'combatif', texte: 'Les pronostics nous sous-estiment. On va leur prouver qu’ils ont tort.', effet: { moralEquipe: 4, popularite: favori ? 0 : 2 } },
-      { ton: 'esquive', texte: 'Je ne fais pas de pronostic.', effet: { popularite: -1 } },
-    ]),
+    q(
+      ligue,
+      g + 1,
+      favori
+        ? 'Les médias vous voient parmi les favoris. Le titre est-il l’objectif ?'
+        : faible
+          ? 'Personne ne vous attend cette saison. Quel est l’objectif réel ?'
+          : 'Quel est votre objectif cette saison ?',
+      [
+        {
+          ton: 'confiant',
+          texte: favori ? 'Oui. On joue pour le titre, rien d’autre.' : 'On vise les playoffs, et on y sera.',
+          effet: { moralEquipe: 3, popularite: faible ? -1 : 2 },
+        },
+        { ton: 'prudent', texte: 'On avance match après match. Le classement, on en parlera en avril.', effet: { moralEquipe: 1 } },
+        {
+          ton: 'combatif',
+          texte: 'Les pronostics nous sous-estiment. On va leur prouver qu’ils ont tort.',
+          effet: { moralEquipe: 4, popularite: favori ? 0 : 2 },
+        },
+        { ton: 'esquive', texte: 'Je ne fais pas de pronostic.', effet: { popularite: -1 } },
+      ],
+    ),
   ];
   const debutEte = ligue.transactions.findIndex((t) => t.saison >= ligue.saison);
   const recrue = recruesDepuis(ligue, debutEte < 0 ? ligue.transactions.length : debutEte)[0];
   if (recrue)
     questions.push(
-      q(ligue, g + 2, `Qu’attendez-vous de ${recrue.nom}, la recrue phare de l’été ?`, [
-        { ton: 'confiant', texte: `${recrue.nom} va nous faire passer un cap, j’en suis convaincu.`, effet: { moralJoueur: 6, popularite: 1 } },
-        { ton: 'prudent', texte: 'Il faut lui laisser le temps de trouver ses repères.', effet: { moralJoueur: 4 } },
-        { ton: 'combatif', texte: 'Il n’est pas venu pour faire de la figuration. Il est venu pour gagner.', effet: { moralJoueur: 3, moralEquipe: 2, popularite: 1 } },
-        { ton: 'esquive', texte: 'On verra sur le terrain.', effet: { moralJoueur: -2 } },
-      ], recrue.id),
+      q(
+        ligue,
+        g + 2,
+        `Qu’attendez-vous de ${recrue.nom}, la recrue phare de l’été ?`,
+        [
+          { ton: 'confiant', texte: `${recrue.nom} va nous faire passer un cap, j’en suis convaincu.`, effet: { moralJoueur: 6, popularite: 1 } },
+          { ton: 'prudent', texte: 'Il faut lui laisser le temps de trouver ses repères.', effet: { moralJoueur: 4 } },
+          {
+            ton: 'combatif',
+            texte: 'Il n’est pas venu pour faire de la figuration. Il est venu pour gagner.',
+            effet: { moralJoueur: 3, moralEquipe: 2, popularite: 1 },
+          },
+          { ton: 'esquive', texte: 'On verra sur le terrain.', effet: { moralJoueur: -2 } },
+        ],
+        recrue.id,
+      ),
     );
   const s = star(ligue, moi);
   if (s && s.id !== recrue?.id)
     questions.push(
-      q(ligue, g + 3, s.general >= 85 ? `${s.nom} peut-il être MVP cette saison ?` : `${s.nom} est-il prêt à porter l’équipe ?`, [
-        { ton: 'confiant', texte: `Sans hésiter. ${s.nom} a tout pour réaliser une saison énorme.`, effet: { moralJoueur: 6, moralEquipe: -1 } },
-        { ton: 'prudent', texte: 'Ce qui compte, c’est le collectif. Les distinctions individuelles viendront avec les victoires.', effet: { moralJoueur: 1, moralEquipe: 1 } },
-        { ton: 'combatif', texte: `Pour moi, c’est l’un des meilleurs joueurs de la ligue, point.`, effet: { moralJoueur: 8, moralEquipe: -2, popularite: 1 } },
-        { ton: 'esquive', texte: 'Je ne vais pas parler d’un joueur en particulier.', effet: { moralJoueur: -3 } },
-      ], s.id),
+      q(
+        ligue,
+        g + 3,
+        s.general >= 85 ? `${s.nom} peut-il être MVP cette saison ?` : `${s.nom} est-il prêt à porter l’équipe ?`,
+        [
+          { ton: 'confiant', texte: `Sans hésiter. ${s.nom} a tout pour réaliser une saison énorme.`, effet: { moralJoueur: 6, moralEquipe: -1 } },
+          {
+            ton: 'prudent',
+            texte: 'Ce qui compte, c’est le collectif. Les distinctions individuelles viendront avec les victoires.',
+            effet: { moralJoueur: 1, moralEquipe: 1 },
+          },
+          {
+            ton: 'combatif',
+            texte: `Pour moi, c’est l’un des meilleurs joueurs de la ligue, point.`,
+            effet: { moralJoueur: 8, moralEquipe: -2, popularite: 1 },
+          },
+          { ton: 'esquive', texte: 'Je ne vais pas parler d’un joueur en particulier.', effet: { moralJoueur: -3 } },
+        ],
+        s.id,
+      ),
     );
   if (ligue.proprio)
     questions.push(
-      q(ligue, g + 4, `Votre proprio attend « ${libelleObjectif(ligue.proprio).replace(/\s*\(.*\)/, '').toLowerCase()} ». Ressentez-vous la pression ?`, [
-        { ton: 'confiant', texte: 'Cet objectif est à notre portée. Je m’engage à l’atteindre.', effet: { confiance: 3, popularite: 1, moralEquipe: 1 } },
-        { ton: 'prudent', texte: 'Nous en avons parlé ensemble, nous sommes alignés.', effet: { confiance: 1 } },
-        { ton: 'combatif', texte: 'La pression, c’est un privilège. On la veut.', effet: { moralEquipe: 2, popularite: 1 } },
-        { ton: 'esquive', texte: 'Ce qui se dit avec le proprio reste entre nous.', effet: { confiance: -2 } },
-      ]),
+      q(
+        ligue,
+        g + 4,
+        `Votre proprio attend « ${libelleObjectif(ligue.proprio)
+          .replace(/\s*\(.*\)/, '')
+          .toLowerCase()} ». Ressentez-vous la pression ?`,
+        [
+          { ton: 'confiant', texte: 'Cet objectif est à notre portée. Je m’engage à l’atteindre.', effet: { confiance: 3, popularite: 1, moralEquipe: 1 } },
+          { ton: 'prudent', texte: 'Nous en avons parlé ensemble, nous sommes alignés.', effet: { confiance: 1 } },
+          { ton: 'combatif', texte: 'La pression, c’est un privilège. On la veut.', effet: { moralEquipe: 2, popularite: 1 } },
+          { ton: 'esquive', texte: 'Ce qui se dit avec le proprio reste entre nous.', effet: { confiance: -2 } },
+        ],
+      ),
     );
   ajouter(ligue, {
     id: `debut-${ligue.saison}`,
@@ -241,12 +294,22 @@ function conferenceRecrue(ligue: Ligue, r: Joueur) {
     contexte: 'recrue',
     titre: `Présentation de ${r.nom}`,
     questions: [
-      q(ligue, g + 1, `Pourquoi avoir fait venir ${r.nom} ?`, [
-        { ton: 'confiant', texte: `C’est exactement le profil qu’il nous manquait. Il va nous faire passer un cap.`, effet: { moralJoueur: 6, popularite: 2 } },
-        { ton: 'prudent', texte: 'C’est un bon joueur qui va apporter de la profondeur. On verra comment il s’intègre.', effet: { moralJoueur: 3 } },
-        { ton: 'combatif', texte: 'On veut gagner maintenant. Ce recrutement le prouve.', effet: { moralEquipe: 3, popularite: 1, confiance: 1 } },
-        { ton: 'esquive', texte: 'Je laisse le terrain parler.', effet: { moralJoueur: -2 } },
-      ], r.id),
+      q(
+        ligue,
+        g + 1,
+        `Pourquoi avoir fait venir ${r.nom} ?`,
+        [
+          {
+            ton: 'confiant',
+            texte: `C’est exactement le profil qu’il nous manquait. Il va nous faire passer un cap.`,
+            effet: { moralJoueur: 6, popularite: 2 },
+          },
+          { ton: 'prudent', texte: 'C’est un bon joueur qui va apporter de la profondeur. On verra comment il s’intègre.', effet: { moralJoueur: 3 } },
+          { ton: 'combatif', texte: 'On veut gagner maintenant. Ce recrutement le prouve.', effet: { moralEquipe: 3, popularite: 1, confiance: 1 } },
+          { ton: 'esquive', texte: 'Je laisse le terrain parler.', effet: { moralJoueur: -2 } },
+        ],
+        r.id,
+      ),
       q(ligue, g + 2, 'Le vestiaire est-il prêt à l’accueillir ?', [
         { ton: 'confiant', texte: 'Le groupe l’a accueilli à bras ouverts.', effet: { moralEquipe: 2 } },
         { ton: 'prudent', texte: 'Chacun devra trouver sa place, c’est normal.', effet: { moralEquipe: 1 } },
@@ -263,7 +326,7 @@ function grosMatch(ligue: Ligue, m: { id: string; phase: string; domicile: strin
   if (m.phase === 'playoffs') {
     const s = ligue.series.find((x) => x.id === m.serieId);
     if (!s) return null;
-    if (s.vHaut + s.vBas === 0) return s.tour === 4 ? 'Match 1 des Finales NBA' : `Match 1 de la série`;
+    if (s.vHaut + s.vBas === 0) return s.tour === 4 ? `Match 1 des Finales ${LIGUE}` : `Match 1 de la série`;
     const k = (s.aGagner ?? 4) - 1;
     if (s.vHaut === k || s.vBas === k) return s.vHaut === k && s.vBas === k ? `Match ${2 * k + 1} décisif` : 'Match couperet';
     return null;
@@ -325,7 +388,9 @@ function conferenceApresMatch(ligue: Ligue, r: ResultatMatch, serie?: Serie) {
   const g = `apres-${r.id}`;
   const mesLignes = r.box.filter((l) => l.equipeId === moi);
   const top = [...mesLignes].sort((a, b) => b.pts - a.pts)[0];
-  const flop = [...mesLignes].filter((l) => ligue.joueurs[l.joueurId] && l.sec > 900).sort((a, b) => a.pts - ligue.joueurs[a.joueurId].reference.pts - (b.pts - ligue.joueurs[b.joueurId].reference.pts))[0];
+  const flop = [...mesLignes]
+    .filter((l) => ligue.joueurs[l.joueurId] && l.sec > 900)
+    .sort((a, b) => a.pts - ligue.joueurs[a.joueurId].reference.pts - (b.pts - ligue.joueurs[b.joueurId].reference.pts))[0];
   const elimine = serie?.vainqueur && serie.vainqueur !== moi;
   const qualifie = serie?.vainqueur === moi;
   const questions: QuestionPresse[] = [];
@@ -361,18 +426,30 @@ function conferenceApresMatch(ligue: Ligue, r: ResultatMatch, serie?: Serie) {
     const j = ligue.joueurs[cible.joueurId];
     questions.push(
       victoire
-        ? q(ligue, g + 2, `${j.nom} a fini avec ${cible.pts} points. Un mot sur sa performance ?`, [
-            { ton: 'confiant', texte: `${j.nom} a été énorme. Il est en train de devenir un patron.`, effet: { moralJoueur: 5 } },
-            { ton: 'prudent', texte: 'Il a fait son match, comme tous les autres.', effet: { moralJoueur: 1, moralEquipe: 1 } },
-            { ton: 'combatif', texte: 'Le meilleur joueur sur le terrain ce soir, et de loin.', effet: { moralJoueur: 7, moralEquipe: -1 } },
-            { ton: 'esquive', texte: 'C’est une victoire collective.', effet: {} },
-          ], j.id)
-        : q(ligue, g + 2, `${j.nom} n’a marqué que ${cible.pts} points. Êtes-vous inquiet ?`, [
-            { ton: 'confiant', texte: `Pas du tout. ${j.nom} va vite retrouver son niveau.`, effet: { moralJoueur: 4 } },
-            { ton: 'prudent', texte: 'On en parlera ensemble, en interne.', effet: { moralJoueur: 1 } },
-            { ton: 'combatif', texte: 'Il doit faire beaucoup mieux, et il le sait.', effet: { moralJoueur: -6, moralEquipe: 1 } },
-            { ton: 'esquive', texte: 'Je ne vais pas accabler un joueur.', effet: { moralJoueur: 1 } },
-          ], j.id),
+        ? q(
+            ligue,
+            g + 2,
+            `${j.nom} a fini avec ${cible.pts} points. Un mot sur sa performance ?`,
+            [
+              { ton: 'confiant', texte: `${j.nom} a été énorme. Il est en train de devenir un patron.`, effet: { moralJoueur: 5 } },
+              { ton: 'prudent', texte: 'Il a fait son match, comme tous les autres.', effet: { moralJoueur: 1, moralEquipe: 1 } },
+              { ton: 'combatif', texte: 'Le meilleur joueur sur le terrain ce soir, et de loin.', effet: { moralJoueur: 7, moralEquipe: -1 } },
+              { ton: 'esquive', texte: 'C’est une victoire collective.', effet: {} },
+            ],
+            j.id,
+          )
+        : q(
+            ligue,
+            g + 2,
+            `${j.nom} n’a marqué que ${cible.pts} points. Êtes-vous inquiet ?`,
+            [
+              { ton: 'confiant', texte: `Pas du tout. ${j.nom} va vite retrouver son niveau.`, effet: { moralJoueur: 4 } },
+              { ton: 'prudent', texte: 'On en parlera ensemble, en interne.', effet: { moralJoueur: 1 } },
+              { ton: 'combatif', texte: 'Il doit faire beaucoup mieux, et il le sait.', effet: { moralJoueur: -6, moralEquipe: 1 } },
+              { ton: 'esquive', texte: 'Je ne vais pas accabler un joueur.', effet: { moralJoueur: 1 } },
+            ],
+            j.id,
+          ),
     );
   }
   ajouter(ligue, {
@@ -450,8 +527,18 @@ function terminer(ligue: Ligue, c: ConferencePresse, ignoree: boolean, deleguee 
   if (auto) return; // l'assistant y va comme prévu : pas d'article
   publier(ligue, {
     type: 'presse',
-    titre: deleguee ? `Conférence de presse : l’assistant de ${coach} répond aux questions` : ignoree ? `${coach} boude la presse : son assistant répond à sa place` : marquante ? `${coach} : « ${marquante.texte} »` : c.titre,
-    texte: deleguee ? `${c.titre}. Le coach avait prévenu : pas de vague.` : ignoree ? `${c.titre}. Les journalistes n’ont pas apprécié.` : `${c.titre}. ${reponses.length} question${reponses.length > 1 ? 's' : ''}, ton général : ${LIBELLE_TON[marquante?.ton ?? 'prudent'].toLowerCase()}.`,
+    titre: deleguee
+      ? `Conférence de presse : l’assistant de ${coach} répond aux questions`
+      : ignoree
+        ? `${coach} boude la presse : son assistant répond à sa place`
+        : marquante
+          ? `${coach} : « ${marquante.texte} »`
+          : c.titre,
+    texte: deleguee
+      ? `${c.titre}. Le coach avait prévenu : pas de vague.`
+      : ignoree
+        ? `${c.titre}. Les journalistes n’ont pas apprécié.`
+        : `${c.titre}. ${reponses.length} question${reponses.length > 1 ? 's' : ''}, ton général : ${LIBELLE_TON[marquante?.ton ?? 'prudent'].toLowerCase()}.`,
     equipes: [ligue.equipeJoueur, ...(c.adversaire ? [c.adversaire] : [])],
     joueurs: c.questions.map((x) => x.joueurId).filter((x): x is string => !!x),
     importance: !deleguee && (c.contexte === 'debutSaison' || marquante?.ton === 'combatif') ? 2 : 1,
@@ -469,8 +556,7 @@ const poidsTon = (t: Ton) => ({ combatif: 3, confiant: 2, esquive: 1, prudent: 0
 /** Les conférences auxquelles tu n'as pas répondu à temps sont assurées par ton assistant. */
 export function expirerConferences(ligue: Ligue): void {
   if (!ligue.presse) return;
-  for (const c of [...ligue.presse.enAttente])
-    if (c.saison < ligue.saison || ligue.jour >= c.expire) terminer(ligue, c, !c.questions.some((x) => x.choix));
+  for (const c of [...ligue.presse.enAttente]) if (c.saison < ligue.saison || ligue.jour >= c.expire) terminer(ligue, c, !c.questions.some((x) => x.choix));
 }
 
 /** Après la journée : pronostics tenus ou non, nouvelles conférences à prévoir. */

@@ -12,7 +12,7 @@ describe('sauvegarde IndexedDB', () => {
     expect(rechargee).not.toBeNull();
     expect(rechargee!.jour).toBe(ligue.jour);
     expect(Object.keys(rechargee!.resultats)).toHaveLength(Object.keys(ligue.resultats).length);
-    expect(rechargee!.joueurs['jalen-brunson'].attributs).toEqual(ligue.joueurs['jalen-brunson'].attributs);
+    expect(rechargee!.joueurs['jalen-brunsen'].attributs).toEqual(ligue.joueurs['jalen-brunsen'].attributs);
     // La partie rechargée continue exactement comme l'originale.
     simulerJours(ligue, 5);
     simulerJours(rechargee!, 5);
@@ -25,8 +25,8 @@ describe('sauvegarde IndexedDB', () => {
 
   it('garde tes ajustements de notes pour les prochaines parties', async () => {
     expect(await chargerAjustements()).toEqual({});
-    await sauvegarderAjustements({ 'giannis-antetokounmpo': { general: 95 } });
-    expect((await chargerAjustements())['giannis-antetokounmpo'].general).toBe(95);
+    await sauvegarderAjustements({ 'yannis-antetokoumbo': { general: 95 } });
+    expect((await chargerAjustements())['yannis-antetokoumbo'].general).toBe(95);
   });
 });
 

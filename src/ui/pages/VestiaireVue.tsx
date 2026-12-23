@@ -1,3 +1,4 @@
+import { LIGUE_DEV } from '../../moteur/marque';
 import { useState } from 'react';
 import { formaterDate, nomSaison } from '../../moteur/saison';
 import {
@@ -35,7 +36,14 @@ function Entretien({ id, fermer }: { id: string; fermer: () => void }) {
   if (!j) return null;
   const refus = peutParler(ligue, j);
   return (
-    <Carte titre={`💬 Entretien avec ${j.nom}`} actions={<button className="btn" onClick={fermer}>Fermer</button>}>
+    <Carte
+      titre={`💬 Entretien avec ${j.nom}`}
+      actions={
+        <button className="btn" onClick={fermer}>
+          Fermer
+        </button>
+      }
+    >
       <p className="sous-titre">
         Moral {Math.round(j.moral)}/100 {humeur(j.moral)} · frustration {Math.round(j.frustration ?? 0)}/100 · attend environ {minutesAttendues(ligue, j)} min
         par match, en joue {minutesReelles(ligue, j) !== null ? f1(minutesReelles(ligue, j)!) : '–'}
@@ -95,9 +103,9 @@ export function VestiaireVue({ joueurInitial }: { joueurInitial?: string }) {
       <ReunionRentree />
       <Carte titre="🏀 Le vestiaire">
         <p className="sous-titre">
-          Chaque joueur attend un temps de jeu à la hauteur de son rang dans l’effectif. S’il joue moins, sa frustration monte : au-delà de{' '}
-          {SEUIL_ENTRETIEN} il demande à te voir, à bout il peut demander son transfert (et sa valeur sur le marché baisse). Les jeunes et les vétérans
-          acceptent plus facilement un petit rôle.
+          Chaque joueur attend un temps de jeu à la hauteur de son rang dans l’effectif. S’il joue moins, sa frustration monte : au-delà de {SEUIL_ENTRETIEN} il
+          demande à te voir, à bout il peut demander son transfert (et sa valeur sur le marché baisse). Les jeunes et les vétérans acceptent plus facilement un
+          petit rôle.
         </p>
         <div className="table-defile">
           <table>
@@ -126,12 +134,17 @@ export function VestiaireVue({ joueurInitial }: { joueurInitial?: string }) {
                     : (j.frustration ?? 0) >= SEUIL_ENTRETIEN
                       ? '✋ Demande à te voir'
                       : j.gLeague
-                        ? 'En G-League'
+                        ? `En ${LIGUE_DEV}`
                         : '';
                 return (
                   <tr key={j.id}>
                     <td className="gauche">
-                      <NomJoueur id={j.id} /> {ligue.groupe?.capitaine === j.id && <span className="badge" title="Capitaine">C</span>}
+                      <NomJoueur id={j.id} />{' '}
+                      {ligue.groupe?.capitaine === j.id && (
+                        <span className="badge" title="Capitaine">
+                          C
+                        </span>
+                      )}
                     </td>
                     <td>{j.general}</td>
                     <td>

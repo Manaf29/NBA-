@@ -55,6 +55,8 @@ export interface StatsReference {
 /** Fiche joueur telle qu'elle est écrite dans src/data/joueurs.json. */
 export interface JoueurSource {
   id: string;
+  /** graine des petites variations de notes (garde les notes stables si le nom change) */
+  graine?: number;
   nom: string;
   equipe: string;
   poste: Poste;

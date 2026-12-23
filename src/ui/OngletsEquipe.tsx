@@ -1,3 +1,4 @@
+import { LIGUE } from '../moteur/marque';
 import { useMemo } from 'react';
 import { historiqueEquipe, trophees, visionClub } from '../moteur/historiqueEquipe';
 import { coachDe } from '../moteur/coachsia';
@@ -48,7 +49,11 @@ function LigneMatchEquipe({ id, m, r }: { id: string } & LigneCal) {
         >
           {adv.ville} {adv.nom}
         </button>
-        {PHASE[m.phase] && <span className="badge" style={{ marginLeft: 6 }}>{PHASE[m.phase]}</span>}
+        {PHASE[m.phase] && (
+          <span className="badge" style={{ marginLeft: 6 }}>
+            {PHASE[m.phase]}
+          </span>
+        )}
       </span>
       {r ? (
         <strong className={gagne ? 'texte-vert' : 'texte-rouge'}>
@@ -88,7 +93,10 @@ export function CarteVision({ id, compact = false }: { id: string; compact?: boo
         {!compact && gm && (
           <div>
             <div className="sous-titre">GM</div>
-            <strong>{gm.nom}</strong> <span className="sous-titre">({gm.age} ans, depuis {nomSaison(gm.depuis)}){gm.ancienJoueur ? ' · ancien joueur' : ''}</span>
+            <strong>{gm.nom}</strong>{' '}
+            <span className="sous-titre">
+              ({gm.age} ans, depuis {nomSaison(gm.depuis)}){gm.ancienJoueur ? ' · ancien joueur' : ''}
+            </span>
           </div>
         )}
         {!compact && coach && (
@@ -117,10 +125,18 @@ export function ApercuEquipe({ id }: { id: string }) {
     <>
       <div className="deux-colonnes">
         <Carte titre={`Derniers matchs${forme ? ` · forme ${forme.slice(-5)}` : ''}`}>
-          {derniers.length === 0 ? <p className="sous-titre">Pas encore de match joué cette saison.</p> : derniers.map((x) => <LigneMatchEquipe key={x.m.id} id={id} {...x} />)}
+          {derniers.length === 0 ? (
+            <p className="sous-titre">Pas encore de match joué cette saison.</p>
+          ) : (
+            derniers.map((x) => <LigneMatchEquipe key={x.m.id} id={id} {...x} />)
+          )}
         </Carte>
         <Carte titre="Prochains matchs">
-          {prochains.length === 0 ? <p className="sous-titre">Aucun match programmé.</p> : prochains.map((x) => <LigneMatchEquipe key={x.m.id} id={id} {...x} />)}
+          {prochains.length === 0 ? (
+            <p className="sous-titre">Aucun match programmé.</p>
+          ) : (
+            prochains.map((x) => <LigneMatchEquipe key={x.m.id} id={id} {...x} />)
+          )}
         </Carte>
       </div>
       <CarteVision id={id} compact />
@@ -128,7 +144,9 @@ export function ApercuEquipe({ id }: { id: string }) {
         <div className="stat-cle">
           <div>
             <strong>{t.nba.length}</strong>
-            <span>Titre{t.nba.length > 1 ? 's' : ''} NBA</span>
+            <span>
+              Titre{t.nba.length > 1 ? 's' : ''} {LIGUE}
+            </span>
           </div>
           <div>
             <strong>{t.conference.length}</strong>
@@ -139,7 +157,12 @@ export function ApercuEquipe({ id }: { id: string }) {
             <span>Titres de division (partie)</span>
           </div>
         </div>
-        {t.nba.length > 0 && <p className="sous-titre">Dernier titre NBA : {t.nba[0].saison}{t.nba[0].reel ? '' : ' (dans la partie)'}.</p>}
+        {t.nba.length > 0 && (
+          <p className="sous-titre">
+            Dernier titre {LIGUE} : {t.nba[0].saison}
+            {t.nba[0].reel ? '' : ' (dans la partie)'}.
+          </p>
+        )}
       </Carte>
     </>
   );
@@ -235,7 +258,7 @@ export function HistoriqueEquipe({ id }: { id: string }) {
                   </td>
                   <td>{((s.v / Math.max(1, s.v + s.d)) * 100).toFixed(1).replace('.', ',')}</td>
                   <td>{s.rang ? `${s.rang}e ${s.conference === 'Est' ? 'Est' : 'Ouest'}` : '—'}</td>
-                  <td className="gauche">{s.champDivision ? `🎖️ 1er ${s.division ?? ''}` : s.division ?? ''}</td>
+                  <td className="gauche">{s.champDivision ? `🎖️ 1er ${s.division ?? ''}` : (s.division ?? '')}</td>
                   <td className="gauche">
                     {RESULTAT_ICONE[s.resultat] ?? ''} {s.resultat}
                   </td>
@@ -247,7 +270,9 @@ export function HistoriqueEquipe({ id }: { id: string }) {
         </div>
       )}
       {t.nba.some((x) => x.reel) && (
-        <p className="sous-titre">Avant la partie : {t.nba.filter((x) => x.reel).length} titre(s) NBA (voir l’onglet Trophées).</p>
+        <p className="sous-titre">
+          Avant la partie : {t.nba.filter((x) => x.reel).length} titre(s) {LIGUE} (voir l’onglet Trophées).
+        </p>
       )}
     </Carte>
   );
@@ -280,7 +305,7 @@ export function ArmoireTrophees({ id }: { id: string }) {
     <Carte titre={`Armoire à trophées · ${equipe.ville} ${equipe.nom}`}>
       <div className="armoire" style={{ borderColor: equipe.couleurs[1] }}>
         {etagere(
-          'Champion NBA (trophée Larry O’Brien)',
+          `Champion ${LIGUE} (trophée Larry O’Brian)`,
           '🏆',
           t.nba.map((x) => ({ cle: `n${x.saison}`, texte: String(x.saison), sous: x.ancienNom ?? (x.reel ? undefined : 'dans la partie') })),
           'or',
@@ -304,7 +329,7 @@ export function ArmoireTrophees({ id }: { id: string }) {
       </div>
       {vide && <p className="sous-titre">L’armoire est encore vide : à toi de la remplir.</p>}
       <p className="sous-titre">
-        Les titres NBA d’avant 2026-27 sont les vrais (jusqu’en 2025). Les titres de conférence et de division comptent à partir de la partie.
+        Les titres {LIGUE} d’avant 2026-27 sont les vrais (jusqu’en 2025). Les titres de conférence et de division comptent à partir de la partie.
       </p>
       {t.individuels.length > 0 && (
         <>

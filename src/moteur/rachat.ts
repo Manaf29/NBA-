@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Devenir propriétaire (retours de Manaf) : rarement, un propriétaire met sa franchise en vente.
 // Avec ton argent (vie perso), ta réputation et ta popularité, tu montes un groupe d'investisseurs
 // pour la racheter : tu deviens propriétaire et GM. Sinon, un autre groupe l'achète.
@@ -53,7 +54,7 @@ export function valeurFranchise(ligue: Ligue, equipeId: string): number {
   const marche = GRANDS_MARCHES.has(equipeId) ? 1.6 : 1;
   const succes = 1 + (forces.length / 2 - rang) * 0.012;
   const croissance = Math.pow(1.06, Math.max(0, ligue.saison - 2027));
-  return Math.round(4.2e9 * marche * succes * croissance / 1e7) * 1e7;
+  return Math.round((4.2e9 * marche * succes * croissance) / 1e7) * 1e7;
 }
 
 export function estProprietaire(ligue: Ligue): boolean {
@@ -69,7 +70,13 @@ export function ouvrirVentes(ligue: Ligue): Vente | null {
   if (!rng.chance(0.13)) return null;
   const candidats = ligue.equipes.filter((x) => x.id !== e.propriete?.equipeId);
   const eq = candidats[rng.entier(0, candidats.length - 1)];
-  const v: Vente = { saison: ligue.saison, equipeId: eq.id, vendeur: nomProprietaireActuel(ligue, eq.id), prix: valeurFranchise(ligue, eq.id), statut: 'ouverte' };
+  const v: Vente = {
+    saison: ligue.saison,
+    equipeId: eq.id,
+    vendeur: nomProprietaireActuel(ligue, eq.id),
+    prix: valeurFranchise(ligue, eq.id),
+    statut: 'ouverte',
+  };
   e.ventes.push(v);
   publier(ligue, {
     type: 'rumeur',
@@ -98,10 +105,10 @@ export function projetsExpansion(ligue: Ligue): Vente[] {
   if (!ex || ex.active) return [];
   const e = etatRachats(ligue);
   if (e.propriete) return [];
-  const prix = Math.round(5.5e9 * Math.pow(1.06, Math.max(0, ligue.saison - 2027)) / 1e7) * 1e7;
+  const prix = Math.round((5.5e9 * Math.pow(1.06, Math.max(0, ligue.saison - 2027))) / 1e7) * 1e7;
   return NOUVELLES.map((id) => {
     let v = e.ventes.find((x) => x.expansion && x.equipeId === id);
-    if (!v) e.ventes.push((v = { saison: ligue.saison, equipeId: id, vendeur: 'NBA', prix, statut: 'ouverte', expansion: true }));
+    if (!v) e.ventes.push((v = { saison: ligue.saison, equipeId: id, vendeur: `${LIGUE}`, prix, statut: 'ouverte', expansion: true }));
     return v;
   }).filter((v) => v.statut === 'ouverte');
 }
@@ -109,7 +116,7 @@ export function projetsExpansion(ligue: Ligue): Vente[] {
 export function nomEquipeVente(ligue: Ligue, v: Vente): string {
   const eq = ligue.equipes.find((x) => x.id === v.equipeId);
   if (eq) return `${eq.ville} ${eq.nom}`;
-  return v.equipeId === 'SEA' ? 'Seattle SuperSonics' : `Las Vegas ${ligue.expansion?.options.vegas.nom ?? 'Scorpions'}`;
+  return v.equipeId === 'SEA' ? 'Seattle SuperSoniks' : `Las Vegas ${ligue.expansion?.options.vegas.nom ?? 'Scorpions'}`;
 }
 
 /** Une fois les franchises d'expansion entrées, tu prends la direction de la tienne. */
@@ -137,15 +144,21 @@ export function capaciteGroupe(ligue: Ligue, apport: number): number {
 
 /** Tu fais une offre de rachat avec ton apport. */
 export function offreRachat(ligue: Ligue, apport: number, equipeId?: string): { ok: boolean; message: string } {
-  const v = equipeId ? (projetsExpansion(ligue).find((x) => x.equipeId === equipeId) ?? (venteOuverte(ligue)?.equipeId === equipeId ? venteOuverte(ligue) : null)) : venteOuverte(ligue);
+  const v = equipeId
+    ? (projetsExpansion(ligue).find((x) => x.equipeId === equipeId) ?? (venteOuverte(ligue)?.equipeId === equipeId ? venteOuverte(ligue) : null))
+    : venteOuverte(ligue);
   if (!v) return { ok: false, message: 'Aucune franchise n’est à vendre en ce moment.' };
   const vp = viePerso(ligue);
   if (apport > vp.argent) return { ok: false, message: 'Tu n’as pas cet argent sur ton compte.' };
-  if (apport < apportMinimum(v.prix)) return { ok: false, message: `Il faut apporter au moins ${(apportMinimum(v.prix) / 1e6).toFixed(0)} M$ pour mener le groupe.` };
+  if (apport < apportMinimum(v.prix))
+    return { ok: false, message: `Il faut apporter au moins ${(apportMinimum(v.prix) / 1e6).toFixed(0)} M$ pour mener le groupe.` };
   if (ligue.coach.reputation < 60) return { ok: false, message: 'Les investisseurs ne te suivent pas encore : il faut une réputation d’au moins 60.' };
   const total = capaciteGroupe(ligue, apport);
   if (total < v.prix) {
-    return { ok: false, message: `Ton groupe ne réunit que ${(total / 1e9).toFixed(2).replace('.', ',')} G$ sur ${(v.prix / 1e9).toFixed(2).replace('.', ',')} : il faut plus d’apport ou plus de réputation.` };
+    return {
+      ok: false,
+      message: `Ton groupe ne réunit que ${(total / 1e9).toFixed(2).replace('.', ',')} G$ sur ${(v.prix / 1e9).toFixed(2).replace('.', ',')} : il faut plus d’apport ou plus de réputation.`,
+    };
   }
   // Un groupe concurrent peut surenchérir : plus ta marge est grande, plus tu as de chances.
   const rng = new Aleatoire((hacher('rachat' + ligue.saison + apport) ^ ligue.graine) >>> 0);
@@ -164,7 +177,7 @@ export function offreRachat(ligue: Ligue, apport: number, equipeId?: string): { 
     publier(ligue, {
       type: 'evenement',
       titre: `${ligue.coach.nom} portera la franchise de ${nomEq}`,
-      texte: `La NBA retient le groupe d’investisseurs de ${ligue.coach.nom} pour la future franchise. Il en sera propriétaire et GM dès son entrée dans la ligue.`,
+      texte: `La ${LIGUE} retient le groupe d’investisseurs de ${ligue.coach.nom} pour la future franchise. Il en sera propriétaire et GM dès son entrée dans la ligue.`,
       equipes: [],
       joueurs: [],
       importance: 3,

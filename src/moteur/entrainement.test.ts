@@ -1,9 +1,10 @@
+import { LIGUE, LIGUE_DEV } from './marque';
 import { describe, expect, it } from 'vitest';
 import { ajustementAssistant, basculerGLeague, eligibleGLeague, entrainement, jourDeRepos, modeDuMatch } from './entrainement';
 import { effectif, joueursDisponibles, nouvellePartie, simulerJours } from './saison';
 import { TACTIQUE_DEFAUT } from './tactiques';
 
-describe('entraînement, G-League et délégation', () => {
+describe(`entraînement, ${LIGUE_DEV} et délégation`, () => {
   it('les jours sans match, l’équipe s’entraîne', () => {
     const l = nouvellePartie('MEM', 11);
     simulerJours(l, 20);
@@ -13,7 +14,7 @@ describe('entraînement, G-League et délégation', () => {
     expect(e.charge).toBeGreaterThan(0);
   });
 
-  it('un jeune envoyé en G-League ne joue plus en NBA', () => {
+  it(`un jeune envoyé en ${LIGUE_DEV} ne joue plus en ${LIGUE}`, () => {
     const l = nouvellePartie('MEM', 11);
     const jeune = effectif(l, 'MEM').find((j) => eligibleGLeague(l, j))!;
     expect(jeune).toBeDefined();

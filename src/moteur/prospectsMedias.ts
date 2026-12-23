@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Les prospects de la draft dans les médias : cote médiatique (le « buzz »), portraits, interviews, unes de
 // magazine, mock drafts et grosses montées au big board. Les plus chauds sont suivis de près toute la saison.
 
@@ -15,7 +16,7 @@ const v1 = (x: number) => x.toFixed(1).replace('.', ',');
 const choisir = <T>(rng: Aleatoire, l: T[]): T => l[Math.floor(rng.suivant() * l.length)];
 const nomEq = (ligue: Ligue, id: string) => ligue.equipes.find((e) => e.id === id)?.nom ?? id;
 const ORIGINE_TXT: Record<Prospect['origine'], string> = {
-  college: 'en NCAA',
+  college: 'à l’université',
   international: 'en Europe',
   prepa: 'au lycée',
 };
@@ -119,7 +120,7 @@ function portrait(ligue: Ligue, rng: Aleatoire, c: ClasseDraft, p: Prospect) {
     corps: [
       `Ils sont nombreux, chaque soir, à faire le déplacement pour lui. Scouts, GM, journalistes : ${j.nom} (${identite(p)}) est devenu l’un des visages de la prochaine draft.`,
       `Sur le terrain, ses atouts sautent aux yeux : ${forces.join(', ').toLowerCase()}. Les recruteurs attendent encore des progrès en ${faiblesses.join(', ').toLowerCase()}.`,
-      `Ses chiffres cette saison : ${ligneStats(ligue, p)}. Dans les bureaux NBA, la comparaison qui revient le plus est celle avec ${comparaisonProspect(ligue, p)}.`,
+      `Ses chiffres cette saison : ${ligneStats(ligue, p)}. Dans les bureaux ${LIGUE}, la comparaison qui revient le plus est celle avec ${comparaisonProspect(ligue, p)}.`,
       debut && debut !== p.rangExperts
         ? `Classé ${debut}e en début de saison, il pointe aujourd’hui au ${p.rangExperts === 1 ? '1er' : `${p.rangExperts}e`} rang. ${debut > p.rangExperts ? 'Une ascension que personne n’avait vue venir.' : 'Une légère baisse, mais son plafond reste intact.'}`
         : `Il n’a jamais quitté les premières places du big board depuis le début de la saison.`,
@@ -150,7 +151,7 @@ function interview(ligue: Ligue, rng: Aleatoire, p: Prospect) {
       ]),
     ),
     q(
-      'Un joueur NBA qui t’inspire ?',
+      `Un joueur ${LIGUE} qui t’inspire ?`,
       modele !== '—'
         ? `Je regarde beaucoup ${modele}. On me compare souvent à lui, il y a des choses dans son jeu que j’essaie de copier.`
         : 'Je regarde tout le monde, j’essaie de prendre un peu chez chacun.',

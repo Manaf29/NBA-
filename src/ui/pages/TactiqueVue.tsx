@@ -1,3 +1,4 @@
+import { LIGUE_DEV } from '../../moteur/marque';
 import { useState } from 'react';
 import { joueursDisponibles } from '../../moteur/saison';
 import {
@@ -188,7 +189,7 @@ export function TactiqueVue() {
         <p className="sous-titre">
           {enGLeague.length > 0 && (
             <>
-              En G-League (non disponibles jusqu’à leur rappel) : {enGLeague.map((j) => j.nom).join(', ')}.
+              En {LIGUE_DEV} (non disponibles jusqu’à leur rappel) : {enGLeague.map((j) => j.nom).join(', ')}.
               <br />
             </>
           )}

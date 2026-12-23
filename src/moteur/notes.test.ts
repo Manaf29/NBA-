@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 import { describe, expect, it } from 'vitest';
 import { chargerJoueurs, JOUEURS_SOURCE, EQUIPES_SOURCE } from './donnees';
 import { ATTRIBUTS } from './notes';
@@ -7,7 +8,7 @@ const sansAccents = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g
 const parNom = (nom: string) => joueurs.find((j) => sansAccents(j.nom) === nom)!;
 
 describe('données', () => {
-  it('contient les 30 équipes NBA, 15 par conférence', () => {
+  it(`contient les 30 équipes ${LIGUE}, 15 par conférence`, () => {
     expect(EQUIPES_SOURCE).toHaveLength(30);
     expect(EQUIPES_SOURCE.filter((e) => e.conference === 'Est')).toHaveLength(15);
     expect(new Set(EQUIPES_SOURCE.map((e) => e.division)).size).toBe(6);
@@ -43,23 +44,23 @@ describe('notes', () => {
   });
 
   it('les superstars sont au-dessus des joueurs de rotation', () => {
-    for (const star of ['Nikola Jokic', 'Shai Gilgeous-Alexander', 'Victor Wembanyama', 'Luka Doncic', 'Giannis Antetokounmpo']) {
+    for (const star of ['Nikolai Jokovic', 'Shay Gilgeous-Alexandar', 'Viktor Wembanyamo', 'Luka Donchic', 'Yannis Antetokoumbo']) {
       expect(parNom(star).general).toBeGreaterThanOrEqual(88);
     }
-    expect(parNom('Sam Hauser').general).toBeLessThan(80);
+    expect(parNom('Sam Hauzer').general).toBeLessThan(80);
   });
 
   it('les attributs reflètent le profil du joueur', () => {
-    expect(parNom('Stephen Curry').attributs.tir3).toBeGreaterThan(85);
-    expect(parNom('Rudy Gobert').attributs.tir3).toBeLessThan(45);
-    expect(parNom('Rudy Gobert').attributs.rebond).toBeGreaterThan(parNom('Stephen Curry').attributs.rebond + 20);
-    expect(parNom('Victor Wembanyama').attributs.contre).toBeGreaterThanOrEqual(75);
-    expect(parNom('Tyrese Haliburton').attributs.passe).toBeGreaterThan(parNom('Zach Edey').attributs.passe + 30);
+    expect(parNom('Stefan Kurry').attributs.tir3).toBeGreaterThan(85);
+    expect(parNom('Rudy Gobbert').attributs.tir3).toBeLessThan(45);
+    expect(parNom('Rudy Gobbert').attributs.rebond).toBeGreaterThan(parNom('Stefan Kurry').attributs.rebond + 20);
+    expect(parNom('Viktor Wembanyamo').attributs.contre).toBeGreaterThanOrEqual(75);
+    expect(parNom('Tyrese Halliburton').attributs.passe).toBeGreaterThan(parNom('Zach Eday').attributs.passe + 30);
   });
 
   it('les jeunes ont un potentiel supérieur à leur note actuelle', () => {
-    expect(parNom('Cooper Flagg').potentiel).toBeGreaterThan(parNom('Cooper Flagg').general + 8);
-    expect(parNom('LeBron James').potentiel).toBe(parNom('LeBron James').general);
+    expect(parNom('Cooper Flagge').potentiel).toBeGreaterThan(parNom('Cooper Flagge').general + 8);
+    expect(parNom('LeBrun Jaymes').potentiel).toBe(parNom('LeBrun Jaymes').general);
   });
 
   it('la médiane de la ligue reste dans une zone crédible', () => {

@@ -1,3 +1,4 @@
+import { LIGUE } from './marque';
 // Mode Commissaire : les matchs de saison régulière joués à l'étranger. Chaque saison, des villes se portent
 // candidates (5 à 10 selon le rayonnement de la NBA). Tu fixes le nombre de matchs (1 à 4), tu choisis une ville,
 // puis l'affiche parmi celles que cette ville réclame (ton directeur de l'international te conseille). Le match
@@ -266,7 +267,7 @@ export function programmerEtranger(ligue: Ligue, villeId: string, a: string, b: 
     equipes: [cal.domicile, cal.exterieur],
     joueurs: [],
     titre: `${ville.drapeau} ${nomEquipe(ligue, cal.exterieur)} – ${nomEquipe(ligue, cal.domicile)} à ${ville.ville}`,
-    texte: `La NBA jouera un match de saison régulière à ${ville.ville} (${ville.salle}, ${ville.places.toLocaleString('fr-FR')} places) le ${quand}.`,
+    texte: `La ${LIGUE} jouera un match de saison régulière à ${ville.ville} (${ville.salle}, ${ville.places.toLocaleString('fr-FR')} places) le ${quand}.`,
     importance: 2,
   });
   notifier(ligue, {
