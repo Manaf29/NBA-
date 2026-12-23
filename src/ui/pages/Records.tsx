@@ -38,7 +38,7 @@ export function ChoixPhase({ phase, changer }: { phase: PhaseRecords; changer: (
       {(
         [
           ['saison', 'Saison régulière'],
-          ['playoffs', '🏆 Playoffs'],
+          ['playoffs', 'Playoffs'],
         ] as [PhaseRecords, string][]
       ).map(([p, n]) => (
         <button key={p} className={`btn ${phase === p ? 'actif' : ''}`} onClick={() => changer(p)}>
@@ -280,7 +280,7 @@ export function CarteRecordsPerso({ id }: { id: string }) {
                   <td className="gauche">{c.nom}</td>
                   <td>
                     <strong>{m ? m.valeur : '—'}</strong>
-                    {rangLigue === 1 ? ' 👑' : rangLigue > 0 ? <span className="sous-titre"> ({rangLigue}e record)</span> : null}
+                    {rangLigue === 1 ? ' ' : rangLigue > 0 ? <span className="sous-titre"> ({rangLigue}e record)</span> : null}
                   </td>
                   <td className="gauche masque-mobile">{m && <QuandPerf p={m} />}</td>
                   <td>
@@ -299,8 +299,8 @@ export function CarteRecordsPerso({ id }: { id: string }) {
         </table>
       )}
       <p className="sous-titre" style={{ marginBottom: 0 }}>
-        👑 = record {phase === 'playoffs' ? 'des playoffs' : 'de la ligue'}. Meilleure saison : moyenne par match (total pour les 3 pts). Les records sur un
-        match sont suivis depuis la saison {nomSaison(recordsLigue(ligue).depuis)}.
+        = record {phase === 'playoffs' ? 'des playoffs' : 'de la ligue'}. Meilleure saison : moyenne par match (total pour les 3 pts). Les records sur un match
+        sont suivis depuis la saison {nomSaison(recordsLigue(ligue).depuis)}.
       </p>
     </Carte>
   );

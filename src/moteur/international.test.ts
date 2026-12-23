@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { carriereInternationale, competitionDeLAnnee, disputerTournoi, drapeau, etatInternational, basculerCompetition, preparerTournoi, rangNation } from './international';
+import {
+  basculerProtection,
+  convoquer,
+  estProtege,
+  mesAppelables,
+  carriereInternationale,
+  competitionDeLAnnee,
+  disputerTournoi,
+  drapeau,
+  etatInternational,
+  basculerCompetition,
+  preparerTournoi,
+  rangNation,
+} from './international';
 import { nouvellePartie, ouvrirIntersaison, simulerJour } from './saison';
+import { Aleatoire } from './rng';
 
 describe('compétitions internationales', () => {
   it('calendrier : Coupe du monde, JO, EuroBasket, puis un été sans', () => {
@@ -70,5 +84,18 @@ describe('cycle FIBA réel', () => {
     }
     l.saison = 2031;
     expect(preparerTournois(l)[0].hote).toBe('FR');
+  });
+
+  it('un joueur protégé (convocation refusée) reste au club', () => {
+    const l = nouvellePartie('DAL', 12);
+    const appeles = mesAppelables(l);
+    expect(appeles.length).toBeGreaterThan(0);
+    const j = appeles[0];
+    basculerProtection(l, j.id, 2027);
+    expect(estProtege(l, j.id, 2027)).toBe(true);
+    const e = convoquer(l, j.pays!, 'cdm', 2027, new Aleatoire(1));
+    expect(e.joueurs.some((s) => s.id === j.id)).toBe(false);
+    basculerProtection(l, j.id, 2027);
+    expect(estProtege(l, j.id, 2027)).toBe(false);
   });
 });

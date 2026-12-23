@@ -23,7 +23,7 @@ function Resultats({ r }: { r: ReunionAnnuelle }) {
       {r.propositions.map((p) => (
         <div key={p.id} className="question-presse">
           <div>
-            {p.adoptee ? '✅' : '❌'} <strong>{REGLES[p.cle].nom}</strong> : {REGLES[p.cle].options[p.valeur]}{' '}
+            {p.adoptee ? '' : ''} <strong>{REGLES[p.cle].nom}</strong> : {REGLES[p.cle].options[p.valeur]}{' '}
             <span className="sous-titre">({p.auteur === 'toi' ? 'ta proposition' : 'proposition du commissaire'})</span>
           </div>
           <div className="sous-titre">

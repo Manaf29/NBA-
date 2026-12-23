@@ -105,6 +105,8 @@ export interface EtatInternational {
   desactivees?: Competition[];
   /** effets à appliquer aux joueurs NBA une fois l'intersaison ouverte (moral, forme, blessures) */
   effets?: { joueurId: string; moral: number; forme: number; blessure?: number }[];
+  /** joueurs que tu gardes au club (convocation refusée), par été : { "2027": [ids] } */
+  proteges?: Record<string, string[]>;
 }
 
 export function etatInternational(ligue: Ligue): EtatInternational {
@@ -144,7 +146,7 @@ export function basculerCompetition(ligue: Ligue, comp: Competition): void {
 const HOTES: Record<string, string> = { 'cdm-2027': 'QA', 'jo-2028': 'US', 'euro-2029': 'ES', 'cdm-2031': 'FR', 'jo-2032': 'AU' };
 const CO_HOTES: Record<string, string[]> = { 'euro-2029': ['EE', 'GR', 'SI'] };
 
-function hote(ligue: Ligue, comp: Competition, annee: number): string {
+export function hote(ligue: Ligue, comp: Competition, annee: number): string {
   const connu = HOTES[`${comp}-${annee}`];
   if (connu) return connu;
   const zone = ZONE_COMPETITION[comp];
@@ -156,6 +158,38 @@ function hote(ligue: Ligue, comp: Competition, annee: number): string {
   const rng = new Aleatoire((hacher(`hote-${comp}-${annee}`) ^ ligue.graine) >>> 0);
   const possibles = NATIONS_LISTE.filter((n) => n.force >= (zone ? 57 : 60) && (!zone || n.zone === zone) && !recents.includes(n.code));
   return possibles[rng.entier(0, possibles.length - 1)].code;
+}
+
+/** Refuser (ou accepter de nouveau) la convocation d'un de tes joueurs pour l'été donné. */
+export function basculerProtection(ligue: Ligue, joueurId: string, annee: number): void {
+  const e = etatInternational(ligue);
+  const p = (e.proteges ??= {});
+  const k = String(annee);
+  const l = new Set(p[k] ?? []);
+  if (l.has(joueurId)) l.delete(joueurId);
+  else l.add(joueurId);
+  p[k] = [...l];
+}
+
+export function estProtege(ligue: Ligue, joueurId: string, annee: number): boolean {
+  return (ligue.international?.proteges?.[String(annee)] ?? []).includes(joueurId);
+}
+
+/** Joueurs de ton effectif qui seraient appelés par leur pays (les 12 meilleurs de leur nation dans la ligue). */
+export function mesAppelables(ligue: Ligue): Joueur[] {
+  const parPays = new Map<string, Joueur[]>();
+  for (const j of Object.values(ligue.joueurs)) {
+    if (!j.pays || j.general < 60 || j.age > 37) continue;
+    const l = parPays.get(j.pays) ?? [];
+    l.push(j);
+    parPays.set(j.pays, l);
+  }
+  const res: Joueur[] = [];
+  for (const l of parPays.values()) {
+    l.sort((a, b) => b.general - a.general);
+    for (const j of l.slice(0, 12)) if (j.equipeId === ligue.equipeJoueur) res.push(j);
+  }
+  return res.sort((a, b) => b.general - a.general);
 }
 
 export function estHote(t: Tournoi, pays: string): boolean {
@@ -227,8 +261,10 @@ export function convoquer(ligue: Ligue, code: string, comp: Competition, annee: 
     .sort((a, b) => b.general - a.general);
   const forfaits: string[] = [];
   const retenus: JoueurSelection[] = [];
+  const proteges = new Set(ligue.international?.proteges?.[String(annee)] ?? []);
   for (const j of nba) {
     if (retenus.length >= 12 || j.general < 60) break;
+    if (proteges.has(j.id)) continue;
     if (rng.chance(chanceForfait(ligue, j, comp))) {
       if (j.general >= 80) forfaits.push(j.id);
       continue;
@@ -554,7 +590,7 @@ export function rangNation(t: Tournoi, pays: string): number {
   return t.classement.indexOf(pays) + 1;
 }
 
-export const MEDAILLE = ['', '🥇', '🥈', '🥉'];
+export const MEDAILLE = ['', 'Or ·', 'Argent ·', 'Bronze ·'];
 
 function effetsSurLesJoueurs(ligue: Ligue, t: Tournoi, rng: Aleatoire): void {
   const etat = etatInternational(ligue);

@@ -99,7 +99,7 @@ export function Sauvegardes() {
             onChange={(e) => setNom(e.target.value)}
           />
           <button className="btn btn-principal" disabled={occupe} onClick={enregistrer}>
-            💾 Sauvegarder
+            Sauvegarder
           </button>
         </div>
         {message && (
@@ -144,7 +144,7 @@ export function Sauvegardes() {
             </p>
             {fichier.partage && (
               <button className="btn btn-principal" onClick={() => partagerFichier(fichier.partage!, fichier.nom).catch(() => undefined)}>
-                📤 Partager le fichier (Drive, WhatsApp, Fichiers…)
+                Partager le fichier (Drive, WhatsApp, Fichiers…)
               </button>
             )}
           </>

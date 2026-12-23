@@ -84,7 +84,7 @@ export function FicheRetraite({ id }: { id: string }) {
           )}
           {gm && (
             <p>
-              🏢 GM des <NomEquipe id={gm[0]} /> depuis {nomSaison(gm[1].depuis)}.
+              GM des <NomEquipe id={gm[0]} /> depuis {nomSaison(gm[1].depuis)}.
             </p>
           )}
         </Carte>
@@ -93,7 +93,7 @@ export function FicheRetraite({ id }: { id: string }) {
           <div className="palmares-liste">
             {palmares.groupes.map((g) => (
               <div key={g.cle} className="palmares-ligne">
-                <span className="palmares-icone">{g.icone}</span>
+                <span className="palmares-icone"></span>
                 <span className="palmares-nombre">{g.details.length > 1 ? `${g.details.length}×` : ''}</span>
                 <span>
                   <strong>{g.libelle}</strong> <span className="sous-titre">{g.details.join(', ')}</span>

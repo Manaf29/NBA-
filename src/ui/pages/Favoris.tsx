@@ -43,7 +43,7 @@ export function Favoris() {
                     </td>
                     <td className="gauche">
                       <NomJoueur id={j.id} />
-                      {j.blessure && <span className="sous-titre"> 🚑</span>}
+                      {j.blessure && <span className="sous-titre"> </span>}
                     </td>
                     <td className="gauche">{j.equipeId === 'FA' ? <span className="sous-titre">Agent libre</span> : <NomEquipe id={j.equipeId} court />}</td>
                     <td>{j.poste}</td>

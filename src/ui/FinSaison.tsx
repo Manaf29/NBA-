@@ -9,14 +9,14 @@ export function BoutonsFinSaison({ etape }: { etape: EtapeFin }) {
   if (etape === 'validation')
     return (
       <button className="btn btn-principal btn-continuer" onClick={() => aller({ page: 'ceremonie' })}>
-        📨 Résultats des votes des awards ▸
+        Résultats des votes des awards ▸
       </button>
     );
   if (etape === 'ceremonie')
     return (
       <>
         <button className="btn btn-principal btn-continuer" onClick={() => aller({ page: 'ceremonie' })}>
-          🏆 Cérémonie des awards ▸
+          Cérémonie des awards ▸
         </button>
         <button
           className="btn"
@@ -44,7 +44,7 @@ export function BoutonsFinSaison({ etape }: { etape: EtapeFin }) {
           aller({ page: 'draft' });
         }}
       >
-        🎱 Loterie de la draft ▸
+        Loterie de la draft ▸
       </button>
     );
   const d = draftEnCours(ligue);
@@ -53,7 +53,7 @@ export function BoutonsFinSaison({ etape }: { etape: EtapeFin }) {
   return (
     <>
       <button className="btn btn-principal btn-continuer" onClick={() => aller({ page: 'draft' })}>
-        🎓 {commissaire ? 'Soirée de la draft' : 'Draft'} ({reste} choix restants) ▸
+        {commissaire ? 'Soirée de la draft' : 'Draft'} ({reste} choix restants) ▸
       </button>
       <button
         className="btn"

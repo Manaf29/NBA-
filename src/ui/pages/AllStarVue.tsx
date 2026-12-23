@@ -79,7 +79,7 @@ function Exhibition({ titre, m, ouvertInit = false }: { titre: string; m: MatchE
         </span>
       </div>
       <p>
-        🏅 MVP : <NomJoueur id={m.mvp} />
+        MVP : <NomJoueur id={m.mvp} />
       </p>
       {ouvert && (
         <div className="deux-colonnes">
@@ -214,7 +214,7 @@ function Recap() {
                   <ol className="liste-simple">
                     {t.map((x) => (
                       <li key={x.id}>
-                        <NomJoueur id={x.id} /> : <strong>{x.score}</strong> pts {i === 1 && x.id === a.troisPoints.vainqueur && '🏆'}
+                        <NomJoueur id={x.id} /> : <strong>{x.score}</strong> pts {i === 1 && x.id === a.troisPoints.vainqueur && ''}
                       </li>
                     ))}
                   </ol>
@@ -227,7 +227,7 @@ function Recap() {
                   <h3>{i === 0 ? '1er tour' : 'Finale'}</h3>
                   {t.map((x) => (
                     <div key={x.id} style={{ padding: '4px 0' }}>
-                      <NomJoueur id={x.id} /> : <strong>{x.notes.reduce((s, n) => s + n, 0)}</strong> {i === 1 && x.id === a.dunk.vainqueur && '🏆'}
+                      <NomJoueur id={x.id} /> : <strong>{x.notes.reduce((s, n) => s + n, 0)}</strong> {i === 1 && x.id === a.dunk.vainqueur && ''}
                       <div className="sous-titre">{x.dunks.map((d, k) => `${d} (${x.notes[k]})`).join(' · ')}</div>
                     </div>
                   ))}
@@ -365,12 +365,12 @@ function Weekend({ a }: { a: AllStar }) {
               <ol className="liste-simple">
                 {a.troisPoints.tours[1].map((x, k) => (
                   <li key={x.id} className="apparition" style={{ animationDelay: `${k * 0.3}s` }}>
-                    <NomJoueur id={x.id} /> : <strong>{x.score}</strong> pts {x.id === a.troisPoints.vainqueur && '🏆'}
+                    <NomJoueur id={x.id} /> : <strong>{x.score}</strong> pts {x.id === a.troisPoints.vainqueur && ''}
                   </li>
                 ))}
               </ol>
               <p>
-                🏆 <NomJoueur id={a.troisPoints.vainqueur} /> remporte le concours à 3 points !
+                <NomJoueur id={a.troisPoints.vainqueur} /> remporte le concours à 3 points !
               </p>
               {bouton('Concours de dunk')}
             </>
@@ -401,7 +401,7 @@ function Weekend({ a }: { a: AllStar }) {
                 <h3>{i === 0 ? '1er tour' : 'Finale'}</h3>
                 {t.map((x, k) => (
                   <div key={x.id} className="apparition" style={{ padding: '4px 0', animationDelay: `${k * 0.25}s` }}>
-                    <NomJoueur id={x.id} /> : <strong>{total(x)}</strong> {i === 1 && x.id === a.dunk.vainqueur && '🏆'}
+                    <NomJoueur id={x.id} /> : <strong>{total(x)}</strong> {i === 1 && x.id === a.dunk.vainqueur && ''}
                     <div className="sous-titre">{x.dunks.map((d, n) => `${d} (${x.notes[n]})`).join(' · ')}</div>
                   </div>
                 ))}
@@ -411,7 +411,7 @@ function Weekend({ a }: { a: AllStar }) {
           {etape === 8 && (
             <>
               <p>
-                🏆 <NomJoueur id={a.dunk.vainqueur} /> remporte le concours de dunk !
+                <NomJoueur id={a.dunk.vainqueur} /> remporte le concours de dunk !
               </p>
               {bouton('All-Star Game')}
             </>
@@ -531,7 +531,7 @@ function AvantWeekend() {
                             </button>
                           </SurvolJoueur>
                           <button className="btn btn-info" title="Voir ses stats" aria-label="Voir ses stats" onClick={() => setFiche(id)}>
-                            📊
+                            Stats
                           </button>
                         </span>
                       ))}

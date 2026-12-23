@@ -67,7 +67,7 @@ export function RapportEquipeVue() {
       <Carte titre="Tactiques conseillées">
         <ul className="rapport-liste">
           {r.conseils.map((c) => (
-            <li key={c}>👉 {c}</li>
+            <li key={c}>{c}</li>
           ))}
         </ul>
         <p className="sous-titre" style={{ marginBottom: 0 }}>

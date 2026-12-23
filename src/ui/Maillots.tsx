@@ -82,7 +82,7 @@ export function CarteMaillots({ id }: { id: string }) {
         <div style={{ marginTop: 8 }}>
           {prevues.map((c) => (
             <div key={c.joueurId} className="sous-titre">
-              🎗️ Cérémonie prévue : n°{c.numero} de <strong>{c.nom}</strong> —{' '}
+              Cérémonie prévue : n°{c.numero} de <strong>{c.nom}</strong> —{' '}
               {c.saison === ligue.saison && ligue.phase !== 'intersaison' ? formaterDate(ligue, c.jour) : `début de saison ${nomSaison(c.saison)}`}
             </div>
           ))}
@@ -115,7 +115,7 @@ export function CarteMaillots({ id }: { id: string }) {
                       await actualiser();
                     }}
                   >
-                    🎗️ Avec une cérémonie
+                    Avec une cérémonie
                   </button>
                   <button
                     className="btn"

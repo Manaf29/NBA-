@@ -87,19 +87,19 @@ export function Audiences() {
       </p>
       <div className="siege-indicateurs">
         <div className="siege-indicateur">
-          <div className="sous-titre">📺 Moyenne nationale ({nomSaison(ligue.saison)})</div>
+          <div className="sous-titre">Moyenne nationale ({nomSaison(ligue.saison)})</div>
           <div className="siege-valeur">{moyNat ? millions(moyNat) : '—'}</div>
           <div className="sous-titre">
             saison régulière · {encours ? a.nationaux.matchs : 0} matchs · la norme {LIGUE} : ~1,5 M
           </div>
         </div>
         <div className="siege-indicateur">
-          <div className="sous-titre">📡 Tous les matchs</div>
+          <div className="sous-titre">Tous les matchs</div>
           <div className="siege-valeur">{moyTous ? millions(moyTous) : '—'}</div>
           <div className="sous-titre">chaînes locales comprises</div>
         </div>
         <div className="siege-indicateur">
-          <div className="sous-titre">🏆 Finales {LIGUE}</div>
+          <div className="sous-titre">Finales {LIGUE}</div>
           <div className="siege-valeur">{encours && a.finales.matchs ? millions(a.finales.total / a.finales.matchs) : '—'}</div>
           <div className="sous-titre">moyenne par match</div>
         </div>
@@ -169,7 +169,7 @@ export function Audiences() {
                     <td>{i + 1}</td>
                     <td className="gauche">
                       <NomEquipe id={m.exterieur} court lien={false} /> @ <NomEquipe id={m.domicile} court lien={false} />
-                      {m.phase === 'playoffs' ? ' 🏆' : m.noel ? ' 🎄' : m.phase === 'playin' ? ' (play-in)' : ''}
+                      {m.phase === 'playoffs' ? ' ' : m.noel ? ' ' : m.phase === 'playin' ? ' (play-in)' : ''}
                     </td>
                     <td className="gauche masque-mobile">{formaterDate(ligue, m.jour, true)}</td>
                     <td className="gauche">{m.chaine}</td>
@@ -219,11 +219,11 @@ function Grille({ c }: { c: ContratTV }) {
     (g) =>
       `${JOURS[g.jour]} ×${g.n}${g.type === 'premium' ? ` (${d.chainePremium ?? d.chaine})` : g.type === 'streaming' ? ` (${d.chaineStreaming ?? d.chaine})` : ''}`,
   );
-  if (c.noel) items.push('Noël 🎄');
+  if (c.noel) items.push('Noël ');
   if (c.playin) items.push('Play-in');
   if (c.playoffs) items.push('Playoffs (1er et 2e tours)');
   if (c.finaleConf) items.push('Une finale de conférence');
-  if (c.finales) items.push(`Finales ${LIGUE} 🏆`);
+  if (c.finales) items.push(`Finales ${LIGUE} `);
   return <span>{items.join(' · ') || '—'}</span>;
 }
 
@@ -244,7 +244,7 @@ function BoutonAppel({ marche, contrat }: { marche: ContratTV['marche']; contrat
           if (!err) aller({ page: 'dossiers' });
         }}
       >
-        📣 Lancer un appel d’offres
+        Lancer un appel d’offres
       </button>
       {msg && <span className="sous-titre">{msg}</span>}
     </span>
@@ -265,7 +265,7 @@ export function DroitsTV() {
     <div style={{ display: 'grid', gap: 14 }}>
       <div className="siege-indicateurs">
         <div className="siege-indicateur">
-          <div className="sous-titre">💰 Droits TV par an</div>
+          <div className="sous-titre">Droits TV par an</div>
           <div className="siege-valeur">{(total / 1000).toFixed(2).replace('.', ',')} G$</div>
           <div className="sous-titre">{Math.round((total / siege.revenus) * 100)} % des revenus de la ligue</div>
         </div>
@@ -275,7 +275,7 @@ export function DroitsTV() {
           <div className="sous-titre">{us.length} diffuseurs</div>
         </div>
         <div className="siege-indicateur">
-          <div className="sous-titre">🌍 International</div>
+          <div className="sous-titre">International</div>
           <div className="siege-valeur">{ms(total - totalUS)}</div>
           <div className="sous-titre">couverture des marchés : {Math.round(couverture(ligue) * 100)} %</div>
         </div>
@@ -290,7 +290,7 @@ export function DroitsTV() {
         {us.map((c) => {
           const d = diffuseur(c.diffuseur);
           return (
-            <Carte key={c.id} titre={`${d.icone} ${d.nom}`}>
+            <Carte key={c.id} titre={`${d.nom}`}>
               <div className="sous-titre">{c.lot}</div>
               <div style={{ fontSize: 22, fontWeight: 700, margin: '4px 0' }}>
                 {ms(c.montant)} <small className="sous-titre">par an, jusqu’en {c.fin}</small>
@@ -310,10 +310,10 @@ export function DroitsTV() {
                   Cette saison : {millions(moyenneContrat(c))} en moyenne sur {c.matchs} matchs, {Math.round(ratioContrat(c) * 100)} % de l’objectif.
                 </div>
               )}
-              {c.sortie && <div style={{ color: 'var(--rouge)' }}>⚠️ Clause de sortie activée : il part après la saison {c.fin}.</div>}
+              {c.sortie && <div style={{ color: 'var(--rouge)' }}>Clause de sortie activée : il part après la saison {c.fin}.</div>}
               {c.suivant && (
                 <div style={{ color: 'var(--vert)' }}>
-                  ✅ Déjà signé : {diffuseur(c.suivant.diffuseur).nom}, {ms(c.suivant.montant)} par an jusqu’en {c.suivant.fin}.
+                  Déjà signé : {diffuseur(c.suivant.diffuseur).nom}, {ms(c.suivant.montant)} par an jusqu’en {c.suivant.fin}.
                 </div>
               )}
               <div style={{ marginTop: 6 }}>
@@ -345,7 +345,7 @@ export function DroitsTV() {
                       {MARCHES[c.marche].drapeau} {MARCHES[c.marche].nom}
                     </td>
                     <td className="gauche">
-                      {d.icone} {d.nom}
+                      {d.nom}
                       {c.exclusif ? ' (exclusif)' : ''}
                     </td>
                     <td>{ms(c.montant)}</td>

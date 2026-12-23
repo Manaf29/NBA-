@@ -5,7 +5,7 @@ import { awardsAValider } from '../../moteur/finsaison';
 import { publierAward, publierAwards } from '../../moteur/actualites';
 import { Carte, Logo, NomEquipe, NomJoueur, useJeu } from '../commun';
 
-const ESTRADE = ['🥇', '🥈', '🥉'];
+const ESTRADE = ['1.', '2.', '3.'];
 
 /** Nom d'un candidat : joueur cliquable, ou dirigeant (coach, GM) avec son équipe. */
 function Candidat({ a, i }: { a: ResultatAward; i: number }) {
@@ -93,7 +93,11 @@ function Gagnant({ a }: { a: ResultatAward }) {
           <i key={k} style={{ left: `${x.x}%`, animationDelay: `${x.d}ms`, background: couleurs[x.c], transform: `rotate(${x.r}deg)` }} />
         ))}
       </div>
-      <div className="trophee">🏆</div>
+      <div className="trophee" aria-hidden="true">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#E8C35A" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 21h8M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" />
+        </svg>
+      </div>
       {eq && (
         <div className="gagnant-logo">
           <Logo equipe={eq} taille={88} />
@@ -147,10 +151,10 @@ function AwardIndividuel({ a, etape, setEtape }: { a: ResultatAward; etape: numb
             ))}
           </div>
           {suspense ? (
-            <div className="enveloppe">✉️ Ouverture de l’enveloppe…</div>
+            <div className="enveloppe">Ouverture de l’enveloppe…</div>
           ) : (
             <button className="btn btn-principal" onClick={() => setSuspense(true)}>
-              🎤 Et le gagnant est…
+              Et le gagnant est…
             </button>
           )}
         </>
@@ -246,10 +250,10 @@ function ValidationAwards({ awards }: { awards: ResultatAward[] }) {
         </div>
         <div className="ligne-actions" style={{ marginTop: 10 }}>
           <button className="btn btn-principal" onClick={() => valider(true)}>
-            ✅ Valider : place à la cérémonie
+            Valider : place à la cérémonie
           </button>
           <button className="btn" onClick={() => valider(false)}>
-            ✅ Valider : communiqué de presse (sans cérémonie)
+            Valider : communiqué de presse (sans cérémonie)
           </button>
         </div>
       </Carte>

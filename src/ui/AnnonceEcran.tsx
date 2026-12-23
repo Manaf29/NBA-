@@ -34,7 +34,7 @@ export function AnnonceEcran({ a, ligue, fermer, aller }: { a: Annonce; ligue: L
       <>
         <div className="annonce-lieu">{equipe(villeAllStar(ligue, ligue.saison))?.ville}</div>
         <p>Match des rookies, concours à 3 points, concours de dunk et All-Star Game.</p>
-        {mes.length > 0 && <p className="annonce-moi">⭐ Tes All-Stars : {mes.map(nomJ).join(', ')}</p>}
+        {mes.length > 0 && <p className="annonce-moi">Tes All-Stars : {mes.map(nomJ).join(', ')}</p>}
       </>
     );
   } else if (a.type === 'playin' || resultatsPlayIn) {
@@ -102,7 +102,7 @@ export function AnnonceEcran({ a, ligue, fermer, aller }: { a: Annonce; ligue: L
         <p>
           {equipe(f.haut)?.ville} {equipe(f.haut)?.nom} contre {equipe(f.bas)?.ville} {equipe(f.bas)?.nom}, au meilleur des 7 matchs.
         </p>
-        {(f.haut === moi || f.bas === moi) && <p className="annonce-moi">🏆 Ton équipe joue le titre !</p>}
+        {(f.haut === moi || f.bas === moi) && <p className="annonce-moi">Ton équipe joue le titre !</p>}
       </>
     ) : null;
   }
@@ -133,7 +133,7 @@ export function AnnonceEcran({ a, ligue, fermer, aller }: { a: Annonce; ligue: L
       <div className="as-etoiles" aria-hidden>
         {Array.from({ length: 18 }, (_, i) => (
           <span key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 9) * 0.35}s` }}>
-            {a.type === 'allstar' ? '★' : a.type === 'finales' ? '🏆' : '●'}
+            {a.type === 'allstar' ? '★' : a.type === 'finales' ? '' : '●'}
           </span>
         ))}
       </div>

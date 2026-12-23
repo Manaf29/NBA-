@@ -28,16 +28,16 @@ const VITESSES = [
 ];
 
 const ICONE: Record<string, string> = {
-  panier: '🏀',
-  trois: '🎯',
+  panier: '●',
+  trois: '◆',
   rate: '·',
-  contre: '🖐️',
+  contre: '■',
   perte: '↩︎',
-  faute: '🟨',
+  faute: '!',
   lf: '◎',
   rebond: '⤴︎',
   changement: '⇄',
-  periode: '⏱',
+  periode: '—',
   info: 'ℹ︎',
 };
 
@@ -50,9 +50,9 @@ export interface PropsDirect {
 }
 
 const DISCOURS: { d: Discours; nom: string; aide: string }[] = [
-  { d: 'calme', nom: '🧘 Calmer le jeu', aide: 'Remet de l’ordre, effet modéré et durable.' },
-  { d: 'motivant', nom: '🔥 Galvaniser', aide: 'Gros coup de fouet, mais ça fatigue un peu.' },
-  { d: 'exigeant', nom: '📢 Hausser le ton', aide: 'Très efficace si vous êtes menés ; mal pris si vous menez.' },
+  { d: 'calme', nom: 'Calmer le jeu', aide: 'Remet de l’ordre, effet modéré et durable.' },
+  { d: 'motivant', nom: 'Galvaniser', aide: 'Gros coup de fouet, mais ça fatigue un peu.' },
+  { d: 'exigeant', nom: 'Hausser le ton', aide: 'Très efficace si vous êtes menés ; mal pris si vous menez.' },
 ];
 
 export function Direct({ resultat, interventions, valide, onIntervenir, onTerminer }: PropsDirect) {
@@ -247,7 +247,7 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
         {!termine && (
           <div className="direct-banc">
             <button className={`btn ${panneau === 'banc' ? 'actif' : ''}`} onClick={() => setPanneau(panneau === 'banc' ? null : 'banc')}>
-              🗣️ Parler aux joueurs
+              Parler aux joueurs
             </button>
             <button
               className="btn"
@@ -255,10 +255,10 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
               onClick={() => intervenir({ tempsMort: true })}
               title="Souffle et coup de fouet pendant ~2 minutes"
             >
-              ⏱ Temps mort ({7 - tempsMorts} restants)
+              Temps mort ({7 - tempsMorts} restants)
             </button>
             <button className={`btn ${panneau === 'tactique' ? 'actif' : ''}`} onClick={() => setPanneau(panneau === 'tactique' ? null : 'tactique')}>
-              📋 Tactique
+              Tactique
             </button>
             <button
               className={`btn ${panneau === 'cinq' ? 'actif' : ''}`}

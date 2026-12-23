@@ -46,7 +46,7 @@ export function ContratsAProlonger() {
                     <td>{c.annees === 1 ? <span className="badge rouge">cette saison</span> : nomSaison(ligue.saison + c.annees - 1)}</td>
                     <td className="gauche sous-titre">
                       {c.prolongation
-                        ? `✅ Signée : ${formaterMillions(c.prolongation.salaire)} × ${c.prolongation.annees} an${c.prolongation.annees > 1 ? 's' : ''}`
+                        ? `Signée : ${formaterMillions(c.prolongation.salaire)} × ${c.prolongation.annees} an${c.prolongation.annees > 1 ? 's' : ''}`
                         : raison
                           ? raison
                           : `Demande ≈ ${formaterMillions(demandeProlongation(ligue, j).salaire)} × ${demandeProlongation(ligue, j).annees} ans`}

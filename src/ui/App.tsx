@@ -92,7 +92,7 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
   {
     id: 'siege',
     nom: 'Siège',
-    icone: '🏛️',
+    icone: '',
     pages: [
       { page: 'tableau', nom: 'Mon bureau' },
       { page: 'messages', nom: 'Messages' },
@@ -104,11 +104,11 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
       { page: 'droitstv', nom: 'Droits TV' },
     ],
   },
-  { id: 'direction', nom: 'Équipe de direction', icone: '👔', pages: [{ page: 'siege', nom: 'Équipe de direction' }] },
+  { id: 'direction', nom: 'Équipe de direction', icone: '', pages: [{ page: 'siege', nom: 'Équipe de direction' }] },
   {
     id: 'ligue',
     nom: 'Ligue',
-    icone: '🏀',
+    icone: '',
     pages: [
       { page: 'calendrier', nom: 'Résultats' },
       { page: 'classements', nom: 'Classements' },
@@ -126,12 +126,12 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
       { page: 'histoire', nom: 'Histoire' },
     ],
   },
-  { id: 'moi', nom: 'Moi', icone: '👤', pages: [{ page: 'vieperso', nom: 'Vie perso' }] },
-  { id: 'regles', nom: 'Règles', icone: '🗳️', pages: [{ page: 'commissaire', nom: 'Règles et réunion des propriétaires' }] },
+  { id: 'moi', nom: 'Moi', icone: '', pages: [{ page: 'vieperso', nom: 'Vie perso' }] },
+  { id: 'regles', nom: 'Règles', icone: '', pages: [{ page: 'commissaire', nom: 'Règles et réunion des propriétaires' }] },
   {
     id: 'medias',
     nom: 'Médias',
-    icone: '📰',
+    icone: '',
     pages: [
       { page: 'magazine', nom: 'Le magazine' },
       { page: 'actualites', nom: 'Actualités' },
@@ -141,7 +141,7 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
   {
     id: 'expansionsiege',
     nom: 'Expansion',
-    icone: '🏗️',
+    icone: '',
     pages: [
       { page: 'expansionsiege', nom: 'Expansion (Seattle et Las Vegas)' },
       { page: 'expansion', nom: 'Draft d’expansion' },
@@ -150,7 +150,7 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
   {
     id: 'international',
     nom: 'International',
-    icone: '🌍',
+    icone: '',
     pages: [
       { page: 'etranger', nom: 'Matchs à l’étranger' },
       { page: 'liguesinter', nom: `${LIGUE} Europe et ${LIGUE} Africa` },
@@ -163,7 +163,7 @@ const RUBRIQUES: Rubrique[] = [
   {
     id: 'accueil',
     nom: 'Accueil',
-    icone: '🏠',
+    icone: '',
     pages: [
       { page: 'tableau', nom: 'Accueil' },
       { page: 'messages', nom: 'Messages' },
@@ -174,7 +174,7 @@ const RUBRIQUES: Rubrique[] = [
   {
     id: 'moi',
     nom: 'Moi',
-    icone: '👤',
+    icone: '',
     pages: [
       { page: 'coach', nom: 'Profil et carrière' },
       { page: 'vieperso', nom: 'Vie perso' },
@@ -183,7 +183,7 @@ const RUBRIQUES: Rubrique[] = [
   {
     id: 'equipe',
     nom: 'Mon équipe',
-    icone: '🏀',
+    icone: '',
     pages: [
       { page: 'equipe', nom: 'Effectif' },
       { page: 'tactique', nom: 'Tactique et minutes' },
@@ -198,7 +198,7 @@ const RUBRIQUES: Rubrique[] = [
   {
     id: 'club',
     nom: 'Club',
-    icone: '🏢',
+    icone: '',
     pages: [
       { page: 'proprio', nom: 'Propriétaire' },
       { page: 'salle', nom: 'Salle et finances' },
@@ -215,7 +215,7 @@ const RUBRIQUES: Rubrique[] = [
   {
     id: 'nba',
     nom: 'Ligue',
-    icone: '🏆',
+    icone: '',
     pages: [
       { page: 'calendrier', nom: 'Résultats' },
       { page: 'classements', nom: 'Classements' },
@@ -232,14 +232,14 @@ const RUBRIQUES: Rubrique[] = [
   {
     id: 'medias',
     nom: 'Médias',
-    icone: '📰',
+    icone: '',
     pages: [
       { page: 'magazine', nom: 'Le magazine' },
       { page: 'actualites', nom: 'Actualités et presse' },
       { page: 'recompenses', nom: 'Classements des médias' },
     ],
   },
-  { id: 'international', nom: 'International', icone: '🌍', pages: [{ page: 'international', nom: 'Compétitions' }] },
+  { id: 'international', nom: 'International', icone: '', pages: [{ page: 'international', nom: 'Compétitions' }] },
 ];
 
 /** Rubrique d'une page (les fiches joueur, matchs et direct gardent la rubrique en cours). */

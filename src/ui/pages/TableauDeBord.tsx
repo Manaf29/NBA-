@@ -468,7 +468,7 @@ export function TableauDeBord() {
                       await actualiser();
                     }}
                   >
-                    🎤{j ? ' J’y vais' : ''}
+                    {j ? ' J’y vais' : ''}
                   </button>
                 )}
               </div>
@@ -573,7 +573,7 @@ export function TableauDeBord() {
           );
         })()}
         {ligue.emploi && ligue.emploi.offres.length > 0 && (
-          <Carte titre={ligue.emploi.licencie ? '🚪 Tu as été renvoyé' : '📞 Des clubs t’appellent'}>
+          <Carte titre={ligue.emploi.licencie ? 'Tu as été renvoyé' : 'Des clubs t’appellent'}>
             <p>
               {ligue.emploi.licencie
                 ? `${ligue.proprio?.nom ?? 'Le proprio'} a perdu confiance. ${ligue.emploi.offres.length} club(s) te proposent leur banc : choisis ta nouvelle équipe avant l’intersaison.`
@@ -677,7 +677,7 @@ export function TableauDeBord() {
             if (!ts.length) return null;
             const mes = ts.flatMap((t) => t.equipes.flatMap((e) => e.joueurs.filter((s) => s.id && ligue.joueurs[s.id]?.equipeId === moi)));
             return (
-              <Carte titre={`${INFOS_COMPETITION[ts[0].comp].emoji} ${ts.map((t) => INFOS_COMPETITION[t.comp].nom).join(', ')} ${ts[0].annee}`}>
+              <Carte titre={`${ts.map((t) => INFOS_COMPETITION[t.comp].nom).join(', ')} ${ts[0].annee}`}>
                 <p>
                   {ts.length === 1 ? `${ts[0].equipes.length} sélections, en ${nation(ts[0].hote)?.nom}.` : 'Les championnats continentaux de l’été.'}{' '}
                   {mes.length ? `${mes.length} de tes joueurs sont convoqués : ${mes.map((s) => s.nom).join(', ')}.` : 'Aucun de tes joueurs n’est convoqué.'}

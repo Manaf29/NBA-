@@ -298,7 +298,7 @@ function Terrain({
                   <div className="ter-nom">{j.nom}</div>
                   <div>
                     <Note valeur={j.general} /> <span className="sous-titre">{j.poste}</span>
-                    {j.blessure ? ' 🚑' : ''}
+                    {j.blessure ? ' ' : ''}
                   </div>
                   <Minutes id={j.id} />
                 </>
@@ -318,7 +318,7 @@ function Terrain({
             onClick={() => (sel?.slot !== undefined ? placer(sel.slot, j.id) : setSel(sel?.banc === j.id ? null : { banc: j.id }))}
           >
             <span className="ter-nom">{j.nom}</span> <Note valeur={j.general} /> <span className="sous-titre">{j.poste}</span>
-            {j.blessure ? ' 🚑' : ''}
+            {j.blessure ? ' ' : ''}
             <Minutes id={j.id} />
           </div>
         ))}

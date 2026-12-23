@@ -225,7 +225,7 @@ export function CalendrierEquipe({ id }: { id: string }) {
   );
 }
 
-const RESULTAT_ICONE: Record<string, string> = { Champion: '🏆', Finale: '🥈', 'Finale de conférence': '🏅' };
+const RESULTAT_ICONE: Record<string, string> = { Champion: '', Finale: '', 'Finale de conférence': '' };
 
 export function HistoriqueEquipe({ id }: { id: string }) {
   const { ligue } = useJeu();
@@ -258,7 +258,7 @@ export function HistoriqueEquipe({ id }: { id: string }) {
                   </td>
                   <td>{((s.v / Math.max(1, s.v + s.d)) * 100).toFixed(1).replace('.', ',')}</td>
                   <td>{s.rang ? `${s.rang}e ${s.conference === 'Est' ? 'Est' : 'Ouest'}` : '—'}</td>
-                  <td className="gauche">{s.champDivision ? `🎖️ 1er ${s.division ?? ''}` : (s.division ?? '')}</td>
+                  <td className="gauche">{s.champDivision ? `1er ${s.division ?? ''}` : (s.division ?? '')}</td>
                   <td className="gauche">
                     {RESULTAT_ICONE[s.resultat] ?? ''} {s.resultat}
                   </td>
@@ -306,24 +306,24 @@ export function ArmoireTrophees({ id }: { id: string }) {
       <div className="armoire" style={{ borderColor: equipe.couleurs[1] }}>
         {etagere(
           `Champion ${LIGUE} (trophée Larry O’Brian)`,
-          '🏆',
+          '',
           t.nba.map((x) => ({ cle: `n${x.saison}`, texte: String(x.saison), sous: x.ancienNom ?? (x.reel ? undefined : 'dans la partie') })),
           'or',
         )}
         {etagere(
           `Champion de conférence`,
-          '🏅',
+          '',
           t.conference.map((s) => ({ cle: `c${s}`, texte: String(s) })),
         )}
         {etagere(
           'Champion de division',
-          '🎖️',
+          '',
           t.division.map((s) => ({ cle: `d${s}`, texte: String(s) })),
         )}
         {t.meilleurBilan.length > 0 &&
           etagere(
             'Meilleur bilan de la ligue',
-            '📈',
+            '',
             t.meilleurBilan.map((s) => ({ cle: `b${s}`, texte: String(s) })),
           )}
       </div>

@@ -65,21 +65,21 @@ function Effets({ o }: { o: OptionDossier }) {
     const fleche = e >= 3 ? '⇈' : e > 0 ? '↑' : e <= -3 ? '⇊' : '↓';
     return (
       <span key={k} className={`siege-effet ${e > 0 ? 'plus' : 'moins'}`} title={INDICATEURS[k].nom}>
-        {INDICATEURS[k].icone} {fleche}
+        {fleche}
       </span>
     );
   });
   if (o.revenus)
     items.push(
       <span key="rev" className={`siege-effet ${o.revenus > 0 ? 'plus' : 'moins'}`}>
-        💵 {o.revenus > 0 ? '+' : ''}
+        {o.revenus > 0 ? '+' : ''}
         {o.revenus} M$/an
       </span>,
     );
   if (o.cout)
     items.push(
       <span key="cout" className="siege-effet moins">
-        🏛️ −{o.cout} M$ de budget
+        −{o.cout} M$ de budget
       </span>,
     );
   return <span className="siege-effets">{items.length ? items : <span className="sous-titre">peu d’effet</span>}</span>;
@@ -90,7 +90,7 @@ function TeteDossier({ d }: { d: Dossier }) {
   const dir = directeurDe(siegeDe(ligue), d.dep);
   return (
     <div className="sous-titre">
-      {DEPARTEMENTS[d.dep].icone} {DEPARTEMENTS[d.dep].nom} · apporté par {dir.interim ? 'le cabinet (intérim)' : dir.nom} le {libelleInstant(d.cree, false)}
+      {DEPARTEMENTS[d.dep].nom} · apporté par {dir.interim ? 'le cabinet (intérim)' : dir.nom} le {libelleInstant(d.cree, false)}
       {d.choix === undefined && (
         <>
           {' '}
@@ -133,7 +133,7 @@ function CarteDossier({ d, ouvert, onDecide }: { d: Dossier; ouvert?: boolean; o
               }}
             >
               <span style={{ fontWeight: 700 }}>
-                {choisi ? '✅ ' : ''}
+                {choisi ? '' : ''}
                 {o.libelle}
                 {i === d.recommandation && (
                   <span className="badge" style={{ marginLeft: 6 }}>
@@ -169,10 +169,10 @@ export function Dossiers({ id }: { id?: string }) {
     <div style={{ display: 'grid', gap: 14 }}>
       <div className="onglets">
         <button className={`btn ${onglet === 'ouverts' ? 'actif' : ''}`} onClick={() => setOnglet('ouverts')}>
-          📁 À trancher ({aTrancher})
+          À trancher ({aTrancher})
         </button>
         <button className={`btn ${onglet === 'archives' ? 'actif' : ''}`} onClick={() => setOnglet('archives')}>
-          🗄️ Décisions prises ({archives.length})
+          Décisions prises ({archives.length})
         </button>
       </div>
       {onglet === 'ouverts' && (
@@ -220,9 +220,7 @@ function Indicateurs() {
           const d = ref ? v - ref.valeurs[k] : 0;
           return (
             <div key={k} className="siege-indicateur" title={INDICATEURS[k].aide}>
-              <div className="sous-titre">
-                {INDICATEURS[k].icone} {INDICATEURS[k].nom}
-              </div>
+              <div className="sous-titre">{INDICATEURS[k].nom}</div>
               <div className="siege-valeur" style={{ color: couleur(v) }}>
                 {Math.round(v)}
                 {Math.abs(d) >= 0.5 && <small className={d > 0 ? 'plus' : 'moins'}> {pm(d)}</small>}
@@ -255,7 +253,7 @@ export function Bureau() {
     <div style={{ display: 'grid', gap: 16 }}>
       {siege.mandat.limoge && (
         <div className="erreur">
-          🎩 Le Board of Governors a mis fin à ton mandat. Tu peux continuer à suivre la ligue, ou commencer une nouvelle partie depuis l’écran d’accueil.
+          Le Board of Governors a mis fin à ton mandat. Tu peux continuer à suivre la ligue, ou commencer une nouvelle partie depuis l’écran d’accueil.
         </div>
       )}
       <section className="carte siege-entete">
@@ -291,7 +289,7 @@ export function Bureau() {
           {ouverts.slice(0, 5).map((d) => (
             <button key={d.id} className="siege-ligne" onClick={() => aller({ page: 'dossiers', id: d.id } as Vue)}>
               <span>
-                {DEPARTEMENTS[d.dep].icone} <strong>{d.titre}</strong>
+                <strong>{d.titre}</strong>
               </span>
               <span className="sous-titre">{delai(ligue, d.echeance)}</span>
             </button>
@@ -299,7 +297,7 @@ export function Bureau() {
           {ligue.phase === 'intersaison' && reunion && !reunion.tenue && (
             <button className="siege-ligne" onClick={() => aller({ page: 'commissaire' })}>
               <span>
-                🗳️ <strong>Réunion des propriétaires</strong> : {reunion.propositions.length} proposition(s) au vote
+                <strong>Réunion des propriétaires</strong> : {reunion.propositions.length} proposition(s) au vote
               </span>
               <span className="sous-titre">avant la saison</span>
             </button>
@@ -317,7 +315,7 @@ export function Bureau() {
           <ul className="liste-simple">
             {agenda.map((e) => (
               <li key={e.id}>
-                <span className="sous-titre">{libelleInstant(e.quand, false)}</span> {e.icone} {e.titre}
+                <span className="sous-titre">{libelleInstant(e.quand, false)}</span> {e.titre}
               </li>
             ))}
           </ul>
@@ -363,7 +361,7 @@ export function Bureau() {
         >
           {ligue.champion && (
             <p>
-              🏆 Champion {nomSaison(ligue.saison - (ligue.phase === 'intersaison' ? 1 : 0))} : <NomEquipe id={ligue.champion} />
+              Champion {nomSaison(ligue.saison - (ligue.phase === 'intersaison' ? 1 : 0))} : <NomEquipe id={ligue.champion} />
             </p>
           )}
           {resultats.length > 0 && ligue.phase !== 'intersaison' ? (
@@ -448,8 +446,7 @@ function GrandsChantiers() {
             .contrats.filter((c) => c.marche === 'us')
             .map((c) => (
               <li key={c.id}>
-                {diffuseurTV(c.diffuseur).icone} {diffuseurTV(c.diffuseur).nom} :{' '}
-                <span style={{ color: couleur(c.satisfaction) }}>{libelleSatisfaction(c.satisfaction)}</span>
+                {diffuseurTV(c.diffuseur).nom} : <span style={{ color: couleur(c.satisfaction) }}>{libelleSatisfaction(c.satisfaction)}</span>
               </li>
             ))}
         </ul>
@@ -457,7 +454,7 @@ function GrandsChantiers() {
       <Carte titre="Les grands chantiers">
         <button className="siege-ligne" onClick={() => aller({ page: 'expansionsiege' })}>
           <span>
-            🏗️ <strong>Expansion Seattle et Las Vegas</strong>
+            <strong>Expansion Seattle et Las Vegas</strong>
           </span>
           <span className="sous-titre">
             {ligue.expansion?.active ? '32 équipes' : ex ? etapeEx[ex.etape] : ligue.expansion ? 'décidée' : 'au coup d’envoi'}
@@ -466,7 +463,7 @@ function GrandsChantiers() {
         {ligues.map((l) => (
           <button key={l.id} className="siege-ligne" onClick={() => aller({ page: 'liguesinter' })}>
             <span>
-              {CONFIG_INTER[l.id].icone} <strong>{CONFIG_INTER[l.id].nom}</strong>
+              <strong>{CONFIG_INTER[l.id].nom}</strong>
             </span>
             <span className="sous-titre">{l.etat}</span>
           </button>
@@ -489,9 +486,7 @@ function CarteDirecteur({ d }: { d: Directeur }) {
   const choisie = missions.find((m) => m.id === mission);
   return (
     <section className="carte siege-directeur">
-      <div className="sous-titre">
-        {DEPARTEMENTS[d.dep].icone} {DEPARTEMENTS[d.dep].nom}
-      </div>
+      <div className="sous-titre">{DEPARTEMENTS[d.dep].nom}</div>
       <h3 style={{ margin: '2px 0' }}>{d.interim ? 'Poste vacant' : d.nom}</h3>
       <div className="sous-titre">{DEPARTEMENTS[d.dep].poste}</div>
       {!d.interim && (
@@ -518,7 +513,7 @@ function CarteDirecteur({ d }: { d: Directeur }) {
         <div className="siege-mission">
           {enCours ? (
             <>
-              🧭 <strong>{enCours.titre}</strong>
+              <strong>{enCours.titre}</strong>
               <div className="siege-jauge">
                 <div
                   style={{
@@ -672,7 +667,7 @@ export function AgendaSiege() {
               <div key={e.id} className="siege-agenda">
                 <span className="siege-agenda-date">{libelleInstant(e.quand, false)}</span>
                 <span>
-                  {e.icone} <strong>{e.titre}</strong>
+                  <strong>{e.titre}</strong>
                   <div className="sous-titre">
                     {e.texte}
                     {e.dep && ` · ${DEPARTEMENTS[e.dep].nom}`}
@@ -689,9 +684,7 @@ export function AgendaSiege() {
           {passes.map((e) => (
             <div key={e.id} className="siege-agenda passe">
               <span className="siege-agenda-date">{libelleInstant(e.quand, false)}</span>
-              <span>
-                {e.icone} {e.titre}
-              </span>
+              <span>{e.titre}</span>
             </div>
           ))}
         </Carte>
@@ -777,7 +770,7 @@ export function ReunionCommissaire() {
                   </div>
                   {!r.tenue && (
                     <div className="sous-titre">
-                      ⚖️ Pointage de {juriste.interim ? 'ton cabinet' : juriste.nom} : environ{' '}
+                      Pointage de {juriste.interim ? 'ton cabinet' : juriste.nom} : environ{' '}
                       <strong style={{ color: voix >= besoin ? 'var(--vert)' : 'var(--rouge)' }}>{voix}</strong> voix pour, il en faut {besoin}.{' '}
                       <button
                         className="btn-lien"
@@ -855,7 +848,7 @@ export function ReunionCommissaire() {
           {x.propositions.length === 0 && <p className="sous-titre">Aucun changement au vote.</p>}
           {x.propositions.map((p) => (
             <div key={p.id} className="question-presse">
-              {p.adoptee ? '✅' : '❌'} <strong>{REGLES[p.cle].nom}</strong> : {REGLES[p.cle].options[p.valeur]}{' '}
+              {p.adoptee ? '' : ''} <strong>{REGLES[p.cle].nom}</strong> : {REGLES[p.cle].options[p.valeur]}{' '}
               <span className="sous-titre">
                 ({p.pour?.length ?? 0} pour, {p.contre?.length ?? 0} contre)
               </span>

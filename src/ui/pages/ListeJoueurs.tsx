@@ -187,7 +187,7 @@ export function ListeJoueurs() {
         </div>
         <p className="sous-titre">
           {tries.length} joueur{tries.length > 1 ? 's' : ''}. Clique sur un titre de colonne pour trier (note, potentiel, âge, salaire, stats de la saison). Le
-          bouton ➕ met le joueur dans l’échange en préparation.
+          bouton met le joueur dans l’échange en préparation.
         </p>
         <div className="table-defile">
           <table>
@@ -255,7 +255,7 @@ export function ListeJoueurs() {
                             forcer((n) => n + 1);
                           }}
                         >
-                          {dedans ? '✓' : '➕'}
+                          {dedans ? '✓' : ''}
                         </button>
                       )}
                     </td>

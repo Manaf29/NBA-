@@ -56,7 +56,7 @@ function CarteApercu({ id, pied = 'Clique pour ouvrir sa fiche complète' }: { i
       </div>
       <div className="sous-titre apercu-ligne">
         {profil.archetype} · {j.contrat ? `${formaterMillions(j.contrat.salaire)} · ${libelleContrat(j.contrat)}` : 'sans contrat'}
-        {j.blessure ? ` · 🚑 ${j.blessure.nom} (${j.blessure.joursRestants} j)` : ''}
+        {j.blessure ? ` · ${j.blessure.nom} (${j.blessure.joursRestants} j)` : ''}
       </div>
       {(s || ref) && (
         <div className="apercu-stats">
@@ -76,7 +76,7 @@ function CarteApercu({ id, pied = 'Clique pour ouvrir sa fiche complète' }: { i
           {bilan.serie ? ` · série ${bilan.serie}` : ''}
         </div>
       )}
-      {recompenses.length > 0 && <div className="apercu-recomp">🏅 {recompenses.join(' · ')}</div>}
+      {recompenses.length > 0 && <div className="apercu-recomp">{recompenses.join(' · ')}</div>}
       <div className="apercu-attributs">
         {ATTRIBUTS.map((a) => {
           const v = j.attributs[a.cle] ?? 0;

@@ -27,24 +27,24 @@ export function MonCalendrier() {
   const ajouter = (j: number, t: string) => evenements.set(j, [...(evenements.get(j) ?? []), t]);
   if (ligue.phase === 'saison' || ligue.phase === 'playin' || ligue.phase === 'playoffs') {
     const fin = dernierJourSaison(ligue);
-    ajouter(jourDeadline(ligue), '⏰ Trade deadline');
-    ajouter(jourAllStar(ligue), `⭐ All-Star (${villeAllStar(ligue, ligue.saison)})`);
-    ajouter(fin, '🏁 Fin de saison régulière');
-    ajouter(fin + 2, '🎟️ Play-in');
-    ajouter(0, '🏀 Début de saison');
+    ajouter(jourDeadline(ligue), 'Trade deadline');
+    ajouter(jourAllStar(ligue), `All-Star (${villeAllStar(ligue, ligue.saison)})`);
+    ajouter(fin, 'Fin de saison régulière');
+    ajouter(fin + 2, 'Play-in');
+    ajouter(0, 'Début de saison');
   }
   // Présaison : les matchs amicaux.
   const pre = ligue.presaison?.saison === ligue.saison ? ligue.presaison : null;
   for (const x of pre?.matchs ?? [])
-    if (x.jour !== undefined) ajouter(x.jour, `🏟️ Amical ${x.domicile ? 'vs' : '@'} ${x.adversaire}${x.pour !== undefined ? ` (${x.pour}-${x.contre})` : ''}`);
+    if (x.jour !== undefined) ajouter(x.jour, `Amical ${x.domicile ? 'vs' : '@'} ${x.adversaire}${x.pour !== undefined ? ` (${x.pour}-${x.contre})` : ''}`);
   // Jours sans match : récupération le lendemain d'un match, entraînement sinon.
   const finSaison = dernierJourSaison(ligue);
   const vacances = saisonFinie(ligue, moi);
   const typeJour = (j: number): string | null => {
     const debut = Math.min(0, ...(pre?.matchs ?? []).map((x) => x.jour ?? 0));
-    if (vacances && j >= ligue.jour && !mesMatchs.has(j)) return '🏖️ Vacances';
+    if (vacances && j >= ligue.jour && !mesMatchs.has(j)) return 'Vacances';
     if (j < debut || j > finSaison || mesMatchs.has(j) || (j < 0 && evenements.has(j))) return null;
-    return jourDeRepos((x) => mesMatchs.has(x), j) ? '🛌 Repos' : '🏋️ Entraînement';
+    return jourDeRepos((x) => mesMatchs.has(x), j) ? 'Repos' : 'Entraînement';
   };
   const pm = prochainMatch(ligue, moi);
   const changer = (delta: number) => {
@@ -91,7 +91,7 @@ export function MonCalendrier() {
         </section>
       )}
       <Carte
-        titre={<span style={{ textTransform: 'capitalize' }}>📅 {nomMois}</span>}
+        titre={<span style={{ textTransform: 'capitalize' }}>{nomMois}</span>}
         actions={
           <span style={{ display: 'flex', gap: 6 }}>
             <button className="btn" onClick={() => changer(-1)}>

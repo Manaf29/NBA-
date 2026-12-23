@@ -32,7 +32,7 @@ function Carte_monde({ lieu, choisir }: { lieu: Lieu; choisir: (l: Lieu) => void
         <g key={f.lieu} className={`continent ${lieu === f.lieu ? 'choisi' : ''}`} onClick={() => choisir(f.lieu)} style={{ cursor: 'pointer' }}>
           <path d={f.d} />
           <text x={f.x} y={f.y} textAnchor="middle">
-            {INFOS_LIEU[f.lieu].emoji} {f.lieu === 'domicile' ? 'Chez toi' : INFOS_LIEU[f.lieu].nom}
+            {f.lieu === 'domicile' ? 'Chez toi' : INFOS_LIEU[f.lieu].nom}
           </text>
         </g>
       ))}
@@ -64,7 +64,7 @@ function StatsCampVue({ c }: { c: TrainingCamp }) {
   return (
     <>
       <div className="camp-mvp">
-        🏅 <strong>Meilleur joueur du camp :</strong> {nom(mvp)} — {moy(mvp.pts, mvp.mj)} pts, {moy(mvp.reb, mvp.mj)} rbd, {moy(mvp.ast, mvp.mj)} pd
+        <strong>Meilleur joueur du camp :</strong> {nom(mvp)} — {moy(mvp.pts, mvp.mj)} pts, {moy(mvp.reb, mvp.mj)} rbd, {moy(mvp.ast, mvp.mj)} pd
         {invite.has(mvp.joueurId) && (
           <span className="badge orange" style={{ marginLeft: 6 }}>
             invité !
@@ -131,12 +131,12 @@ function Resultat({ c }: { c: TrainingCamp }) {
   const { ligue, actualiser } = useJeu();
   const [message, setMessage] = useState<string | null>(null);
   return (
-    <Carte titre={`${INFOS_LIEU[c.lieu].emoji} Training camp ${nomSaison(c.saison)} : ${INFOS_LIEU[c.lieu].nom}`}>
+    <Carte titre={`Training camp ${nomSaison(c.saison)} : ${INFOS_LIEU[c.lieu].nom}`}>
       {c.matchs.length > 0 && (
         <ul className="liste-simple">
           {c.matchs.map((m) => (
             <li key={m.club}>
-              {m.pour > m.contre ? '✅' : '❌'} {m.pour}-{m.contre} contre <strong>{m.nom}</strong>
+              {m.pour > m.contre ? '' : ''} {m.pour}-{m.contre} contre <strong>{m.nom}</strong>
             </li>
           ))}
         </ul>
@@ -233,7 +233,7 @@ export function TrainingCampVue() {
             />
           </Carte>
           {lieu !== 'domicile' && (
-            <Carte titre={`${INFOS_LIEU[lieu].emoji} Adversaires en ${INFOS_LIEU[lieu].nom} : choisis 3 ou 4 clubs (${clubs.length}/4)`}>
+            <Carte titre={`Adversaires en ${INFOS_LIEU[lieu].nom} : choisis 3 ou 4 clubs (${clubs.length}/4)`}>
               <div className="choix-clubs">
                 {CLUBS[lieu].map((c) => (
                   <button key={c.id} className={`btn ${clubs.includes(c.id) ? 'btn-principal' : ''}`} onClick={() => setClubs(basculer(clubs, c.id, 4))}>

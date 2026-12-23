@@ -62,7 +62,7 @@ function LigneMessage({ n, ouvert, basculer }: { n: Notif; ouvert: boolean; basc
   return (
     <div className={`msg ${n.lu ? '' : 'msg-nonlu'}`}>
       <button className="msg-tete" onClick={basculer}>
-        <span className="msg-icone">{i.emoji}</span>
+        <span className="msg-icone">{i.nom}</span>
         <span className="msg-titre">{n.titre}</span>
         <span className="sous-titre msg-date">{n.saison === ligue.saison ? formaterDate(ligue, n.jour, true) : nomSaison(n.saison)}</span>
       </button>
@@ -142,7 +142,7 @@ export function Messages() {
       <div className="ligne-actions masque-mobile" style={{ flexWrap: 'wrap', marginBottom: 10 }}>
         {(['tous', 'nonlus', ...(Object.keys(INFOS_NOTIF) as CatNotif[])] as const).map((k) => (
           <button key={k} className={`btn ${cat === k ? 'btn-principal' : ''}`} onClick={() => setCat(k)}>
-            {k === 'tous' ? 'Tous' : k === 'nonlus' ? 'Non lus' : `${INFOS_NOTIF[k].emoji} ${INFOS_NOTIF[k].nom}`}
+            {k === 'tous' ? 'Tous' : k === 'nonlus' ? 'Non lus' : `${INFOS_NOTIF[k].nom}`}
           </button>
         ))}
       </div>

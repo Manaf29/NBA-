@@ -187,7 +187,7 @@ export function ProprioVue() {
           directeur financier.
         </p>
         <button className="btn" onClick={() => aller({ page: 'salle' })}>
-          🏟️ Salle et finances en détail
+          Salle et finances en détail
         </button>
       </Carte>
       <Carte titre="Évaluations du propriétaire">

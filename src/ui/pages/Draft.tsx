@@ -84,10 +84,10 @@ function LoterieCommissaire() {
       </div>
       <div className="ligne-actions" style={{ marginTop: 10 }}>
         <button className="btn btn-principal" onClick={() => tirer(false)}>
-          🎱 Procéder au tirage (dans les règles)
+          Procéder au tirage (dans les règles)
         </button>
         <button className={`btn ${arranger ? 'actif' : ''}`} onClick={() => setArranger(!arranger)}>
-          🤫 Arranger le tirage…
+          Arranger le tirage…
         </button>
       </div>
       {arranger && (
@@ -117,7 +117,7 @@ function LoterieCommissaire() {
             ))}
           </div>
           <button className="btn btn-principal" disabled={!imposes.some(Boolean)} onClick={() => tirer(true)}>
-            🎱 Procéder au tirage « arrangé »
+            Procéder au tirage « arrangé »
           </button>
         </div>
       )}
@@ -202,7 +202,7 @@ export function Draft() {
                 })
               }
             >
-              🎱 Tirer la loterie
+              Tirer la loterie
             </button>
           </div>
         </Carte>

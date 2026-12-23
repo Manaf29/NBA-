@@ -9,10 +9,10 @@ type Tri = 'note' | 'bilan' | 'masse' | 'marge' | 'age';
 
 /** Les groupes, dans l'ordre : la même lecture que celle des GM de l'IA pour les échanges. */
 const GROUPES: { statut: StatutEquipe; titre: string; texte: string }[] = [
-  { statut: 'contender', titre: '🏆 Contenders', texte: 'Prétendants au titre : ils veulent gagner tout de suite.' },
-  { statut: 'playoffs', titre: '⚔️ Challengers', texte: 'Équipes de playoffs, qui visent à grimper.' },
-  { statut: 'milieu', titre: '⚖️ Entre-deux', texte: 'Milieu de tableau : ni vraiment candidats, ni en reconstruction.' },
-  { statut: 'reconstruction', titre: '🧱 En reconstruction', texte: 'Elles préfèrent les jeunes et les choix de draft.' },
+  { statut: 'contender', titre: 'Contenders', texte: 'Prétendants au titre : ils veulent gagner tout de suite.' },
+  { statut: 'playoffs', titre: 'Challengers', texte: 'Équipes de playoffs, qui visent à grimper.' },
+  { statut: 'milieu', titre: 'Entre-deux', texte: 'Milieu de tableau : ni vraiment candidats, ni en reconstruction.' },
+  { statut: 'reconstruction', titre: 'En reconstruction', texte: 'Elles préfèrent les jeunes et les choix de draft.' },
 ];
 
 interface Ligne {

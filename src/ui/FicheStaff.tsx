@@ -41,7 +41,10 @@ export function FicheStaff({ membre, onFermer }: { membre: MembreStaff; onFermer
         <header className="fs-tete" style={{ background: `linear-gradient(135deg, ${c1} 0%, ${c1}dd 55%, ${c2}99 100%)` }}>
           <div className="fs-avatar">{initiales}</div>
           <div style={{ flex: 1 }}>
-            <div className="mag-rubrique" style={{ color: '#fff', background: 'rgba(0,0,0,0.3)', padding: '2px 8px', borderRadius: 4, display: 'inline-block' }}>
+            <div
+              className="mag-rubrique"
+              style={{ color: '#fff', background: 'rgba(0,0,0,0.3)', padding: '2px 8px', borderRadius: 4, display: 'inline-block' }}
+            >
               {INFOS_ROLE[m.role].nom}
             </div>
             <h1>{m.nom}</h1>
@@ -79,17 +82,15 @@ export function FicheStaff({ membre, onFermer }: { membre: MembreStaff; onFermer
             <div className="fs-parcours">
               {carriere.map((c, i) => (
                 <div key={i}>
-                  <strong>
-                    {c.de === c.a ? c.de : `${c.de}–${c.a}`}
-                  </strong>{' '}
-                  · {c.poste} · {c.club}
+                  <strong>{c.de === c.a ? c.de : `${c.de}–${c.a}`}</strong> · {c.poste} · {c.club}
                 </div>
               ))}
-              {rc && rc.historique.slice(1).map((h, i) => (
-                <div key={'r' + i}>
-                  <strong>{h.saison}</strong> · {h.texte}
-                </div>
-              ))}
+              {rc &&
+                rc.historique.slice(1).map((h, i) => (
+                  <div key={'r' + i}>
+                    <strong>{h.saison}</strong> · {h.texte}
+                  </div>
+                ))}
               <div>
                 <strong>{m.arrivee ?? (ligue.bilansSaisons?.[0]?.saison ?? ligue.saison) - 1}–</strong> · {INFOS_ROLE[m.role].nom} · {equipe.ville} {equipe.nom}
               </div>
@@ -125,7 +126,13 @@ export function FicheStaff({ membre, onFermer }: { membre: MembreStaff; onFermer
                     title={d.effet}
                     onClick={async () => {
                       donnerDirective(m, m.directive === d.id ? undefined : d.id);
-                      setReponses((x) => [...x, { q: `Consigne : ${d.nom.toLowerCase()}.`, r: m.directive === d.id ? '« Bien reçu, je m’y mets. »' : '« OK, je reviens à ma façon de faire. »' }]);
+                      setReponses((x) => [
+                        ...x,
+                        {
+                          q: `Consigne : ${d.nom.toLowerCase()}.`,
+                          r: m.directive === d.id ? '« Bien reçu, je m’y mets. »' : '« OK, je reviens à ma façon de faire. »',
+                        },
+                      ]);
                       await actualiser();
                     }}
                   >
@@ -141,16 +148,16 @@ export function FicheStaff({ membre, onFermer }: { membre: MembreStaff; onFermer
             <h3>Discuter</h3>
             <div className="fs-directives" style={{ marginBottom: 10 }}>
               <button className="btn" onClick={() => parler('point', 'Fais-moi le point.')}>
-                📋 Faire le point
+                Faire le point
               </button>
               <button className="btn" onClick={() => parler('feliciter', 'Beau travail.')}>
-                👏 Le féliciter
+                Le féliciter
               </button>
               <button className="btn" onClick={() => parler('recadrer', 'J’attends plus de toi.')}>
-                ☝️ Le recadrer
+                Le recadrer
               </button>
               <button className="btn" onClick={() => parler('prolonger', 'On prolonge ?')}>
-                ✍️ Prolonger son contrat
+                Prolonger son contrat
               </button>
             </div>
             <div style={{ display: 'grid', gap: 8 }}>

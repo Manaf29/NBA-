@@ -117,7 +117,7 @@ export function ViePersoVue() {
               <select className="btn" value={destination} onChange={(e) => setDestination(e.target.value)}>
                 {DESTINATIONS.map((d) => (
                   <option key={d.id} value={d.id}>
-                    {d.emoji} {d.nom} {d.prix ? `(${M((d.prix * jours) / 7)})` : ''}
+                    {d.nom} {d.prix ? `(${M((d.prix * jours) / 7)})` : ''}
                   </option>
                 ))}
               </select>
@@ -150,7 +150,7 @@ export function ViePersoVue() {
                   disabled={v.argent < d.prix * 2 || v.vacancesEte === (ligue.phase === 'terminee' ? ligue.saison + 1 : ligue.saison)}
                   onClick={() => agir(() => vacancesEte(ligue, d.id))}
                 >
-                  <div style={{ fontSize: 22 }}>{d.emoji}</div>
+                  <div style={{ fontSize: 22 }}></div>
                   <strong>{d.nom}</strong>
                   <div className="sous-titre">{d.description}</div>
                   <div className="sous-titre">
@@ -168,10 +168,7 @@ export function ViePersoVue() {
             {v
               .voyages!.slice(-5)
               .reverse()
-              .map(
-                (x) =>
-                  `${DESTINATIONS.find((d) => d.id === x.destination)?.emoji ?? ''} ${DESTINATIONS.find((d) => d.id === x.destination)?.nom ?? x.destination} (${nomSaison(x.saison)}${x.ete ? ', été' : ''})`,
-              )
+              .map((x) => `${DESTINATIONS.find((d) => d.id === x.destination)?.nom ?? x.destination} (${nomSaison(x.saison)}${x.ete ? ', été' : ''})`)
               .join(' · ')}
           </p>
         )}
@@ -183,7 +180,7 @@ export function ViePersoVue() {
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {PLAISIRS.map((p) => (
               <button key={p.id} className="btn" onClick={() => agir(() => sOffrir(ligue, p.id))}>
-                {p.emoji} {p.nom} ({(p.prix / 1000).toFixed(1).replace('.', ',')} k$, +{p.bienEtre})
+                {p.nom} ({(p.prix / 1000).toFixed(1).replace('.', ',')} k$, +{p.bienEtre})
               </button>
             ))}
           </div>
@@ -220,9 +217,7 @@ export function ViePersoVue() {
                 const possede = v.biens.includes(b.id);
                 return (
                   <tr key={b.id}>
-                    <td className="gauche">
-                      {b.emoji} {b.nom}
-                    </td>
+                    <td className="gauche">{b.nom}</td>
                     <td>{M(b.prix)}</td>
                     <td>+{b.confort}</td>
                     <td className="masque-mobile">{b.popularite ? `+${b.popularite}` : '–'}</td>

@@ -425,7 +425,7 @@ function ChoixFranchise() {
             </option>
           ))}
         </select>
-        {fp && <span className="badge">⭐ On construit autour de {fp.nom}</span>}
+        {fp && <span className="badge">On construit autour de {fp.nom}</span>}
       </div>
       <p className="sous-titre">
         Le franchise player est intransférable aux yeux des autres clubs et il est ravi d’être désigné (moral en hausse). Si tu retires le titre à quelqu’un, il

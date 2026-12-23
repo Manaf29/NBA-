@@ -171,20 +171,20 @@ export function BoxScore({ id }: { id: string }) {
         </div>
         {r.affluence !== undefined && (
           <div className="sous-titre" style={{ marginTop: 6 }}>
-            🏟️ {salleDe(ligue, r.domicile).nom} · {r.affluence.toLocaleString('fr-FR')} spectateurs
+            {salleDe(ligue, r.domicile).nom} · {r.affluence.toLocaleString('fr-FR')} spectateurs
             {r.affluence >= salleDe(ligue, r.domicile).capacite ? ' (guichets fermés)' : ''}
           </div>
         )}
         {r.lieu && (
           <div className="sous-titre" style={{ marginTop: 6 }}>
-            🌍 Match joué à {r.lieu}
+            Match joué à {r.lieu}
             {villeParNom(r.lieu) ? ` (${villeParNom(r.lieu)!.salle}, ${villeParNom(r.lieu)!.places.toLocaleString('fr-FR')} spectateurs)` : ''}, sur terrain
             neutre
           </div>
         )}
         {r.audience !== undefined && (
           <div className="sous-titre" style={{ marginTop: 2 }}>
-            📺 {r.chaine} · {r.audience.toFixed(2).replace('.', ',')} million{r.audience >= 2 ? 's' : ''} de téléspectateurs
+            {r.chaine} · {r.audience.toFixed(2).replace('.', ',')} million{r.audience >= 2 ? 's' : ''} de téléspectateurs
           </div>
         )}
         {r.faits.length > 0 && (

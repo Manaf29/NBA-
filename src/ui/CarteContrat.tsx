@@ -117,7 +117,7 @@ export function CarteContrat({ j }: { j: Joueur }) {
       </table>
       {c.prolongation ? (
         <p style={{ marginBottom: 0 }}>
-          ✍️ <strong>Prolongation signée</strong> : {formaterMillions(c.prolongation.salaire)} par saison sur {c.prolongation.annees} an
+          <strong>Prolongation signée</strong> : {formaterMillions(c.prolongation.salaire)} par saison sur {c.prolongation.annees} an
           {c.prolongation.annees > 1 ? 's' : ''}, de {nomSaison(fin + 1)} à {nomSaison(fin + c.prolongation.annees)}
           {c.prolongation.option ? ` (dernière année en option ${c.prolongation.option === 'joueur' ? 'joueur' : 'équipe'})` : ''}.
         </p>
@@ -129,7 +129,7 @@ export function CarteContrat({ j }: { j: Joueur }) {
       {optionEquipeADecider(ligue, j) && <DecisionOptionEquipe j={j} />}
       {c.option === 'joueur' && c.annees === 2 && (
         <p className="sous-titre">
-          🔓 Option joueur sur {nomSaison(ligue.saison + 1)} : c’est lui qui décidera cet été.{' '}
+          Option joueur sur {nomSaison(ligue.saison + 1)} : c’est lui qui décidera cet été.{' '}
           {valeurMarche(j, ligue.saison + 1) > c.salaire * 1.05 * 1.1
             ? 'Il vaut plus cher sur le marché : il risque de la refuser et de partir. Prolonge-le pour le garder.'
             : 'Son salaire est au niveau de sa valeur : il devrait la lever.'}
@@ -149,7 +149,7 @@ function NegociationProlongation({ j }: { j: Joueur }) {
   const [annees, setAnnees] = useState(demande.annees);
   const [option, setOption] = useState<'' | 'joueur' | 'equipe'>('');
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
-  if (raison && !message) return <p className="sous-titre">✍️ {raison}</p>;
+  if (raison && !message) return <p className="sous-titre">{raison}</p>;
   const salaire = Math.round(salaireM * 1e6);
   const max = maxProlongation(ligue, j);
   const opt = annees >= 2 && option ? option : undefined;

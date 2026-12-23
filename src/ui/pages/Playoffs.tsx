@@ -48,7 +48,7 @@ function BlocSerie({ s }: { s: Serie }) {
       </div>
       {s.mvp && ligue.joueurs[s.mvp] && (
         <div className="sous-titre" style={{ marginTop: 4 }}>
-          🥇 {s.tour === 4 ? 'MVP des Finales' : s.conference === 'Est' ? 'MVP (trophée Larry Byrd)' : 'MVP (trophée Majik Johnsen)'} : <NomJoueur id={s.mvp} />
+          {s.tour === 4 ? 'MVP des Finales' : s.conference === 'Est' ? 'MVP (trophée Larry Byrd)' : 'MVP (trophée Majik Johnsen)'} : <NomJoueur id={s.mvp} />
         </div>
       )}
     </div>

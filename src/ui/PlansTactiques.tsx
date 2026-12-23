@@ -84,7 +84,7 @@ export function PlansTactiques({ tactique }: { tactique: Tactique }) {
                       <strong>{p.nom}</strong>
                       {absents.length > 0 && (
                         <div className="sous-titre">
-                          ⚠ {absents.length} joueur{absents.length > 1 ? 's' : ''} indisponible(s) (parti ou en {LIGUE_DEV})
+                          {absents.length} joueur{absents.length > 1 ? 's' : ''} indisponible(s) (parti ou en {LIGUE_DEV})
                         </div>
                       )}
                     </td>
@@ -104,7 +104,7 @@ export function PlansTactiques({ tactique }: { tactique: Tactique }) {
                           }
                         }}
                       >
-                        🗑
+                        Suppr.
                       </button>
                     </td>
                   </tr>
@@ -131,7 +131,7 @@ export function ChoixPlanRapide() {
   if (!plans.length) return null;
   return (
     <div className="ligne-actions" style={{ marginTop: 8 }}>
-      <span className="sous-titre">💾 Plan de jeu pour ce match :</span>
+      <span className="sous-titre">Plan de jeu pour ce match :</span>
       <select
         className="btn"
         value={plans.some((p) => p.nom === ligue.planActif) ? ligue.planActif : ''}

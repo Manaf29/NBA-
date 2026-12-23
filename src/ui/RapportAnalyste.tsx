@@ -12,8 +12,9 @@ function LigneProfil({ l, signe }: { l: LigneDomaine; signe: string }) {
   const meilleur = l.meilleurs[0];
   return (
     <li>
-      {signe} <strong>{l.domaine.nom}</strong> <span className="sous-titre">· {rangTexte(l.rang)}</span>
-      {meilleur && signe === '✅' && (
+      <b style={{ color: signe === '+' ? 'var(--vert)' : 'var(--rouge)' }}>{signe}</b> <strong>{l.domaine.nom}</strong>{' '}
+      <span className="sous-titre">· {rangTexte(l.rang)}</span>
+      {meilleur && signe === '+' && (
         <span className="sous-titre">
           {' '}
           — surtout <NomJoueur id={meilleur.id} />
@@ -59,18 +60,18 @@ export function RapportAnalyste({ advId }: { advId: string }) {
           </ul>
           {r.menace && (
             <p style={{ margin: '6px 0' }}>
-              ⚠️ Menace n°1 : <strong>{r.menace}</strong>
+              Menace n°1 : <strong>{r.menace}</strong>
             </p>
           )}
-          {r.absents.length > 0 && <p className="sous-titre">🚑 Absents : {r.absents.join(', ')}</p>}
-          <h4>🧠 Tactique probable de leur coach</h4>
+          {r.absents.length > 0 && <p className="sous-titre">Absents : {r.absents.join(', ')}</p>}
+          <h4>Tactique probable de leur coach</h4>
           <p className="sous-titre" style={{ margin: '2px 0 6px' }}>
             Rythme {LIBELLES.rythme[t.rythme].toLowerCase()} · attaque {LIBELLES.attaque[t.attaque].toLowerCase()} · tirs à 3 pts{' '}
             {LIBELLES.volume3[t.volume3].toLowerCase()} · défense {LIBELLES.defense[t.defense].toLowerCase()}
           </p>
           <ul className="rapport-liste">
             {tp.style.map((s) => (
-              <li key={s}>🏀 {s}</li>
+              <li key={s}>{s}</li>
             ))}
           </ul>
           <div className="sous-titre" style={{ marginTop: 6 }}>
@@ -78,7 +79,7 @@ export function RapportAnalyste({ advId }: { advId: string }) {
           </div>
           <ul className="rapport-liste">
             {tp.contreToi.map((s) => (
-              <li key={s}>🎯 {s}</li>
+              <li key={s}>{s}</li>
             ))}
           </ul>
         </div>
@@ -86,26 +87,26 @@ export function RapportAnalyste({ advId }: { advId: string }) {
           <h4>Points forts</h4>
           <ul className="rapport-liste">
             {forces.map((l) => (
-              <LigneProfil key={l.domaine.cle} l={l} signe="✅" />
+              <LigneProfil key={l.domaine.cle} l={l} signe="+" />
             ))}
             {r.forces.map((f) => (
-              <li key={f}>📊 En match : {f}</li>
+              <li key={f}>En match : {f}</li>
             ))}
           </ul>
           <h4>Points faibles</h4>
           <ul className="rapport-liste">
             {faiblesses.map((l) => (
-              <LigneProfil key={l.domaine.cle} l={l} signe="❌" />
+              <LigneProfil key={l.domaine.cle} l={l} signe="–" />
             ))}
             {r.faiblesses.map((f) => (
-              <li key={f}>📊 En match : {f}</li>
+              <li key={f}>En match : {f}</li>
             ))}
-            {profil.banc.rang > profil.nbEquipes - 8 && <li>❌ Banc peu profond · {rangTexte(profil.banc.rang)}</li>}
+            {profil.banc.rang > profil.nbEquipes - 8 && <li>Banc peu profond · {rangTexte(profil.banc.rang)}</li>}
           </ul>
         </div>
       </div>
       <p style={{ marginBottom: 0 }}>
-        💬 <em>« {r.conseil} »</em>{' '}
+        <em>« {r.conseil} »</em>{' '}
         <span className="sous-titre">
           — {r.analyste}
           {r.fiabilite < 55 ? ' (rapport sommaire : un meilleur analyste en verrait plus)' : ''}

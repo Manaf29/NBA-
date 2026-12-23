@@ -4,7 +4,7 @@ import { joueursDisponibles } from '../moteur/saison';
 import { EXPLICATIONS, LIBELLES, tactiqueAuto, type Rythme, type SystemeAttaque, type SystemeDefense, type Tactique, type Volume3 } from '../moteur/tactiques';
 import { useJeu } from './commun';
 
-const ICONES = { rythme: '⏱️', attaque: '🏀', volume3: '🎯', defense: '🛡️', priseADeux: '👥' } as const;
+const ICONES = { rythme: '', attaque: '', volume3: '', defense: '', priseADeux: '' } as const;
 
 /**
  * Sous le rapport de l'analyste : le conseil tactique de l'assistant contre cet adversaire, et les réglages
@@ -44,7 +44,7 @@ export function TactiqueDuMatch({ advId }: { advId: string }) {
 
   return (
     <div style={{ marginTop: 14, borderTop: '1px solid var(--bord)', paddingTop: 12 }}>
-      <h4 style={{ margin: '0 0 6px' }}>🗣️ Le conseil de ton assistant pour ce match</h4>
+      <h4 style={{ margin: '0 0 6px' }}>Le conseil de ton assistant pour ce match</h4>
       <ul className="rapport-liste">
         {c.raisons.map((r) => (
           <li key={r.reglage}>
@@ -73,7 +73,7 @@ export function TactiqueDuMatch({ advId }: { advId: string }) {
         {message && <span className="sous-titre">{message}</span>}
       </div>
 
-      <h4 style={{ margin: '10px 0 6px' }}>🎛️ Ta tactique pour ce match</h4>
+      <h4 style={{ margin: '10px 0 6px' }}>Ta tactique pour ce match</h4>
       <p className="sous-titre" style={{ marginTop: 0 }}>
         Choisis toi-même. ✓ = ce que conseille ton assistant. La tactique reste en place pour les matchs suivants tant que tu ne la changes pas (cinq et minutes
         dans{' '}

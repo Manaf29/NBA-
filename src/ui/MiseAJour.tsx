@@ -103,7 +103,7 @@ export function MiseAJour() {
   if (e.etape !== 'prete' || ferme) return null;
   return (
     <div className="mise-a-jour">
-      <span>🔄 Nouvelle version du jeu téléchargée. Ta partie est gardée.</span>
+      <span>Nouvelle version du jeu téléchargée. Ta partie est gardée.</span>
       <button className="btn btn-principal" onClick={() => void installer(e.id)}>
         Mettre à jour
       </button>
@@ -122,10 +122,10 @@ export function VersionJeu() {
   const texte: Record<Etat['etape'], string> = {
     inactif: '',
     verification: 'Vérification…',
-    ajour: '✅ Tu as la dernière version.',
+    ajour: 'Tu as la dernière version.',
     telechargement: 'Téléchargement de la nouvelle version…',
-    prete: '🔄 Nouvelle version prête.',
-    erreur: `⚠️ Mise à jour impossible : ${e.etape === 'erreur' ? e.message : ''}`,
+    prete: 'Nouvelle version prête.',
+    erreur: `Mise à jour impossible : ${e.etape === 'erreur' ? e.message : ''}`,
   };
   return (
     <p className="sous-titre" style={{ textAlign: 'center' }}>

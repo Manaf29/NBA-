@@ -275,7 +275,7 @@ function ReglagesPresse() {
     <Carte titre="Qui va en conférence de presse ?">
       <p className="sous-titre">
         Par défaut, c’est toi. Mets ton assistant pour qu’il y aille à ta place, sans conséquence. Pour un gros match précis, tu peux quand même y aller :
-        bouton 🎤 dans « Prochains matchs » du tableau de bord. La conférence de rentrée, c’est toujours toi.
+        bouton dans « Prochains matchs » du tableau de bord. La conférence de rentrée, c’est toujours toi.
       </p>
       <div style={{ display: 'grid', gap: 8 }}>
         {(Object.keys(LIBELLE_CONTEXTE) as ContexteReglable[]).map((k) => (

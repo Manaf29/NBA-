@@ -75,7 +75,7 @@ export function BilanPresaisonVue({
     ['Contres', (e) => v1(e.blk), true],
   ];
   return (
-    <Carte titre={termine ? `📋 ${NOMS[periode].titre}` : `📋 ${NOMS[periode].titre} (après ${b.matchs} match${b.matchs > 1 ? 's' : ''})`}>
+    <Carte titre={termine ? `${NOMS[periode].titre}` : `${NOMS[periode].titre} (après ${b.matchs} match${b.matchs > 1 ? 's' : ''})`}>
       {entete}
       <ul className="liste-simple">
         {b.notes.map((t, i) => (
@@ -84,7 +84,7 @@ export function BilanPresaisonVue({
       </ul>
       {m && (
         <div className="camp-mvp">
-          🏅 <strong>{NOMS[periode].meilleur} :</strong> {nom(m.joueurId)} — {moy(m.pts, m.mj)} pts, {moy(m.reb, m.mj)} rbd, {moy(m.ast, m.mj)} pd
+          <strong>{NOMS[periode].meilleur} :</strong> {nom(m.joueurId)} — {moy(m.pts, m.mj)} pts, {moy(m.reb, m.mj)} rbd, {moy(m.ast, m.mj)} pd
           <span className="sous-titre"> (éval. {v1(evalPresaison(m))})</span>
         </div>
       )}

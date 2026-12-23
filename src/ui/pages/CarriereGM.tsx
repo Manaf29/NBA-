@@ -176,7 +176,7 @@ export function BudgetsCarte() {
 export function DistinctionsCarte() {
   const { ligue } = useJeu();
   const liste = distinctions(ligue);
-  const medaille = (r: number) => (r === 1 ? '🏆' : r === 2 ? '🥈' : r === 3 ? '🥉' : '🎖️');
+  const medaille = (r: number) => (r === 1 ? '1er ·' : `${r}e ·`);
   return (
     <Carte titre="Distinctions">
       {liste.length === 0 ? (

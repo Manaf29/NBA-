@@ -17,7 +17,17 @@ import { Carte, NomJoueur, f1, useJeu } from '../commun';
 import { ReunionRentree } from './Groupe';
 
 function humeur(moral: number) {
-  return moral >= 75 ? '😄' : moral >= 60 ? '🙂' : moral >= 45 ? '😐' : moral >= 32 ? '😠' : '🤬';
+  const [t, c] =
+    moral >= 75
+      ? ['très bon', 'var(--vert)']
+      : moral >= 60
+        ? ['bon', '#a7d98c']
+        : moral >= 45
+          ? ['correct', 'var(--texte-2)']
+          : moral >= 32
+            ? ['moyen', 'var(--jaune)']
+            : ['mauvais', 'var(--rouge)'];
+  return <span style={{ color: c }}>{t}</span>;
 }
 
 function Jauge({ v, seuil }: { v: number; seuil: number }) {
@@ -126,13 +136,13 @@ export function VestiaireVue({ joueurInitial }: { joueurInitial?: string }) {
                 const reel = minutesReelles(ligue, j);
                 const promesse = v.promesses.find((p) => p.joueurId === j.id);
                 const statut = j.demandeTransfert
-                  ? `🚪 Demande son transfert${j.demandeTransfert.raison ? ` (${LIBELLE_RAISON[j.demandeTransfert.raison].court})` : ''}`
+                  ? `Demande son transfert${j.demandeTransfert.raison ? ` (${LIBELLE_RAISON[j.demandeTransfert.raison].court})` : ''}`
                   : promesse
                     ? promesse.type === 'minutes'
-                      ? `🤝 ${promesse.minutes} min promises (jusqu’au ${formaterDate(ligue, promesse.echeance, true)})`
-                      : `🤝 Échange promis (avant le ${formaterDate(ligue, promesse.echeance, true)})`
+                      ? `${promesse.minutes} min promises (jusqu’au ${formaterDate(ligue, promesse.echeance, true)})`
+                      : `Échange promis (avant le ${formaterDate(ligue, promesse.echeance, true)})`
                     : (j.frustration ?? 0) >= SEUIL_ENTRETIEN
-                      ? '✋ Demande à te voir'
+                      ? 'Demande à te voir'
                       : j.gLeague
                         ? `En ${LIGUE_DEV}`
                         : '';

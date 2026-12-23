@@ -87,7 +87,7 @@ export function Histoire() {
                     <tr key={p.saison}>
                       <td className="gauche">{nomSaison(p.saison)}</td>
                       <td className="gauche">
-                        🏆 <NomEquipe id={p.champion} />
+                        <NomEquipe id={p.champion} />
                       </td>
                       <td className="gauche">
                         <NomEquipe id={p.finaliste} court />
@@ -167,7 +167,7 @@ export function Histoire() {
               <ol className="liste-simple">
                 {ligue.scrutinsHof!.at(-1)!.candidats.map((c) => (
                   <li key={c.joueurId}>
-                    {c.elu ? '🏛️ ' : ''}
+                    {c.elu ? '' : ''}
                     <strong>{c.nom}</strong> : {c.pct} % <span className="sous-titre">({c.annee === 1 ? '1re' : `${c.annee}e`} année sur le bulletin)</span>
                   </li>
                 ))}

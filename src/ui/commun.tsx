@@ -161,7 +161,7 @@ export function NomJoueur({ id }: { id: string }) {
   const j = ligue.joueurs[id];
   const bouton = (
     <button
-      className={`btn-lien${j && j.equipeId === ligue.equipeJoueur ? ' mon-joueur' : ''}`}
+      className={`btn-lien lien-nom${j && j.equipeId === ligue.equipeJoueur ? ' mon-joueur' : ''}`}
       onClick={(ev) => {
         ev.stopPropagation();
         aller({ page: 'joueur', id });

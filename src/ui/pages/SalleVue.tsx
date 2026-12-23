@@ -1,6 +1,6 @@
 import { LIGUE } from '../../moteur/marque';
 import { useState } from 'react';
-import { formaterMillions } from '../../moteur/contrats';
+import { formaterMillions, masseSalariale, seuilsCap, taxeDeLuxe } from '../../moteur/contrats';
 import { finances } from '../../moteur/proprio';
 import { hacher } from '../../moteur/rng';
 import {
@@ -10,6 +10,7 @@ import {
   annulerProjet,
   avisProprio,
   billetterieSaison,
+  prixMoyen,
   changerPrix,
   chanceDemenagement,
   coutNouvelleSalle,
@@ -30,7 +31,10 @@ import {
   type PolitiquePrix,
   type ProjetSalle,
 } from '../../moteur/salles';
-import { equipeParId, nomSaison } from '../../moteur/saison';
+import { effectif, equipeParId, nomSaison } from '../../moteur/saison';
+import { LIBELLE_PERSONNALITE, libelleObjectif } from '../../moteur/proprio';
+import { Avatar } from '../commun';
+import { Jauge, Ligne, Panneau } from '../panneau';
 import { Carte, Logo, nomComplet, useJeu } from '../commun';
 import { PhotoSalle } from '../PhotoSalle';
 
@@ -88,109 +92,96 @@ export function SalleVue({ id: idInitial }: { id?: string }) {
         )}
       </div>
 
-      <div className="salle-hero">
-        <PhotoSalle wiki={s.wiki} nom={s.nom} couleurs={equipe.couleurs} hauteur={260} />
-        <div className="salle-hero-texte">
-          <Logo equipe={equipe} taille={46} />
-          <div>
-            <h1 style={{ margin: 0 }}>{s.nom}</h1>
-            <div className="sous-titre" style={{ color: '#e8ecf5' }}>
-              {s.ville} · domicile des {nomComplet(equipe)} · ouverte en {s.ouverture}
-            </div>
-          </div>
-        </div>
-      </div>
+      {chezMoi && <ClubResume />}
 
-      <div className="deux-colonnes">
-        <Carte titre="La salle">
-          <div className="stat-cle">
-            <div>
-              <strong>{nb(s.capacite)}</strong>
-              <span>Places</span>
-            </div>
-            <div>
-              <strong>{'★'.repeat(s.standing)}</strong>
-              <span>{LIBELLE_STANDING[s.standing]}</span>
-            </div>
-            <div>
-              <strong>{ligue.saison - s.ouverture} ans</strong>
-              <span>Âge</span>
-            </div>
-            <div>
-              <strong>{s.naming ? formaterMillions(s.naming * 1e6) : '–'}</strong>
-              <span>Droits de nom / an</span>
+      {!chezMoi && (
+        <>
+          <div className="salle-hero">
+            <PhotoSalle wiki={s.wiki} nom={s.nom} couleurs={equipe.couleurs} hauteur={260} />
+            <div className="salle-hero-texte">
+              <Logo equipe={equipe} taille={46} />
+              <div>
+                <h1 style={{ margin: 0 }}>{s.nom}</h1>
+                <div className="sous-titre" style={{ color: '#e8ecf5' }}>
+                  {s.ville} · domicile des {nomComplet(equipe)} · ouverte en {s.ouverture}
+                </div>
+              </div>
             </div>
           </div>
-          <div className="sous-titre">État général : {s.etat}/100</div>
-          <div className="jauge-avis">
-            <div style={{ width: `${s.etat}%`, background: s.etat >= 70 ? 'var(--vert)' : s.etat >= 45 ? 'var(--accent)' : 'var(--rouge)' }} />
-          </div>
-          <p className="sous-titre">
-            Le confort (loges, écrans, sièges) et l’état de la salle attirent le public et font monter le prix moyen payé. Une vieille salle coûte plus cher à
-            entretenir.
-          </p>
-        </Carte>
 
-        <Carte titre={`Affluence ${nomSaison(ligue.saison)}`}>
-          <div className="stat-cle">
-            <div>
-              <strong>{c?.matchs ?? 0}</strong>
-              <span>Matchs à domicile</span>
-            </div>
-            <div>
-              <strong>{c && c.matchs ? nb(c.spectateurs / c.matchs) : '–'}</strong>
-              <span>Spectateurs / match</span>
-            </div>
-            <div>
-              <strong>{pc(b.remplissage)}</strong>
-              <span>Remplissage{c?.matchs ? '' : ' (prévu)'}</span>
-            </div>
-            <div>
-              <strong>{c?.complets ?? 0}</strong>
-              <span>Guichets fermés</span>
-            </div>
+          <div className="deux-colonnes">
+            <Carte titre="La salle">
+              <div className="stat-cle">
+                <div>
+                  <strong>{nb(s.capacite)}</strong>
+                  <span>Places</span>
+                </div>
+                <div>
+                  <strong>{'★'.repeat(s.standing)}</strong>
+                  <span>{LIBELLE_STANDING[s.standing]}</span>
+                </div>
+                <div>
+                  <strong>{ligue.saison - s.ouverture} ans</strong>
+                  <span>Âge</span>
+                </div>
+                <div>
+                  <strong>{s.naming ? formaterMillions(s.naming * 1e6) : '–'}</strong>
+                  <span>Droits de nom / an</span>
+                </div>
+              </div>
+              <div className="sous-titre">État général : {s.etat}/100</div>
+              <div className="jauge-avis">
+                <div style={{ width: `${s.etat}%`, background: s.etat >= 70 ? 'var(--vert)' : s.etat >= 45 ? 'var(--accent)' : 'var(--rouge)' }} />
+              </div>
+              <p className="sous-titre">
+                Le confort (loges, écrans, sièges) et l’état de la salle attirent le public et font monter le prix moyen payé. Une vieille salle coûte plus cher
+                à entretenir.
+              </p>
+            </Carte>
+
+            <Carte titre={`Affluence ${nomSaison(ligue.saison)}`}>
+              <div className="stat-cle">
+                <div>
+                  <strong>{c?.matchs ?? 0}</strong>
+                  <span>Matchs à domicile</span>
+                </div>
+                <div>
+                  <strong>{c && c.matchs ? nb(c.spectateurs / c.matchs) : '–'}</strong>
+                  <span>Spectateurs / match</span>
+                </div>
+                <div>
+                  <strong>{pc(b.remplissage)}</strong>
+                  <span>Remplissage{c?.matchs ? '' : ' (prévu)'}</span>
+                </div>
+                <div>
+                  <strong>{c?.complets ?? 0}</strong>
+                  <span>Guichets fermés</span>
+                </div>
+              </div>
+              <div className="jauge-avis">
+                <div
+                  style={{
+                    width: `${Math.round(b.remplissage * 100)}%`,
+                    background: b.remplissage >= 0.95 ? 'var(--vert)' : b.remplissage >= 0.85 ? 'var(--accent)' : 'var(--rouge)',
+                  }}
+                />
+              </div>
+              <div className="sous-titre">
+                Billetterie encaissée : <strong>{formaterMillions(b.encaisse)}</strong> · prévue sur la saison : <strong>{formaterMillions(b.prevue)}</strong>
+              </div>
+              <p className="sous-titre">
+                Le public vient quand l’équipe gagne, quand il y a des stars, et si les billets ne sont pas trop chers. Les playoffs remplissent tout.
+              </p>
+            </Carte>
           </div>
-          <div className="jauge-avis">
-            <div
-              style={{
-                width: `${Math.round(b.remplissage * 100)}%`,
-                background: b.remplissage >= 0.95 ? 'var(--vert)' : b.remplissage >= 0.85 ? 'var(--accent)' : 'var(--rouge)',
-              }}
-            />
-          </div>
-          <div className="sous-titre">
-            Billetterie encaissée : <strong>{formaterMillions(b.encaisse)}</strong> · prévue sur la saison : <strong>{formaterMillions(b.prevue)}</strong>
-          </div>
-          <p className="sous-titre">
-            Le public vient quand l’équipe gagne, quand il y a des stars, et si les billets ne sont pas trop chers. Les playoffs remplissent tout.
-          </p>
-        </Carte>
-      </div>
+        </>
+      )}
 
       {chezMoi && <DroitsDeNom />}
 
-      {chezMoi && (
-        <Carte titre="Prix des billets">
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {(Object.keys(LIBELLE_PRIX) as PolitiquePrix[]).map((p) => (
-              <button
-                key={p}
-                className={`btn ${s.prix === p ? 'btn-principal' : ''}`}
-                onClick={async () => {
-                  changerPrix(ligue, p);
-                  await actualiser();
-                }}
-              >
-                {LIBELLE_PRIX[p].nom}
-              </button>
-            ))}
-          </div>
-          <p className="sous-titre">{LIBELLE_PRIX[s.prix].effet} Ton directeur marketing peut te conseiller (Staff → clique sur lui → « Faire le point »).</p>
-        </Carte>
-      )}
-
       {chezMoi && <FinancesClub />}
 
+      <div id="projets-salle" />
       {chezMoi && <Projets onResultat={resultat} message={message} />}
 
       {(ligue.salles?.projets ?? []).filter((p) => p.equipeId === id).length > 0 && (
@@ -373,16 +364,16 @@ function Projets({
           </p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
             <button className={`btn ${mode === 'renovation' ? 'btn-principal' : ''}`} onClick={() => setMode(mode === 'renovation' ? null : 'renovation')}>
-              🔧 Rénover
+              Rénover
             </button>
             <button className={`btn ${mode === 'nouvelle' ? 'btn-principal' : ''}`} onClick={() => setMode(mode === 'nouvelle' ? null : 'nouvelle')}>
-              🏗️ Nouvelle salle
+              Nouvelle salle
             </button>
             <button
               className={`btn ${mode === 'demenagement' ? 'btn-principal' : ''}`}
               onClick={() => setMode(mode === 'demenagement' ? null : 'demenagement')}
             >
-              🚚 Déménager la franchise
+              Déménager la franchise
             </button>
           </div>
 
@@ -398,7 +389,7 @@ function Projets({
                       {lourde ? 'Loges, écrans, sièges : état à 100 et un cran de confort en plus.' : 'Peinture, sièges, sono : +40 d’état.'} Travaux pendant
                       l’été.
                     </div>
-                    <div className="sous-titre">Avis du proprio : {avis.accord ? '👍 favorable' : '👎 réticent'}</div>
+                    <div className="sous-titre">Avis du proprio : {avis.accord ? 'favorable' : 'réticent'}</div>
                     <button className="btn btn-principal" onClick={() => onResultat(lancerRenovation(ligue, lourde))}>
                       Proposer au proprio
                     </button>
@@ -459,7 +450,7 @@ function Projets({
                 <div className="sous-titre">
                   Chantier : 3 saisons. Remboursement pour le club : {formaterMillions((cout * (1 - partPublique) * 0.5) / 30)} par an.
                 </div>
-                <div className="sous-titre">Avis du proprio : {avisNouvelle.accord ? '👍 favorable' : '👎 réticent'}</div>
+                <div className="sous-titre">Avis du proprio : {avisNouvelle.accord ? 'favorable' : 'réticent'}</div>
                 {partPublique > 0 && (
                   <div className="sous-titre">
                     Sondage auprès des habitants : {pc(soutien)} de oui {soutien >= 0.55 ? '(ça devrait passer)' : soutien >= 0.47 ? '(serré)' : '(mal parti)'}
@@ -703,5 +694,165 @@ function DroitsDeNom() {
       )}
       {!s.hommage && legendes.length > 0 && <HommageLegende legendes={legendes} possible={renommagePossible(ligue)} />}
     </Carte>
+  );
+}
+
+/** Club « Salle et finances » façon maquette : masse salariale, salle, revenus et propriétaire d'un coup d'œil. */
+function ClubResume() {
+  const { ligue, actualiser, aller } = useJeu();
+  const moi = ligue.equipeJoueur;
+  const equipe = equipeParId(ligue, moi);
+  const s = salleDe(ligue, moi);
+  const b = billetterieSaison(ligue, moi);
+  const c = s.courante.saison === ligue.saison ? s.courante : null;
+  const f = finances(ligue, 0, 0);
+  const joueurs = effectif(ligue, moi);
+  const masse = masseSalariale(joueurs);
+  const seuils = seuilsCap(ligue.saison);
+  const max = seuils.apron2 * 1.08;
+  const pos = (x: number) => `${Math.min(100, (x / max) * 100)}%`;
+  const finissent = joueurs.filter((j) => j.contrat && j.contrat.annees <= 1).length;
+  const margeTaxe = seuils.taxe - masse;
+  const p = ligue.proprio;
+  const parMatch = c?.matchs ? c.recette / c.matchs : b.prevue / 41;
+  const spectateurs = c?.matchs ? c.spectateurs / c.matchs : b.remplissage * s.capacite;
+  const etat: [string, string] =
+    s.etat >= 80 ? ['Très bon', 'var(--vert)'] : s.etat >= 60 ? ['Bon', 'var(--vert)'] : s.etat >= 40 ? ['Moyen', 'var(--jaune)'] : ['Mauvais', 'var(--rouge)'];
+  const revenus: [string, number][] = [
+    ['Billetterie', f.billetterie],
+    ['Droits TV (part de la ligue)', f.tv],
+    ['Sponsors et naming', f.sponsors],
+    ['Boutique et maillots', f.boutique],
+  ];
+  if (f.primePlayoffs) revenus.push(['Prime playoffs', f.primePlayoffs]);
+  return (
+    <div className="club-grille">
+      <Panneau
+        titre={`Masse salariale ${nomSaison(ligue.saison)}`}
+        droite={<span className="club-masse">{formaterMillions(masse)}</span>}
+        classe="club-masse-pn"
+      >
+        <div className="club-barre">
+          <div className="club-barre-fond" />
+          <div className="club-barre-rempli" style={{ width: pos(masse) }} />
+          <i style={{ left: pos(seuils.cap), background: '#c5ccd6' }} />
+          <small style={{ left: pos(seuils.cap), top: -18, color: '#c5ccd6' }}>Plafond {(seuils.cap / 1e6).toFixed(1).replace('.', ',')}</small>
+          <i style={{ left: pos(seuils.taxe), background: 'var(--jaune)' }} />
+          <small style={{ left: pos(seuils.taxe), top: -18, color: 'var(--jaune)' }}>Taxe {(seuils.taxe / 1e6).toFixed(1).replace('.', ',')}</small>
+          <i style={{ left: pos(seuils.apron1), background: 'var(--rouge)' }} />
+          <small style={{ left: pos(seuils.apron1), top: 32, color: 'var(--rouge)' }}>1er tablier {(seuils.apron1 / 1e6).toFixed(1).replace('.', ',')}</small>
+        </div>
+        <div className="club-mini">
+          <div>
+            <span>Marge sous la taxe</span>
+            <b style={{ color: margeTaxe < 0 ? 'var(--rouge)' : margeTaxe < 10e6 ? 'var(--jaune)' : 'var(--vert)' }}>{formaterMillions(margeTaxe)}</b>
+          </div>
+          <div>
+            <span>{masse > seuils.cap ? 'Au-dessus du plafond' : 'Place sous le plafond'}</span>
+            <b>{formaterMillions(Math.abs(seuils.cap - masse))}</b>
+          </div>
+          <div>
+            <span>Taxe à payer</span>
+            <b style={{ color: taxeDeLuxe(masse, ligue.saison) > 0 ? 'var(--rouge)' : undefined }}>{formaterMillions(taxeDeLuxe(masse, ligue.saison))}</b>
+          </div>
+          <div>
+            <span>Contrats qui finissent</span>
+            <b>{finissent}</b>
+          </div>
+        </div>
+      </Panneau>
+
+      <section className="pn pn-plein club-salle">
+        <div className="club-salle-photo">
+          <PhotoSalle wiki={s.wiki} nom={s.nom} couleurs={equipe.couleurs} hauteur={150} />
+          <div className="club-salle-nom">
+            <div>{s.nom}</div>
+            <small>
+              {s.ville} · {nb(s.capacite)} places
+            </small>
+          </div>
+        </div>
+        <div style={{ padding: '10px 22px', display: 'flex', flexDirection: 'column' }}>
+          <Ligne l="Affluence moyenne">
+            {nb(spectateurs)} ({pc(b.remplissage)})
+          </Ligne>
+          <Ligne l="Prix moyen du billet">{nb(prixMoyen(ligue, s))} $</Ligne>
+          <Ligne l="Recette par match">{formaterMillions(parMatch)}</Ligne>
+          <Ligne l="État de la salle" couleur={etat[1]}>
+            {etat[0]}
+          </Ligne>
+          <Ligne l="Ouverte en">
+            {s.ouverture} · {LIBELLE_STANDING[s.standing]}
+          </Ligne>
+        </div>
+        <div style={{ padding: '0 22px 22px', marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="sous-titre" style={{ fontSize: 12 }}>
+            Prix des billets
+          </div>
+          <div className="club-prix">
+            {(Object.keys(LIBELLE_PRIX) as PolitiquePrix[]).map((x) => (
+              <button
+                key={x}
+                className={s.prix === x ? 'actif' : ''}
+                title={LIBELLE_PRIX[x].effet}
+                onClick={async () => {
+                  changerPrix(ligue, x);
+                  await actualiser();
+                }}
+              >
+                {x === 'bas' ? 'Bas' : x === 'normal' ? 'Marché' : 'Élevé'}
+              </button>
+            ))}
+          </div>
+          <button className="btn moi-bouton" onClick={() => document.getElementById('projets-salle')?.scrollIntoView({ behavior: 'smooth' })}>
+            Projets de la salle
+          </button>
+        </div>
+      </section>
+
+      <Panneau titre="Revenus de la saison">
+        <div className="pn-serre">
+          {revenus.map(([n, v]) => (
+            <Ligne key={n} l={<span style={{ color: 'var(--texte)' }}>{n}</span>}>
+              {formaterMillions(v)}
+            </Ligne>
+          ))}
+        </div>
+        <div className="club-total">
+          <span>Total</span>
+          <b>{formaterMillions(f.revenus)}</b>
+        </div>
+        <div className="sous-titre" style={{ fontSize: 12 }}>
+          Résultat prévu après salaires et dépenses : <b style={{ color: f.resultat >= 0 ? 'var(--vert)' : 'var(--rouge)' }}>{formaterMillions(f.resultat)}</b>
+        </div>
+      </Panneau>
+
+      {p ? (
+        <Panneau titre="Le propriétaire">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <Avatar nom={p.nom} taille={44} />
+            <div>
+              <div style={{ fontWeight: 600, fontSize: 14 }}>{p.nom}</div>
+              <div className="sous-titre" style={{ fontSize: 12 }}>
+                {LIBELLE_PERSONNALITE[p.personnalite].nom}
+              </div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span className="sous-titre">Confiance</span>
+              <b style={{ color: p.confiance >= 45 ? 'var(--vert)' : p.confiance >= 25 ? 'var(--jaune)' : 'var(--rouge)' }}>{p.confiance} / 100</b>
+            </div>
+            <Jauge pct={p.confiance} couleur={p.confiance >= 45 ? 'var(--vert)' : p.confiance >= 25 ? 'var(--jaune)' : 'var(--rouge)'} />
+          </div>
+          <div style={{ fontSize: 13, lineHeight: 1.5, color: '#c5ccd6' }}>« Objectif de la saison : {libelleObjectif(p).toLowerCase()}. »</div>
+          <button className="btn-lien moi-lien" style={{ marginTop: 'auto' }} onClick={() => aller({ page: 'proprio' })}>
+            Demander un rendez-vous →
+          </button>
+        </Panneau>
+      ) : (
+        <span />
+      )}
+    </div>
   );
 }

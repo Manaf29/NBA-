@@ -31,7 +31,11 @@ export function Fourchette({ centre, largeur }: { centre: number; largeur: numbe
 export function Buzz({ valeur }: { valeur: number }) {
   return (
     <span title={`Cote médiatique : ${valeur}/100 · ${niveauBuzz(valeur)}`} style={{ whiteSpace: 'nowrap' }}>
-      {valeur >= 80 ? '🔥🔥🔥' : valeur >= 55 ? '🔥🔥' : valeur >= 30 ? '🔥' : <span className="sous-titre">·</span>}
+      {valeur >= 30 ? (
+        <span style={{ color: 'var(--accent)', letterSpacing: 1 }}>{valeur >= 80 ? '●●●' : valeur >= 55 ? '●●' : '●'}</span>
+      ) : (
+        <span className="sous-titre">·</span>
+      )}
     </span>
   );
 }
@@ -41,7 +45,7 @@ export function NomProspect({ p, c }: { p: Prospect; c?: ClasseDraft }) {
   const [ouvert, setOuvert] = useState(false);
   return (
     <>
-      <button className="btn-lien" style={{ fontWeight: 700 }} onClick={() => setOuvert(true)}>
+      <button className="btn-lien lien-nom" style={{ fontWeight: 700 }} onClick={() => setOuvert(true)}>
         {p.joueur.nom}
       </button>
       {ouvert && <FicheProspect p={p} c={c} onFermer={() => setOuvert(false)} />}
@@ -71,7 +75,7 @@ export function FicheProspect({ p, c, onFermer }: { p: Prospect; c?: ClasseDraft
             background: 'linear-gradient(135deg, #1d2b4f 0%, #33467a 60%, #c8102e99 100%)',
           }}
         >
-          <div className="mag-rubrique">🎓 Prospect · draft {ligue.saison}</div>
+          <div className="mag-rubrique">Prospect · draft {ligue.saison}</div>
           <h2 style={{ margin: '4px 0' }}>{j.nom}</h2>
           <div style={{ opacity: 0.85 }}>
             {j.poste} · {j.age} ans · {(j.taille / 100).toFixed(2).replace('.', ',')} m · {nomPays(j.pays ?? 'US')} · {ORIGINE[p.origine]} · {j.formation}

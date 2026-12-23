@@ -71,7 +71,11 @@ export function Transactions() {
                     {ligue.joueurs[t.joueurId] ? <NomJoueur id={t.joueurId} /> : <strong>{t.nom}</strong>}
                     <span className="sous-titre"> — {t.texte}</span>
                   </span>
-                  {t.salaire ? <span className="sous-titre">{formaterMillions(t.salaire)} × {t.annees} an{(t.annees ?? 1) > 1 ? 's' : ''}</span> : null}
+                  {t.salaire ? (
+                    <span className="sous-titre">
+                      {formaterMillions(t.salaire)} × {t.annees} an{(t.annees ?? 1) > 1 ? 's' : ''}
+                    </span>
+                  ) : null}
                 </div>
               ),
             )}
@@ -110,10 +114,14 @@ function CarteEchange({ t }: { t: Transaction }) {
     const eq = ligue.equipes.find((x) => x.id === equipe);
     return (
       <div className="echange-cote" style={{ borderTopColor: eq?.couleurs[0] }}>
-        <div className="trade-equipe">{eq && <Logo equipe={eq} taille={26} />} <NomEquipe id={equipe} court /> <span className="sous-titre">reçoivent</span></div>
+        <div className="trade-equipe">
+          {eq && <Logo equipe={eq} taille={26} />} <NomEquipe id={equipe} court /> <span className="sous-titre">reçoivent</span>
+        </div>
         <ul>
           {recoit.length ? (
-            recoit.map((x) => <li key={x.nom}>{x.id && ligue.joueurs[x.id] ? <NomJoueur id={x.id} /> : x.id ? <strong>{x.nom}</strong> : <span>🎟️ {x.nom}</span>}</li>)
+            recoit.map((x) => (
+              <li key={x.nom}>{x.id && ligue.joueurs[x.id] ? <NomJoueur id={x.id} /> : x.id ? <strong>{x.nom}</strong> : <span>{x.nom}</span>}</li>
+            ))
           ) : (
             <li className="sous-titre">rien</li>
           )}

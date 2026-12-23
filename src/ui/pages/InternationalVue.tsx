@@ -14,7 +14,14 @@ import {
   type Competition,
   type EquipeTournoi,
   type Tournoi,
+  NATIONS_LISTE,
+  basculerProtection,
+  estProtege,
+  hote,
+  mesAppelables,
 } from '../../moteur/international';
+import { dateDuJour } from '../../moteur/saison';
+import { Panneau } from '../panneau';
 import { Carte, NomEquipe, NomJoueur, useJeu } from '../commun';
 import { SelectionVue } from './SelectionVue';
 
@@ -125,9 +132,7 @@ function Resultats({ t }: { t: Tournoi }) {
   const e = t.equipes.find((x) => x.pays === pays);
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <Carte
-        titre={`${INFOS_COMPETITION[t.comp].emoji} ${INFOS_COMPETITION[t.comp].nom} ${t.annee} · ${[t.hote, ...(t.coHotes ?? [])].map((c) => `${drapeau(c)} ${nation(c)?.nom}`).join(', ')}`}
-      >
+      <Carte titre={`${INFOS_COMPETITION[t.comp].nom} ${t.annee} · ${[t.hote, ...(t.coHotes ?? [])].map((c) => `${drapeau(c)} ${nation(c)?.nom}`).join(', ')}`}>
         <div className="stat-cle">
           {[0, 1, 2].map((i) => (
             <div key={i}>
@@ -201,7 +206,7 @@ function Avenir({ t }: { t: Tournoi }) {
   const mes = t.equipes.flatMap((e) => e.joueurs.filter((s) => s.id && ligue.joueurs[s.id]?.equipeId === ligue.equipeJoueur).map((s) => ({ s, e })));
   const hotes = [t.hote, ...(t.coHotes ?? [])].map((c) => `${drapeau(c)} ${nation(c)?.nom}`).join(', ');
   return (
-    <Carte titre={`${INFOS_COMPETITION[t.comp].emoji} ${INFOS_COMPETITION[t.comp].nom} ${t.annee} · ${hotes}`}>
+    <Carte titre={`${INFOS_COMPETITION[t.comp].nom} ${t.annee} · ${hotes}`}>
       <p className="sous-titre">
         {t.equipes.length} sélections qualifiées. La « force » tient compte des notes, de la fatigue des playoffs, du moral, de la cohésion et de l’habitude du
         jeu international.
@@ -258,6 +263,7 @@ export function InternationalVue() {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
+      <InternationalResume />
       <SelectionVue tournois={ete} />
       <Carte titre="Compétitions internationales">
         <p className="sous-titre">
@@ -330,9 +336,7 @@ export function InternationalVue() {
                 {[...tournois].reverse().map((t) => (
                   <tr key={cleT(t)}>
                     <td className="gauche">{t.annee}</td>
-                    <td className="gauche">
-                      {INFOS_COMPETITION[t.comp].emoji} {INFOS_COMPETITION[t.comp].nom}
-                    </td>
+                    <td className="gauche">{INFOS_COMPETITION[t.comp].nom}</td>
                     <td className="gauche">
                       <Pays code={t.classement[0]} gras />
                     </td>
@@ -358,5 +362,173 @@ export function InternationalVue() {
 
       {affiche && <Resultats key={cleT(affiche)} t={affiche} />}
     </div>
+  );
+}
+
+const DRAPEAU_COULEUR: Record<string, string> = {
+  US: '#2C3E73',
+  DE: '#3A3A3A',
+  RS: '#A3283A',
+  FR: '#1F4FA0',
+  CA: '#C8202F',
+  SI: '#1F5FAD',
+  AU: '#1E3A6B',
+  ES: '#B5242B',
+  GR: '#2B5DAA',
+  LT: '#2E7D46',
+  AR: '#5DA9DD',
+  IT: '#2E7D46',
+  TR: '#C8202F',
+  JP: '#B0283A',
+  BR: '#2E7D46',
+  NG: '#2E7D46',
+};
+const couleurPays = (c: string) => DRAPEAU_COULEUR[c] ?? '#3A4553';
+
+function CodePays({ code, taille = 'normal' }: { code: string; taille?: 'normal' | 'petit' }) {
+  return (
+    <span className={`int-code ${taille}`} style={{ background: couleurPays(code) }}>
+      {code}
+    </span>
+  );
+}
+
+/** International façon maquette : prochaine compétition, mes joueurs appelés (refus possible), classement des nations. */
+function InternationalResume() {
+  const { ligue, actualiser, aller } = useJeu();
+  // Prochain été avec une compétition activée.
+  let annee = ligue.saison;
+  let comps = competitionsDeLAnnee(annee).filter((c) => competitionActive(ligue, c));
+  for (let k = 0; k < 4 && comps.length === 0; k++) {
+    annee++;
+    comps = competitionsDeLAnnee(annee).filter((c) => competitionActive(ligue, c));
+  }
+  const comp = comps[0];
+  const deja = (ligue.international?.tournois ?? []).find((t) => t.annee === annee && t.comp === comp);
+  const pays = comp ? (deja?.hote ?? hote(ligue, comp, annee)) : null;
+  const aujourdhui = dateDuJour(ligue, ligue.jour);
+  const coupEnvoi = new Date(annee, 6, 1);
+  const jours = Math.max(0, Math.round((coupEnvoi.getTime() - aujourdhui.getTime()) / 86400000));
+  const appeles = mesAppelables(ligue);
+  const nonProteges = appeles.filter((j) => !estProtege(ligue, j.id, annee));
+  const nations = [...NATIONS_LISTE].sort((a, b) => b.force - a.force).slice(0, 10);
+  const mesPays = new Set(appeles.map((j) => j.pays));
+  const risque = (id: string): [string, string] => {
+    const j = ligue.joueurs[id];
+    const st = ligue.stats.saison[id];
+    const min = st?.mj ? st.sec / 60 / st.mj : (j.reference?.min ?? 20);
+    if (j.age >= 33 || min >= 34) return ['élevé', 'var(--rouge)'];
+    if (j.age >= 30 || min >= 28) return ['moyen', 'var(--jaune)'];
+    return ['faible', 'var(--vert)'];
+  };
+  return (
+    <>
+      <section className="pn int-hero">
+        <div className="int-globe" aria-hidden="true">
+          <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+          </svg>
+        </div>
+        <div className="int-hero-texte">
+          <div className="int-sur">Prochaine compétition · été {annee}</div>
+          <div className="int-nom">{comp ? INFOS_COMPETITION[comp].nom : 'Aucune compétition prévue'}</div>
+          {comp && pays && (
+            <div className="int-lieu">
+              {nation(pays)?.nom ?? pays}
+              {comps.length > 1 &&
+                ` · et ${comps.length - 1} autre${comps.length > 2 ? 's' : ''} championnat${comps.length > 2 ? 's' : ''} continental${comps.length > 2 ? 'aux' : ''}`}{' '}
+              · {INFOS_COMPETITION[comp].equipes} nations
+            </div>
+          )}
+        </div>
+        <div className="int-chiffres">
+          <div>
+            <strong>{nonProteges.length}</strong>
+            <small>
+              de mes joueurs
+              <br />
+              appelables
+            </small>
+          </div>
+          <div>
+            <strong>{jours}</strong>
+            <small>
+              jours avant
+              <br />
+              l’été
+            </small>
+          </div>
+        </div>
+      </section>
+      <div className="int-grille">
+        <Panneau titre="Mes joueurs appelés" droite="Tu peux refuser pour protéger un joueur" plein>
+          {appeles.length === 0 && (
+            <div className="vide" style={{ padding: '10px 20px 18px' }}>
+              Aucun de tes joueurs n’est dans les 12 meilleurs de son pays.
+            </div>
+          )}
+          {appeles.map((j) => {
+            const [r, rc] = risque(j.id);
+            const protege = estProtege(ligue, j.id, annee);
+            const rang = Object.values(ligue.joueurs)
+              .filter((x) => x.pays === j.pays && x.general >= 60)
+              .sort((a, b) => b.general - a.general)
+              .findIndex((x) => x.id === j.id);
+            return (
+              <div key={j.id} className={`int-appele${protege ? ' protege' : ''}`}>
+                <CodePays code={j.pays!} />
+                <div>
+                  <button className="btn-lien" style={{ color: 'inherit', fontWeight: 600, fontSize: 14 }} onClick={() => aller({ page: 'joueur', id: j.id })}>
+                    {j.nom}
+                  </button>
+                  <small>
+                    {nation(j.pays!)?.nom ?? j.pays} ·{' '}
+                    {protege ? 'Reste au club' : rang === 0 ? 'Leader de la sélection' : rang < 5 ? 'Titulaire' : 'Remplaçant'}
+                  </small>
+                </div>
+                <span style={{ color: rc, fontSize: 12 }}>Fatigue : {r}</span>
+                <button
+                  className="btn"
+                  onClick={async () => {
+                    basculerProtection(ligue, j.id, annee);
+                    await actualiser();
+                  }}
+                >
+                  {protege ? 'Laisser partir' : 'Refuser'}
+                </button>
+              </div>
+            );
+          })}
+        </Panneau>
+        <Panneau titre="Classement des nations" droite="Force des sélections" plein>
+          <table className="pn-table">
+            <thead>
+              <tr>
+                <th className="gauche">#</th>
+                <th className="gauche">Nation</th>
+                <th>Points</th>
+              </tr>
+            </thead>
+            <tbody>
+              {nations.map((n, i) => (
+                <tr key={n.code} className={mesPays.has(n.code) ? 'moi' : undefined}>
+                  <td className="gauche sous-titre" style={{ width: 28 }}>
+                    {i + 1}
+                  </td>
+                  <td className="gauche">
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontWeight: i < 3 ? 600 : 400 }}>
+                      <CodePays code={n.code} taille="petit" />
+                      {n.nom}
+                    </span>
+                  </td>
+                  <td style={{ color: '#c5ccd6' }}>{Math.round(n.force * 10)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Panneau>
+      </div>
+    </>
   );
 }

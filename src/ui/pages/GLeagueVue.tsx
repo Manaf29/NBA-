@@ -88,7 +88,7 @@ export function GLeagueVue() {
               </ul>
               {e.champion && (
                 <p>
-                  🏆 Champion : <strong>{nomAffilie(ligue, e.champion)}</strong>
+                  Champion : <strong>{nomAffilie(ligue, e.champion)}</strong>
                 </p>
               )}
             </Carte>

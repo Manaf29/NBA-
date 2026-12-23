@@ -87,7 +87,7 @@ export function ExpansionSiege() {
         {p.etape === 'refusee' && <p style={{ color: 'var(--rouge)' }}>Le Board a rejeté l’expansion. Un nouveau vote aura lieu la saison prochaine.</p>}
         {p.etape === 'approuvee' && (
           <p style={{ color: 'var(--vert)' }}>
-            ✅ Expansion approuvée
+            Expansion approuvée
             {p.vote ? ` (${p.vote.pour} voix pour, ${p.vote.contre} contre)` : ''}. Les deux franchises arrivent à l’été : protections et draft d’expansion
             avant la free agency.
             {ligue.expansion?.active && (
@@ -104,7 +104,7 @@ export function ExpansionSiege() {
       {p.groupes.length > 0 && (
         <div className="grille">
           {(['SEA', 'LVG'] as VilleExpansion[]).map((ville) => (
-            <Carte key={ville} titre={`${ville === 'SEA' ? '🌲' : '🎰'} ${VILLES_EXPANSION[ville]} : les groupes candidats`}>
+            <Carte key={ville} titre={`${ville === 'SEA' ? '' : ''} ${VILLES_EXPANSION[ville]} : les groupes candidats`}>
               {p.groupes
                 .filter((g) => g.ville === ville)
                 .map((g) => {
@@ -113,19 +113,19 @@ export function ExpansionSiege() {
                     <div key={g.id} className={`groupe-expansion ${choisi ? 'choisi' : ''}`}>
                       <div>
                         <strong>
-                          {choisi ? '✅ ' : ''}
+                          {choisi ? '' : ''}
                           {g.nom}
                         </strong>{' '}
                         <span className="sous-titre">mené par {g.meneur}</span>
                       </div>
                       <div className="sous-titre">{g.profil}</div>
                       <div className="stats-ligne" style={{ marginTop: 4 }}>
-                        <span>💰 {g.fortune.toFixed(1).replace('.', ',')} G$</span>
-                        <span style={{ color: couleur(g.solidite) }}>🏦 Solidité {g.solidite}</span>
-                        <span style={{ color: couleur(g.local) }}>🏠 Ancrage local {g.local}</span>
-                        <span style={{ color: couleur(100 - g.risque) }}>⚠️ Risque d’image {g.risque}</span>
+                        <span>{g.fortune.toFixed(1).replace('.', ',')} G$</span>
+                        <span style={{ color: couleur(g.solidite) }}>Solidité {g.solidite}</span>
+                        <span style={{ color: couleur(g.local) }}>Ancrage local {g.local}</span>
+                        <span style={{ color: couleur(100 - g.risque) }}>Risque d’image {g.risque}</span>
                       </div>
-                      <div className="sous-titre">🏟️ {g.salle}</div>
+                      <div className="sous-titre">{g.salle}</div>
                     </div>
                   );
                 })}
@@ -307,7 +307,7 @@ function Consultations({ li }: { li: LigueInter }) {
             disabled={membres.length < cfg.min}
             onClick={() => agir(() => lancerLigue(ligue, li.id), `${cfg.nom} est lancée !`)}
           >
-            🚀 Lancer la {cfg.nom}
+            Lancer la {cfg.nom}
           </button>
         }
       >
@@ -326,12 +326,12 @@ function Consultations({ li }: { li: LigueInter }) {
                 {c.ville}, {c.pays} · propriétaire : {c.proprio} ({LIBELLE_PERSO_CLUB[c.personnalite].toLowerCase()})
               </div>
               <div className="stats-ligne">
-                <span>🏀 Niveau {Math.round(c.niveau)}</span>
-                <span>⭐ Popularité {Math.round(c.popularite)}</span>
-                <span>💰 Moyens {c.moyens}</span>
+                <span>Niveau {Math.round(c.niveau)}</span>
+                <span>Popularité {Math.round(c.popularite)}</span>
+                <span>Moyens {c.moyens}</span>
                 {!c.nouveau && (
                   <span>
-                    🔗 Fidélité à {cfg.concurrente.replace(/^l’|^la /, '')} {c.fidelite}
+                    Fidélité à {cfg.concurrente.replace(/^l’|^la /, '')} {c.fidelite}
                   </span>
                 )}
               </div>
@@ -339,11 +339,11 @@ function Consultations({ li }: { li: LigueInter }) {
               {c.statut !== 'membre' && c.statut !== 'parti' && (
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <button className="btn" disabled={restantes <= 0} onClick={() => agir(() => rencontrer(ligue, li.id, c.id))}>
-                    🤝 Rencontrer
+                    Rencontrer
                   </button>
                   {(c.statut === 'partant' || c.statut === 'hesitant') && (
                     <button className="btn btn-principal" onClick={() => agir(() => inviter(ligue, li.id, c.id), `${nomClub(li, c.id)} rejoint le projet.`)}>
-                      ✉️ Inviter
+                      Inviter
                     </button>
                   )}
                 </div>
@@ -371,17 +371,17 @@ function LigueActive({ li }: { li: LigueInter }) {
         {dev ? (
           <>
             <div className="siege-indicateur">
-              <div className="sous-titre">🤲 Investissement de la {LIGUE}</div>
+              <div className="sous-titre">Investissement de la {LIGUE}</div>
               <div className="siege-valeur">{membres.length * (li.conditions.investissement ?? 3)} M$</div>
               <div className="sous-titre">par an · {li.conditions.investissement ?? 3} M$ par club</div>
             </div>
             <div className="siege-indicateur">
-              <div className="sous-titre">💰 Revenus des clubs</div>
+              <div className="sous-titre">Revenus des clubs</div>
               <div className="siege-valeur">{Math.round(revenusClubs)} M$</div>
               <div className="sous-titre">par an, billetterie, sponsors et diffusion</div>
             </div>
             <div className="siege-indicateur">
-              <div className="sous-titre">🎓 Académies</div>
+              <div className="sous-titre">Académies</div>
               <div className="siege-valeur">{li.academie?.formes ?? 0}</div>
               <div className="sous-titre">
                 jeunes formés · {li.academie?.reperes ?? 0} repérés par la {LIGUE}
@@ -390,18 +390,18 @@ function LigueActive({ li }: { li: LigueInter }) {
           </>
         ) : (
           <div className="siege-indicateur">
-            <div className="sous-titre">💵 Revenus pour la {LIGUE}</div>
+            <div className="sous-titre">Revenus pour la {LIGUE}</div>
             <div className="siege-valeur">{li.revenus} M$</div>
             <div className="sous-titre">par an · {li.conditions.partage} % des revenus</div>
           </div>
         )}
         <div className="siege-indicateur">
-          <div className="sous-titre">🏀 Clubs</div>
+          <div className="sous-titre">Clubs</div>
           <div className="siege-valeur">{membres.length}</div>
           <div className="sous-titre">{membres.filter((c) => c.permanent).length} places permanentes</div>
         </div>
         <div className="siege-indicateur">
-          <div className="sous-titre">📺 Audience moyenne</div>
+          <div className="sous-titre">Audience moyenne</div>
           <div className="siege-valeur">{audienceInter(li).toFixed(2).replace('.', ',')} M</div>
           <div className="sous-titre">par match, sur le continent</div>
         </div>
@@ -444,10 +444,10 @@ function LigueActive({ li }: { li: LigueInter }) {
               </table>
             </div>
           </Carte>
-          <Carte titre={s.phase === 'terminee' ? '🏆 Final Four' : s.quarts ? '🏀 Quarts de finale' : '🏀 Dernière journée'}>
+          <Carte titre={s.phase === 'terminee' ? 'Final Four' : s.quarts ? 'Quarts de finale' : 'Dernière journée'}>
             {s.champion && (
               <p>
-                🏆 <strong>{nomClub(li, s.champion)}</strong> champion de la {cfg.nom} {s.saison}.
+                <strong>{nomClub(li, s.champion)}</strong> champion de la {cfg.nom} {s.saison}.
               </p>
             )}
             {s.finalFour && (
@@ -550,12 +550,12 @@ export function LiguesInter() {
       <div className="onglets">
         {(['europe', 'afrique'] as IdLigueInter[]).map((id) => (
           <button key={id} className={`btn ${onglet === id ? 'actif' : ''}`} onClick={() => setOnglet(id)}>
-            {CONFIG_INTER[id].icone} {CONFIG_INTER[id].nom}
+            {CONFIG_INTER[id].nom}
           </button>
         ))}
       </div>
       {li.etape === 'projet' && (
-        <Carte titre={`${cfg.icone} ${cfg.nom} : le projet`}>
+        <Carte titre={`${cfg.nom} : le projet`}>
           {onglet === 'europe' ? (
             <p>
               Une ligue européenne de la {LIGUE}, avec les plus grands clubs (Madrid Royal, Istanbul Kadıköy, Le Pirée BC…) et de nouvelles franchises à
@@ -579,7 +579,7 @@ export function LiguesInter() {
               await actualiser();
             }}
           >
-            🚀 Lancer les consultations
+            Lancer les consultations
           </button>
           {msg && <p className="siege-bilan">{msg}</p>}
         </Carte>

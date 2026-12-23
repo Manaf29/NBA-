@@ -101,7 +101,7 @@ export function Echanges({ initiale }: { initiale?: OffreTrade }) {
           </select>
           <span className="badge">{LIBELLE_STATUT[statutEquipe(ligue, partenaire)]}</span>
           <button className="btn" onClick={() => aller({ page: 'joueurs' })}>
-            🔎 Chercher dans tous les joueurs
+            Chercher dans tous les joueurs
           </button>
         </div>
         <p className="sous-titre">
@@ -259,7 +259,7 @@ function BoiteCote(props: {
       })}
       {props.choix.map((c) => (
         <div key={cle(c)} className="trade-ligne">
-          <span>🎟️</span>
+          <span></span>
           <div style={{ flex: 1 }}>{libelleChoix(ligue, c)}</div>
           <button className="btn-lien" title="Retirer" onClick={() => props.retirerChoix(cle(c))}>
             ✕
@@ -325,7 +325,7 @@ function Cote(props: {
                     <input type="checkbox" checked={props.choixPris.includes(k)} onChange={() => props.basculerChoix(k)} />
                   </td>
                   <td className="gauche" colSpan={3}>
-                    🎟️ {libelleChoix(ligue, c)} <span className="sous-titre">(position estimée ~{pos})</span>
+                    {libelleChoix(ligue, c)} <span className="sous-titre">(position estimée ~{pos})</span>
                   </td>
                 </tr>
               );

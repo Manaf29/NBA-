@@ -65,7 +65,7 @@ export function PrevisionsVue({ previsions, complet = true }: { previsions: Prev
       <div className="prev-finale">
         <div className="prev-finaliste gagnant">
           <Logo equipe={equipeParId(ligue, previsions.champion)} taille={64} />
-          <div className="surtitre">🏆 Mon champion</div>
+          <div className="surtitre">Mon champion</div>
           <strong>
             <NomEquipe id={previsions.champion} />
           </strong>

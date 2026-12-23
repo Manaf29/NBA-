@@ -12,7 +12,7 @@ export function ActionsRequises() {
       {liste.map((a) => (
         <div key={a.id} className="action-requise">
           <div>
-            <strong>⚠️ {a.titre}</strong>
+            <strong>{a.titre}</strong>
             <div className="sous-titre">{a.texte} « Continuer » est bloqué tant que ce n’est pas fait.</div>
           </div>
           <div className="ligne-actions">

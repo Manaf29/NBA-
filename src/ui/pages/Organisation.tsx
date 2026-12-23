@@ -56,14 +56,14 @@ export function CalendrierSiege() {
         actions={
           !c.valide && (
             <button className="btn btn-principal" onClick={() => agir(() => validerCalendrier(ligue))}>
-              ✅ Valider le calendrier
+              Valider le calendrier
             </button>
           )
         }
       >
         <p>
           {c.valide ? (
-            <strong style={{ color: 'var(--vert)' }}>✅ Calendrier validé.</strong>
+            <strong style={{ color: 'var(--vert)' }}>Calendrier validé.</strong>
           ) : (
             <>
               <strong>Proposition n°{c.version}</strong> de {dir.nom}, {dir.interim ? 'par intérim' : 'ton directeur du calendrier et des événements'}.
@@ -81,26 +81,26 @@ export function CalendrierSiege() {
         {msg && <p className="siege-bilan">{msg}</p>}
         <div className="siege-indicateurs">
           <div className="siege-indicateur">
-            <div className="sous-titre">🏀 Saison régulière</div>
+            <div className="sous-titre">Saison régulière</div>
             <div className="siege-valeur" style={{ fontSize: 18 }}>
               {formaterDate(ligue, s.premier, true)} → {formaterDate(ligue, s.dernier, true, true)}
             </div>
             <div className="sous-titre">{s.joursDeMatch} jours de match</div>
           </div>
           <div className="siege-indicateur">
-            <div className="sous-titre">😮‍💨 Back-to-backs par équipe</div>
+            <div className="sous-titre">Back-to-backs par équipe</div>
             <div className="siege-valeur">{f1(moy('b2b'))}</div>
             <div className="sous-titre">
               le plus chargé : <NomEquipe id={pire.id} court lien={false} /> ({pire.b2b})
             </div>
           </div>
           <div className="siege-indicateur">
-            <div className="sous-titre">🧳 4 matchs en 5 soirs</div>
+            <div className="sous-titre">4 matchs en 5 soirs</div>
             <div className="siege-valeur">{f1(moy('quatreEnCinq'))}</div>
             <div className="sous-titre">par équipe en moyenne</div>
           </div>
           <div className="siege-indicateur">
-            <div className="sous-titre">✈️ Plus long déplacement</div>
+            <div className="sous-titre">Plus long déplacement</div>
             <div className="siege-valeur">{f1(moy('deplacement'))}</div>
             <div className="sous-titre">matchs d’affilée à l’extérieur (moyenne)</div>
           </div>
@@ -199,7 +199,7 @@ export function CalendrierSiege() {
                     <td className="gauche">{formaterDate(ligue, m.jour, true)}</td>
                     <td className="gauche">
                       {domicile ? 'vs' : '@'} <NomEquipe id={domicile ? m.exterieur : m.domicile} court />
-                      {m.lieu && <span className="badge"> 🌍 {m.lieu}</span>}
+                      {m.lieu && <span className="badge"> {m.lieu}</span>}
                     </td>
                     <td>{b2b && <span className="badge gris">back-to-back</span>}</td>
                     <td>
@@ -282,7 +282,7 @@ export function MatchsEtranger() {
               const r = ligue.resultats[m.matchId];
               return (
                 <li key={m.matchId}>
-                  🌍 <strong>{m.ville}</strong>, {formaterDate(ligue, m.jour, false, true)} : <NomEquipe id={m.ext} court /> @ <NomEquipe id={m.dom} court />
+                  <strong>{m.ville}</strong>, {formaterDate(ligue, m.jour, false, true)} : <NomEquipe id={m.ext} court /> @ <NomEquipe id={m.dom} court />
                   {r ? (
                     <strong>
                       {' '}
@@ -324,11 +324,11 @@ export function MatchsEtranger() {
                   {x.pays} · {x.salle} ({x.places.toLocaleString('fr-FR')} places)
                 </div>
                 <div className="stats-ligne">
-                  <span>💵 ~{Math.round(x.revenus * (0.7 + cand.demande / 200))} M$</span>
-                  <span>🌍 +{f1(x.mondial * (0.6 + cand.demande / 150))}</span>
-                  <span>✊ voyage {x.fatigue >= 1.5 ? 'très long' : x.fatigue >= 1 ? 'long' : 'court'}</span>
-                  {x.image && <span>✨ image {f1(x.image)}</span>}
-                  <span>📅 {formaterDate(ligue, x.fenetre[0], true)}</span>
+                  <span>~{Math.round(x.revenus * (0.7 + cand.demande / 200))} M$</span>
+                  <span>+{f1(x.mondial * (0.6 + cand.demande / 150))}</span>
+                  <span>voyage {x.fatigue >= 1.5 ? 'très long' : x.fatigue >= 1 ? 'long' : 'court'}</span>
+                  {x.image && <span>image {f1(x.image)}</span>}
+                  <span>{formaterDate(ligue, x.fenetre[0], true)}</span>
                 </div>
                 {!prise && !complet && (
                   <button className="btn" onClick={() => setVille(ville === x.id ? null : x.id)}>

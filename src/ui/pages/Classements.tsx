@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { classementConference, classementDivision, classementLigue, type LigneClassement } from '../../moteur/classement';
 import type { Conference } from '../../moteur/types';
-import { Carte, NomEquipe, f1, useEtatVue, useJeu } from '../commun';
+import { Carte, NomEquipe, NomJoueur, f1, useEtatVue, useJeu } from '../commun';
+import { Panneau } from '../panneau';
 
 /** Points marqués et encaissés par match, puis la différence (meilleure attaque, meilleure défense). */
 function ColonnesPoints() {
@@ -127,7 +128,7 @@ function TableauLigue({ lignes }: { lignes: LigneClassement[] }) {
 
 export function Classements() {
   const { ligue, version } = useJeu();
-  const [mode, setMode] = useEtatVue<'conference' | 'ligue' | 'division'>('mode-classement', 'conference');
+  const [mode, setMode] = useEtatVue<'conference' | 'detail' | 'ligue' | 'division'>('mode-classement', 'conference');
   const resultats = useMemo(() => Object.values(ligue.resultats), [ligue, version]);
   const confs: Conference[] = ['Est', 'Ouest'];
   const divisions = (conf: Conference) => [...new Set(ligue.equipes.filter((e) => e.conference === conf).map((e) => e.division))].sort();
@@ -137,6 +138,9 @@ export function Classements() {
       <div className="onglets">
         <button className={`btn ${mode === 'conference' ? 'actif' : ''}`} onClick={() => setMode('conference')}>
           Conférences
+        </button>
+        <button className={`btn ${mode === 'detail' ? 'actif' : ''}`} onClick={() => setMode('detail')}>
+          Détaillé
         </button>
         <button className={`btn ${mode === 'ligue' ? 'actif' : ''}`} onClick={() => setMode('ligue')}>
           Ligue
@@ -150,6 +154,26 @@ export function Classements() {
           <Tableau lignes={classementLigue(ligue.equipes, resultats)} zones={false} />
         </Carte>
       ) : mode === 'conference' ? (
+        <div className="lg-grille">
+          {confs.map((c) => (
+            <ConferenceCompacte key={c} conf={c} lignes={classementConference(ligue.equipes, resultats, c)} />
+          ))}
+          <div className="pn-col" style={{ gap: 18 }}>
+            <Panneau titre="Légende">
+              <div className="lg-legende">
+                <span style={{ background: 'var(--vert)' }} />1 à 6 : qualifiés pour les playoffs
+              </div>
+              <div className="lg-legende">
+                <span style={{ background: 'var(--jaune)' }} />7 à 10 : play-in
+              </div>
+              <div className="sous-titre" style={{ fontSize: 12 }}>
+                Départage : confrontations directes, bilan en conférence, différence de points.
+              </div>
+            </Panneau>
+            <CourseMvp />
+          </div>
+        </div>
+      ) : mode === 'detail' ? (
         <div className="classements-cote">
           <div style={{ display: 'grid', gap: 16 }}>
             {confs.map((c) => (
@@ -177,5 +201,77 @@ export function Classements() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Conférence en version compacte, comme la maquette : rang, équipe, V, D, %, série. */
+function ConferenceCompacte({ conf, lignes }: { conf: Conference; lignes: LigneClassement[] }) {
+  const { ligue, aller } = useJeu();
+  return (
+    <section className="pn pn-plein">
+      <div className="lg-titre">Conférence {conf}</div>
+      <table className="pn-table lg-table">
+        <thead>
+          <tr>
+            <th className="gauche">#</th>
+            <th className="gauche">Équipe</th>
+            <th>V</th>
+            <th>D</th>
+            <th>%</th>
+            <th>Sér.</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lignes.map((l) => {
+            const mj = l.v + l.d;
+            const bord = l.rang === 7 ? 'var(--vert)' : l.rang === 11 ? 'var(--jaune)' : undefined;
+            return (
+              <tr
+                key={l.equipeId}
+                className={`cliquable ${l.equipeId === ligue.equipeJoueur ? 'moi' : ''}`}
+                style={bord ? ({ '--bord-ligne': bord } as React.CSSProperties) : undefined}
+                onClick={() => aller({ page: 'equipe', id: l.equipeId })}
+              >
+                <td className="gauche sous-titre">{l.rang}</td>
+                <td className="gauche lg-equipe">
+                  <NomEquipe id={l.equipeId} lien={false} />
+                </td>
+                <td>{l.v}</td>
+                <td>{l.d}</td>
+                <td style={{ color: '#c5ccd6' }}>{mj ? l.pct.toFixed(3).replace(/^0/, '') : '–'}</td>
+                <td style={{ color: l.serie?.startsWith('V') ? 'var(--vert)' : l.serie ? 'var(--rouge)' : undefined }}>{l.serie || '–'}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function CourseMvp() {
+  const { ligue, aller } = useJeu();
+  const ladder = [...ligue.ladders].reverse().find((l) => l.saison === ligue.saison);
+  return (
+    <Panneau titre="Course au MVP" style={{ flex: 1 }}>
+      {!ladder && <span className="sous-titre">Le premier classement des médias sort après quelques semaines de saison.</span>}
+      {ladder?.entrees.slice(0, 5).map((e) => {
+        const eq = ligue.equipes.find((x) => x.id === e.equipeId);
+        return (
+          <div key={e.joueurId} className="lg-mvp">
+            <span style={{ color: e.rang === 1 ? 'var(--accent)' : undefined }}>{e.rang}</span>
+            <div>
+              <NomJoueur id={e.joueurId} />
+              <small>
+                {eq?.nom} · {f1(e.pts)} pts · {f1(e.reb)} reb · {f1(e.ast)} pd
+              </small>
+            </div>
+          </div>
+        );
+      })}
+      <button className="btn-lien moi-lien" style={{ marginTop: 'auto' }} onClick={() => aller({ page: 'recompenses' })}>
+        Toutes les courses aux awards →
+      </button>
+    </Panneau>
   );
 }
