@@ -1,3 +1,4 @@
+import { ordinal } from '../moteur/redaction';
 import { LIGUE } from '../moteur/marque';
 import { useMemo } from 'react';
 import { historiqueEquipe, trophees, visionClub } from '../moteur/historiqueEquipe';
@@ -257,7 +258,7 @@ export function HistoriqueEquipe({ id }: { id: string }) {
                     {s.v}-{s.d}
                   </td>
                   <td>{((s.v / Math.max(1, s.v + s.d)) * 100).toFixed(1).replace('.', ',')}</td>
-                  <td>{s.rang ? `${s.rang}e ${s.conference === 'Est' ? 'Est' : 'Ouest'}` : '—'}</td>
+                  <td>{s.rang ? `${ordinal(s.rang)} ${s.conference === 'Est' ? 'Est' : 'Ouest'}` : '—'}</td>
                   <td className="gauche">{s.champDivision ? `1er ${s.division ?? ''}` : (s.division ?? '')}</td>
                   <td className="gauche">
                     {RESULTAT_ICONE[s.resultat] ?? ''} {s.resultat}

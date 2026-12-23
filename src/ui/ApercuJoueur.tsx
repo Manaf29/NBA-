@@ -71,8 +71,7 @@ function CarteApercu({ id, pied = 'Clique pour ouvrir sa fiche complète' }: { i
           <strong>
             {bilan.v}-{bilan.d}
           </strong>{' '}
-          · {bilan.rang}
-          {bilan.rang === 1 ? 'er' : 'e'} à l’{equipe.conference === 'Est' ? 'Est' : 'Ouest'}
+          {`· ${bilan.rang}${bilan.rang === 1 ? 'er' : 'e'} à l’${equipe.conference}`}
           {bilan.serie ? ` · série ${bilan.serie}` : ''}
         </div>
       )}

@@ -1282,7 +1282,7 @@ Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par 
 
 ### Reste à faire
 - Retouches au fil des retours de Manaf (pages à refaire plus en profondeur si besoin).
-- Choisir le nom définitif de la ligue (PBL pour l'instant).
+- ~~Choisir le nom définitif de la ligue~~ : fait, voir « Nom de la ligue ».
 
 ## Retours de Manaf sur PC (23 décembre 2026) ✅
 
@@ -1314,3 +1314,19 @@ Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par 
 - Rapport de l’analyste refait : bandeau de l’adversaire, consigne de l’analyste, cinq probable avec notes, « À surveiller » / « Où les attaquer » avec le rang, duel en chiffres, façon de jouer. La préparation de la tactique se déplie en bas.
 - Navigation précise (`src/ui/ancres.ts`) : chaque carte porte son titre en repère ; messages, actions requises, bandeau « Voir », préparation et raccourcis descendent jusqu’à la carte concernée (halo orange) ou ouvrent directement la fiche, l’onglet ou l’article.
 - International : les joueurs appelés n’apparaissent plus en début de saison. Ils sortent à la fin de la saison régulière, les années de compétition, avec un message ; on peut refuser jusqu’à la fin des playoffs. Testé.
+
+## Le jeu en anglais (23 décembre 2026) ✅
+
+- Choix « Français / English » en haut à droite du menu et dans la page « Partie ». Le changement est immédiat, dans les deux sens, même en cours de partie : la sauvegarde n’est pas touchée.
+- Langue par défaut : français pour ceux qui ont déjà joué ; sinon la langue de l’appareil (français si l’appareil est en français, anglais dans les autres cas).
+- Fonctionnement : le jeu reste écrit en français. En anglais, `src/i18n/langue.ts` traduit ce qui s’affiche à l’écran avec le dictionnaire `src/i18n/en.json` (paires français → anglais, les parties variables notées {0}, {1}…) et les règles de `src/i18n/traducteur.ts` (montants, dates, rangs, pourcentages). Le dictionnaire n’est chargé qu’en anglais.
+- Un texte sans traduction reste en français. **Après chaque ajout de texte** : `node scripts/extraire-textes.cjs` liste les textes sans traduction, à ajouter dans `en.json`.
+- Un élément à ne jamais traduire porte `data-sans-traduction`. Les noms de joueurs, d’équipes et de salles ne changent pas.
+- Vérifié en anglais dans un navigateur : menu, nouvelle carrière, préparation, saison, match en direct, échanges, playoffs, intersaison, mode Commissaire. Tests : `src/i18n/traducteur.test.ts`.
+- Écran d’ouverture : plus besoin de cliquer, le logo s’affiche environ 3,5 secondes puis le menu s’ouvre tout seul (même chose à l’arrivée dans un club, environ 4 secondes).
+- Au passage, le rang « 1e » est devenu « 1er » partout en français.
+
+## Nom de la ligue : NLB (23 décembre 2026) ✅
+
+- Choix de Manaf : **National League of Basketball (NLB)**, à la place de PBL. Défini dans `src/moteur/marque.ts` ; affiché partout (Finales NLB, champion NLB, All-NLB, NLB Europe, NLB Africa), nom complet sur l’écran d’ouverture et dans les crédits.
+- Parties déjà commencées : les anciens messages, articles et palmarès sont corrigés une fois au chargement. Testé.

@@ -1,3 +1,4 @@
+import { ordinal } from '../../moteur/redaction';
 import { useMemo } from 'react';
 import { ApercuEquipe, ArmoireTrophees, CalendrierEquipe, CarteVision, HistoriqueEquipe } from '../OngletsEquipe';
 
@@ -85,7 +86,7 @@ export function FicheEquipe({ id, onglet: ongletDemande }: { id: string; onglet?
               {nomComplet(equipe)} <NoteEquipe id={id} taille="grand" />
             </h1>
             <div className="sous-titre">
-              Conférence {equipe.conference} · Division {equipe.division} · {LIBELLE_STATUT[statutEquipe(ligue, id)]}
+              {`Conférence ${equipe.conference} · Division ${equipe.division} · ${LIBELLE_STATUT[statutEquipe(ligue, id)]}`}
               {id !== ligue.equipeJoueur &&
                 (franchisePlayer(ligue, id) ? <> · Franchise player : {franchisePlayer(ligue, id)!.nom}</> : <> · Pas de franchise player</>)}
             </div>
@@ -111,7 +112,7 @@ export function FicheEquipe({ id, onglet: ongletDemande }: { id: string; onglet?
               <span>Bilan</span>
             </div>
             <div>
-              <strong>{ligne.rang}e</strong>
+              <strong>{ordinal(ligne.rang)}</strong>
               <span>Conférence</span>
             </div>
             <div>

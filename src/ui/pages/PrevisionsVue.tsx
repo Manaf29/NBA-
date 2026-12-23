@@ -109,7 +109,7 @@ export function PrevisionsVue({ previsions, complet = true }: { previsions: Prev
           <div className="grille">
             {(['Est', 'Ouest'] as const).map((c) => (
               <div key={c}>
-                <div className="sous-titre">Conférence {c}</div>
+                <div className="sous-titre">{`Conférence ${c}`}</div>
                 <table>
                   <tbody>
                     {previsions.classements[c].map((p, i) => {

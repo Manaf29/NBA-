@@ -5,7 +5,7 @@ import { effectif, equipeParId, nomSaison, type Ligue } from '../moteur/saison';
 import { salleDe } from '../moteur/salles';
 import { Logo } from './commun';
 
-const DUREE = 5200;
+const DUREE = 4200;
 
 /** Prévient l'appli qu'on vient de prendre un club (nouvelle partie ou changement de poste). */
 export const annoncerPriseDeFonction = () => window.dispatchEvent(new Event('fo-prise-de-fonction'));
@@ -66,7 +66,6 @@ export function PriseDeFonction({ ligue, fermer }: { ligue: Ligue; fermer: () =>
           ))}
         </dl>
       </div>
-      <span className="pf-passer">Cliquer pour entrer dans ton bureau</span>
     </div>
   );
 }

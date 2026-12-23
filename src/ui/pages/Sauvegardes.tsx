@@ -1,3 +1,4 @@
+import { ChoixLangue } from '../ChoixLangue';
 import { VersionJeu } from '../MiseAJour';
 import { useEffect, useState } from 'react';
 import { COPIES_MAX, creerCopie, exporterFichier, listerCopies, restaurerCopie, supprimerCopie, type ResumeCopie } from '../../sauvegarde/db';
@@ -76,6 +77,9 @@ export function Sauvegardes() {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <VersionJeu />
+      <Carte titre="Langue">
+        <ChoixLangue />
+      </Carte>
       <Carte titre="Quitter la partie">
         <p className="sous-titre" style={{ marginTop: 0 }}>
           Revenir à l’écran d’accueil pour changer de partie ou en commencer une nouvelle. Ta partie est déjà sauvegardée : tu la retrouveras telle quelle.

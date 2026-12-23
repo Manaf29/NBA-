@@ -1,8 +1,12 @@
 // Noms de la ligue affichés dans le jeu. Le jeu n'a pas de licence : la ligue a un nom à elle.
 // Un pack de données (noms réels) peut les remplacer : voir packNoms.ts.
 
-/** Nom court de la ligue (« Finales PBL », « champion PBL »). */
-export let LIGUE = 'PBL';
+/** Nom court de la ligue (« Finales NLB », « champion NLB »). */
+export let LIGUE = 'NLB';
+/** Nom complet de la ligue fictive. */
+export const NOM_LIGUE_COMPLET = 'National League of Basketball';
+/** Premier nom de la ligue fictive, encore présent dans les textes des parties commencées avant le 23 décembre 2026. */
+export const ANCIEN_NOM_LIGUE = 'PBL';
 /** Ligue de développement (équipes réserves). */
 export let LIGUE_DEV = 'Ligue de développement';
 

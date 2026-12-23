@@ -1,3 +1,4 @@
+import { ordinal } from '../../moteur/redaction';
 import { ATTRIBUTS_COACH, LIBELLE_PASSE, libelleReputation } from '../../moteur/coach';
 import { useState } from 'react';
 import { equipeParId, effectif, nomSaison, type Ligue } from '../../moteur/saison';
@@ -95,7 +96,7 @@ export function MonCoach() {
             saison: ligue.saison,
             equipeId: equipe.id,
             bilan: moi ? `${moi.v}-${moi.d}` : '0-0',
-            rang: moi ? `${moi.rang}e ${equipe.conference}` : '–',
+            rang: moi ? `${ordinal(moi.rang)} ${equipe.conference}` : '–',
             resultat: 'En cours',
             couleur: 'var(--texte-2)',
           },

@@ -77,7 +77,7 @@ export function Playoffs() {
       <div className="grille">
         {confs.map((c) => (
           <div key={c}>
-            <h3>Conférence {c}</h3>
+            <h3>{`Conférence ${c}`}</h3>
             {ligue.playin
               .filter((p) => p.conference === c)
               .map((p) => (

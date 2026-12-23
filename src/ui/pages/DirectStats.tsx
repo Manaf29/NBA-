@@ -85,7 +85,7 @@ export function BoxLive({ lignes, terrain, energie }: { lignes: LigneStats[]; te
             <th>Int</th>
             <th>Ctr</th>
             <th>BP</th>
-            <th>F</th>
+            <th>F.</th>
             <th>+/-</th>
             <th className="gauche">Énergie</th>
           </tr>

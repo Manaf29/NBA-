@@ -32,7 +32,7 @@ function TableEquipe({ lignes }: { lignes: LigneStats[] }) {
             <th>Int</th>
             <th>Ctr</th>
             <th>BP</th>
-            <th>F</th>
+            <th>F.</th>
             <th>+/-</th>
           </tr>
         </thead>

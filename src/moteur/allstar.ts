@@ -335,7 +335,7 @@ export function annoncerTitulaires(ligue: Ligue): void {
   publier(ligue, {
     type: 'evenement',
     titre: `All-Star Game : les titulaires désignés`,
-    texte: `Vote des fans (50 %), des joueurs (25 %) et des médias (25 %) : ${texte}${premier ? ` ${ligue.joueurs[premier.id].nom} termine en tête du vote des fans avec ${Math.round(premier.voix / 1000)} 000 voix.` : ''} Les remplaçants seront choisis par les coachs.`,
+    texte: `Vote des fans (50 %), des joueurs (25 %) et des médias (25 %) : ${texte}${premier ? ` ${ligue.joueurs[premier.id].nom} termine en tête du vote des fans avec ${(Math.round(premier.voix / 1000) * 1000).toLocaleString('fr-FR')} voix.` : ''} Les remplaçants seront choisis par les coachs.`,
     equipes: [...new Set((['Est', 'Ouest'] as Conference[]).flatMap((c) => prep.titulaires![c].ids.map((id) => ligue.joueurs[id].equipeId)))],
     joueurs: (['Est', 'Ouest'] as Conference[]).flatMap((c) => prep.titulaires![c].ids),
     importance: 3,

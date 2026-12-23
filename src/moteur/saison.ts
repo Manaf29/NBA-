@@ -1,4 +1,4 @@
-import { LIGUE } from './marque';
+import { ANCIEN_NOM_LIGUE, LIGUE, NOM_LIGUE_DEFAUT } from './marque';
 // État d'une partie (la « ligue ») et déroulement de la saison :
 // saison régulière, play-in, playoffs, puis passage à la saison suivante.
 
@@ -199,6 +199,8 @@ export interface Palmares {
 }
 
 export interface Ligue {
+  /** L'ancien nom de la ligue a été remplacé dans les textes de cette partie. */
+  nomLigueAJour?: boolean;
   /** Salles de chaque club (affluence, billetterie) et projets (rénovation, nouvelle salle, déménagement). */
   salles?: import('./salles').EtatSalles;
   /** Joueurs retraités qui font carrière dans le basket (coach, GM, assistant, dirigeant). */
@@ -383,7 +385,24 @@ export function nomSaison(saison: number): string {
 }
 
 /** Met à niveau une sauvegarde d'une version précédente. */
+/** Remplace l'ancien nom de la ligue dans les textes déjà écrits (messages, articles, palmarès), une seule fois par partie. */
+function renommerAncienneLigue(l: Ligue): void {
+  if (l.nomLigueAJour) return;
+  l.nomLigueAJour = true;
+  const mot = new RegExp(`\\b${ANCIEN_NOM_LIGUE}\\b`, 'g');
+  const parcourir = (o: Record<string, unknown>) => {
+    for (const k of Object.keys(o)) {
+      const v = o[k];
+      if (typeof v === 'string') {
+        if (v.includes(ANCIEN_NOM_LIGUE)) o[k] = v.replace(mot, NOM_LIGUE_DEFAUT);
+      } else if (v && typeof v === 'object') parcourir(v as Record<string, unknown>);
+    }
+  };
+  parcourir(l as unknown as Record<string, unknown>);
+}
+
 export function migrerLigue(l: Ligue): Ligue {
+  renommerAncienneLigue(l);
   if (l.version < 2) {
     l.recompenses ??= [];
     l.ladders ??= [];

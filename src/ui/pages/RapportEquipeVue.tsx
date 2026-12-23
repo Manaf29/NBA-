@@ -1,10 +1,9 @@
+import { ordinal } from '../../moteur/redaction';
 // Rapport d'équipe : points forts, points faibles, meilleurs joueurs par domaine, stats en match, tactiques conseillées.
 
 import { rapportEquipe, type LigneDomaine } from '../../moteur/rapportEquipe';
 import { LIBELLES } from '../../moteur/tactiques';
 import { Carte, NomJoueur, useJeu } from '../commun';
-
-const ordinal = (n: number) => (n === 1 ? '1er' : `${n}e`);
 
 function couleurRang(rang: number, n: number): string {
   if (rang <= Math.ceil(n * 0.27)) return '#3ecf8e';

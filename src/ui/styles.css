@@ -5172,14 +5172,7 @@ kbd {
   display: block;
   height: 100%;
   background: var(--accent);
-  animation: fo-barre 2.6s 1.6s ease-in-out both;
-}
-.fo-intro-invite {
-  font-size: 13px;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: #c5ccd6;
-  animation: fo-clignote 2.2s 4.2s ease-in-out infinite;
+  animation: fo-barre 3.2s 0.2s ease-in-out both;
 }
 .fo-intro-pied {
   position: absolute;
@@ -5213,17 +5206,11 @@ kbd {
     width: 0;
   }
 }
-@keyframes fo-clignote {
-  50% {
-    opacity: 0.35;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .fo-anneau,
   .fo-intro-fo,
   .fo-intro-titre,
-  .fo-intro-barre span,
-  .fo-intro-invite {
+  .fo-intro-barre span {
     animation: none;
   }
 }
@@ -7681,13 +7668,6 @@ button.fil-match:hover {
   font-size: 18px;
   font-weight: 600;
 }
-.pf-passer {
-  position: absolute;
-  bottom: 26px;
-  font-size: 13px;
-  color: #aab3c0;
-  animation: pf-monte 0.6s 2.4s ease-out both;
-}
 @keyframes pf-bande {
   to {
     transform: translateX(0) skewX(-14deg);
@@ -7720,12 +7700,53 @@ button.fil-match:hover {
   .pf-ville,
   .pf-nom,
   .pf-role,
-  .pf-faits,
-  .pf-passer {
+  .pf-faits {
     animation: none;
   }
 }
 
 .carte ul + h3 {
   margin-top: 14px;
+}
+
+/* Choix de la langue */
+.choix-langue {
+  display: inline-flex;
+  border: 1px solid var(--bord);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.choix-langue button {
+  background: transparent;
+  border: 0;
+  color: var(--texte-2);
+  font: 600 13px var(--police);
+  padding: 8px 14px;
+  min-height: 36px;
+  cursor: pointer;
+}
+.choix-langue button:hover {
+  color: var(--texte);
+}
+.choix-langue button.actif {
+  background: var(--carte-2);
+  color: var(--texte);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.fo-entete .choix-langue {
+  margin-left: auto;
+}
+.choix-langue .court {
+  display: none;
+}
+@media (max-width: 700px) {
+  .fo-entete .choix-langue .long {
+    display: none;
+  }
+  .fo-entete .choix-langue .court {
+    display: inline;
+  }
+  .fo-mode {
+    padding-top: 64px;
+  }
 }

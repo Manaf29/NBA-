@@ -1,3 +1,4 @@
+import { ordinal } from '../../moteur/redaction';
 import { descendreA } from '../ancres';
 import { LIGUE } from '../../moteur/marque';
 import { renegociationOuverte } from '../../moteur/carriereGM';
@@ -262,9 +263,7 @@ export function TableauDeBord() {
             <strong>
               {maLigne.v}-{maLigne.d}
             </strong>
-            <span>
-              {maLigne.rang}e à l’{equipe.conference}
-            </span>
+            <span>{`${ordinal(maLigne.rang)} à l’${equipe.conference}`}</span>
           </div>
           <div className="tdb-infos">
             {ligue.proprio && (
@@ -292,7 +291,7 @@ export function TableauDeBord() {
 
         <section className="tdb-carte tdb-liste">
           <div className="tdb-tete">
-            <div className="tdb-sur">Classement {equipe.conference}</div>
+            <div className="tdb-sur">{`Classement ${equipe.conference}`}</div>
             <button className="btn-lien" onClick={() => aller({ page: 'classements' })}>
               Tout voir
             </button>
@@ -325,13 +324,7 @@ export function TableauDeBord() {
         <section className="tdb-carte tdb-liste">
           <div className="tdb-tete">
             <div className="tdb-sur">Messages</div>
-            {nonLus > 0 ? (
-              <span className="tdb-nonlus">
-                {nonLus} non lu{nonLus > 1 ? 's' : ''}
-              </span>
-            ) : (
-              <span className="sous-titre">Tout est lu</span>
-            )}
+            {nonLus > 0 ? <span className="tdb-nonlus">{`${nonLus} non lu${nonLus > 1 ? 's' : ''}`}</span> : <span className="sous-titre">Tout est lu</span>}
           </div>
           {derniersMessages.length === 0 && (
             <div className="vide" style={{ padding: '12px 20px' }}>
@@ -707,7 +700,7 @@ export function TableauDeBord() {
               <span>Bilan</span>
             </div>
             <div>
-              <strong>{maLigne.rang}e</strong>
+              <strong>{ordinal(maLigne.rang)}</strong>
               <span>Conf. {equipe.conference}</span>
             </div>
             <div>

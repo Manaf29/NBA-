@@ -144,7 +144,7 @@ export function rapportAdversaire(ligue: Ligue, advId: string): RapportAdverse {
     equipeId: advId,
     analyste: membre?.nom ?? 'Ton assistant vidéo',
     fiabilite: note,
-    classement: ligne ? `${ligne.rang}e à l’${adv.conference} (${ligne.v}-${ligne.d})` : 'pas encore classé',
+    classement: ligne ? `${ligne.rang === 1 ? '1er' : `${ligne.rang}e`} à l’${adv.conference} (${ligne.v}-${ligne.d})` : 'pas encore classé',
     forme: ligne ? `${derniers} sur les 10 derniers${ligne.serie ? `, série en cours : ${ligne.serie}` : ''}` : '–',
     cinq,
     menace: menaceJ

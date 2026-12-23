@@ -17,7 +17,8 @@ import { LIBELLE_DIFFICULTE, type Difficulte } from '../moteur/trades';
 import { LIBELLE_FORMAT, matchsParEquipe, type FormatSaison } from '../moteur/calendrier';
 import { VEGAS_PAR_DEFAUT, equipesExpansion, realigner, type IdentiteVegas } from '../moteur/expansion';
 import { changerPack, lirePack, packActif } from '../moteur/packNoms';
-import { LIGUE } from '../moteur/marque';
+import { LIGUE, NOM_LIGUE_COMPLET, NOM_LIGUE_DEFAUT } from '../moteur/marque';
+import { ChoixLangue } from './ChoixLangue';
 import { Icone } from './Icones';
 
 const SYMBOLES = ['🎰', '🃏', '🎲', '♠️', '⭐', '🌵', '🦂', '🐺', '🦅', '🔥', '⚡', '👑', 'LV'];
@@ -209,7 +210,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
       <div className="fo-ecran fo-menu">
         <header className="fo-entete">
           <button className="fo-marque" title="Front Office 27">
-            <span className="fo-monogramme">
+            <span className="fo-monogramme" data-sans-traduction>
               F<span>O</span>
             </span>
             <span className="fo-nom">
@@ -229,6 +230,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
               Mode créateur ✕
             </button>
           )}
+          <ChoixLangue />
         </header>
         {message && <div className="erreur fo-message">{message}</div>}
         <main className="fo-menu-corps">
@@ -518,6 +520,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
           <strong>Front Office 27 · Basketball Manager</strong>
         </p>
         <p className="sous-titre">Un jeu de Manaf.</p>
+        <p className="sous-titre">{`${NOM_LIGUE_COMPLET} (${NOM_LIGUE_DEFAUT})`}</p>
         <p className="sous-titre">
           Ligue fictive : les noms des équipes, des joueurs, des salles et des médias sont inventés. Les ressemblances avec des personnes ou des marques réelles
           sont des clins d’œil, sans lien ni accord avec elles.
@@ -531,7 +534,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
   const defiSel = sel ? DEFIS[defis[sel.id] ?? 'reconstruction'] : null;
   const colonne = (conf: 'Est' | 'Ouest') => (
     <div className="fo-conf">
-      <div className="surtitre">Conférence {conf}</div>
+      <div className="surtitre">{`Conférence ${conf}`}</div>
       {equipesDepart
         .filter((e) => e.conference === conf)
         .sort((a, b) => a.ville.localeCompare(b.ville))
@@ -602,7 +605,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
                 <div>
                   <small>{sel.ville}</small>
                   <strong>{sel.nom}</strong>
-                  <small>Conférence {sel.conference}</small>
+                  <small>{`Conférence ${sel.conference}`}</small>
                 </div>
               </div>
               <div className="fo-choisie-infos">
@@ -791,7 +794,8 @@ function PageSimple({ titre, retour, children }: { titre: string; retour: () => 
 /** Durée minimale du logo à l'écran, en ms. */
 const TEMPS_LOGO = 1700;
 
-/** Intro : le logo se dessine, puis « Cliquez pour commencer ». */
+/** Intro : le logo se dessine, puis le menu s'ouvre tout seul. Un clic ou une touche abrège, sans être nécessaire. */
+const DUREE_INTRO = 3600;
 function Intro({ onFin }: { onFin: () => void }) {
   // Un clic trop rapide ne saute pas le logo : on attend qu'il se soit dessiné.
   const [debut] = useState(() => performance.now());
@@ -805,18 +809,20 @@ function Intro({ onFin }: { onFin: () => void }) {
   const passerRef = useRef(passer);
   passerRef.current = passer;
   useEffect(() => {
+    const auto = window.setTimeout(() => suite.current(), DUREE_INTRO);
     const t = (e: KeyboardEvent) => {
       if (!e.repeat) passerRef.current();
     };
     window.addEventListener('keydown', t);
     return () => {
       window.removeEventListener('keydown', t);
+      window.clearTimeout(auto);
       window.clearTimeout(attente.current);
       attente.current = undefined;
     };
   }, []);
   return (
-    <div className="fo-intro" onClick={passer} role="button" tabIndex={0} aria-label="Commencer">
+    <div className="fo-intro" onClick={passer}>
       <svg className="fo-intro-terrain" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
         <g fill="none" stroke="currentColor" strokeWidth="2">
           <circle cx="720" cy="450" r="150" />
@@ -841,7 +847,7 @@ function Intro({ onFin }: { onFin: () => void }) {
             />
             <circle cx="100" cy="100" r="84" fill="none" stroke="#2a3340" strokeWidth="1" />
           </svg>
-          <span className="fo-intro-fo">
+          <span className="fo-intro-fo" data-sans-traduction>
             F<span>O</span>
           </span>
         </div>
@@ -856,11 +862,10 @@ function Intro({ onFin }: { onFin: () => void }) {
         <div className="fo-intro-barre">
           <span />
         </div>
-        <div className="fo-intro-invite">Cliquez pour commencer</div>
       </div>
       <div className="fo-intro-pied">
         <span>Version de base · Carrière GM</span>
-        <span>Ligue fictive · noms et logos inventés</span>
+        <span>{`${NOM_LIGUE_COMPLET} (${NOM_LIGUE_DEFAUT}) · ligue fictive`}</span>
       </div>
     </div>
   );

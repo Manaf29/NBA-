@@ -44,7 +44,7 @@ export function Icone({ nom, taille = 19, epaisseur = 1.7 }: { nom: string; tail
 /** Le logo du jeu : initiales dans un cercle orange. */
 export function LogoJeu({ taille = 30 }: { taille?: number }) {
   return (
-    <span className="logo-jeu" style={{ width: taille, height: taille, fontSize: Math.round(taille * 0.43) }}>
+    <span className="logo-jeu" style={{ width: taille, height: taille, fontSize: Math.round(taille * 0.43) }} data-sans-traduction>
       F<span>O</span>
     </span>
   );

@@ -1,3 +1,4 @@
+import { ordinal } from '../moteur/redaction';
 import { descendreA, trouverAncre } from './ancres';
 import { PriseDeFonction } from './PriseDeFonction';
 import { classementConference } from '../moteur/classement';
@@ -572,7 +573,7 @@ export function App() {
   const ligneMenu = monEquipe
     ? classementConference(ligue.equipes, Object.values(ligue.resultats), monEquipe.conference).find((x) => x.equipeId === monEquipe.id)
     : undefined;
-  const bilanMenu = monEquipe && ligneMenu ? `${ligneMenu.v}-${ligneMenu.d} · ${ligneMenu.rang}e ${monEquipe.conference}` : '';
+  const bilanMenu = monEquipe && ligneMenu ? `${ligneMenu.v}-${ligneMenu.d} · ${ordinal(ligneMenu.rang)} ${monEquipe.conference}` : '';
   const etapeFin = phase === 'terminee' ? etapeFinSaison(ligue) : null;
   const matchAujourdhui = !preparation && monProchain && monProchain.jour === ligue.jour && (phase === 'saison' || phase === 'playin' || phase === 'playoffs');
 
@@ -630,7 +631,7 @@ export function App() {
       <div className="cadre">
         <aside className="menu-lateral">
           <div className="menu-marque">
-            <span className="menu-mono">
+            <span className="menu-mono" data-sans-traduction>
               F<span>O</span>
             </span>
             <span className="menu-libelle">

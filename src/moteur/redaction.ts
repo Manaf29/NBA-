@@ -12,7 +12,7 @@ import { moyennes } from './stats';
 
 const v1 = (x: number) => x.toFixed(1).replace('.', ',');
 const choisir = <T>(rng: Aleatoire, l: T[]): T => l[rng.entier(0, l.length - 1)];
-const ordinal = (n: number) => (n === 1 ? '1er' : `${n}e`);
+export const ordinal = (n: number) => (n === 1 ? '1er' : `${n}e`);
 
 function nomEq(ligue: Ligue, id: string): string {
   return ligue.equipes.find((e) => e.id === id)?.nom ?? id;

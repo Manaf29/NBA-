@@ -18,7 +18,7 @@ describe('pack de noms', () => {
     const l = nouvellePartie('LAL', 1);
     expect(l.equipes.find((e) => e.id === 'LAL')!.nom).toBe('Lakerz');
     expect(l.joueurs['lebrun-jaymes'].nom).toBe('LeBrun Jaymes');
-    expect(LIGUE).toBe('PBL');
+    expect(LIGUE).toBe('NLB');
   });
 
   it('importer un pack renomme la partie, le retirer remet les noms du jeu', () => {
@@ -33,7 +33,7 @@ describe('pack de noms', () => {
     renommerPartie(l, null, PACK);
     expect(l.equipes.find((e) => e.id === 'LAL')!.nom).toBe('Lakerz');
     expect(l.joueurs['lebrun-jaymes'].nom).toBe('LeBrun Jaymes');
-    expect(LIGUE).toBe('PBL');
+    expect(LIGUE).toBe('NLB');
     expect(MEDIAS.find((m) => m.id === 'espn')!.media).toBe('Hoop Network');
   });
 

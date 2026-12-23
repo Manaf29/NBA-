@@ -209,7 +209,7 @@ function ConferenceCompacte({ conf, lignes }: { conf: Conference; lignes: LigneC
   const { ligue, aller } = useJeu();
   return (
     <section className="pn pn-plein">
-      <div className="lg-titre">Conférence {conf}</div>
+      <div className="lg-titre">{`Conférence ${conf}`}</div>
       <table className="pn-table lg-table">
         <thead>
           <tr>

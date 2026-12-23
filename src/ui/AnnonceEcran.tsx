@@ -49,7 +49,7 @@ export function AnnonceEcran({ a, ligue, fermer, aller }: { a: Annonce; ligue: L
         <div className="annonce-playin">
           {(['Est', 'Ouest'] as const).map((c) => (
             <div key={c}>
-              <div className="annonce-sur">Conférence {c}</div>
+              <div className="annonce-sur">{`Conférence ${c}`}</div>
               {ligue.playin
                 .filter((p) => p.conference === c)
                 .map((p) => (
