@@ -379,3 +379,23 @@ export function Avatar({ nom, taille = 56 }: { nom: string; taille?: number }) {
     </span>
   );
 }
+
+/** Écusson carré aux couleurs de l'équipe (initiales), comme dans la barre latérale. */
+export function BadgeEquipe({ e, taille = 40 }: { e: Equipe; taille?: number }) {
+  const texte = e.symbole && [...e.symbole].length <= 3 && /^[A-Z0-9]+$/.test(e.symbole) ? e.symbole : e.id;
+  return (
+    <span
+      className="badge-equipe"
+      style={{
+        width: taille,
+        height: taille,
+        borderRadius: taille * 0.21,
+        fontSize: taille * 0.36,
+        background: e.couleurs[0],
+        boxShadow: `inset 0 -${Math.max(3, Math.round(taille / 13))}px 0 ${e.couleurs[1]}`,
+      }}
+    >
+      {texte}
+    </span>
+  );
+}

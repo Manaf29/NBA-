@@ -22,7 +22,10 @@ import { demandesEntretien } from '../../moteur/vestiaire';
 import { basculerJeVais, deleguerConference, jeVaisAuMatch } from '../../moteur/presse';
 import { PrevisionsVue } from './PrevisionsVue';
 import { CartePreparation } from '../Preparation';
-import { Carte, LigneMatch, Logo, NoteEquipe, NomEquipe, NomJoueur, f1, nomComplet, useJeu } from '../commun';
+import { BadgeEquipe, Carte, LigneMatch, NomEquipe, NomJoueur, f1, nomComplet, useJeu } from '../commun';
+import { salleDe } from '../../moteur/salles';
+import { INFOS_NOTIF, nonLues } from '../../moteur/notifications';
+import { actuALaUne } from '../../moteur/actualites';
 
 export function TableauDeBord() {
   const { ligue, version, aller, actualiser } = useJeu();
@@ -89,12 +92,12 @@ export function TableauDeBord() {
 
   const prochain = aVenir[0];
   const adversaire = prochain ? (prochain.domicile === moi ? prochain.exterieur : prochain.domicile) : null;
-  const [c1, c2] = equipe.couleurs;
+  const [c1] = equipe.couleurs;
   const alertes: { texte: string; page: Parameters<typeof aller>[0] }[] = [
     ...(conferences.length
       ? [
           {
-            texte: `🎤 ${conferences.length} conférence${conferences.length > 1 ? 's' : ''} de presse`,
+            texte: `${conferences.length} conférence${conferences.length > 1 ? 's' : ''} de presse`,
             page: { page: 'actualites' as const },
           },
         ]
@@ -102,7 +105,7 @@ export function TableauDeBord() {
     ...(aVoir.length
       ? [
           {
-            texte: `✋ ${aVoir.length} joueur${aVoir.length > 1 ? 's veulent' : ' veut'} te voir`,
+            texte: `${aVoir.length} joueur${aVoir.length > 1 ? 's veulent' : ' veut'} te voir`,
             page: { page: 'vestiaire' as const },
           },
         ]
@@ -110,7 +113,7 @@ export function TableauDeBord() {
     ...(blesses.length
       ? [
           {
-            texte: `🩹 ${blesses.length} blessé${blesses.length > 1 ? 's' : ''}`,
+            texte: `${blesses.length} blessé${blesses.length > 1 ? 's' : ''}`,
             page: { page: 'equipe' as const },
           },
         ]
@@ -118,103 +121,258 @@ export function TableauDeBord() {
     ...(ligue.selectionCoach?.offres.length && !ligue.selectionCoach.poste
       ? [
           {
-            texte: `🧥 ${ligue.selectionCoach.offres.length} offre${ligue.selectionCoach.offres.length > 1 ? 's' : ''} de sélections nationales`,
+            texte: `${ligue.selectionCoach.offres.length} offre${ligue.selectionCoach.offres.length > 1 ? 's' : ''} de sélections nationales`,
             page: { page: 'international' as const },
           },
         ]
       : []),
   ];
 
+  const adv = adversaire ? equipeParId(ligue, adversaire) : null;
+  const formeRecente = (id: string) =>
+    ligue.calendrier
+      .filter((m) => (m.domicile === id || m.exterieur === id) && ligue.resultats[m.id])
+      .sort((x, y) => x.jour - y.jour)
+      .slice(-5)
+      .map((m) => {
+        const r = ligue.resultats[m.id];
+        const pour = m.domicile === id ? r.scoreDom : r.scoreExt;
+        const contre = m.domicile === id ? r.scoreExt : r.scoreDom;
+        return pour > contre ? 'V' : 'D';
+      })
+      .join('-');
+  const iMoi = conf.findIndex((l) => l.equipeId === moi);
+  const debut = Math.max(0, Math.min(iMoi - 4, conf.length - 10));
+  const extraitClassement = conf.slice(debut, debut + 10);
+  const nonLus = nonLues(ligue).length;
+  const derniersMessages = [...(ligue.notifications ?? [])].reverse().slice(0, 5);
+  const une = actuALaUne(ligue) ?? aLaUne[0];
+  const mesJoueurs = effectif(ligue, moi);
+  const moyMoral = mesJoueurs.length ? mesJoueurs.reduce((t, j) => t + j.moral, 0) / mesJoueurs.length : 60;
+  const moralGroupe: [string, string] =
+    moyMoral >= 75
+      ? ['Très bon', 'var(--vert)']
+      : moyMoral >= 60
+        ? ['Bon', '#a7d98c']
+        : moyMoral >= 45
+          ? ['Correct', 'var(--texte)']
+          : moyMoral >= 32
+            ? ['Tendu', 'var(--jaune)']
+            : ['Explosif', 'var(--rouge)'];
+  const conf100 = ligue.proprio?.confiance ?? 50;
+  const confiance: [string, string] =
+    conf100 >= 75
+      ? ['Très bonne', 'var(--vert)']
+      : conf100 >= 55
+        ? ['Bonne', '#a7d98c']
+        : conf100 >= 40
+          ? ['Moyenne', 'var(--jaune)']
+          : ['Fragile', 'var(--rouge)'];
+
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <section
-        className="hero-tdb"
-        style={{
-          background: `linear-gradient(120deg, ${c1} 0%, ${c1}e6 40%, ${c2}99 100%)`,
-        }}
-      >
-        <div className="hero-equipe">
-          <Logo equipe={equipe} taille={84} />
-          <div>
-            <div className="hero-saison">
-              {nomSaison(ligue.saison)} ·{' '}
-              {ligue.phase === 'saison'
-                ? 'Saison régulière'
-                : ligue.phase === 'playin'
-                  ? 'Play-in'
-                  : ligue.phase === 'playoffs'
-                    ? 'Playoffs'
-                    : ligue.phase === 'terminee'
-                      ? 'Saison terminée'
-                      : 'Intersaison'}
-            </div>
-            <h1 className="hero-nom">
-              {nomComplet(equipe)} <NoteEquipe id={moi} taille="grand" />
-            </h1>
-            <div className="hero-stats">
-              {etatSerie && ligue.phase === 'playoffs' && (
-                <span className="hero-serie">
-                  {etatSerie.tour} vs {etatSerie.adv.nom} : <strong>{etatSerie.texte}</strong>
-                </span>
-              )}
-              <span>
-                <strong>
-                  {maLigne.v}-{maLigne.d}
-                </strong>{' '}
-                bilan
-              </span>
-              <span>
-                <strong>{maLigne.rang}e</strong> à l’{equipe.conference}
-              </span>
-              {maLigne.serie && (
-                <span>
-                  série <strong>{maLigne.serie}</strong>
-                </span>
-              )}
-              <span>
-                10 derniers <strong>{maLigne.derniers10}</strong>
-              </span>
-            </div>
-          </div>
-        </div>
-        {prochain && adversaire && (
-          <button className="hero-prochain" onClick={() => aller({ page: 'agenda' })}>
-            <div className="hero-saison">
-              {etatSerie && !etatSerie.fini && ligue.phase === 'playoffs' ? `Match ${etatSerie.match} · ` : 'Prochain match · '}
-              {formaterDate(ligue, prochain.jour)}
-            </div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                justifyContent: 'center',
-                marginTop: 6,
-              }}
-            >
-              <Logo equipe={equipeParId(ligue, adversaire)} taille={46} />
-              <div style={{ textAlign: 'left' }}>
-                <div style={{ fontWeight: 800 }}>
-                  {prochain.domicile === moi ? 'vs' : '@'} {equipeParId(ligue, adversaire).nom}
+      <div className="tdb-grille">
+        <section
+          className="tdb-carte tdb-match"
+          style={{
+            background: `linear-gradient(110deg, ${c1}55 0%, #121720 45%, ${adv ? adv.couleurs[0] : '#12233d'}55 100%)`,
+          }}
+        >
+          {prochain && adv ? (
+            <>
+              <div className="tdb-ligne">
+                <div className="tdb-sur orange">
+                  {etatSerie && !etatSerie.fini && ligue.phase === 'playoffs' ? `${etatSerie.tour} · match ${etatSerie.match}` : 'Prochain match'} ·{' '}
+                  {prochain.jour === ligue.jour ? 'aujourd’hui' : prochain.jour === ligue.jour + 1 ? 'demain' : formaterDate(ligue, prochain.jour)}
                 </div>
-                {etatSerie && !etatSerie.fini && ligue.phase === 'playoffs' && <div className="hero-serie-score">{etatSerie.texte}</div>}
-                <div style={{ fontSize: 12, opacity: 0.85 }}>
-                  {prochain.jour === ligue.jour ? 'Aujourd’hui' : prochain.jour === ligue.jour + 1 ? 'Demain' : `Dans ${prochain.jour - ligue.jour} jours`}
+                <div className="sous-titre">
+                  {salleDe(ligue, prochain.domicile).nom} · {prochain.domicile === moi ? 'à domicile' : 'à l’extérieur'}
                 </div>
               </div>
+              <div className="tdb-affiche">
+                {[equipe, adv].map((e, i) => {
+                  const l =
+                    conf.find((x) => x.equipeId === e.id) ??
+                    classementConference(ligue.equipes, Object.values(ligue.resultats), e.conference).find((x) => x.equipeId === e.id);
+                  return (
+                    <button key={e.id} className={`tdb-camp ${i ? 'droite' : ''}`} onClick={() => aller({ page: 'equipe', id: e.id })}>
+                      <BadgeEquipe e={e} taille={68} />
+                      <span>
+                        <strong>{e.nom}</strong>
+                        <small>
+                          {l ? `${l.v}-${l.d}` : '0-0'} · {formeRecente(e.id) || 'pas encore joué'}
+                        </small>
+                      </span>
+                    </button>
+                  );
+                })}
+                <div className="tdb-vs">{etatSerie && !etatSerie.fini && ligue.phase === 'playoffs' ? etatSerie.texte : 'VS'}</div>
+              </div>
+              <div className="tdb-actions">
+                <button className="btn" onClick={() => document.getElementById('rapport-analyste')?.scrollIntoView({ behavior: 'smooth' })}>
+                  Rapport sur l’adversaire
+                </button>
+                <button className="btn" onClick={() => aller({ page: 'tactique' })}>
+                  Tactique et minutes
+                </button>
+                {conferences.length > 0 ? (
+                  <button className="btn" onClick={() => aller({ page: 'actualites' })}>
+                    Conférence de presse
+                  </button>
+                ) : (
+                  <button className="btn" onClick={() => aller({ page: 'agenda' })}>
+                    Mon calendrier
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="tdb-sur orange">{nomSaison(ligue.saison)}</div>
+              <div className="tdb-affiche">
+                <button className="tdb-camp" onClick={() => aller({ page: 'equipe', id: moi })}>
+                  <BadgeEquipe e={equipe} taille={68} />
+                  <span>
+                    <strong>{equipe.nom}</strong>
+                    <small>Pas de match programmé</small>
+                  </span>
+                </button>
+              </div>
+            </>
+          )}
+          {alertes.length > 0 && (
+            <div className="tdb-alertes">
+              {alertes.map((x) => (
+                <button key={x.texte} onClick={() => aller(x.page)}>
+                  {x.texte}
+                </button>
+              ))}
             </div>
-          </button>
-        )}
-        {alertes.length > 0 && (
-          <div className="hero-alertes">
-            {alertes.map((a) => (
-              <button key={a.texte} onClick={() => aller(a.page)}>
-                {a.texte}
-              </button>
-            ))}
+          )}
+        </section>
+
+        <section className="tdb-carte">
+          <div className="tdb-sur">Ma saison</div>
+          <div className="tdb-bilan">
+            <strong>
+              {maLigne.v}-{maLigne.d}
+            </strong>
+            <span>
+              {maLigne.rang}e à l’{equipe.conference}
+            </span>
           </div>
-        )}
-      </section>
+          <div className="tdb-infos">
+            {ligue.proprio && (
+              <>
+                <div>
+                  <span>Objectif du proprio</span>
+                  <b>{libelleObjectif(ligue.proprio)}</b>
+                </div>
+                <div>
+                  <span>Confiance du proprio</span>
+                  <b style={{ color: confiance[1] }}>{confiance[0]}</b>
+                </div>
+              </>
+            )}
+            <div>
+              <span>Moral du vestiaire</span>
+              <b style={{ color: moralGroupe[1] }}>{moralGroupe[0]}</b>
+            </div>
+            <div>
+              <span>10 derniers</span>
+              <b>{maLigne.derniers10}</b>
+            </div>
+          </div>
+        </section>
+
+        <section className="tdb-carte tdb-liste">
+          <div className="tdb-tete">
+            <div className="tdb-sur">Classement {equipe.conference}</div>
+            <button className="btn-lien" onClick={() => aller({ page: 'classements' })}>
+              Tout voir
+            </button>
+          </div>
+          <div className="tdb-clt tdb-clt-tete">
+            <span>#</span>
+            <span>Équipe</span>
+            <span>V</span>
+            <span>D</span>
+            <span>%</span>
+          </div>
+          {extraitClassement.map((l) => {
+            const e = equipeParId(ligue, l.equipeId);
+            const pct = l.v + l.d ? (l.v / (l.v + l.d)).toFixed(3).replace(/^0/, '') : '.000';
+            return (
+              <button key={l.equipeId} className={`tdb-clt ${l.equipeId === moi ? 'moi' : ''}`} onClick={() => aller({ page: 'equipe', id: l.equipeId })}>
+                <span className="sous-titre">{l.rang}</span>
+                <span className="tdb-clt-nom">
+                  <i style={{ background: e.couleurs[1] }} />
+                  {nomComplet(e)}
+                </span>
+                <span>{l.v}</span>
+                <span>{l.d}</span>
+                <span className="sous-titre">{pct}</span>
+              </button>
+            );
+          })}
+        </section>
+
+        <section className="tdb-carte tdb-liste">
+          <div className="tdb-tete">
+            <div className="tdb-sur">Messages</div>
+            {nonLus > 0 ? (
+              <span className="tdb-nonlus">
+                {nonLus} non lu{nonLus > 1 ? 's' : ''}
+              </span>
+            ) : (
+              <span className="sous-titre">Tout est lu</span>
+            )}
+          </div>
+          {derniersMessages.length === 0 && (
+            <div className="vide" style={{ padding: '12px 20px' }}>
+              Aucun message pour l’instant.
+            </div>
+          )}
+          {derniersMessages.map((m) => (
+            <button key={m.id} className="tdb-msg" onClick={() => aller({ page: 'messages' })}>
+              <i className={m.lu ? '' : 'actif'} />
+              <span>
+                <small>
+                  <span>{INFOS_NOTIF[m.cat]?.nom ?? 'Direction'}</span>
+                  <span>{m.jour === ligue.jour ? 'Aujourd’hui' : m.jour === ligue.jour - 1 ? 'Hier' : formaterDate(ligue, m.jour)}</span>
+                </small>
+                <b style={{ fontWeight: m.lu ? 400 : 600 }}>{m.titre}</b>
+              </span>
+            </button>
+          ))}
+        </section>
+
+        <section className="tdb-carte tdb-une">
+          <div className="tdb-une-tete">
+            <div>À la une</div>
+            <small>
+              {une ? `${une.media ? (mediaParId(une.media)?.media ?? 'Le Parquet') : 'Le Parquet'} · ${formaterDate(ligue, une.jour)}` : 'Le Parquet'}
+            </small>
+          </div>
+          {une ? (
+            <>
+              <h3>{une.titre}</h3>
+              {une.texte
+                .split(/\n+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((p, i) => (
+                  <p key={i}>{p}</p>
+                ))}
+              <button className="tdb-lire" onClick={() => aller({ page: 'magazine' })}>
+                Lire le magazine →
+              </button>
+            </>
+          ) : (
+            <p>Le premier numéro du Parquet sortira avec les premiers matchs de la saison.</p>
+          )}
+        </section>
+      </div>
       <div className="grille">
         {preparation && (
           <div style={{ gridColumn: '1 / -1' }}>
@@ -259,7 +417,7 @@ export function TableauDeBord() {
           </Carte>
         )}
         {prochain && adversaire && (
-          <div style={{ gridColumn: '1 / -1' }}>
+          <div id="rapport-analyste" style={{ gridColumn: '1 / -1' }}>
             <RapportAnalyste advId={adversaire} />
           </div>
         )}

@@ -1267,6 +1267,12 @@ Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par 
 - Avatars à initiales pour le GM et le propriétaire (plus d'émoji), choix d'« apparence » retiré de la création du GM.
 - Le rond « retour » flottant n'apparaît plus que sur téléphone (sur ordinateur, la flèche des onglets suffit).
 
+### Refonte 5 — fidélité aux maquettes validées (en cours)
+- Barre latérale comme la maquette : « FO Front Office 27 » en haut, écusson carré de l'équipe avec bilan et rang, rubriques en police normale, date et nombre de messages au-dessus du bouton Continuer.
+- En-tête : titre de la rubrique en grand (ACCUEIL, MON ÉQUIPE…).
+- Accueil refait comme la maquette : Prochain match (affiche, forme des 5 derniers, boutons rapport / tactique / conférence), Ma saison (bilan, objectif, confiance du proprio, moral du vestiaire), Classement de la conférence, Messages, « À la une » sur papier (Le Parquet).
+- À faire : Moi, Club, Ligue, Médias, International fidèles à leurs maquettes ; maquette de la fiche joueur à valider.
+
 ### Reste à faire
 - Retouches au fil des retours de Manaf (pages à refaire plus en profondeur si besoin).
 - Choisir le nom définitif de la ligue (PBL pour l'instant).

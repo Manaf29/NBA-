@@ -1,3 +1,4 @@
+import { classementConference } from '../moteur/classement';
 import { LIGUE, LIGUE_DEV } from '../moteur/marque';
 import { CalendrierSiege, MatchsEtranger } from './pages/Organisation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -23,7 +24,7 @@ import { Accueil } from './Accueil';
 import { Icone, LogoJeu } from './Icones';
 import { renommerPartie } from '../moteur/packNoms';
 import { Recherche } from './Recherche';
-import { Jeu, Logo, memoireVues, type Vue, NoteEquipe, VueCourante } from './commun';
+import { Jeu, memoireVues, type Vue, VueCourante } from './commun';
 import { BoxScore } from './pages/BoxScore';
 import { Calendrier } from './pages/Calendrier';
 import { Classements } from './pages/Classements';
@@ -555,6 +556,10 @@ export function App() {
   const pageActive = (p: Vue['page']) => vue.page === p && (p !== 'equipe' || !('id' in vue) || !vue.id || vue.id === ligue.equipeJoueur);
   const preparation = enPreparation(ligue);
   const nbNonLus = nonLues(ligue).length;
+  const ligneMenu = monEquipe
+    ? classementConference(ligue.equipes, Object.values(ligue.resultats), monEquipe.conference).find((x) => x.equipeId === monEquipe.id)
+    : undefined;
+  const bilanMenu = monEquipe && ligneMenu ? `${ligneMenu.v}-${ligneMenu.d} · ${ligneMenu.rang}e ${monEquipe.conference}` : '';
   const etapeFin = phase === 'terminee' ? etapeFinSaison(ligue) : null;
   const matchAujourdhui = !preparation && monProchain && monProchain.jour === ligue.jour && (phase === 'saison' || phase === 'playin' || phase === 'playoffs');
 
@@ -611,12 +616,24 @@ export function App() {
     <Jeu.Provider value={contexte}>
       <div className="cadre">
         <aside className="menu-lateral">
+          <div className="menu-marque">
+            <span className="menu-mono">
+              F<span>O</span>
+            </span>
+            <span className="menu-libelle">
+              Front Office <b>27</b>
+            </span>
+          </div>
           {monEquipe ? (
             <button className="menu-logo" title={`${monEquipe.ville} ${monEquipe.nom}`} onClick={() => aller({ page: 'equipe' })}>
-              <Logo equipe={monEquipe} taille={34} />
+              <span className="menu-badge" style={{ background: monEquipe.couleurs[0], boxShadow: `inset 0 -4px 0 ${monEquipe.couleurs[1]}` }}>
+                {monEquipe.symbole && monEquipe.symbole.length <= 3 ? monEquipe.symbole : monEquipe.id}
+              </span>
               <span className="menu-libelle">
-                <strong>{monEquipe.nom}</strong>
-                <small>{monEquipe.ville}</small>
+                <strong>
+                  {monEquipe.ville} {monEquipe.nom}
+                </strong>
+                <small>{bilanMenu}</small>
               </span>
             </button>
           ) : (
@@ -658,17 +675,22 @@ export function App() {
               </span>
               <span className="menu-libelle">Quitter</span>
             </button>
-            <div className="menu-date">
-              {phase === 'terminee'
-                ? 'Fin de saison : draft'
-                : phase === 'intersaison'
-                  ? 'Été : free agency'
-                  : preparation
-                    ? `Présaison · ${formaterDate(ligue, 0, false, true)}`
-                    : formaterDate(ligue, ligue.jour, false, true)}
-              <small>
-                {nomSaison(ligue.saison)} · {LIBELLE_PHASE[phase]}
-              </small>
+            <div className="menu-date" title={`${nomSaison(ligue.saison)} · ${LIBELLE_PHASE[phase]}`}>
+              <span>
+                {phase === 'terminee'
+                  ? 'Fin de saison : draft'
+                  : phase === 'intersaison'
+                    ? 'Été : free agency'
+                    : preparation
+                      ? `Présaison · ${formaterDate(ligue, 0, false, true)}`
+                      : formaterDate(ligue, ligue.jour, false, true)}
+              </span>
+              {!commissaire && (
+                <button className="menu-messages" onClick={() => aller({ page: 'messages' } as Vue)}>
+                  <i className={nbNonLus ? 'actif' : ''} />
+                  {nbNonLus} message{nbNonLus > 1 ? 's' : ''}
+                </button>
+              )}
             </div>
             <div className="barre-sim">
               {preparation ? (
@@ -808,15 +830,7 @@ export function App() {
         <div className="zone">
           <header className="entete">
             <div className="entete-haut">
-              <div className="titre-jeu">
-                {monEquipe ? (
-                  <>
-                    {monEquipe.ville} {monEquipe.nom} <NoteEquipe id={monEquipe.id} />
-                  </>
-                ) : (
-                  <>Commissaire {ligue.coach.nom}</>
-                )}
-              </div>
+              <h1 className="titre-jeu">{rubriques.find((r) => r.id === idRubrique)?.nom ?? 'Accueil'}</h1>
               <Recherche />
             </div>
             <nav className="nav">
