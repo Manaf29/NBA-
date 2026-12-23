@@ -1297,11 +1297,11 @@ Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par 
 - Menu principal : Carrière GM gratuite 4 saisons (passé de 3 à 4 à la demande de Manaf) ; Commissaire et Expansion draft affichés avec leur prix (plan Pro, débloqué pour toujours). Au-delà de 3 saisons, « Lancer la saison » ouvre la fenêtre du plan Pro. Prix provisoire 3,99 € (constante `PRIX_PRO` dans `src/ui/Pro.tsx`).
 - Crédits : « Un jeu de Manaf ». « Options » devient « Communauté » (Reddit, Discord à venir, packs de données).
 
-## Paiement du plan Pro : Lemon Squeezy (23 décembre 2026)
+## Paiement du plan Pro : Gumroad (23 décembre 2026)
 
-- Choix de Manaf : Lemon Squeezy (revendeur officiel : encaisse partout, gère la TVA européenne, envoie un code de licence par e-mail).
-- Dans le jeu (`src/ui/Pro.tsx`) : « Acheter le plan Pro » ouvre la page de paiement ; le joueur colle le code reçu, le jeu l’active en ligne (API des licences Lemon Squeezy) et vérifie qu’il vient de notre boutique et de notre produit. Le Pro reste ensuite débloqué hors ligne ; une vérification discrète par semaine retire un code remboursé ou désactivé.
-- À remplir quand le compte existe : `LEMON.lienAchat`, `LEMON.storeId`, `LEMON.productId`. Tant que le lien est vide, le bouton d’achat affiche « le paiement ouvre très bientôt » (le champ code reste là).
+- Lemon Squeezy n’accepte plus de nouveaux comptes (fermeture le 31 mars 2027) : choix de Manaf, Gumroad (vend en son nom, gère la TVA européenne, paie par PayPal ou virement, fabrique un code de licence par achat). Paddle écarté pour la sortie (validation du vendeur, site exigé, pas de codes intégrés).
+- Dans le jeu (`src/ui/Pro.tsx`) : « Acheter le plan Pro » ouvre la page Gumroad ; le joueur colle le code reçu par e-mail, le jeu le vérifie (API des licences Gumroad) : achat remboursé ou contesté refusé, 3 appareils au plus par code. Le Pro reste ensuite débloqué hors ligne ; une vérification discrète par semaine retire un code remboursé.
+- À remplir quand le produit existe : `GUMROAD.lienAchat` et `GUMROAD.productId`. Tant qu’ils sont vides, le bouton d’achat affiche « le paiement ouvre très bientôt ».
 - Android : `CapacitorHttp` activé pour que l’appel au serveur de licences passe dans l’appli.
 - Mode créateur : plus de 5 clics sur le logo ni de `?createur` dans l’adresse. Il s’active avec un code créateur tapé dans « Plan Pro » (seule son empreinte est dans le jeu) ; le badge « Mode créateur ✕ » permet de le quitter.
-- Non testé ici : l’activation d’un vrai code (le serveur Lemon Squeezy n’est pas joignable depuis l’environnement de développement, et le compte n’existe pas encore).
+- Non testé ici : la vérification d’un vrai code Gumroad (le produit n’existe pas encore et le serveur n’est pas joignable depuis l’environnement de développement).

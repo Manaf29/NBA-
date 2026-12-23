@@ -1,22 +1,24 @@
 // Plan Pro : 4 saisons gratuites en Carrière GM ; le reste (saisons illimitées, Commissaire, Expansion,
-// les futurs modes) se débloque une fois pour toutes, avec un code acheté sur Lemon Squeezy.
+// les futurs modes) se débloque une fois pour toutes, avec un code de licence acheté sur Gumroad.
 import { useState } from 'react';
 import { Fenetre } from './panneau';
 
-/** Prix affiché (le prix réel est celui du produit sur Lemon Squeezy). */
+/** Prix affiché (le prix réel est celui du produit sur Gumroad). */
 export const PRIX_PRO = '3,99 €';
 /** Saisons jouables gratuitement en Carrière GM. */
 export const SAISONS_GRATUITES = 4;
+/** Appareils sur lesquels un même code peut être activé. */
+const APPAREILS_MAX = 3;
 
 /**
- * Boutique Lemon Squeezy (à remplir une fois le compte et le produit créés) :
- * - lienAchat : le lien de paiement du produit (Share → « Checkout URL »), ex. https://xxx.lemonsqueezy.com/buy/…
- * - storeId / productId : identifiants de la boutique et du produit, pour refuser les codes d'une autre boutique.
- * Le produit doit avoir les « License keys » activées : Lemon Squeezy envoie le code par e-mail après l'achat.
+ * Boutique Gumroad (à remplir une fois le produit créé) :
+ * - lienAchat : le lien de la page du produit, ex. https://xxx.gumroad.com/l/front-office-27-pro
+ * - productId : l'identifiant du produit (page du produit → Content → « License key » → product_id).
+ * Le produit doit avoir « Generate a unique license key per sale » coché : Gumroad envoie le code par e-mail.
  */
-export const LEMON = { lienAchat: '', storeId: 0, productId: 0 };
+export const GUMROAD = { lienAchat: '', productId: '' };
 
-const API = 'https://api.lemonsqueezy.com/v1/licenses';
+const API = 'https://api.gumroad.com/v2/licenses/verify';
 const CLE_LICENCE = 'fo27-licence';
 const CLE_CREATEUR = 'fo27-createur';
 /** Empreinte SHA-256 du code créateur (le code lui-même n'est pas dans le jeu). */
@@ -24,7 +26,6 @@ const EMPREINTE_CREATEUR = 'c7ba809926ec73d81d4bafb6b97b29369d89f578e1efb009bfab
 
 interface Licence {
   cle: string;
-  instance: string;
   /** dernière vérification en ligne (ms) */
   verifiee: number;
 }
@@ -64,39 +65,33 @@ export function saisonVerrouillee(saison: number, saisonInitiale: number | undef
   return !estPro() && saison - (saisonInitiale ?? saison) >= SAISONS_GRATUITES;
 }
 
-export const paiementPret = () => !!LEMON.lienAchat;
+export const paiementPret = () => !!GUMROAD.lienAchat && !!GUMROAD.productId;
 
 async function empreinte(texte: string): Promise<string> {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texte));
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-interface ReponseLemon {
-  activated?: boolean;
-  valid?: boolean;
-  error?: string | null;
-  license_key?: { status?: string };
-  instance?: { id?: string } | null;
-  meta?: { store_id?: number; product_id?: number };
+interface ReponseGumroad {
+  success?: boolean;
+  uses?: number;
+  message?: string;
+  purchase?: { product_id?: string; refunded?: boolean; chargebacked?: boolean; disputed?: boolean };
 }
 
-async function appeler(action: 'activate' | 'validate', corps: Record<string, string>): Promise<ReponseLemon> {
-  const r = await fetch(`${API}/${action}`, {
+/** Vérifie un code auprès de Gumroad ; `compter` ajoute une activation (un appareil de plus). */
+async function verifier(cle: string, compter: boolean): Promise<ReponseGumroad> {
+  const r = await fetch(API, {
     method: 'POST',
     headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(corps).toString(),
+    body: new URLSearchParams({ product_id: GUMROAD.productId, license_key: cle, increment_uses_count: String(compter) }).toString(),
   });
-  return (await r.json()) as ReponseLemon;
+  return (await r.json()) as ReponseGumroad;
 }
 
-/** Le code vient bien de notre boutique et de notre produit. */
-function bonProduit(r: ReponseLemon): boolean {
-  if (LEMON.storeId && r.meta?.store_id !== LEMON.storeId) return false;
-  if (LEMON.productId && r.meta?.product_id !== LEMON.productId) return false;
-  return true;
-}
+const annule = (r: ReponseGumroad) => !!(r.purchase?.refunded || r.purchase?.chargebacked || r.purchase?.disputed);
 
-/** Active un code : code créateur, ou licence Lemon Squeezy. Renvoie un message d'erreur, ou null si c'est bon. */
+/** Active un code : code créateur, ou licence Gumroad. Renvoie un message d'erreur, ou null si c'est bon. */
 export async function activerCode(code: string): Promise<string | null> {
   const c = code.trim();
   if (!c) return 'Entre ton code.';
@@ -108,14 +103,13 @@ export async function activerCode(code: string): Promise<string | null> {
   } catch {
     /* empreinte indisponible : on tente la licence */
   }
+  if (!GUMROAD.productId) return 'Le paiement n’est pas encore ouvert : les codes Pro arrivent très bientôt.';
   try {
-    const r = await appeler('activate', { license_key: c, instance_name: `Front Office 27 · ${navigator.platform || 'appareil'}` });
-    if (!r.activated || !r.instance?.id) {
-      if (r.error && /limit/i.test(r.error)) return 'Ce code a déjà été activé sur le nombre maximum d’appareils.';
-      return 'Code inconnu ou désactivé. Vérifie qu’il est bien copié (il est dans l’e-mail de Lemon Squeezy).';
-    }
-    if (!bonProduit(r)) return 'Ce code ne correspond pas à Front Office 27 Pro.';
-    localStorage.setItem(CLE_LICENCE, JSON.stringify({ cle: c, instance: r.instance.id, verifiee: Date.now() } satisfies Licence));
+    const r = await verifier(c, true);
+    if (!r.success) return 'Code inconnu. Vérifie qu’il est bien copié (il est dans l’e-mail de Gumroad après l’achat).';
+    if (annule(r)) return 'Cet achat a été remboursé ou annulé : le code n’est plus valable.';
+    if ((r.uses ?? 1) > APPAREILS_MAX) return `Ce code a déjà été activé sur ${APPAREILS_MAX} appareils, le maximum.`;
+    localStorage.setItem(CLE_LICENCE, JSON.stringify({ cle: c, verifiee: Date.now() } satisfies Licence));
     return null;
   } catch {
     return 'Impossible de joindre le serveur de paiement : vérifie ta connexion internet et réessaie.';
@@ -130,8 +124,8 @@ export async function verifierLicence(): Promise<void> {
   const l = lire<Licence>(CLE_LICENCE);
   if (!l || Date.now() - l.verifiee < 7 * 86400000) return;
   try {
-    const r = await appeler('validate', { license_key: l.cle, instance_id: l.instance });
-    if (r.valid === false || (r.license_key?.status && ['disabled', 'expired'].includes(r.license_key.status))) localStorage.removeItem(CLE_LICENCE);
+    const r = await verifier(l.cle, false);
+    if (r.success === false || annule(r)) localStorage.removeItem(CLE_LICENCE);
     else localStorage.setItem(CLE_LICENCE, JSON.stringify({ ...l, verifiee: Date.now() }));
   } catch {
     /* hors ligne : on garde le Pro */
@@ -189,7 +183,7 @@ export function FenetrePro({ fermer, raison, debloque }: { fermer: () => void; r
               <span>une seule fois · débloqué pour toujours · TVA comprise</span>
             </div>
             {paiementPret() ? (
-              <button className="btn btn-principal pro-acheter" onClick={() => window.open(LEMON.lienAchat, '_blank', 'noopener')}>
+              <button className="btn btn-principal pro-acheter" onClick={() => window.open(GUMROAD.lienAchat, '_blank', 'noopener')}>
                 Acheter le plan Pro
               </button>
             ) : (
