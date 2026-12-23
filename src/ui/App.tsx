@@ -19,6 +19,8 @@ import { ExpansionSiege, LiguesInter } from './pages/Developpement';
 import { dossiersOuverts } from '../moteur/siege';
 import { charger, sauvegarder } from '../sauvegarde/db';
 import { Accueil } from './Accueil';
+import { Icone, LogoJeu } from './Icones';
+import { Recherche } from './Recherche';
 import { Jeu, Logo, memoireVues, type Vue, NoteEquipe, VueCourante } from './commun';
 import { BoxScore } from './pages/BoxScore';
 import { Calendrier } from './pages/Calendrier';
@@ -91,15 +93,15 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
     pages: [
       { page: 'tableau', nom: 'Mon bureau' },
       { page: 'messages', nom: 'Messages' },
-      { page: 'dossiers', nom: '📁 Dossiers' },
-      { page: 'agenda', nom: '🗓️ Agenda' },
-      { page: 'calendriersiege', nom: '📅 Calendrier de la saison' },
-      { page: 'rapports', nom: '🗂️ Rapports' },
-      { page: 'audiences', nom: '📺 Audiences et popularité' },
-      { page: 'droitstv', nom: '💰 Droits TV' },
+      { page: 'dossiers', nom: 'Dossiers' },
+      { page: 'agenda', nom: 'Agenda' },
+      { page: 'calendriersiege', nom: 'Calendrier de la saison' },
+      { page: 'rapports', nom: 'Rapports' },
+      { page: 'audiences', nom: 'Audiences et popularité' },
+      { page: 'droitstv', nom: 'Droits TV' },
     ],
   },
-  { id: 'direction', nom: 'Équipe de direction', icone: '👔', pages: [{ page: 'siege', nom: '👔 Équipe de direction' }] },
+  { id: 'direction', nom: 'Équipe de direction', icone: '👔', pages: [{ page: 'siege', nom: 'Équipe de direction' }] },
   {
     id: 'ligue',
     nom: 'Ligue',
@@ -138,7 +140,7 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
     nom: 'Expansion',
     icone: '🏗️',
     pages: [
-      { page: 'expansionsiege', nom: '🏗️ Expansion (Seattle et Las Vegas)' },
+      { page: 'expansionsiege', nom: 'Expansion (Seattle et Las Vegas)' },
       { page: 'expansion', nom: 'Draft d’expansion' },
     ],
   },
@@ -147,8 +149,8 @@ const RUBRIQUES_COMMISSAIRE: Rubrique[] = [
     nom: 'International',
     icone: '🌍',
     pages: [
-      { page: 'etranger', nom: '✈️ Matchs à l’étranger' },
-      { page: 'liguesinter', nom: '🌍 NBA Europe et NBA Africa' },
+      { page: 'etranger', nom: 'Matchs à l’étranger' },
+      { page: 'liguesinter', nom: 'NBA Europe et NBA Africa' },
       { page: 'international', nom: 'Compétitions' },
     ],
   },
@@ -160,7 +162,7 @@ const RUBRIQUES: Rubrique[] = [
     nom: 'Accueil',
     icone: '🏠',
     pages: [
-      { page: 'tableau', nom: 'Tableau de bord' },
+      { page: 'tableau', nom: 'Accueil' },
       { page: 'messages', nom: 'Messages' },
       { page: 'agenda', nom: 'Mon calendrier' },
       { page: 'mesmatchs', nom: 'Mes matchs' },
@@ -198,18 +200,18 @@ const RUBRIQUES: Rubrique[] = [
       { page: 'proprio', nom: 'Propriétaire' },
       { page: 'salle', nom: 'Salle et finances' },
       { page: 'echanges', nom: 'Échanges' },
-      { page: 'joueurs', nom: '🔎 Joueurs de la ligue' },
-      { page: 'equipes', nom: '🏀 Équipes de la ligue' },
+      { page: 'joueurs', nom: 'Joueurs de la ligue' },
+      { page: 'equipes', nom: 'Équipes de la ligue' },
       { page: 'freeagency', nom: 'Free agency' },
       { page: 'draft', nom: 'Draft' },
-      { page: 'favoris', nom: '❤️ Mes favoris' },
+      { page: 'favoris', nom: 'Mes favoris' },
       { page: 'transactions', nom: 'Transactions' },
       { page: 'expansion', nom: 'Expansion' },
     ],
   },
   {
     id: 'nba',
-    nom: 'NBA',
+    nom: 'Ligue',
     icone: '🏆',
     pages: [
       { page: 'calendrier', nom: 'Résultats' },
@@ -285,6 +287,23 @@ export function App() {
   useEffect(() => {
     if (ligue) setAnnonce(annonceDue(ligue));
   }, [ligue]);
+
+  // Façon FM : la touche Espace appuie sur le grand bouton Continuer (sauf pendant une saisie).
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' && e.key !== ' ') return;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      const cible = e.target as HTMLElement | null;
+      if (cible && (cible.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(cible.tagName))) return;
+      if (document.querySelector('.annonce-ecran, .progression')) return;
+      const bouton = document.querySelector<HTMLButtonElement>('.menu-lateral .btn-continuer');
+      if (!bouton || bouton.disabled) return;
+      e.preventDefault();
+      bouton.click();
+    };
+    window.addEventListener('keydown', touche);
+    return () => window.removeEventListener('keydown', touche);
+  }, []);
 
   // Reprend automatiquement la dernière partie jouée.
   useEffect(() => {
@@ -580,209 +599,219 @@ export function App() {
     setArret(etat.arret?.raison === 'Jour de match' ? null : etat.arret);
   };
   const libelleSuite =
-    suite[0]?.page === 'actualites'
-      ? ligue.presse?.enAttente.length
-        ? 'Conférence de presse'
-        : 'Les news'
-      : suite[0]?.page === 'tableau'
-        ? 'Tableau de bord'
-        : null;
+    suite[0]?.page === 'actualites' ? (ligue.presse?.enAttente.length ? 'Conférence de presse' : 'Les news') : suite[0]?.page === 'tableau' ? 'Accueil' : null;
 
   return (
     <Jeu.Provider value={contexte}>
       <div className="cadre">
         <aside className="menu-lateral">
           {monEquipe ? (
-            <div className="menu-logo" title={`${monEquipe.ville} ${monEquipe.nom}`}>
-              <Logo equipe={monEquipe} taille={36} />
-              <span className="menu-libelle">NBA GM</span>
-            </div>
+            <button className="menu-logo" title={`${monEquipe.ville} ${monEquipe.nom}`} onClick={() => aller({ page: 'equipe' })}>
+              <Logo equipe={monEquipe} taille={34} />
+              <span className="menu-libelle">
+                <strong>{monEquipe.nom}</strong>
+                <small>{monEquipe.ville}</small>
+              </span>
+            </button>
           ) : (
             <div className="menu-logo" title="Bureau du commissaire">
-              <span style={{ fontSize: 30 }}>🏛️</span>
-              <span className="menu-libelle">Commissaire</span>
+              <LogoJeu taille={34} />
+              <span className="menu-libelle">
+                <strong>Commissaire</strong>
+                <small>{ligue.coach.nom}</small>
+              </span>
             </div>
           )}
-          {rubriques.map((r) => (
-            <button key={r.id} className={`menu-item ${r.id === idRubrique ? 'actif' : ''}`} onClick={() => aller({ page: r.pages[0].page } as Vue)}>
+          <nav className="menu-rubriques">
+            {rubriques.map((r) => (
+              <button key={r.id} className={`menu-item ${r.id === idRubrique ? 'actif' : ''}`} onClick={() => aller({ page: r.pages[0].page } as Vue)}>
+                <span className="menu-icone">
+                  <Icone nom={r.id} />
+                  {(r.id === 'accueil' || r.id === 'siege') && (commissaire ? dossiersOuverts(ligue).length : nbNonLus) > 0 && (
+                    <span className="pastille">{commissaire ? dossiersOuverts(ligue).length : nbNonLus > 99 ? '99+' : nbNonLus}</span>
+                  )}
+                </span>
+                <span className="menu-libelle">{r.nom}</span>
+              </button>
+            ))}
+          </nav>
+          <div className="menu-pied">
+            <button
+              className={`menu-item menu-petit ${vue.page === 'sauvegardes' ? 'actif' : ''}`}
+              onClick={() => aller({ page: 'sauvegardes' })}
+              title="Sauvegarder la partie à ce moment, revenir à une sauvegarde, exporter"
+            >
               <span className="menu-icone">
-                {r.icone}
-                {(r.id === 'accueil' || r.id === 'siege') && (commissaire ? dossiersOuverts(ligue).length : nbNonLus) > 0 && (
-                  <span className="pastille">{commissaire ? dossiersOuverts(ligue).length : nbNonLus > 99 ? '99+' : nbNonLus}</span>
-                )}
+                <Icone nom="partie" taille={17} />
               </span>
-              <span className="menu-libelle">{r.nom}</span>
+              <span className="menu-libelle">Partie</span>
             </button>
-          ))}
-          <button
-            className={`menu-item menu-bas ${vue.page === 'sauvegardes' ? 'actif' : ''}`}
-            onClick={() => aller({ page: 'sauvegardes' })}
-            title="Sauvegarder la partie à ce moment, revenir à une sauvegarde, exporter"
-          >
-            <span className="menu-icone">💾</span>
-            <span className="menu-libelle">Partie</span>
-          </button>
-          <button className="menu-item menu-quitter" onClick={quitter} title="Revenir à l'écran d'accueil (la partie est sauvegardée)">
-            <span className="menu-icone">⏏️</span>
-            <span className="menu-libelle">Quitter</span>
-          </button>
+            <button className="menu-item menu-petit menu-quitter" onClick={quitter} title="Revenir au menu principal (la partie est sauvegardée)">
+              <span className="menu-icone">
+                <Icone nom="quitter" taille={17} />
+              </span>
+              <span className="menu-libelle">Quitter</span>
+            </button>
+            <div className="menu-date">
+              {phase === 'terminee'
+                ? 'Fin de saison : draft'
+                : phase === 'intersaison'
+                  ? 'Été : free agency'
+                  : preparation
+                    ? `Présaison · ${formaterDate(ligue, 0, false, true)}`
+                    : formaterDate(ligue, ligue.jour, false, true)}
+              <small>
+                {nomSaison(ligue.saison)} · {LIBELLE_PHASE[phase]}
+              </small>
+            </div>
+            <div className="barre-sim">
+              {preparation ? (
+                <BoutonsPreparation />
+              ) : phase !== 'terminee' && phase !== 'intersaison' ? (
+                <>
+                  {matchAujourdhui && !libelleSuite ? (
+                    <>
+                      <button className="btn btn-principal btn-continuer" onClick={jouerEnDirect} title="Ouvrir la page du match et le suivre en direct">
+                        <span>{directEnAttente(ligue) ? 'Reprendre le direct' : 'Jour de match'}</span>
+                        <Icone nom="continuer" taille={16} />
+                      </button>
+                      <button className="btn" onClick={continuer} title="Jouer le match directement, sans le suivre">
+                        Simuler
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      className="btn btn-principal btn-continuer"
+                      onClick={continuer}
+                      title="Avance jour par jour et s’arrête tout seul au prochain événement"
+                    >
+                      <span>{libelleSuite ?? 'Continuer'}</span>
+                      <Icone nom="continuer" taille={16} />
+                    </button>
+                  )}
+                  <details className="menu-sim">
+                    <summary className="btn" title="Autres façons d’avancer">
+                      ⋯
+                    </summary>
+                    <div
+                      className="menu-sim-liste"
+                      onClick={(e) => {
+                        if ((e.target as HTMLElement).tagName === 'BUTTON') e.currentTarget.parentElement?.removeAttribute('open');
+                      }}
+                    >
+                      <button className="btn" onClick={() => simuler((_, n) => n >= 1, 'Simulation')}>
+                        Un jour
+                      </button>
+                      <button className="btn" onClick={() => simuler((_, n) => n >= 7, 'Simulation')}>
+                        Une semaine
+                      </button>
+                      <button className="btn" onClick={() => simuler((_, n) => n >= 30, 'Simulation')}>
+                        Un mois
+                      </button>
+                      {monProchain && (
+                        <button className="btn" onClick={() => simuler((l) => l.jour > monProchain.jour, 'Simulation')}>
+                          Jusqu’après mon prochain match
+                        </button>
+                      )}
+                      <span className="champ-date">
+                        <input
+                          type="date"
+                          className="saisie"
+                          value={dateCible}
+                          min={dateDuJour(ligue, ligue.jour).toISOString().slice(0, 10)}
+                          onChange={(e) => setDateCible(e.target.value)}
+                        />
+                        <button
+                          className="btn"
+                          disabled={!dateCible}
+                          onClick={() => simuler((l) => dateDuJour(l, l.jour).toISOString().slice(0, 10) >= dateCible, 'Simulation')}
+                        >
+                          Jusqu’à cette date
+                        </button>
+                      </span>
+                      <button className="btn" onClick={() => simuler(finDePhase, libelleFin)}>
+                        {libelleFin}
+                      </button>
+                    </div>
+                  </details>
+                </>
+              ) : phase === 'terminee' && etapeFin !== 'freeagency' ? (
+                <BoutonsFinSaison etape={etapeFin!} />
+              ) : phase === 'terminee' ? (
+                <button
+                  className="btn btn-principal btn-continuer"
+                  title="Ouvre la free agency"
+                  onClick={async () => {
+                    if (ligue.emploi?.licencie) {
+                      aller({ page: 'proprio' });
+                      return;
+                    }
+                    setArret(null);
+                    ouvrirIntersaison(ligue);
+                    await actualiser();
+                    aller({ page: commissaire ? 'tableau' : 'evolutions' });
+                  }}
+                >
+                  Passer à la free agency
+                </button>
+              ) : (
+                <>
+                  <button
+                    className="btn"
+                    disabled={!freeAgencyEnCours(ligue)}
+                    onClick={async () => {
+                      jourFreeAgency(ligue);
+                      await actualiser();
+                    }}
+                  >
+                    Jour suivant (free agency {Math.min(ligue.freeAgency?.jour ?? 1, ligue.freeAgency?.jourMax ?? 10)}/{ligue.freeAgency?.jourMax ?? 10})
+                  </button>
+                  <button
+                    className="btn btn-principal btn-continuer"
+                    onClick={async () => {
+                      const requise = actionsRequises(ligue)[0];
+                      if (requise) {
+                        bloquer(requise);
+                        return;
+                      }
+                      const trop = excedentEffectif(ligue);
+                      if (trop > 0) {
+                        const ok = window.confirm(
+                          `Tu as ${trop} joueur(s) de trop : 16 contrats au maximum pour commencer la saison (les two-way ne comptent pas).\n\n` +
+                            `OK : ton assistant coupe les ${trop} moins utiles.\nAnnuler : tu choisis toi-même (libérer, échanger, two-way) dans l’effectif.`,
+                        );
+                        if (!ok) {
+                          aller({ page: 'equipe' });
+                          return;
+                        }
+                      }
+                      setArret(null);
+                      lancerSaison(ligue, { couperAuto: true });
+                      await actualiser();
+                      aller({ page: 'tableau' });
+                    }}
+                  >
+                    Lancer la saison {nomSaison(ligue.saison)}
+                  </button>
+                </>
+              )}
+            </div>
+            <div className="menu-espace">ou touche Espace</div>
+          </div>
         </aside>
         <div className="zone">
           <header className="entete">
             <div className="entete-haut">
               <div className="titre-jeu">
-                <div>
-                  {monEquipe ? (
-                    <>
-                      {monEquipe.ville} {monEquipe.nom} <NoteEquipe id={monEquipe.id} />
-                    </>
-                  ) : (
-                    <>🏛️ Commissaire {ligue.coach.nom}</>
-                  )}{' '}
-                  <small>
-                    {nomSaison(ligue.saison)} · {LIBELLE_PHASE[phase]}
-                  </small>
-                  <div className="date-jeu">
-                    {phase === 'terminee'
-                      ? 'Fin de saison : draft'
-                      : phase === 'intersaison'
-                        ? 'Été : free agency'
-                        : preparation
-                          ? `${commissaire ? 'Avant-saison · Opening Night' : 'Présaison · coup d’envoi'} le ${formaterDate(ligue, 0, false, true)}`
-                          : formaterDate(ligue, ligue.jour, false, true)}
-                  </div>
-                </div>
-              </div>
-              <div className="barre-sim">
-                {preparation ? (
-                  <BoutonsPreparation />
-                ) : phase !== 'terminee' && phase !== 'intersaison' ? (
+                {monEquipe ? (
                   <>
-                    {matchAujourdhui && !libelleSuite ? (
-                      <>
-                        <button className="btn btn-principal btn-continuer" onClick={jouerEnDirect} title="Ouvrir la page du match et le suivre en direct">
-                          {directEnAttente(ligue) ? '▶ Reprendre le direct' : '🏀 Jour de match ▸'}
-                        </button>
-                        <button className="btn" onClick={continuer} title="Jouer le match directement, sans le suivre">
-                          Simuler
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        className="btn btn-principal btn-continuer"
-                        onClick={continuer}
-                        title="Avance jour par jour et s’arrête tout seul au prochain événement"
-                      >
-                        {libelleSuite ? `${libelleSuite} ▸` : 'Continuer ▸'}
-                      </button>
-                    )}
-                    <details className="menu-sim">
-                      <summary className="btn" title="Autres façons d’avancer">
-                        ⋯
-                      </summary>
-                      <div
-                        className="menu-sim-liste"
-                        onClick={(e) => {
-                          if ((e.target as HTMLElement).tagName === 'BUTTON') e.currentTarget.parentElement?.removeAttribute('open');
-                        }}
-                      >
-                        <button className="btn" onClick={() => simuler((_, n) => n >= 1, 'Simulation')}>
-                          Un jour
-                        </button>
-                        <button className="btn" onClick={() => simuler((_, n) => n >= 7, 'Simulation')}>
-                          Une semaine
-                        </button>
-                        <button className="btn" onClick={() => simuler((_, n) => n >= 30, 'Simulation')}>
-                          Un mois
-                        </button>
-                        {monProchain && (
-                          <button className="btn" onClick={() => simuler((l) => l.jour > monProchain.jour, 'Simulation')}>
-                            Jusqu’après mon prochain match
-                          </button>
-                        )}
-                        <span className="champ-date">
-                          <input
-                            type="date"
-                            className="saisie"
-                            value={dateCible}
-                            min={dateDuJour(ligue, ligue.jour).toISOString().slice(0, 10)}
-                            onChange={(e) => setDateCible(e.target.value)}
-                          />
-                          <button
-                            className="btn"
-                            disabled={!dateCible}
-                            onClick={() => simuler((l) => dateDuJour(l, l.jour).toISOString().slice(0, 10) >= dateCible, 'Simulation')}
-                          >
-                            Jusqu’à cette date
-                          </button>
-                        </span>
-                        <button className="btn" onClick={() => simuler(finDePhase, libelleFin)}>
-                          {libelleFin}
-                        </button>
-                      </div>
-                    </details>
+                    {monEquipe.ville} {monEquipe.nom} <NoteEquipe id={monEquipe.id} />
                   </>
-                ) : phase === 'terminee' && etapeFin !== 'freeagency' ? (
-                  <BoutonsFinSaison etape={etapeFin!} />
-                ) : phase === 'terminee' ? (
-                  <button
-                    className="btn btn-principal btn-continuer"
-                    title="Ouvre la free agency"
-                    onClick={async () => {
-                      if (ligue.emploi?.licencie) {
-                        aller({ page: 'proprio' });
-                        return;
-                      }
-                      setArret(null);
-                      ouvrirIntersaison(ligue);
-                      await actualiser();
-                      aller({ page: commissaire ? 'tableau' : 'evolutions' });
-                    }}
-                  >
-                    Passer à la free agency ▸
-                  </button>
                 ) : (
-                  <>
-                    <button
-                      className="btn"
-                      disabled={!freeAgencyEnCours(ligue)}
-                      onClick={async () => {
-                        jourFreeAgency(ligue);
-                        await actualiser();
-                      }}
-                    >
-                      Jour suivant (free agency {Math.min(ligue.freeAgency?.jour ?? 1, ligue.freeAgency?.jourMax ?? 10)}/{ligue.freeAgency?.jourMax ?? 10})
-                    </button>
-                    <button
-                      className="btn btn-principal btn-continuer"
-                      onClick={async () => {
-                        const requise = actionsRequises(ligue)[0];
-                        if (requise) {
-                          bloquer(requise);
-                          return;
-                        }
-                        const trop = excedentEffectif(ligue);
-                        if (trop > 0) {
-                          const ok = window.confirm(
-                            `Tu as ${trop} joueur(s) de trop : 16 contrats au maximum pour commencer la saison (les two-way ne comptent pas).\n\n` +
-                              `OK : ton assistant coupe les ${trop} moins utiles.\nAnnuler : tu choisis toi-même (libérer, échanger, two-way) dans l’effectif.`,
-                          );
-                          if (!ok) {
-                            aller({ page: 'equipe' });
-                            return;
-                          }
-                        }
-                        setArret(null);
-                        lancerSaison(ligue, { couperAuto: true });
-                        await actualiser();
-                        aller({ page: 'tableau' });
-                      }}
-                    >
-                      Lancer la saison {nomSaison(ligue.saison)} ▸
-                    </button>
-                  </>
+                  <>Commissaire {ligue.coach.nom}</>
                 )}
               </div>
+              <Recherche />
             </div>
             <nav className="nav">
               {historique.length > 1 && (

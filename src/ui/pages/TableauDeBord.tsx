@@ -437,7 +437,7 @@ export function TableauDeBord() {
           <Carte titre="☀️ Été : free agency">
             <p>
               Les agents libres attendent tes offres. Tes joueurs en fin de contrat peuvent être re-signés grâce aux Bird rights. Quand tu as fini, lance la
-              nouvelle saison depuis le bouton en haut.
+              nouvelle saison depuis le bouton orange en bas à gauche.
             </p>
             <button className="btn btn-principal" onClick={() => aller({ page: 'freeagency' })}>
               Aller à la free agency

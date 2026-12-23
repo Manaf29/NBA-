@@ -1,4 +1,14 @@
-import { coupEnvoi, etapesPreparation, formaterDate, rencontrerProprio, planifierPresaison, nomSaison, passerEtape, prochaineEtape, type EtapePreparation } from '../moteur/saison';
+import {
+  coupEnvoi,
+  etapesPreparation,
+  formaterDate,
+  rencontrerProprio,
+  planifierPresaison,
+  nomSaison,
+  passerEtape,
+  prochaineEtape,
+  type EtapePreparation,
+} from '../moteur/saison';
 import { LIBELLE_FORMAT, type FormatSaison } from '../moteur/calendrier';
 import { Carte, useJeu, type Vue } from './commun';
 
@@ -8,7 +18,11 @@ const ICONE: Record<EtapePreparation['id'], string> = { expansion: '🆕', propr
 export function useEtapes() {
   const { ligue, aller, actualiser } = useJeu();
   const agir = async (e: EtapePreparation) => {
-    const pages: Partial<Record<EtapePreparation['id'], Vue>> = { expansion: { page: 'expansion' }, camp: { page: 'trainingcamp' }, reunion: { page: 'vestiaire' } };
+    const pages: Partial<Record<EtapePreparation['id'], Vue>> = {
+      expansion: { page: 'expansion' },
+      camp: { page: 'trainingcamp' },
+      reunion: { page: 'vestiaire' },
+    };
     if (e.id === 'proprio') {
       rencontrerProprio(ligue);
       await actualiser();
@@ -71,8 +85,8 @@ export function CartePreparation() {
   return (
     <Carte titre={`🗓️ Avant le coup d’envoi de la saison ${nomSaison(ligue.saison)}`}>
       <p className="sous-titre">
-        {ligue.equipes.length} équipes · {LIBELLE_FORMAT[format as FormatSaison]} : {matchs} matchs chacune, de fin octobre à mi-avril. Suis les étapes dans l’ordre ; le bouton orange en haut mène toujours à la
-        suivante.
+        {ligue.equipes.length} équipes · {LIBELLE_FORMAT[format as FormatSaison]} : {matchs} matchs chacune, de fin octobre à mi-avril. Suis les étapes dans
+        l’ordre ; le gros bouton orange en bas à gauche (ou la touche Espace) mène toujours à la suivante.
       </p>
       <ol className="prep-etapes">
         {etapes.map((e, i) => {
@@ -84,8 +98,14 @@ export function CartePreparation() {
                 <strong>
                   {ICONE[e.id]} {e.titre}
                 </strong>
-                <span className="sous-titre" style={{ marginLeft: 8 }}>{formaterDate(ligue, e.jour, true)}</span>
-                {e.facultative && <span className="badge" style={{ marginLeft: 6 }}>facultatif</span>}
+                <span className="sous-titre" style={{ marginLeft: 8 }}>
+                  {formaterDate(ligue, e.jour, true)}
+                </span>
+                {e.facultative && (
+                  <span className="badge" style={{ marginLeft: 6 }}>
+                    facultatif
+                  </span>
+                )}
                 <div className="sous-titre">{e.texte}</div>
               </div>
               {courante && (
