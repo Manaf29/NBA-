@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { INFOS_NOTIF, nonLues, type CatNotif, type Notif } from '../../moteur/notifications';
+import { INFOS_NOTIF, effacerMessages, nonLues, type CatNotif, type Notif } from '../../moteur/notifications';
 import { formaterDate, nomSaison } from '../../moteur/saison';
 import { Carte, useJeu, useEtatVue, type Vue } from '../commun';
 
 /** Où mène un message : la page de l'événement (avec le bon onglet), sinon l'article d'origine. */
 const LIBELLES_PAGE: Record<string, string> = {
   recompenses: 'Voir le classement',
+  freeagency: 'Voir la free agency',
+  salle: 'Choisir',
+  international: 'Voir les sélections',
   allstar: 'Voir le All-Star',
   playoffs: 'Voir les playoffs',
   ceremonie: 'Voir la cérémonie',
@@ -32,7 +35,12 @@ const LIBELLES_PAGE: Record<string, string> = {
 };
 
 export function destinationMessage(n: Notif): { vue: Vue; libelle: string } | null {
-  if (!n.page) return null;
+  if (!n.page) {
+    // Sans page : le joueur concerné, sinon l'article d'origine.
+    if (n.joueurId) return { vue: { page: 'joueur', id: n.joueurId }, libelle: 'Voir sa fiche' };
+    if (n.actuId) return { vue: { page: 'actualites', article: n.actuId }, libelle: 'Lire l’article' };
+    return null;
+  }
   // Anciens messages sans onglet : on le déduit du titre.
   const onglet =
     n.onglet ??
@@ -45,7 +53,10 @@ export function destinationMessage(n: Notif): { vue: Vue; libelle: string } | nu
             ? 'semaine'
             : undefined
       : undefined);
-  const vue = { page: n.page, id: n.pageId, onglet, type: onglet, article: n.actuId } as unknown as Vue;
+  // Anciens messages des droits de nom : droit sur la bonne carte.
+  const ancre = n.ancre ?? (n.page === 'salle' && /droits de nom/i.test(n.titre) ? 'droits-nom' : undefined);
+  const id = n.pageId ?? (n.page === 'vestiaire' || n.page === 'joueur' ? n.joueurId : undefined);
+  const vue = { page: n.page, id, onglet, type: onglet, article: n.actuId, ancre } as unknown as Vue;
   const libelle =
     n.page === 'recompenses' && n.titre.includes('ladder')
       ? 'Voir le MVP ladder'
@@ -55,59 +66,70 @@ export function destinationMessage(n: Notif): { vue: Vue; libelle: string } | nu
   return { vue, libelle };
 }
 
-function LigneMessage({ n, ouvert, basculer }: { n: Notif; ouvert: boolean; basculer: () => void }) {
-  const { ligue, aller } = useJeu();
-  const i = INFOS_NOTIF[n.cat];
+/** Catégorie d'un message (les anciens messages des droits de nom passent en Marketing). */
+function categorie(n: Notif): CatNotif {
+  return n.cat === 'transaction' && /droits de nom/i.test(n.titre) ? 'marketing' : n.cat;
+}
+
+function LigneMessage({ n }: { n: Notif }) {
+  const { ligue, aller, actualiser } = useJeu();
+  const [ouvert, setOuvert] = useState(false);
+  const i = INFOS_NOTIF[categorie(n)] ?? INFOS_NOTIF.info;
   const dest = destinationMessage(n);
+  const marquerLu = () => {
+    const x = ligue.notifications?.find((y) => y.id === n.id);
+    if (x && !x.lu) x.lu = true;
+  };
   return (
     <div className={`msg ${n.lu ? '' : 'msg-nonlu'}`}>
-      <button className="msg-tete" onClick={basculer}>
-        <span className="msg-icone">{i.nom}</span>
-        <span className="msg-titre">{n.titre}</span>
-        <span className="sous-titre msg-date">{n.saison === ligue.saison ? formaterDate(ligue, n.jour, true) : nomSaison(n.saison)}</span>
-      </button>
-      {ouvert && (
+      <div className="msg-tete">
+        <button
+          className="msg-clic"
+          title={dest ? dest.libelle : 'Lire le message'}
+          onClick={async () => {
+            marquerLu();
+            // Un message qui demande d'agir mène directement à l'endroit où le faire.
+            if (dest) aller(dest.vue);
+            else setOuvert(!ouvert);
+            await actualiser();
+          }}
+        >
+          <span className="msg-icone">{i.nom}</span>
+          <span className="msg-titre">
+            {n.titre}
+            <small>{n.texte}</small>
+          </span>
+          <span className="sous-titre msg-date">{n.saison === ligue.saison ? formaterDate(ligue, n.jour, true) : nomSaison(n.saison)}</span>
+          {dest && <span className="msg-aller">{dest.libelle} →</span>}
+        </button>
+        <button
+          className="msg-effacer"
+          title="Effacer ce message"
+          aria-label="Effacer ce message"
+          onClick={async () => {
+            effacerMessages(ligue, [n.id]);
+            await actualiser();
+          }}
+        >
+          ✕
+        </button>
+      </div>
+      {ouvert && !dest && (
         <div className="msg-corps">
           <p style={{ margin: '4px 0 8px' }}>{n.texte}</p>
-          <div className="ligne-actions">
-            {dest && (
-              <button className="btn btn-principal" onClick={() => aller(dest.vue)}>
-                {dest.libelle} ▸
-              </button>
-            )}
-            {n.joueurId && ligue.joueurs[n.joueurId] && (
-              <button className="btn" onClick={() => aller({ page: 'joueur', id: n.joueurId! })}>
-                Voir {ligue.joueurs[n.joueurId].nom}
-              </button>
-            )}
-          </div>
         </div>
       )}
     </div>
   );
 }
 
-/** Liste de messages : un clic ouvre le détail et marque comme lu. */
+/** Liste de messages : un clic mène à l'endroit où agir (ou déplie le message s'il n'y a rien à faire). */
 export function ListeMessages({ liste }: { liste: Notif[] }) {
-  const { ligue, actualiser } = useJeu();
-  const [ouvert, setOuvert] = useState<string | null>(null);
   if (!liste.length) return <p className="sous-titre">Aucun message.</p>;
   return (
     <div className="msgs">
       {liste.map((n) => (
-        <LigneMessage
-          key={n.id}
-          n={n}
-          ouvert={ouvert === n.id}
-          basculer={() => {
-            setOuvert(ouvert === n.id ? null : n.id);
-            if (!n.lu) {
-              const x = ligue.notifications?.find((y) => y.id === n.id);
-              if (x) x.lu = true;
-              void actualiser();
-            }
-          }}
-        />
+        <LigneMessage key={n.id} n={n} />
       ))}
     </div>
   );
@@ -119,23 +141,55 @@ export function Messages() {
   const [cat, setCat] = useEtatVue<CatNotif | 'tous' | 'nonlus'>('cat', 'tous');
   const toutes = [...(ligue.notifications ?? [])].reverse();
   const mobile = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches;
-  const liste = mobile ? toutes : toutes.filter((n) => (cat === 'tous' ? true : cat === 'nonlus' ? !n.lu : n.cat === cat));
+  const liste = mobile ? toutes : toutes.filter((n) => (cat === 'tous' ? true : cat === 'nonlus' ? !n.lu : categorie(n) === cat));
   const nb = nonLues(ligue).length;
   return (
     <Carte
       titre={`Messages${nb ? ` (${nb} non lu${nb > 1 ? 's' : ''})` : ''}`}
       actions={
-        nb > 0 && (
-          <button
-            className="btn"
-            onClick={async () => {
-              for (const n of ligue.notifications ?? []) n.lu = true;
-              await actualiser();
-            }}
-          >
-            Tout marquer comme lu
-          </button>
-        )
+        <div className="ligne-actions">
+          {nb > 0 && (
+            <button
+              className="btn"
+              onClick={async () => {
+                for (const n of ligue.notifications ?? []) n.lu = true;
+                await actualiser();
+              }}
+            >
+              Tout marquer comme lu
+            </button>
+          )}
+          {toutes.some((n) => n.lu) && (
+            <button
+              className="btn"
+              onClick={async () => {
+                effacerMessages(
+                  ligue,
+                  toutes.filter((n) => n.lu).map((n) => n.id),
+                );
+                await actualiser();
+              }}
+            >
+              Effacer les lus
+            </button>
+          )}
+          {liste.length > 0 && (
+            <button
+              className="btn"
+              onClick={async () => {
+                const quoi = cat === 'tous' || mobile ? 'tous les messages' : 'les messages de ce filtre';
+                if (!window.confirm(`Vider ${quoi} (${liste.length}) ? Ils seront effacés pour de bon.`)) return;
+                effacerMessages(
+                  ligue,
+                  liste.map((n) => n.id),
+                );
+                await actualiser();
+              }}
+            >
+              Vider
+            </button>
+          )}
+        </div>
       }
     >
       {/* Sur téléphone : pas de filtres, juste tous les messages, au calme. */}

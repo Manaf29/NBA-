@@ -177,7 +177,11 @@ export function SalleVue({ id: idInitial }: { id?: string }) {
         </>
       )}
 
-      {chezMoi && <DroitsDeNom />}
+      {chezMoi && (
+        <div id="droits-nom">
+          <DroitsDeNom />
+        </div>
+      )}
 
       {chezMoi && <FinancesClub />}
 

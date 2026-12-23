@@ -29,3 +29,17 @@ describe('actions obligatoires avant de continuer', () => {
     expect(actionsRequises(l)).toHaveLength(0);
   }, 60000);
 });
+
+describe('options d’équipe', () => {
+  it('rien n’est levé tout seul : la décision est demandée avant la free agency', () => {
+    const l = nouvellePartie('BOS', 7);
+    const j = Object.values(l.joueurs).find((x) => x.equipeId === 'BOS' && x.contrat)!;
+    j.contrat = { ...j.contrat!, annees: 2, option: 'equipe' };
+    delete j.contrat.decisionOption;
+    l.phase = 'terminee';
+    expect(actionsRequises(l).some((a) => a.id === 'optionsEquipe')).toBe(true);
+    deleguerAction(l, 'optionsEquipe');
+    expect(j.contrat.decisionOption).toBeDefined();
+    expect(actionsRequises(l).some((a) => a.id === 'optionsEquipe')).toBe(false);
+  });
+});

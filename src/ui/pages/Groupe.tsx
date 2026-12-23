@@ -15,6 +15,7 @@ import {
   type TonCauserie,
 } from '../../moteur/groupe';
 import { Carte, NomEquipe, NomJoueur, useJeu } from '../commun';
+import { enPreparation, prochaineEtape } from '../../moteur/saison';
 
 /** Carte du tableau de bord : causerie avant mon match du jour. */
 export function CarteCauserie() {
@@ -86,7 +87,13 @@ export function ReunionRentree() {
       </Carte>
     );
 
-  if (!reunionPossible(ligue))
+  // La réunion n'apparaît que quand le jeu y arrive (juste avant le coup d'envoi, ou en début de saison si elle a été repoussée).
+  const moment =
+    reunionPossible(ligue) &&
+    (enPreparation(ligue)
+      ? prochaineEtape(ligue)?.id === 'reunion'
+      : ligue.phase === 'saison' && !(ligue.preparation?.saison === ligue.saison && ligue.preparation.reunionPassee));
+  if (!moment)
     return g.reunion ? (
       <Carte titre="Le groupe">
         <p>
@@ -94,15 +101,15 @@ export function ReunionRentree() {
           {g.capitaine && ligue.joueurs[g.capitaine] ? <NomJoueur id={g.capitaine} /> : 'aucun'}
           {g.capitaine && ligue.joueurs[g.capitaine]?.equipeId !== ligue.equipeJoueur && ' (parti : nomme un nouveau capitaine à la prochaine réunion)'}
         </p>
-        <p className="sous-titre">Prochaine réunion à l’intersaison.</p>
+        <p className="sous-titre">Prochaine réunion juste avant le coup d’envoi de la saison prochaine.</p>
       </Carte>
     ) : null;
 
   return (
     <Carte titre="Réunion de début de saison">
       <p className="sous-titre">
-        Une fois par saison (pendant l’été ou les deux premières semaines) : tu fixes l’objectif devant le groupe, les règles de vie et tu choisis ton
-        capitaine. Les rôles de chacun sont présentés, ce qui apaise les frustrations.
+        Une fois par saison, juste avant le coup d’envoi : tu fixes l’objectif devant le groupe, les règles de vie et tu choisis ton capitaine. Les rôles de
+        chacun sont présentés, ce qui apaise les frustrations.
       </p>
       <div className="deux-colonnes">
         <label className="champ-tactique">

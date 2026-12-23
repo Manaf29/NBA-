@@ -15,6 +15,8 @@ import {
 } from '../../moteur/vestiaire';
 import { Carte, NomJoueur, f1, useJeu } from '../commun';
 import { ReunionRentree } from './Groupe';
+import { Fenetre } from '../panneau';
+import { useEffect } from 'react';
 
 function humeur(moral: number) {
   const [t, c] =
@@ -106,10 +108,20 @@ export function VestiaireVue({ joueurInitial }: { joueurInitial?: string }) {
     .filter((j) => j.equipeId === ligue.equipeJoueur)
     .sort((a, b) => b.general - a.general);
   const enSaison = ligue.phase === 'saison' || ligue.phase === 'playin' || ligue.phase === 'playoffs';
+  // Arrivé depuis « X veut te voir » : on descend jusqu'à sa ligne, surlignée.
+  useEffect(() => {
+    if (!joueurInitial) return;
+    const el = document.getElementById(`vest-${joueurInitial}`);
+    el?.scrollIntoView({ block: 'center' });
+  }, [joueurInitial]);
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      {choisi && <Entretien key={choisi} id={choisi} fermer={() => setChoisi(undefined)} />}
+      {choisi && (
+        <Fenetre fermer={() => setChoisi(undefined)}>
+          <Entretien key={choisi} id={choisi} fermer={() => setChoisi(undefined)} />
+        </Fenetre>
+      )}
       <ReunionRentree />
       <Carte titre="Le vestiaire">
         <p className="sous-titre">
@@ -147,7 +159,7 @@ export function VestiaireVue({ joueurInitial }: { joueurInitial?: string }) {
                         ? `En ${LIGUE_DEV}`
                         : '';
                 return (
-                  <tr key={j.id}>
+                  <tr key={j.id} id={`vest-${j.id}`} className={j.id === joueurInitial || statut === 'Demande à te voir' ? 'moi' : undefined}>
                     <td className="gauche">
                       <NomJoueur id={j.id} />{' '}
                       {ligue.groupe?.capitaine === j.id && (

@@ -70,6 +70,8 @@ import { excedentEffectif } from '../moteur/intersaison';
 import { TableauDeBord } from './pages/TableauDeBord';
 import { InternationalVue } from './pages/InternationalVue';
 import { GLeagueVue } from './pages/GLeagueVue';
+import { Fenetre } from './panneau';
+import { FenetrePro, SAISONS_GRATUITES, saisonVerrouillee } from './Pro';
 import { MonCalendrier } from './pages/MonCalendrier';
 import { Magazine } from './pages/Magazine';
 import { Sauvegardes } from './pages/Sauvegardes';
@@ -167,8 +169,8 @@ const RUBRIQUES: Rubrique[] = [
     pages: [
       { page: 'tableau', nom: 'Accueil' },
       { page: 'messages', nom: 'Messages' },
-      { page: 'agenda', nom: 'Mon calendrier' },
-      { page: 'mesmatchs', nom: 'Mes matchs' },
+      { page: 'agenda', nom: 'Calendrier' },
+      { page: 'mesmatchs', nom: 'Statistiques' },
     ],
   },
   {
@@ -284,6 +286,8 @@ export function App() {
   const [direct, setDirect] = useState<{ resultat: ResultatMatch; interventions: Intervention[]; valide: boolean } | null>(null);
   const [dateCible, setDateCible] = useState('');
   const [arret, setArret] = useState<Arret | null>(null);
+  const [confirmQuitter, setConfirmQuitter] = useState(false);
+  const [fenetrePro, setFenetrePro] = useState(false);
   /** Grand moment annoncé en plein écran (All-Star, playoffs, Finales). */
   const [annonce, setAnnonce] = useState<Annonce | null>(null);
   // Partie chargée pile sur un grand moment pas encore annoncé : on l'annonce tout de suite.
@@ -526,6 +530,21 @@ export function App() {
   const vueHaut = historique[historique.length - 1];
   useLayoutEffect(() => {
     const y = (memoireVues.get(vueHaut)?.__defil as number | undefined) ?? 0;
+    const ancre = vueHaut?.ancre;
+    if (ancre && !y) {
+      // Mène directement à l'endroit où agir (le contenu peut arriver un peu après le rendu).
+      let essais = 0;
+      const descendre = () => {
+        const el = document.getElementById(ancre);
+        if (el) {
+          el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          el.classList.add('ancre-visee');
+          setTimeout(() => el.classList.remove('ancre-visee'), 1800);
+        } else if (essais++ < 10) setTimeout(descendre, 60);
+      };
+      requestAnimationFrame(descendre);
+      return;
+    }
     window.scrollTo({ top: y });
     // Le contenu peut s'allonger juste après le rendu : on réessaie une fois.
     if (y) requestAnimationFrame(() => window.scrollTo({ top: y }));
@@ -659,22 +678,6 @@ export function App() {
             ))}
           </nav>
           <div className="menu-pied">
-            <button
-              className={`menu-item menu-petit ${vue.page === 'sauvegardes' ? 'actif' : ''}`}
-              onClick={() => aller({ page: 'sauvegardes' })}
-              title="Sauvegarder la partie à ce moment, revenir à une sauvegarde, exporter"
-            >
-              <span className="menu-icone">
-                <Icone nom="partie" taille={17} />
-              </span>
-              <span className="menu-libelle">Partie</span>
-            </button>
-            <button className="menu-item menu-petit menu-quitter" onClick={quitter} title="Revenir au menu principal (la partie est sauvegardée)">
-              <span className="menu-icone">
-                <Icone nom="quitter" taille={17} />
-              </span>
-              <span className="menu-libelle">Quitter</span>
-            </button>
             <div className="menu-date" title={`${nomSaison(ligue.saison)} · ${LIBELLE_PHASE[phase]}`}>
               <span>
                 {phase === 'terminee'
@@ -774,6 +777,11 @@ export function App() {
                       aller({ page: 'proprio' });
                       return;
                     }
+                    const requise = actionsRequises(ligue)[0];
+                    if (requise) {
+                      bloquer(requise);
+                      return;
+                    }
                     setArret(null);
                     ouvrirIntersaison(ligue);
                     await actualiser();
@@ -800,6 +808,11 @@ export function App() {
                       const requise = actionsRequises(ligue)[0];
                       if (requise) {
                         bloquer(requise);
+                        return;
+                      }
+                      // Au-delà des saisons gratuites, la suite de la carrière demande le plan Pro.
+                      if (!commissaire && saisonVerrouillee(ligue.saison, ligue.saisonInitiale)) {
+                        setFenetrePro(true);
                         return;
                       }
                       const trop = excedentEffectif(ligue);
@@ -832,6 +845,20 @@ export function App() {
             <div className="entete-haut">
               <h1 className="titre-jeu">{vue.page === 'joueur' ? 'Fiche joueur' : (rubriques.find((r) => r.id === idRubrique)?.nom ?? 'Accueil')}</h1>
               <Recherche />
+              <div className="entete-partie">
+                <button
+                  className={`btn ${vue.page === 'sauvegardes' ? 'actif' : ''}`}
+                  onClick={() => aller({ page: 'sauvegardes' })}
+                  title="Sauvegarder la partie à ce moment, revenir à une sauvegarde, exporter un fichier"
+                >
+                  <Icone nom="partie" taille={15} />
+                  <span>Partie</span>
+                </button>
+                <button className="btn" onClick={() => setConfirmQuitter(true)} title="Revenir au menu principal">
+                  <Icone nom="quitter" taille={15} />
+                  <span>Quitter</span>
+                </button>
+              </div>
             </div>
             <nav className="nav">
               {historique.length > 1 && (
@@ -958,6 +985,38 @@ export function App() {
         <div className="progression">
           <div className="carte">{progression}</div>
         </div>
+      )}
+      {fenetrePro && (
+        <FenetrePro
+          fermer={() => setFenetrePro(false)}
+          raison={`Tes ${SAISONS_GRATUITES} saisons gratuites sont jouées. Pour lancer la saison ${nomSaison(ligue.saison)} et continuer ta carrière, passe au plan Pro : ta partie reprend exactement où tu l’as laissée.`}
+        />
+      )}
+      {confirmQuitter && (
+        <Fenetre fermer={() => setConfirmQuitter(false)}>
+          <div className="carte">
+            <h2>Quitter la partie ?</h2>
+            <p>
+              Ta partie est enregistrée telle qu’elle est maintenant ({nomSaison(ligue.saison)}, {formaterDate(ligue, Math.max(0, ligue.jour), false, true)}).
+              Tu la retrouveras dans « Continuer » au menu principal.
+            </p>
+            <div className="ligne-actions" style={{ justifyContent: 'flex-end' }}>
+              <button className="btn" onClick={() => setConfirmQuitter(false)}>
+                Rester
+              </button>
+              <button
+                className="btn btn-principal"
+                onClick={async () => {
+                  await sauvegarder(ligue);
+                  setConfirmQuitter(false);
+                  quitter();
+                }}
+              >
+                Sauvegarder et quitter
+              </button>
+            </div>
+          </div>
+        </Fenetre>
       )}
       {annonce && (
         <AnnonceEcran

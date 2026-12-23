@@ -8,6 +8,7 @@ import { LIGUE_DEV } from './marque';
 import { bilanTournoiCoach, bonusCoachSelection } from './selection';
 import NATIONS from '../data/selections.json';
 import { publier } from './actualites';
+import { notifier } from './notifications';
 import { ORIGINES_INTER, ORIGINES_US, ORIGINE_CANADA } from './noms';
 import { Aleatoire, hacher } from './rng';
 import type { Ligue } from './saison';
@@ -402,6 +403,18 @@ function preparerCompetition(ligue: Ligue, comp: Competition, annee: number): To
     joue: false,
   };
   etat.tournois.push(t);
+  // Mes joueurs convoqués : un message pour chacun (la décision de refuser n'est plus possible).
+  const NOMS = INFOS_COMPETITION[comp]?.nom ?? 'la compétition';
+  for (const e of t.equipes)
+    for (const s of e.joueurs)
+      if (s.id && ligue.joueurs[s.id]?.equipeId === ligue.equipeJoueur)
+        notifier(ligue, {
+          cat: 'selection',
+          titre: `${s.nom} convoqué par ${nation(e.pays)?.nom ?? e.pays}`,
+          texte: `${s.nom} part avec sa sélection pour ${NOMS} ${annee}. Il reviendra avec de la fatigue en plus (et un risque de blessure) ; les joueurs que tu as refusés avant les convocations restent au club.`,
+          joueurId: s.id,
+          page: 'international',
+        });
   return t;
 }
 

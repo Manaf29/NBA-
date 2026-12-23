@@ -11,7 +11,7 @@ import {
   type StatsCamp,
   type TrainingCamp,
 } from '../../moteur/trainingcamp';
-import { nomSaison } from '../../moteur/saison';
+import { enPreparation, nomSaison, prochaineEtape } from '../../moteur/saison';
 import { Carte, NomJoueur, Note, Potentiel, useJeu } from '../commun';
 
 /** Silhouettes très simplifiées des continents (carte 1000 × 500). */
@@ -208,7 +208,14 @@ export function TrainingCampVue() {
   const [clubs, setClubs] = useState<string[]>([]);
   const [invites, setInvites] = useState<string[]>([]);
   const [erreur, setErreur] = useState<string | null>(null);
-  const refus = campPossible(ligue);
+  // Le camp s'ouvre quand le jeu y arrive (après le rendez-vous avec le proprio), pas avant.
+  const refus =
+    campPossible(ligue) ??
+    (ligue.phase === 'intersaison'
+      ? 'Le training camp aura lieu après la free agency, juste avant la saison : le jeu t’y mènera le moment venu.'
+      : enPreparation(ligue) && prochaineEtape(ligue)?.id !== 'camp'
+        ? 'Le training camp s’ouvre après ton rendez-vous avec le proprio : le jeu t’y mènera le moment venu.'
+        : null);
   const camps = [...(ligue.camps ?? [])].reverse();
   const actuel = camps.find((c) => c.saison === ligue.saison);
 

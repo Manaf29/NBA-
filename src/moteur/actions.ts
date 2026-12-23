@@ -3,14 +3,17 @@
 
 import { candidatsVoteCoach, NB_VOTE_COACH } from './allstar';
 import { reunionAnnuelle, voteConseille } from './commissaire';
+import { valeurMarche } from './contrats';
+import { optionEquipeADecider } from './prolongations';
+import type { Joueur } from './types';
 import type { Ligue } from './saison';
 import type { Conference } from './types';
 
 export interface ActionRequise {
-  id: 'voteAllStar' | 'reunionProprietaires';
+  id: 'voteAllStar' | 'reunionProprietaires' | 'optionsEquipe';
   titre: string;
   texte: string;
-  page: 'allstar' | 'commissaire';
+  page: 'allstar' | 'commissaire' | 'equipe';
   /** libellé du bouton pour laisser le staff s'en charger */
   delegation: string;
 }
@@ -33,6 +36,16 @@ export function actionsRequises(ligue: Ligue): ActionRequise[] {
         delegation: 'Laisser mon assistant voter',
       });
   }
+  // Options d'équipe : rien n'est levé tout seul, tu décides pour chaque joueur avant la free agency.
+  const options = optionsAChoisir(ligue);
+  if (ligue.phase === 'terminee' && options.length)
+    res.push({
+      id: 'optionsEquipe',
+      titre: `Option équipe à décider : ${options.map((j) => j.nom).join(', ')}`,
+      texte: 'Lève l’option (il reste une saison de plus) ou refuse-la (il devient agent libre), ou propose-lui un nouveau contrat depuis sa fiche.',
+      page: 'equipe',
+      delegation: 'Laisser mon staff décider',
+    });
   // Réunion des propriétaires : tu votes à la place de ton propriétaire.
   const r = reunionAnnuelle(ligue);
   if (ligue.phase === 'intersaison' && r && !r.tenue && r.propositions.some((p) => p.monVote === undefined)) {
@@ -47,6 +60,12 @@ export function actionsRequises(ligue: Ligue): ActionRequise[] {
   return res;
 }
 
+/** Mes joueurs dont l'option d'équipe de la saison prochaine attend ma décision. */
+export function optionsAChoisir(ligue: Ligue): Joueur[] {
+  if (ligue.mode === 'commissaire') return [];
+  return Object.values(ligue.joueurs).filter((j) => optionEquipeADecider(ligue, j) && !j.contrat!.decisionOption);
+}
+
 /** Confie l'action au staff : ton assistant vote pour toi, selon l'intérêt du club. */
 export function deleguerAction(ligue: Ligue, id: ActionRequise['id']): void {
   if (id === 'voteAllStar') {
@@ -56,6 +75,9 @@ export function deleguerAction(ligue: Ligue, id: ActionRequise['id']): void {
       const reste = candidatsVoteCoach(ligue, c).filter((x) => !v[c].includes(x));
       v[c] = [...v[c], ...reste].slice(0, NB_VOTE_COACH);
     }
+  } else if (id === 'optionsEquipe') {
+    // Le staff lève l'option si le joueur vaut au moins à peu près son salaire.
+    for (const j of optionsAChoisir(ligue)) j.contrat!.decisionOption = valeurMarche(j, ligue.saison) >= j.contrat!.salaire * 0.85 ? 'exercee' : 'refusee';
   } else {
     const r = reunionAnnuelle(ligue);
     for (const p of r?.propositions ?? []) if (p.monVote === undefined) p.monVote = voteConseille(ligue, p);

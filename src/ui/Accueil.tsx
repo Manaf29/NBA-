@@ -1,3 +1,4 @@
+import { FenetrePro, PRIX_PRO, SAISONS_GRATUITES, estPro } from './Pro';
 import { VersionJeu } from './MiseAJour';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { chargerJoueurs, EQUIPES_SOURCE } from '../moteur/donnees';
@@ -21,6 +22,9 @@ import { Icone } from './Icones';
 const SYMBOLES = ['🎰', '🃏', '🎲', '♠️', '⭐', '🌵', '🦂', '🐺', '🦅', '🔥', '⚡', '👑', 'LV'];
 type ModeExpansion = 'aucune' | '2027' | '2028';
 type Ecran = 'intro' | 'menu' | 'nouvelle' | 'creation' | 'charger' | 'pack' | 'options' | 'credits' | 'editeur';
+
+/** Liens de la communauté (à remplir quand le subreddit et le serveur existeront). */
+const LIENS_COMMUNAUTE = { reddit: '', discord: '' };
 
 const PHASES: Record<string, string> = {
   saison: 'saison régulière',
@@ -87,6 +91,8 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
   const [deadline, setDeadline] = useState(0.635);
   const [difficulte, setDifficulte] = useState<Difficulte>('normal');
   const [mode, setMode] = useState<'gm' | 'commissaire'>('gm');
+  const [fenetrePro, setFenetrePro] = useState<string | null>(null);
+  const pro = estPro() || createur;
   const [nomCommissaire, setNomCommissaire] = useState('');
   const [pack, setPack] = useState(packActif());
   const clicsLogo = useRef<number[]>([]);
@@ -265,15 +271,15 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
                   <rect x="3" y="7" width="18" height="13" rx="2" />
                   <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" />
                 </svg>
-                <span className="fo-etiquette vert">Disponible</span>
+                <span className="fo-etiquette vert">Gratuit</span>
                 <span className="fo-mode-titre">
                   Carrière
                   <br />
                   General Manager
                 </span>
                 <span className="fo-mode-texte">
-                  Prends les commandes d’une franchise. Recrute, échange, draft, négocie les contrats, gère ton staff et ton propriétaire. Ta carrière dure tant
-                  que tu gagnes.
+                  Prends les commandes d’une franchise. Recrute, échange, draft, négocie les contrats, gère ton staff et ton propriétaire. {SAISONS_GRATUITES}{' '}
+                  saisons gratuites, sans limite avec le plan Pro.
                 </span>
                 <span className="fo-puces">
                   <span>30 franchises</span>
@@ -284,43 +290,69 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
                   Commencer une carrière <Icone nom="continuer" taille={15} />
                 </span>
               </button>
-              {createur ? (
-                <button
-                  className="fo-mode"
-                  onClick={() => {
-                    setMode('commissaire');
-                    setEcran('nouvelle');
-                  }}
-                >
-                  <svg className="fo-mode-fond" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth=".6">
-                    <path d="M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10l10-6 10 6z" />
-                  </svg>
-                  <span className="fo-etiquette">Mode créateur</span>
-                  <span className="fo-mode-titre">
-                    Commissaire
-                    <br />
-                    de la ligue
-                  </span>
-                  <span className="fo-mode-texte">Dirige toute la ligue depuis le siège : règles, droits TV, expansion, calendrier, matchs à l’étranger.</span>
-                  <span className="fo-mode-action">
-                    Prendre mes fonctions <Icone nom="continuer" taille={15} />
-                  </span>
-                </button>
-              ) : (
-                <div className="fo-mode fo-mode-verrou" aria-disabled="true">
-                  <svg className="fo-mode-fond" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth=".6">
-                    <path d="M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10l10-6 10 6z" />
-                  </svg>
-                  <span className="fo-etiquette">Bientôt</span>
-                  <span className="fo-mode-titre">
-                    Commissaire
-                    <br />
-                    de la ligue
-                  </span>
-                  <span className="fo-mode-texte">Dirige toute la ligue depuis le siège : règles, droits TV, expansion, calendrier, matchs à l’étranger.</span>
-                  <span className="fo-mode-texte petit">Arrive dans une prochaine mise à jour.</span>
-                </div>
-              )}
+              <button
+                className={`fo-mode${pro ? '' : ' fo-mode-payant'}`}
+                onClick={() => {
+                  if (!pro) return setFenetrePro('Le mode Commissaire fait partie du plan Pro.');
+                  setMode('commissaire');
+                  setEcran('nouvelle');
+                }}
+              >
+                <svg className="fo-mode-fond" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth=".6">
+                  <path d="M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10l10-6 10 6z" />
+                </svg>
+                <span className={`fo-etiquette${pro ? ' vert' : ''}`}>{pro ? 'Débloqué' : 'Plan Pro'}</span>
+                <span className="fo-mode-titre">
+                  Commissaire
+                  <br />
+                  de la ligue
+                </span>
+                <span className="fo-mode-texte">Dirige toute la ligue depuis le siège : règles, droits TV, expansion, calendrier, matchs à l’étranger.</span>
+                <span className="fo-mode-action">
+                  {pro ? (
+                    <>
+                      Prendre mes fonctions <Icone nom="continuer" taille={15} />
+                    </>
+                  ) : (
+                    <>
+                      <span className="fo-prix">{PRIX_PRO}</span> débloqué pour toujours
+                    </>
+                  )}
+                </span>
+              </button>
+              <button
+                className={`fo-mode${pro ? '' : ' fo-mode-payant'}`}
+                onClick={() => {
+                  if (!pro) return setFenetrePro('Le mode Expansion fait partie du plan Pro.');
+                  setMode('gm');
+                  setModeExpansion('2027');
+                  setEcran('nouvelle');
+                }}
+              >
+                <svg className="fo-mode-fond" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth=".6">
+                  <path d="M12 2v20M2 12h20M5 5l14 14M19 5 5 19" />
+                </svg>
+                <span className={`fo-etiquette${pro ? ' vert' : ''}`}>{pro ? 'Débloqué' : 'Plan Pro'}</span>
+                <span className="fo-mode-titre">
+                  Expansion
+                  <br />
+                  draft
+                </span>
+                <span className="fo-mode-texte">
+                  Prends une des deux nouvelles franchises (Las Vegas ou Seattle) et monte ton effectif par la draft d’expansion, puis la draft classique.
+                </span>
+                <span className="fo-mode-action">
+                  {pro ? (
+                    <>
+                      Créer ma franchise <Icone nom="continuer" taille={15} />
+                    </>
+                  ) : (
+                    <>
+                      <span className="fo-prix">{PRIX_PRO}</span> débloqué pour toujours
+                    </>
+                  )}
+                </span>
+              </button>
             </div>
           </section>
           <aside className="fo-cote">
@@ -371,7 +403,8 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
               )}
               <button onClick={() => setEcran('options')}>
                 <Icone nom="options" />
-                <span>Options</span>
+                <span>Communauté</span>
+                <small>Reddit, Discord</small>
               </button>
               <button onClick={() => setEcran('credits')}>
                 <Icone nom="credits" />
@@ -382,6 +415,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
           </aside>
         </main>
         <VersionJeu />
+        {fenetrePro && <FenetrePro raison={fenetrePro} fermer={() => setFenetrePro(null)} />}
       </div>
     );
 
@@ -450,13 +484,36 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
 
   if (ecran === 'options')
     return (
-      <PageSimple titre="Options" retour={() => setEcran('menu')}>
+      <PageSimple titre="Communauté" retour={() => setEcran('menu')}>
+        <p>Rejoins les autres joueurs : partage tes dynasties, tes échanges les plus fous, et récupère les packs de données de la communauté.</p>
+        <div className="fo-communaute">
+          <a
+            className="fo-lien-communaute"
+            href={LIENS_COMMUNAUTE.reddit || undefined}
+            target="_blank"
+            rel="noreferrer"
+            aria-disabled={!LIENS_COMMUNAUTE.reddit}
+          >
+            <strong>Reddit</strong>
+            <small>{LIENS_COMMUNAUTE.reddit ? 'Rejoindre le subreddit' : 'Lien à venir'}</small>
+          </a>
+          <a
+            className="fo-lien-communaute"
+            href={LIENS_COMMUNAUTE.discord || undefined}
+            target="_blank"
+            rel="noreferrer"
+            aria-disabled={!LIENS_COMMUNAUTE.discord}
+          >
+            <strong>Discord</strong>
+            <small>{LIENS_COMMUNAUTE.discord ? 'Rejoindre le serveur' : 'Lien à venir'}</small>
+          </a>
+          <button className="fo-lien-communaute" onClick={() => setEcran('pack')}>
+            <strong>Packs de données</strong>
+            <small>Importer un pack téléchargé</small>
+          </button>
+        </div>
         <p className="sous-titre">
           Raccourci : la touche <kbd>Espace</kbd> appuie sur le gros bouton Continuer (sauf quand tu écris dans un champ).
-        </p>
-        <p className="sous-titre">
-          Les parties sont sauvegardées automatiquement dans ce navigateur. Dans le jeu, le menu « Partie » garde des sauvegardes à des moments précis et
-          exporte un fichier.
         </p>
         <VersionJeu />
       </PageSimple>
@@ -468,7 +525,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
         <p>
           <strong>Front Office 27 · Basketball Manager</strong>
         </p>
-        <p className="sous-titre">Idée, direction et tests : Manaf. Conception et programmation : Manaf, avec l’aide de Claude.</p>
+        <p className="sous-titre">Un jeu de Manaf.</p>
         <p className="sous-titre">
           Ligue fictive : les noms des équipes, des joueurs, des salles et des médias sont inventés. Les ressemblances avec des personnes ou des marques réelles
           sont des clins d’œil, sans lien ni accord avec elles.
@@ -620,8 +677,12 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
                 }}
               >
                 <option value="aucune">{mode === 'commissaire' ? 'Pilotée par moi' : 'Aucune : 30 équipes'}</option>
-                <option value="2028">En 2027-28 (après une saison à 30)</option>
-                <option value="2027">Dès 2026-27 (32 équipes tout de suite)</option>
+                <option value="2028" disabled={!pro}>
+                  En 2027-28 (après une saison à 30){pro ? '' : ' · plan Pro'}
+                </option>
+                <option value="2027" disabled={!pro}>
+                  Dès 2026-27 (32 équipes tout de suite){pro ? '' : ' · plan Pro'}
+                </option>
               </select>
             </label>
             {modeExpansion !== 'aucune' && (

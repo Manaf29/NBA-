@@ -9,7 +9,8 @@ import { noteEquipe } from '../moteur/notes';
 import { selectionsAllStar } from '../moteur/palmaresJoueur';
 import type { Equipe, ResultatMatch } from '../moteur/types';
 
-export type Vue =
+/** `ancre` : id d'un élément de la page où descendre directement (un message qui mène à l'endroit où agir). */
+export type Vue = { ancre?: string } & (
   | { page: 'tableau' }
   | { page: 'calendrier'; jour?: number }
   | { page: 'classements' }
@@ -60,7 +61,8 @@ export type Vue =
   | { page: 'liguesinter' }
   | { page: 'calendriersiege' }
   | { page: 'etranger' }
-  | { page: 'mesmatchs'; saison?: number };
+  | { page: 'mesmatchs'; saison?: number }
+);
 
 export interface ContexteJeu {
   ligue: Ligue;

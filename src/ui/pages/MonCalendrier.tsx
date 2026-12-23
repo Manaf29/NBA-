@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { jourAllStar, villeAllStar } from '../../moteur/allstar';
-import { dateDuJour, dernierJourSaison, equipeParId, formaterDate, prochainMatch } from '../../moteur/saison';
+import { dateDuJour, dernierJourSaison, equipeParId, etapesPreparation, formaterDate, prochainMatch } from '../../moteur/saison';
 import { jourDeadline } from '../../moteur/trades';
 import { jourDeRepos, saisonFinie } from '../../moteur/entrainement';
 import { Carte, Logo, useJeu } from '../commun';
@@ -31,8 +31,10 @@ export function MonCalendrier() {
     ajouter(jourAllStar(ligue), `All-Star (${villeAllStar(ligue, ligue.saison)})`);
     ajouter(fin, 'Fin de saison régulière');
     ajouter(fin + 2, 'Play-in');
-    ajouter(0, 'Début de saison');
+    if (!etapesPreparation(ligue).length) ajouter(0, 'Début de saison');
   }
+  // Avant le coup d'envoi : chaque étape à sa date (le bouton Continuer y mène le moment venu).
+  for (const e of etapesPreparation(ligue)) if (e.id !== 'presaison') ajouter(e.jour, `${e.titre}${e.faite ? ' ✓' : ''}`);
   // Présaison : les matchs amicaux.
   const pre = ligue.presaison?.saison === ligue.saison ? ligue.presaison : null;
   for (const x of pre?.matchs ?? [])

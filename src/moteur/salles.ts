@@ -6,6 +6,7 @@ import { LIGUE } from './marque';
 
 import donnees from '../data/salles.json';
 import { publier } from './actualites';
+import { notifier } from './notifications';
 import { seuilsCap } from './contrats';
 import { Aleatoire, hacher } from './rng';
 import { effectif, type Ligue } from './saison';
@@ -693,13 +694,12 @@ export function debutSaisonSalles(ligue: Ligue): void {
   finContratNaming(ligue);
   const offres = offresNaming(ligue);
   if (offres.length) {
-    publier(ligue, {
-      type: 'transaction',
+    notifier(ligue, {
+      cat: 'marketing',
       titre: `Droits de nom de la salle : ${offres.length} propositions sur ton bureau`,
-      texte: `Ton directeur marketing a reçu des offres de sponsors (jusqu’à ${Math.max(...offres.map((o) => o.montant))} M$ par an). Va voir dans Salle et finances.`,
-      equipes: [ligue.equipeJoueur],
-      joueurs: [],
-      importance: 2,
+      texte: `Ton directeur marketing a reçu des offres de sponsors (jusqu’à ${Math.max(...offres.map((o) => o.montant))} M$ par an). Choisis l’une d’elles, ou garde le nom actuel.`,
+      page: 'salle',
+      ancre: 'droits-nom',
     });
   }
   // Un vote prévu à l'intersaison se tient en début de saison.

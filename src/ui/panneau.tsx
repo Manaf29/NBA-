@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 
 /** Briques des maquettes validées (Front Office 27) : panneau, lignes libellé/valeur, jauge, tuiles chiffrées. */
 
@@ -77,5 +77,22 @@ export function Pastille({ couleur, texte, taille = 22 }: { couleur: string; tex
     <span className="pn-pastille" style={{ background: couleur, width: taille, height: taille, fontSize: Math.round(taille * 0.45) }}>
       {texte}
     </span>
+  );
+}
+
+/** Fenêtre par-dessus l'écran (entretien, détail…) : elle s'ouvre là où on est, un clic à côté la ferme. */
+export function Fenetre({ fermer, children, large }: { fermer: () => void; children: ReactNode; large?: boolean }) {
+  // Échap ferme la fenêtre.
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => e.key === 'Escape' && fermer();
+    window.addEventListener('keydown', touche);
+    return () => window.removeEventListener('keydown', touche);
+  }, [fermer]);
+  return (
+    <div className="lecteur-fond" onClick={fermer}>
+      <div className={`fenetre${large ? ' fenetre-large' : ''}`} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        {children}
+      </div>
+    </div>
   );
 }

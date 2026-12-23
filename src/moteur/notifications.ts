@@ -1,7 +1,19 @@
 /** Boîte de réception : tout ce qui touche ton équipe (blessures, rumeurs, récompenses, proprio, contrats…). */
 import type { Ligue } from './saison';
 
-export type CatNotif = 'siege' | 'blessure' | 'rumeur' | 'recompense' | 'proprio' | 'direction' | 'contrat' | 'transaction' | 'vestiaire' | 'info';
+export type CatNotif =
+  | 'siege'
+  | 'blessure'
+  | 'rumeur'
+  | 'recompense'
+  | 'proprio'
+  | 'direction'
+  | 'contrat'
+  | 'transaction'
+  | 'marketing'
+  | 'selection'
+  | 'vestiaire'
+  | 'info';
 
 export const INFOS_NOTIF: Record<CatNotif, { emoji: string; nom: string }> = {
   siege: { emoji: '🏛️', nom: 'Siège' },
@@ -11,7 +23,9 @@ export const INFOS_NOTIF: Record<CatNotif, { emoji: string; nom: string }> = {
   proprio: { emoji: '🎩', nom: 'Proprio' },
   direction: { emoji: '📋', nom: 'Direction' },
   contrat: { emoji: '✍️', nom: 'Contrats' },
-  transaction: { emoji: '🔁', nom: 'Transactions' },
+  transaction: { emoji: '', nom: 'Transactions' },
+  marketing: { emoji: '', nom: 'Marketing' },
+  selection: { emoji: '', nom: 'Sélections' },
   vestiaire: { emoji: '🗣️', nom: 'Vestiaire' },
   info: { emoji: '📰', nom: 'Infos' },
 };
@@ -31,6 +45,8 @@ export interface Notif {
   /** précision sur la page : identifiant (match, équipe…) et onglet à ouvrir */
   pageId?: string;
   onglet?: string;
+  /** élément de la page où descendre (id HTML) */
+  ancre?: string;
   /** actualité d'origine (ouvre l'article) */
   actuId?: string;
 }
@@ -47,6 +63,12 @@ export function notifier(ligue: Ligue, n: Omit<Notif, 'id' | 'saison' | 'jour'>)
   if (liste.some((x) => x.jour === ligue.jour && x.saison === ligue.saison && x.titre === n.titre)) return;
   liste.push({ ...n, id: `${ligue.saison}-${ligue.jour}-${liste.length}-${Math.floor(Math.random() * 1e6)}`, saison: ligue.saison, jour: ligue.jour });
   if (liste.length > MAX_NOTIFS) liste.splice(0, liste.length - MAX_NOTIFS);
+}
+
+/** Efface un message, ou tous ceux de la liste donnée. */
+export function effacerMessages(ligue: Ligue, ids: string[]): void {
+  const a = new Set(ids);
+  ligue.notifications = (ligue.notifications ?? []).filter((n) => !a.has(n.id));
 }
 
 export function nonLues(ligue: Ligue): Notif[] {

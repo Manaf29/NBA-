@@ -1283,3 +1283,16 @@ Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par 
 ### Reste à faire
 - Retouches au fil des retours de Manaf (pages à refaire plus en profondeur si besoin).
 - Choisir le nom définitif de la ligue (PBL pour l'instant).
+
+## Retours de Manaf sur PC (23 décembre 2026) ✅
+
+- Messages : une croix efface un message, « Effacer les lus » et « Vider » (avec confirmation). Un clic sur un message mène directement à l’écran où agir (et descend jusqu’au bon endroit, avec un halo). Nouvelles catégories : Marketing (droits de nom de la salle, qui ouvre directement le choix du sponsor) et Sélections.
+- Étape par étape : plus de liste « Avant le coup d’envoi ». Les étapes s’affichent dans le calendrier et le bouton Continuer mène à chacune. Le training camp et la réunion d’équipe n’apparaissent (accueil, vestiaire, page du camp) que quand le jeu y arrive.
+- Accueil : « Derniers résultats » et la conférence du bas retirés. « Mes matchs » montre les 5 derniers résultats puis les matchs suivants, dans une liste qui défile. Sous-pages renommées « Calendrier » et « Statistiques ».
+- Effectif : l’étiquette STAR en jaune (plus la même couleur que le nom). Palmarès de la fiche joueur en vitrine compacte.
+- International : les convocations arrivent dans la messagerie ; une fois envoyées (ou la compétition jouée), plus de bouton Refuser.
+- Vestiaire : l’entretien s’ouvre dans une fenêtre, là où on est ; venir d’un « veut te voir » descend jusqu’au joueur et ouvre l’entretien.
+- Options d’équipe : plus rien n’est levé tout seul. Avant la free agency, une action obligatoire demande pour chaque joueur : lever l’option, refuser, ou lui proposer un nouveau contrat (ou laisser le staff décider). Les messages d’options disent clairement qui a décidé quoi. Testé.
+- Partie et Quitter déplacés en haut, à côté de la recherche ; Quitter demande confirmation (« Sauvegarder et quitter »).
+- Menu principal : Carrière GM gratuite 3 saisons ; Commissaire et Expansion draft affichés avec leur prix (plan Pro, débloqué pour toujours). Au-delà de 3 saisons, « Lancer la saison » ouvre la fenêtre du plan Pro. Prix provisoire 3,99 € (constante `PRIX_PRO` dans `src/ui/Pro.tsx`). Le paiement n’est pas encore branché ; le mode créateur débloque tout pour les tests.
+- Crédits : « Un jeu de Manaf ». « Options » devient « Communauté » (Reddit, Discord à venir, packs de données).

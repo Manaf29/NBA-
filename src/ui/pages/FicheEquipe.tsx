@@ -266,7 +266,7 @@ export function FicheEquipe({ id, onglet: ongletDemande }: { id: string; onglet?
                   const tag = j.blessure
                     ? (['BLESSÉ', 'var(--rouge)'] as const)
                     : franchisePlayer(ligue, id)?.id === j.id || j.general >= 88
-                      ? (['STAR', 'var(--accent)'] as const)
+                      ? (['STAR', 'var(--jaune)'] as const)
                       : j.rookie
                         ? (['ROOKIE', '#9bb4ff'] as const)
                         : j.age <= 23 && j.potentiel - j.general >= 6

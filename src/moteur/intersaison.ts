@@ -222,16 +222,32 @@ export function optionsDeContrat(ligue: Ligue): void {
     let reste: boolean;
     if (c.option === 'joueur') reste = valeur <= c.salaire * 1.1 || j.age >= 34;
     else reste = mien ? c.decisionOption !== 'refusee' : valeur >= c.salaire * 0.85;
-    const qui = c.option === 'joueur' ? 'option joueur' : 'option équipe';
+    const montant = `${(c.salaire / 1e6).toFixed(1).replace('.', ',')} M$`;
     const texte = reste
-      ? `${j.nom} : ${qui} levée, il reste une saison de plus (${(c.salaire / 1e6).toFixed(1).replace('.', ',')} M$).`
+      ? c.option === 'joueur'
+        ? `${j.nom} a choisi d’activer son option joueur : il reste chez toi une saison de plus, à ${montant}. C’était sa décision, pas la tienne. Tu peux lui proposer une prolongation depuis sa fiche.`
+        : `Comme tu l’as décidé, l’option équipe de ${j.nom} est levée : il reste une saison de plus, à ${montant}.`
       : c.option === 'joueur'
-        ? `${j.nom} refuse son option joueur et teste le marché.`
-        : `${j.nom} : option équipe refusée, il devient libre.`;
+        ? `${j.nom} renonce à son option joueur (${montant}) : il pense valoir plus sur le marché et devient agent libre. Tu peux encore lui faire une offre en free agency.`
+        : `Comme tu l’as décidé, l’option équipe de ${j.nom} n’est pas levée : il devient agent libre (tu gardes ses Bird rights pour lui faire une offre).`;
     if (!reste) c.annees = 0;
     delete c.option;
     delete c.decisionOption;
-    if (mien) notifier(ligue, { cat: 'contrat', titre: reste ? `Option levée : ${j.nom}` : `${j.nom} devient libre`, texte, joueurId: j.id });
+    if (mien)
+      notifier(ligue, {
+        cat: 'contrat',
+        titre: reste
+          ? c.option === 'joueur'
+            ? `${j.nom} active son option joueur et reste`
+            : `Option équipe levée : ${j.nom} reste`
+          : c.option === 'joueur'
+            ? `${j.nom} renonce à son option et devient libre`
+            : `Option équipe refusée : ${j.nom} devient libre`,
+        texte,
+        joueurId: j.id,
+        page: reste ? 'joueur' : 'freeagency',
+        pageId: reste ? j.id : undefined,
+      });
   }
 }
 

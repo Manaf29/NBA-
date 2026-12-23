@@ -1,7 +1,9 @@
 // Les actions importantes qui t'attendent, affichées en haut de chaque page tant qu'elles ne sont pas faites.
 
-import { actionsRequises, deleguerAction } from '../moteur/actions';
-import { useJeu, type Vue } from './commun';
+import { actionsRequises, deleguerAction, optionsAChoisir } from '../moteur/actions';
+import { deciderOptionEquipe } from '../moteur/prolongations';
+import { formaterMillions } from '../moteur/contrats';
+import { NomJoueur, useJeu, type Vue } from './commun';
 
 export function ActionsRequises() {
   const { ligue, actualiser, aller } = useJeu();
@@ -11,14 +13,54 @@ export function ActionsRequises() {
     <div className="actions-requises">
       {liste.map((a) => (
         <div key={a.id} className="action-requise">
-          <div>
+          <div style={{ flex: 1 }}>
             <strong>{a.titre}</strong>
             <div className="sous-titre">{a.texte} « Continuer » est bloqué tant que ce n’est pas fait.</div>
+            {a.id === 'optionsEquipe' && (
+              // Décision sur place, joueur par joueur.
+              <div className="options-a-choisir">
+                {optionsAChoisir(ligue).map((j) => (
+                  <div key={j.id} className="option-ligne">
+                    <span>
+                      <NomJoueur id={j.id} />{' '}
+                      <span className="sous-titre">
+                        {j.poste} · {j.age} ans · {j.general} · {formaterMillions(Math.round(j.contrat!.salaire * 1.05))} la saison prochaine
+                      </span>
+                    </span>
+                    <span className="ligne-actions">
+                      <button
+                        className="btn btn-principal"
+                        onClick={async () => {
+                          deciderOptionEquipe(ligue, j.id, 'exercee');
+                          await actualiser();
+                        }}
+                      >
+                        Lever l’option
+                      </button>
+                      <button
+                        className="btn"
+                        onClick={async () => {
+                          deciderOptionEquipe(ligue, j.id, 'refusee');
+                          await actualiser();
+                        }}
+                      >
+                        Refuser
+                      </button>
+                      <button className="btn" onClick={() => aller({ page: 'joueur', id: j.id })}>
+                        Nouveau contrat
+                      </button>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
           <div className="ligne-actions">
-            <button className="btn btn-principal" onClick={() => aller({ page: a.page } as Vue)}>
-              Y aller
-            </button>
+            {a.id !== 'optionsEquipe' && (
+              <button className="btn btn-principal" onClick={() => aller({ page: a.page } as Vue)}>
+                Y aller
+              </button>
+            )}
             <button
               className="btn"
               onClick={async () => {

@@ -507,13 +507,17 @@ export function FicheJoueur({ id }: { id: string }) {
           <div style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
             <Carte titre="Palmarès">
               {palmares.groupes.length === 0 && palmares.avantPartie.length === 0 && <p className="sous-titre">Pas encore de récompense.</p>}
-              <div className="palmares-liste">
+              {/* Vitrine compacte : un trophée par case, le nombre en gros, les saisons au survol (et les 3 dernières en clair). */}
+              <div className="palmares-vitrine">
                 {palmares.groupes.map((g) => (
-                  <div key={g.cle} className="palmares-ligne">
-                    <span className="palmares-nombre">{g.details.length > 1 ? `${g.details.length}×` : ''}</span>
+                  <div key={g.cle} className="palmares-case" title={g.details.join('\n')}>
+                    <span className="palmares-nombre">{g.details.length}</span>
                     <div>
                       <strong>{g.libelle}</strong>
-                      <div className="sous-titre">{g.details.join(' · ')}</div>
+                      <small>
+                        {g.details.slice(-3).join(' · ')}
+                        {g.details.length > 3 ? ` · +${g.details.length - 3}` : ''}
+                      </small>
                     </div>
                   </div>
                 ))}

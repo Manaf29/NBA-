@@ -4744,7 +4744,7 @@ th.cliquable {
 .fo-modes-cartes {
   flex: 1;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.25fr 1fr 1fr;
   gap: 20px;
   min-height: 460px;
 }
@@ -7071,4 +7071,299 @@ select.btn {
 .deux-colonnes,
 .grille {
   gap: 20px;
+}
+
+/* Endroit visé par un message : un bref halo pour le repérer. */
+.ancre-visee {
+  border-radius: 14px;
+  animation: halo-ancre 1.8s ease-out;
+}
+@keyframes halo-ancre {
+  0%,
+  40% {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  100% {
+    box-shadow: 0 0 0 2px transparent;
+  }
+}
+
+/* Messagerie : une ligne = un message ; le clic mène à l'endroit où agir, la croix l'efface. */
+.msg {
+  background: var(--carte-2);
+  border: 1px solid #1e2630;
+}
+.msg-tete {
+  padding: 0;
+  cursor: default;
+}
+.msg-clic {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.msg-clic:hover {
+  background: #1f2733;
+}
+.msg-titre {
+  display: grid;
+  gap: 2px;
+}
+.msg-titre small {
+  font-weight: 400;
+  color: var(--texte-2);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.msg-aller {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.msg-effacer {
+  flex-shrink: 0;
+  width: 36px;
+  align-self: stretch;
+  background: none;
+  border: 0;
+  border-left: 1px solid #1e2630;
+  color: var(--texte-2);
+  cursor: pointer;
+}
+.msg-effacer:hover {
+  color: var(--rouge);
+  background: #1f2733;
+}
+@media (max-width: 640px) {
+  .msg-icone,
+  .msg-aller {
+    display: none;
+  }
+}
+
+/* Accueil : mes matchs, les derniers résultats puis la suite, dans une liste qui défile. */
+.fil-matchs {
+  max-height: 330px;
+  overflow-y: auto;
+  display: grid;
+  gap: 2px;
+  margin: 0 -6px;
+  padding: 0 6px;
+}
+.fil-match {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 2px 6px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.fil-match {
+  cursor: pointer;
+}
+button.fil-match:hover {
+  background: #1f2733;
+}
+.fil-repere {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border-top: 1px solid #1e2630;
+  padding: 8px 6px 4px;
+  margin-top: 4px;
+}
+
+.fenetre {
+  max-width: 760px;
+  margin: 6vh auto 30px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  border-radius: 14px;
+}
+.fenetre-large {
+  max-width: 1000px;
+}
+.fenetre > .carte {
+  margin: 0;
+}
+
+/* Palmarès : vitrine compacte (tient en une ligne ou deux même avec beaucoup de trophées). */
+.palmares-vitrine {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+.palmares-case {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--carte-2);
+  border: 1px solid #1e2630;
+  border-radius: 10px;
+  padding: 8px 10px;
+  min-width: 0;
+}
+.palmares-case > div {
+  min-width: 0;
+  display: grid;
+}
+.palmares-case strong {
+  font-size: 13px;
+  line-height: 1.2;
+}
+.palmares-case small {
+  color: var(--texte-2);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.palmares-case .palmares-nombre {
+  min-width: 26px;
+  text-align: center;
+}
+
+.options-a-choisir {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.option-ligne {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 6px 0;
+  border-top: 1px solid #1e2630;
+}
+
+/* Partie et Quitter : en haut, à côté de la recherche (la barre latérale reste aux rubriques). */
+.entete-partie {
+  display: flex;
+  gap: 6px;
+}
+.entete-partie .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  color: var(--texte-2);
+}
+.entete-partie .btn:hover,
+.entete-partie .btn.actif {
+  color: var(--texte);
+}
+@media (max-width: 640px) {
+  .entete-partie span {
+    display: none;
+  }
+}
+
+/* Plan Pro */
+.pro-carte {
+  padding: 24px 26px;
+}
+.carte h2.pro-titre {
+  font-family: var(--titre);
+  font-size: 30px;
+  color: var(--texte);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  margin: 4px 0 10px;
+}
+.pro-liste {
+  margin: 10px 0 14px;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.pro-liste li::marker {
+  color: var(--accent);
+}
+.pro-prix {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 8px 0;
+}
+.pro-prix strong {
+  font-family: var(--titre);
+  font-size: 34px;
+  color: var(--accent);
+}
+.pro-prix span {
+  color: var(--texte-2);
+  font-size: 13px;
+}
+.fo-prix {
+  font-family: var(--titre);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.fo-mode-payant .fo-mode-titre,
+.fo-mode-payant .fo-mode-texte {
+  opacity: 0.85;
+}
+.fo-mode-action .fo-prix {
+  margin-right: 6px;
+  white-space: nowrap;
+}
+.fo-mode-payant .fo-mode-action {
+  align-items: baseline;
+}
+.fo-communaute {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.fo-lien-communaute {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  background: var(--carte);
+  border: 1px solid var(--bord);
+  border-radius: 12px;
+  color: var(--texte);
+  text-decoration: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.fo-lien-communaute:hover {
+  border-color: var(--accent);
+}
+.fo-lien-communaute[aria-disabled='true'] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.fo-lien-communaute strong {
+  font-family: var(--titre);
+  font-size: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.fo-lien-communaute small {
+  color: var(--texte-2);
 }

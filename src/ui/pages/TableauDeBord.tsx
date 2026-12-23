@@ -1,9 +1,9 @@
 import { LIGUE } from '../../moteur/marque';
 import { renegociationOuverte } from '../../moteur/carriereGM';
 import { RapportAnalyste } from '../RapportAnalyste';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { classementConference } from '../../moteur/classement';
-import { enPreparation, effectif, equipeParId, formaterDate, matchsJouesMax, nomSaison } from '../../moteur/saison';
+import { enPreparation, effectif, equipeParId, formaterDate, matchsJouesMax, nomSaison, type MatchCalendrier } from '../../moteur/saison';
 import { libelleRecompense, mediaParId } from '../../moteur/recompenses';
 import { leaders } from '../../moteur/stats';
 import { libelleObjectif } from '../../moteur/proprio';
@@ -12,8 +12,6 @@ import { entrainement, modeDuMatch, type ModeMatch } from '../../moteur/entraine
 import { Evolution } from './Recompenses';
 import { LigneActu } from './Actualites';
 import { CarteCauserie } from './Groupe';
-import { reunionPossible } from '../../moteur/groupe';
-import { campPossible } from '../../moteur/trainingcamp';
 import { reunionAnnuelle } from '../../moteur/commissaire';
 import { INFOS_COMPETITION, nation } from '../../moteur/international';
 import { enVacances } from '../../moteur/vieperso';
@@ -21,9 +19,9 @@ import { filActualites } from '../../moteur/actualites';
 import { demandesEntretien } from '../../moteur/vestiaire';
 import { basculerJeVais, deleguerConference, jeVaisAuMatch } from '../../moteur/presse';
 import { PrevisionsVue } from './PrevisionsVue';
-import { CartePreparation } from '../Preparation';
 import { BadgeEquipe, Carte, LigneMatch, NomEquipe, NomJoueur, f1, nomComplet, useJeu } from '../commun';
 import { salleDe } from '../../moteur/salles';
+import { destinationMessage } from './Messages';
 import { INFOS_NOTIF, nonLues } from '../../moteur/notifications';
 import { actuALaUne } from '../../moteur/actualites';
 
@@ -44,8 +42,8 @@ export function TableauDeBord() {
     return {
       conf,
       maLigne,
-      joues: joues.slice(-5).reverse(),
-      aVenir: aVenir.slice(0, 5),
+      joues: joues.slice(-5),
+      aVenir: aVenir.slice(0, 25),
       matchsJoues,
     };
   }, [version, ligue]);
@@ -106,7 +104,7 @@ export function TableauDeBord() {
       ? [
           {
             texte: `${aVoir.length} joueur${aVoir.length > 1 ? 's veulent' : ' veut'} te voir`,
-            page: { page: 'vestiaire' as const },
+            page: { page: 'vestiaire' as const, id: aVoir[0].id },
           },
         ]
       : []),
@@ -221,7 +219,7 @@ export function TableauDeBord() {
                   </button>
                 ) : (
                   <button className="btn" onClick={() => aller({ page: 'agenda' })}>
-                    Mon calendrier
+                    Calendrier
                   </button>
                 )}
               </div>
@@ -334,7 +332,19 @@ export function TableauDeBord() {
             </div>
           )}
           {derniersMessages.map((m) => (
-            <button key={m.id} className="tdb-msg" onClick={() => aller({ page: 'messages' })}>
+            <button
+              key={m.id}
+              className="tdb-msg"
+              onClick={async () => {
+                // Le message mène directement à l'endroit où agir.
+                const dest = destinationMessage(m);
+                if (!m.lu) {
+                  m.lu = true;
+                  await actualiser();
+                }
+                aller(dest ? dest.vue : { page: 'messages' });
+              }}
+            >
               <i className={m.lu ? '' : 'actif'} />
               <span>
                 <small>
@@ -374,11 +384,6 @@ export function TableauDeBord() {
         </section>
       </div>
       <div className="grille">
-        {preparation && (
-          <div style={{ gridColumn: '1 / -1' }}>
-            <CartePreparation />
-          </div>
-        )}
         {ligue.presaison?.saison === ligue.saison && ligue.presaison.matchs.length > 0 && preparation && (
           <Carte titre="Présaison">
             <p className="sous-titre">Quatre matchs amicaux pour roder les automatismes (ils ne comptent pas au classement).</p>
@@ -429,7 +434,7 @@ export function TableauDeBord() {
         {!enVacances(ligue) && <CarteCauserie />}
         <Carte
           classe="sans-surlignage"
-          titre="Prochains matchs"
+          titre="Mes matchs"
           actions={
             aVenir[0] && (
               <select
@@ -447,33 +452,7 @@ export function TableauDeBord() {
             )
           }
         >
-          {aVenir.length === 0 && <div className="vide">Aucun match programmé.</div>}
-          {aVenir.map((m) => {
-            const auto = ligue.presse?.reglages?.avantMatch === 'assistant' || ligue.presse?.reglages?.apresMatch === 'assistant';
-            const j = jeVaisAuMatch(ligue, m.id);
-            return (
-              <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <div style={{ flex: 1 }}>
-                  <LigneMatch dom={m.domicile} ext={m.exterieur} etiquette={formaterDate(ligue, m.jour, true)} />
-                </div>
-                {auto && (
-                  <button
-                    className={`btn ${j ? 'btn-principal' : ''}`}
-                    style={{ padding: '2px 8px' }}
-                    title={
-                      j ? 'Tu iras toi-même en conférence de presse si c’est un gros match' : 'Ton assistant ira en conférence ; clique pour y aller toi-même'
-                    }
-                    onClick={async () => {
-                      basculerJeVais(ligue, m.id);
-                      await actualiser();
-                    }}
-                  >
-                    {j ? ' J’y vais' : ''}
-                  </button>
-                )}
-              </div>
-            );
-          })}
+          <FilMatchs joues={joues} aVenir={aVenir} />
         </Carte>
 
         {(() => {
@@ -698,22 +677,6 @@ export function TableauDeBord() {
             </button>
           </Carte>
         )}
-        {!preparation && !campPossible(ligue) && (
-          <Carte titre="Training camp">
-            <p>Avant de lancer la saison, organise ton camp d’entraînement : à domicile ou en tournée à l’étranger, avec des agents libres à l’essai.</p>
-            <button className="btn btn-principal" onClick={() => aller({ page: 'trainingcamp' })}>
-              Préparer le camp
-            </button>
-          </Carte>
-        )}
-        {!preparation && reunionPossible(ligue) && (
-          <Carte titre="Réunion de début de saison">
-            <p>Fixe l’objectif devant le groupe, les règles de vie et choisis ton capitaine.</p>
-            <button className="btn btn-principal" onClick={() => aller({ page: 'vestiaire' })}>
-              Réunir le groupe
-            </button>
-          </Carte>
-        )}
         {aVoir.length > 0 && (
           <Carte titre="Le vestiaire gronde">
             <ul className="liste-simple">
@@ -763,39 +726,6 @@ export function TableauDeBord() {
               </div>
             ))
           )}
-        </Carte>
-
-        <Carte titre="Derniers résultats" classe="sans-surlignage">
-          {joues.length === 0 && <div className="vide">La saison n'a pas encore commencé : clique sur « Jour suivant ».</div>}
-          {joues.map((m) => (
-            <LigneMatch key={m.id} dom={m.domicile} ext={m.exterieur} resultat={ligue.resultats[m.id]} etiquette={formaterDate(ligue, m.jour, true)} />
-          ))}
-        </Carte>
-
-        <Carte
-          titre={`Conférence ${equipe.conference}`}
-          actions={
-            <button className="btn-lien" onClick={() => aller({ page: 'classements' })}>
-              Tout voir
-            </button>
-          }
-        >
-          <table>
-            <tbody>
-              {conf.slice(0, 10).map((l) => (
-                <tr key={l.equipeId} className={l.equipeId === moi ? 'moi' : ''}>
-                  <td>{l.rang}</td>
-                  <td className="gauche">
-                    <NomEquipe id={l.equipeId} court />
-                  </td>
-                  <td>
-                    {l.v}-{l.d}
-                  </td>
-                  <td>{l.ecart === 0 ? '–' : l.ecart.toFixed(1)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </Carte>
 
         <Carte
@@ -891,6 +821,54 @@ export function TableauDeBord() {
           </Carte>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Mes matchs : les 5 derniers (avec le score) puis les suivants, dans une liste qu'on fait défiler. */
+function FilMatchs({ joues, aVenir }: { joues: MatchCalendrier[]; aVenir: MatchCalendrier[] }) {
+  const { ligue, aller, actualiser } = useJeu();
+  const boite = useRef<HTMLDivElement>(null);
+  const repere = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // On ouvre la liste sur le prochain match : les résultats sont juste au-dessus.
+    if (boite.current && repere.current) boite.current.scrollTop = Math.max(0, repere.current.offsetTop - boite.current.offsetTop - 4);
+  }, [joues.length, aVenir.length]);
+  if (!joues.length && !aVenir.length) return <div className="vide">Aucun match programmé.</div>;
+  const auto = ligue.presse?.reglages?.avantMatch === 'assistant' || ligue.presse?.reglages?.apresMatch === 'assistant';
+  return (
+    <div className="fil-matchs" ref={boite}>
+      {joues.map((m) => (
+        <button key={m.id} className="fil-match" onClick={() => aller({ page: 'match', id: m.id })} title="Voir la feuille de match">
+          <LigneMatch dom={m.domicile} ext={m.exterieur} resultat={ligue.resultats[m.id]} etiquette={formaterDate(ligue, m.jour, true)} />
+        </button>
+      ))}
+      <div ref={repere} className="fil-repere">
+        {aVenir.length ? 'À venir' : 'Plus de match programmé'}
+      </div>
+      {aVenir.map((m) => {
+        const j = jeVaisAuMatch(ligue, m.id);
+        return (
+          <div key={m.id} className="fil-match a-venir">
+            <div style={{ flex: 1 }}>
+              <LigneMatch dom={m.domicile} ext={m.exterieur} etiquette={formaterDate(ligue, m.jour, true)} />
+            </div>
+            {auto && (
+              <button
+                className={`btn ${j ? 'btn-principal' : ''}`}
+                style={{ padding: '2px 8px' }}
+                title={j ? 'Tu iras toi-même en conférence de presse si c’est un gros match' : 'Ton assistant ira en conférence ; clique pour y aller toi-même'}
+                onClick={async () => {
+                  basculerJeVais(ligue, m.id);
+                  await actualiser();
+                }}
+              >
+                {j ? 'J’y vais' : 'Presse'}
+              </button>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

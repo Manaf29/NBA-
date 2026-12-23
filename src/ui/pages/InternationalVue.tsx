@@ -399,7 +399,9 @@ function InternationalResume() {
   // Prochain été avec une compétition activée.
   let annee = ligue.saison;
   let comps = competitionsDeLAnnee(annee).filter((c) => competitionActive(ligue, c));
-  for (let k = 0; k < 4 && comps.length === 0; k++) {
+  const fini = (a: number, cs: Competition[]) =>
+    cs.length > 0 && cs.every((c) => ligue.international?.tournois.some((t) => t.annee === a && t.comp === c && t.joue));
+  for (let k = 0; k < 6 && (comps.length === 0 || fini(annee, comps)); k++) {
     annee++;
     comps = competitionsDeLAnnee(annee).filter((c) => competitionActive(ligue, c));
   }
@@ -409,7 +411,11 @@ function InternationalResume() {
   const aujourdhui = dateDuJour(ligue, ligue.jour);
   const coupEnvoi = new Date(annee, 6, 1);
   const jours = Math.max(0, Math.round((coupEnvoi.getTime() - aujourdhui.getTime()) / 86400000));
-  const appeles = mesAppelables(ligue);
+  // Convocations déjà envoyées : plus de refus possible, on montre qui est parti.
+  const convoques = deja
+    ? deja.equipes.flatMap((e) => e.joueurs.filter((s) => s.id && ligue.joueurs[s.id]?.equipeId === ligue.equipeJoueur)).map((s) => ligue.joueurs[s.id!])
+    : null;
+  const appeles = convoques ?? mesAppelables(ligue);
   const nonProteges = appeles.filter((j) => !estProtege(ligue, j.id, annee));
   const nations = [...NATIONS_LISTE].sort((a, b) => b.force - a.force).slice(0, 10);
   const mesPays = new Set(appeles.map((j) => j.pays));
@@ -462,10 +468,10 @@ function InternationalResume() {
         </div>
       </section>
       <div className="int-grille">
-        <Panneau titre="Mes joueurs appelés" droite="Tu peux refuser pour protéger un joueur" plein>
+        <Panneau titre="Mes joueurs appelés" droite={convoques ? 'Convocations envoyées' : 'Tu peux refuser pour protéger un joueur'} plein>
           {appeles.length === 0 && (
             <div className="vide" style={{ padding: '10px 20px 18px' }}>
-              Aucun de tes joueurs n’est dans les 12 meilleurs de son pays.
+              {convoques ? 'Aucun de tes joueurs n’a été convoqué.' : 'Aucun de tes joueurs n’est dans les 12 meilleurs de son pays.'}
             </div>
           )}
           {appeles.map((j) => {
@@ -488,15 +494,19 @@ function InternationalResume() {
                   </small>
                 </div>
                 <span style={{ color: rc, fontSize: 12 }}>Fatigue : {r}</span>
-                <button
-                  className="btn"
-                  onClick={async () => {
-                    basculerProtection(ligue, j.id, annee);
-                    await actualiser();
-                  }}
-                >
-                  {protege ? 'Laisser partir' : 'Refuser'}
-                </button>
+                {convoques ? (
+                  <span className="badge">{deja?.joue ? 'A joué' : 'Convoqué'}</span>
+                ) : (
+                  <button
+                    className="btn"
+                    onClick={async () => {
+                      basculerProtection(ligue, j.id, annee);
+                      await actualiser();
+                    }}
+                  >
+                    {protege ? 'Laisser partir' : 'Refuser'}
+                  </button>
+                )}
               </div>
             );
           })}
