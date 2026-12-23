@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { repereTitre } from './ancres';
 
 /** Briques des maquettes validées (Front Office 27) : panneau, lignes libellé/valeur, jauge, tuiles chiffrées. */
 
@@ -19,7 +20,7 @@ export function Panneau({
   style?: React.CSSProperties;
 }) {
   return (
-    <section className={`pn${plein ? ' pn-plein' : ''}${classe ? ` ${classe}` : ''}`} style={style}>
+    <section className={`pn${plein ? ' pn-plein' : ''}${classe ? ` ${classe}` : ''}`} style={style} data-titre={repereTitre(titre)}>
       {(titre || droite) && (
         <div className="pn-tete">
           {titre && <div className="pn-titre">{titre}</div>}

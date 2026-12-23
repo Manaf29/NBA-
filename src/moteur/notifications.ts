@@ -88,5 +88,6 @@ export function rappelContrats(ligue: Ligue): void {
     titre: `${fins.length} contrat${fins.length > 1 ? 's' : ''} en fin de saison`,
     texte: `Ton directeur administratif te rappelle que ces contrats se terminent à la fin de la saison : ${noms}. Pense à prolonger ceux que tu veux garder avant qu’ils ne testent le marché.`,
     page: 'equipe',
+    onglet: 'contrats',
   });
 }

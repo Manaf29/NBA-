@@ -44,9 +44,9 @@ export function nomPays(code: string): string {
 
 type Onglet = 'profil' | 'stats' | 'contrat' | 'matchs' | 'palmares';
 
-export function FicheJoueur({ id }: { id: string }) {
+export function FicheJoueur({ id, onglet: demande }: { id: string; onglet?: string }) {
   const { ligue, aller } = useJeu();
-  const [onglet, setOnglet] = useEtatVue<Onglet>('onglet', 'profil');
+  const [onglet, setOnglet] = useEtatVue<Onglet>('onglet', (demande as Onglet | undefined) ?? 'profil');
   const [voirSemaines, setVoirSemaines] = useState(false);
   const [choixNumero, setChoixNumero] = useState(false);
   const j = ligue.joueurs[id];
@@ -891,7 +891,7 @@ function MettreDansEchange({ joueurId }: { joueurId: string }) {
       {message && (
         <span className="sous-titre">
           {message}{' '}
-          <button className="btn-lien" onClick={() => aller({ page: 'echanges' })}>
+          <button className="btn-lien" onClick={() => aller({ page: 'echanges', ancre: '~la proposition' })}>
             Ouvrir l’échange →
           </button>
         </span>

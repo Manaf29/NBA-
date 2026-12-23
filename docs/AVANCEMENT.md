@@ -1306,3 +1306,11 @@ Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par 
 - Mode créateur : plus de 5 clics sur le logo ni de `?createur` dans l’adresse. Il s’active avec un code créateur tapé dans « Plan Pro » (seule son empreinte est dans le jeu) ; le badge « Mode créateur ✕ » permet de le quitter.
 - Lu sur l’aide Gumroad : frais 10 % + 0,50 $ + frais de carte (2,9 % + 0,30 $) par vente directe (30 % via leur vitrine Discover) ; TVA européenne ajoutée au prix au paiement (Gumroad est revendeur officiel) ; versement par banque (pays listés) ou PayPal (en dollars, 2 % de frais), à partir de 100 $ ; appel de vérification possible depuis le navigateur (testé : le serveur répond).
 - Non testé ici : la vérification d’un vrai code Gumroad (le produit n’existe pas encore et le serveur n’est pas joignable depuis l’environnement de développement).
+
+## Retours de Manaf : logo, arrivée au club, rapport, navigation, sélections (23 décembre 2026) ✅
+
+- Logo d’ouverture : l’intro passe à chaque lancement du jeu (avant, une seule fois par session). Le logo apparaît tout de suite et un clic trop rapide ne le saute plus. Conséquence : recharger la page ramène à l’intro puis au menu (« Reprendre » rouvre la partie).
+- Prise de fonction (`src/ui/PriseDeFonction.tsx`) : animation plein écran aux couleurs du club (logo, nom, salle, note, joueur vedette), en début de carrière et quand on signe dans un autre club. Un clic la passe.
+- Rapport de l’analyste refait : bandeau de l’adversaire, consigne de l’analyste, cinq probable avec notes, « À surveiller » / « Où les attaquer » avec le rang, duel en chiffres, façon de jouer. La préparation de la tactique se déplie en bas.
+- Navigation précise (`src/ui/ancres.ts`) : chaque carte porte son titre en repère ; messages, actions requises, bandeau « Voir », préparation et raccourcis descendent jusqu’à la carte concernée (halo orange) ou ouvrent directement la fiche, l’onglet ou l’article.
+- International : les joueurs appelés n’apparaissent plus en début de saison. Ils sortent à la fin de la saison régulière, les années de compétition, avec un message ; on peut refuser jusqu’à la fin des playoffs. Testé.

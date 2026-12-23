@@ -13,9 +13,23 @@ import { dossiersOuverts, instant } from './siege';
 export interface Arret {
   raison: string;
   /** page à ouvrir pour réagir */
-  page?: 'actualites' | 'vestiaire' | 'echanges' | 'allstar' | 'tableau' | 'equipe' | 'playoffs' | 'commissaire' | 'dossiers' | 'rapports' | 'agenda';
-  /** précision (dossier, rapport) */
+  page?:
+    | 'joueur'
+    | 'actualites'
+    | 'vestiaire'
+    | 'echanges'
+    | 'allstar'
+    | 'tableau'
+    | 'equipe'
+    | 'playoffs'
+    | 'commissaire'
+    | 'dossiers'
+    | 'rapports'
+    | 'agenda';
+  /** précision (dossier, rapport, joueur, article) */
   id?: string;
+  /** endroit précis de la page où agir */
+  ancre?: string;
 }
 
 /** Prépare une condition d'arrêt à partir de l'état actuel ; `arret` dit pourquoi on s'est arrêté. */
@@ -40,12 +54,17 @@ export function preparerContinuer(ligue: Ligue, maxJours = 60) {
       const noms: Record<string, string> = { playin: 'Le play-in commence', playoffs: 'Les playoffs commencent', terminee: 'La saison est terminée' };
       return fin({ raison: noms[l.phase] ?? 'Nouvelle phase', page: l.phase === 'terminee' ? 'tableau' : 'playoffs' });
     }
-    if ((l.presse?.enAttente.length ?? 0) > conferences) return fin({ raison: 'Les journalistes t’attendent en conférence de presse', page: 'actualites' });
+    if ((l.presse?.enAttente.length ?? 0) > conferences)
+      return fin({ raison: 'Les journalistes t’attendent en conférence de presse', page: 'actualites', ancre: 'conference' });
     const nouvelles = (l.actualites ?? []).filter((a) => !actusVues.has(a.id) && a.equipes.includes(moi));
     const grave = nouvelles.find((a) => a.type === 'blessure' || a.importance >= 3 || (a.importance >= 2 && a.type !== 'match' && a.type !== 'performance'));
-    if (grave) return fin({ raison: grave.titre, page: grave.type === 'blessure' ? 'equipe' : 'actualites' });
+    if (grave) {
+      // Droit au but : la fiche du blessé, ou l'article lui-même.
+      const blesse = grave.type === 'blessure' ? grave.joueurs.find((id) => l.joueurs[id]?.equipeId === moi) : undefined;
+      return fin(blesse ? { raison: grave.titre, page: 'joueur', id: blesse } : { raison: grave.titre, page: 'actualites', id: grave.id });
+    }
     const veulent = demandesEntretien(l).find((j) => !entretiens.has(j.id));
-    if (veulent) return fin({ raison: `${veulent.nom} demande à te voir`, page: 'vestiaire' });
+    if (veulent) return fin({ raison: `${veulent.nom} demande à te voir`, page: 'vestiaire', id: veulent.id });
     const cle = arretCalendrier(l);
     if (cle) return fin(cle);
     const pm = prochainMatch(l, moi);

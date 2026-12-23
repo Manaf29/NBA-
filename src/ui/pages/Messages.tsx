@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ancreMessage } from '../ancres';
 import { INFOS_NOTIF, effacerMessages, nonLues, type CatNotif, type Notif } from '../../moteur/notifications';
 import { formaterDate, nomSaison } from '../../moteur/saison';
 import { Carte, useJeu, useEtatVue, type Vue } from '../commun';
@@ -53,8 +54,7 @@ export function destinationMessage(n: Notif): { vue: Vue; libelle: string } | nu
             ? 'semaine'
             : undefined
       : undefined);
-  // Anciens messages des droits de nom : droit sur la bonne carte.
-  const ancre = n.ancre ?? (n.page === 'salle' && /droits de nom/i.test(n.titre) ? 'droits-nom' : undefined);
+  const ancre = ancreMessage(n);
   const id = n.pageId ?? (n.page === 'vestiaire' || n.page === 'joueur' ? n.joueurId : undefined);
   const vue = { page: n.page, id, onglet, type: onglet, article: n.actuId, ancre } as unknown as Vue;
   const libelle =

@@ -1,3 +1,4 @@
+import { descendreA } from '../ancres';
 import { LIGUE } from '../../moteur/marque';
 import { renegociationOuverte } from '../../moteur/carriereGM';
 import { RapportAnalyste } from '../RapportAnalyste';
@@ -96,7 +97,7 @@ export function TableauDeBord() {
       ? [
           {
             texte: `${conferences.length} conférence${conferences.length > 1 ? 's' : ''} de presse`,
-            page: { page: 'actualites' as const },
+            page: { page: 'actualites' as const, ancre: 'conference' },
           },
         ]
       : []),
@@ -112,7 +113,7 @@ export function TableauDeBord() {
       ? [
           {
             texte: `${blesses.length} blessé${blesses.length > 1 ? 's' : ''}`,
-            page: { page: 'equipe' as const },
+            page: { page: 'equipe' as const, ancre: `eff-${blesses[0].id}` },
           },
         ]
       : []),
@@ -120,7 +121,7 @@ export function TableauDeBord() {
       ? [
           {
             texte: `${ligue.selectionCoach.offres.length} offre${ligue.selectionCoach.offres.length > 1 ? 's' : ''} de sélections nationales`,
-            page: { page: 'international' as const },
+            page: { page: 'international' as const, ancre: 'int-selection' },
           },
         ]
       : []),
@@ -207,14 +208,20 @@ export function TableauDeBord() {
                 <div className="tdb-vs">{etatSerie && !etatSerie.fini && ligue.phase === 'playoffs' ? etatSerie.texte : 'VS'}</div>
               </div>
               <div className="tdb-actions">
-                <button className="btn" onClick={() => document.getElementById('rapport-analyste')?.scrollIntoView({ behavior: 'smooth' })}>
+                <button
+                  className="btn"
+                  onClick={() => {
+                    const el = document.getElementById('rapport-analyste');
+                    if (el) descendreA(el);
+                  }}
+                >
                   Rapport sur l’adversaire
                 </button>
                 <button className="btn" onClick={() => aller({ page: 'tactique' })}>
                   Tactique et minutes
                 </button>
                 {conferences.length > 0 ? (
-                  <button className="btn" onClick={() => aller({ page: 'actualites' })}>
+                  <button className="btn" onClick={() => aller({ page: 'actualites', ancre: 'conference' })}>
                     Conférence de presse
                   </button>
                 ) : (
@@ -416,7 +423,7 @@ export function TableauDeBord() {
                   <span className="sous-titre">{m.meilleur}</span>
                 </div>
               ))}
-            <button className="btn" style={{ marginTop: 8 }} onClick={() => aller({ page: 'mesmatchs' })}>
+            <button className="btn" style={{ marginTop: 8 }} onClick={() => aller({ page: 'mesmatchs', ancre: '~matchs de presaison' })}>
               Voir le rapport de la présaison ▸
             </button>
           </Carte>

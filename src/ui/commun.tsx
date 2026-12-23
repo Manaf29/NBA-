@@ -1,5 +1,6 @@
 // Éléments d'interface partagés : contexte du jeu, logos, notes, formats.
 
+import { repereTitre } from './ancres';
 import { detectionEffective } from '../moteur/staff';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { formaterDate, type Ligue } from '../moteur/saison';
@@ -9,14 +10,14 @@ import { noteEquipe } from '../moteur/notes';
 import { selectionsAllStar } from '../moteur/palmaresJoueur';
 import type { Equipe, ResultatMatch } from '../moteur/types';
 
-/** `ancre` : id d'un élément de la page où descendre directement (un message qui mène à l'endroit où agir). */
+/** `ancre` : id d'un élément, ou « ~mots du titre » d'une carte, où descendre directement (voir ancres.ts). */
 export type Vue = { ancre?: string } & (
   | { page: 'tableau' }
   | { page: 'calendrier'; jour?: number }
   | { page: 'classements' }
   | { page: 'leaders' }
   | { page: 'equipe'; id?: string; onglet?: string }
-  | { page: 'joueur'; id: string }
+  | { page: 'joueur'; id: string; onglet?: string }
   | { page: 'match'; id: string }
   | { page: 'playoffs' }
   | { page: 'recompenses'; type?: string }
@@ -229,7 +230,7 @@ export const minutes = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.r
 /** `classe="sans-surlignage"` : carte qui ne parle que de mon équipe (mes joueurs n'y sont pas surlignés). */
 export function Carte({ titre, children, actions, classe }: { titre?: ReactNode; children: ReactNode; actions?: ReactNode; classe?: string }) {
   return (
-    <section className={`carte${classe ? ` ${classe}` : ''}`}>
+    <section className={`carte${classe ? ` ${classe}` : ''}`} data-titre={repereTitre(titre)}>
       {(titre || actions) && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
           {titre && <h2 style={{ margin: 0 }}>{titre}</h2>}

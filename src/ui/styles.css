@@ -5124,7 +5124,7 @@ kbd {
   font-weight: 800;
   font-size: 84px;
   letter-spacing: -0.02em;
-  animation: fo-logo 0.9s 0.9s ease-out both;
+  animation: fo-logo 0.7s 0.15s ease-out both;
 }
 .fo-anneau {
   animation: fo-anneau 1.6s cubic-bezier(0.6, 0, 0.2, 1) both;
@@ -5134,7 +5134,7 @@ kbd {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  animation: fo-titre 1.1s 1.3s ease-out both;
+  animation: fo-titre 0.8s 0.5s ease-out both;
 }
 .fo-intro-titre div {
   font-family: var(--titre);
@@ -7386,4 +7386,346 @@ button.fil-match:hover {
 .fo-entete .badge {
   cursor: pointer;
   border: 0;
+}
+
+/* Rapport de l'analyste */
+.ra {
+  padding: 0;
+  overflow: hidden;
+}
+.ra-tete {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 22px;
+}
+.ra-qui {
+  flex: 1;
+  min-width: 0;
+}
+.carte.ra .ra-qui h2 {
+  letter-spacing: 0.02em;
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.1;
+  color: var(--texte);
+}
+.ra-qui span,
+.ra-forme span {
+  font-size: 13px;
+  color: #c5ccd6;
+}
+.ra-forme {
+  text-align: right;
+}
+.ra-forme strong {
+  display: block;
+  font-family: var(--titre);
+  font-size: 28px;
+  line-height: 1;
+}
+.ra-consigne {
+  margin: 0;
+  padding: 16px 22px;
+  background: #0f141b;
+}
+.ra-consigne p {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.ra-consigne footer {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--texte-2);
+}
+.ra-corps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 28px;
+  padding: 20px 22px;
+}
+.carte.ra h3 {
+  margin: 0 0 8px;
+  font-family: var(--police);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--texte);
+}
+.ra ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ra li {
+  padding: 4px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  border-top: 1px solid #1c232d;
+}
+.ra li:first-child {
+  border-top: 0;
+}
+.ra-poste {
+  width: 26px;
+  font-size: 12px;
+  color: var(--texte-2);
+}
+.ra-nom {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+}
+.ra-nom small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+}
+.ra-cinq .vedette small {
+  color: var(--accent);
+}
+.ra-pts {
+  font-variant-numeric: tabular-nums;
+  color: #c5ccd6;
+}
+.ra-absents,
+.ra-note {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--texte-2);
+}
+.ra-cles {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+.ra-cles b {
+  min-width: 46px;
+  padding: 3px 0;
+  border-radius: 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.ra-danger b {
+  color: #ff9a8f;
+  background: rgba(226, 88, 72, 0.16);
+}
+.ra-faille b {
+  color: #7fdc9a;
+  background: rgba(63, 185, 104, 0.16);
+}
+.ra-duel-tete,
+.ra-duel-ligne {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ra-duel-tete {
+  padding-bottom: 6px;
+  font-size: 13px;
+  color: #c5ccd6;
+}
+.ra-duel-ligne {
+  min-height: 38px;
+  border-top: 1px solid #1c232d;
+}
+.ra-duel-ligne span {
+  font-size: 13px;
+  color: var(--texte-2);
+}
+.ra-duel-ligne b {
+  width: 70px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--texte-2);
+}
+.ra-duel-ligne b:last-child {
+  text-align: right;
+}
+.ra-duel-ligne b.mieux {
+  font-weight: 700;
+  color: var(--texte);
+}
+.ra-jeu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1px;
+  background: #1c232d;
+  border-block: 1px solid #1c232d;
+}
+.ra-jeu div {
+  padding: 12px 22px;
+  background: var(--carte);
+}
+.ra-jeu span {
+  display: block;
+  font-size: 13px;
+  color: var(--texte-2);
+}
+.ra-contre {
+  margin: 0;
+  padding: 14px 22px;
+  color: #c5ccd6;
+}
+.ra-reponse {
+  border-top: 1px solid #1c232d;
+  padding: 0 22px;
+}
+.ra-reponse summary {
+  padding: 14px 0;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+.ra-reponse[open] {
+  padding-bottom: 18px;
+}
+
+/* Arrivée dans un club */
+.pf {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  cursor: pointer;
+  background: #0b0e13;
+}
+.pf-bandes {
+  position: absolute;
+  inset: 0;
+}
+.pf-bandes i {
+  position: absolute;
+  inset: -20% -10%;
+  background: var(--c1);
+  transform: translateX(-120%) skewX(-14deg);
+  animation: pf-bande 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.pf-bandes i:nth-child(2) {
+  background: var(--c2);
+  animation-delay: 0.12s;
+}
+.pf-bandes i:nth-child(3) {
+  background: linear-gradient(170deg, color-mix(in srgb, var(--c1) 80%, #0b0e13) 10%, color-mix(in srgb, var(--c1) 35%, #0b0e13) 60%, #0b0e13);
+  animation-delay: 0.26s;
+}
+.pf-centre {
+  position: relative;
+  padding: 20px;
+  text-align: center;
+}
+.pf-logo {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  margin: 0 auto 22px;
+  display: grid;
+  place-items: center;
+}
+.pf-logo svg {
+  position: absolute;
+  inset: 0;
+}
+.pf-logo circle {
+  animation: pf-anneau 1.1s 0.7s ease-out both;
+}
+.pf-logo .logo {
+  animation: pf-logo 0.6s 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.pf-ville,
+.pf-nom,
+.pf-role,
+.pf-faits {
+  margin: 0;
+  animation: pf-monte 0.6s 1.2s ease-out both;
+}
+.pf-ville {
+  font-size: 20px;
+  color: #d5dbe4;
+}
+.pf-nom {
+  font-family: var(--titre);
+  font-size: clamp(56px, 11vw, 120px);
+  font-weight: 800;
+  line-height: 0.95;
+  text-transform: uppercase;
+  color: #fff;
+}
+.pf-role {
+  margin-top: 14px;
+  font-size: 17px;
+  color: #d5dbe4;
+  animation-delay: 1.5s;
+}
+.pf-faits {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 40px;
+  margin-top: 30px;
+  animation-delay: 1.9s;
+}
+.pf-faits dt {
+  font-size: 13px;
+  color: #aab3c0;
+}
+.pf-faits dd {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.pf-passer {
+  position: absolute;
+  bottom: 26px;
+  font-size: 13px;
+  color: #aab3c0;
+  animation: pf-monte 0.6s 2.4s ease-out both;
+}
+@keyframes pf-bande {
+  to {
+    transform: translateX(0) skewX(-14deg);
+  }
+}
+@keyframes pf-anneau {
+  from {
+    stroke-dashoffset: 668;
+  }
+}
+@keyframes pf-logo {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@keyframes pf-monte {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-bandes i {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+  .pf-logo circle,
+  .pf-logo .logo,
+  .pf-ville,
+  .pf-nom,
+  .pf-role,
+  .pf-faits,
+  .pf-passer {
+    animation: none;
+  }
+}
+
+.carte ul + h3 {
+  margin-top: 14px;
 }

@@ -481,6 +481,9 @@ function AvantWeekend() {
     v[c] = v[c].includes(id) ? v[c].filter((x) => x !== id) : v[c].length < NB_VOTE_COACH ? [...v[c], id] : v[c];
     await actualiser();
   };
+  // « Y aller » mène au premier bulletin de vote pas encore rempli.
+  const aRemplir = (['Est', 'Ouest'] as Conference[]).find((c) => (prep?.voteMoi?.[c]?.length ?? 0) < NB_VOTE_COACH) ?? 'Est';
+  const ancreVote = (c: Conference) => (c === aRemplir ? 'vote-allstar' : undefined);
   return (
     <div className="deux-colonnes">
       {(['Est', 'Ouest'] as Conference[]).map((c) => {
@@ -513,7 +516,7 @@ function AvantWeekend() {
                   </>
                 ) : (
                   <>
-                    <h3>
+                    <h3 id={ancreVote(c)}>
                       Ton vote de coach ({mesVotes.length}/{NB_VOTE_COACH})
                     </h3>
                     <p className="sous-titre">

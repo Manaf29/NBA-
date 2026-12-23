@@ -176,6 +176,29 @@ export function estProtege(ligue: Ligue, joueurId: string, annee: number): boole
   return (ligue.international?.proteges?.[String(annee)] ?? []).includes(joueurId);
 }
 
+/**
+ * Les listes de joueurs appelés sortent à l'approche des compétitions : une fois la saison régulière finie
+ * (play-in, playoffs) et jusqu'à l'été, seulement les années où il y a une compétition.
+ */
+export function convocationsOuvertes(ligue: Ligue): boolean {
+  return ['playin', 'playoffs', 'terminee'].includes(ligue.phase) && competitionsDeLAnnee(ligue.saison).some((c) => competitionActive(ligue, c));
+}
+
+/** À la fin de la saison régulière : un message annonce lesquels de tes joueurs sont attendus en sélection cet été. */
+export function annoncerPreconvocations(ligue: Ligue): void {
+  if (!convocationsOuvertes(ligue)) return;
+  const appeles = mesAppelables(ligue);
+  if (!appeles.length) return;
+  const comp = competitionsDeLAnnee(ligue.saison).find((c) => competitionActive(ligue, c))!;
+  notifier(ligue, {
+    cat: 'selection',
+    titre: `Sélections de l’été : ${appeles.length} de tes joueurs attendu${appeles.length > 1 ? 's' : ''}`,
+    texte: `${INFOS_COMPETITION[comp].nom} ${ligue.saison} approche. ${appeles.map((j) => j.nom).join(', ')} : tu peux refuser un départ jusqu’à la fin des playoffs.`,
+    page: 'international',
+    ancre: 'int-appeles',
+  });
+}
+
 /** Joueurs de ton effectif qui seraient appelés par leur pays (les 12 meilleurs de leur nation dans la ligue). */
 export function mesAppelables(ligue: Ligue): Joueur[] {
   const parPays = new Map<string, Joueur[]>();

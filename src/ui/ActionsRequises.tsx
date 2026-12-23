@@ -10,7 +10,7 @@ export function ActionsRequises() {
   const liste = actionsRequises(ligue);
   if (!liste.length) return null;
   return (
-    <div className="actions-requises">
+    <div className="actions-requises" id="actions-requises">
       {liste.map((a) => (
         <div key={a.id} className="action-requise">
           <div style={{ flex: 1 }}>
@@ -46,7 +46,7 @@ export function ActionsRequises() {
                       >
                         Refuser
                       </button>
-                      <button className="btn" onClick={() => aller({ page: 'joueur', id: j.id })}>
+                      <button className="btn" onClick={() => aller({ page: 'joueur', id: j.id, onglet: 'contrat' })}>
                         Nouveau contrat
                       </button>
                     </span>
@@ -57,7 +57,7 @@ export function ActionsRequises() {
           </div>
           <div className="ligne-actions">
             {a.id !== 'optionsEquipe' && (
-              <button className="btn btn-principal" onClick={() => aller({ page: a.page } as Vue)}>
+              <button className="btn btn-principal" onClick={() => aller({ page: a.page, ancre: a.ancre } as Vue)}>
                 Y aller
               </button>
             )}

@@ -174,6 +174,7 @@ export function Actualites({ depuis, article }: { depuis?: number; article?: str
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       {articleOuvert && <Lecteur a={articleOuvert} onFermer={() => setArticleOuvert(undefined)} />}
+      <span id="conference" />
       {presse.enAttente.map((c) => (
         <Conference key={c.id} c={c} />
       ))}

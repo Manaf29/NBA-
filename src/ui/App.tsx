@@ -1,3 +1,5 @@
+import { descendreA, trouverAncre } from './ancres';
+import { PriseDeFonction } from './PriseDeFonction';
 import { classementConference } from '../moteur/classement';
 import { LIGUE, LIGUE_DEV } from '../moteur/marque';
 import { CalendrierSiege, MatchsEtranger } from './pages/Organisation';
@@ -19,7 +21,7 @@ import { AgendaSiege, Bureau, Dossiers, EquipeDirection, Rapports } from './page
 import { Audiences, DroitsTV } from './pages/Mediatique';
 import { ExpansionSiege, LiguesInter } from './pages/Developpement';
 import { dossiersOuverts } from '../moteur/siege';
-import { charger, sauvegarder } from '../sauvegarde/db';
+import { sauvegarder } from '../sauvegarde/db';
 import { Accueil } from './Accueil';
 import { Icone, LogoJeu } from './Icones';
 import { renommerPartie } from '../moteur/packNoms';
@@ -282,7 +284,6 @@ export function App() {
   const [suite, setSuite] = useState<Vue[]>([]);
   const arretDemande = useRef(false);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [chargement, setChargement] = useState(true);
   const [direct, setDirect] = useState<{ resultat: ResultatMatch; interventions: Intervention[]; valide: boolean } | null>(null);
   const [dateCible, setDateCible] = useState('');
   const [arret, setArret] = useState<Arret | null>(null);
@@ -291,6 +292,13 @@ export function App() {
   // Licence Pro : vérification discrète au lancement (un code remboursé est retiré ; hors ligne, rien ne change).
   useEffect(() => {
     void verifierLicence();
+  }, []);
+  /** Animation d'arrivée dans un club (nouvelle partie, nouveau poste). */
+  const [arrivee, setArrivee] = useState(false);
+  useEffect(() => {
+    const montrer = () => setArrivee(true);
+    window.addEventListener('fo-prise-de-fonction', montrer);
+    return () => window.removeEventListener('fo-prise-de-fonction', montrer);
   }, []);
   /** Grand moment annoncé en plein écran (All-Star, playoffs, Finales). */
   const [annonce, setAnnonce] = useState<Annonce | null>(null);
@@ -309,7 +317,7 @@ export function App() {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const cible = e.target as HTMLElement | null;
       if (cible && (cible.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(cible.tagName))) return;
-      if (document.querySelector('.annonce-ecran, .progression')) return;
+      if (document.querySelector('.annonce-ecran, .progression, .pf')) return;
       const bouton = document.querySelector<HTMLButtonElement>('.menu-lateral .btn-continuer');
       if (!bouton || bouton.disabled) return;
       e.preventDefault();
@@ -317,26 +325,6 @@ export function App() {
     };
     window.addEventListener('keydown', touche);
     return () => window.removeEventListener('keydown', touche);
-  }, []);
-
-  // Au lancement du jeu : l'intro puis le menu principal. Un simple rechargement de la page en pleine partie
-  // (même session) reprend directement la dernière partie jouée.
-  useEffect(() => {
-    const id = (() => {
-      try {
-        return sessionStorage.getItem('fo27-intro-vue') ? localStorage.getItem(CLE_DERNIERE) : null;
-      } catch {
-        return null;
-      }
-    })();
-    if (!id) {
-      setChargement(false);
-      return;
-    }
-    charger(id)
-      .then((l) => l && setLigue(l))
-      .catch((e) => setErreur(String(e.message ?? e)))
-      .finally(() => setChargement(false));
   }, []);
 
   const ouvrir = useCallback((l: Ligue) => {
@@ -403,8 +391,8 @@ export function App() {
   /** Simule jour après jour jusqu'à ce que `stop` soit vrai, en laissant respirer l'interface. */
   /** Une action importante t'attend : on ne bouge pas, on t'y emmène. */
   const bloquer = (a: ActionRequise) => {
-    setArret({ raison: `Action requise : ${a.titre}`, page: a.page });
-    aller({ page: a.page } as Vue);
+    setArret({ raison: `Action requise : ${a.titre}`, page: a.page, ancre: a.ancre });
+    aller({ page: a.page, ancre: a.ancre } as Vue);
   };
   const simuler = useCallback(
     async (stop: (l: Ligue, joues: number) => boolean, libelle: string, anime = false): Promise<boolean> => {
@@ -539,12 +527,15 @@ export function App() {
       // Mène directement à l'endroit où agir (le contenu peut arriver un peu après le rendu).
       let essais = 0;
       const descendre = () => {
-        const el = document.getElementById(ancre);
+        const el = trouverAncre(ancre);
         if (el) {
-          el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          descendreA(el);
+          // Des cartes au-dessus peuvent encore s'allonger : on se recale une fois.
+          setTimeout(() => el.isConnected && descendreA(el), 200);
           el.classList.add('ancre-visee');
           setTimeout(() => el.classList.remove('ancre-visee'), 1800);
-        } else if (essais++ < 10) setTimeout(descendre, 60);
+        } else if (essais++ < 20) setTimeout(descendre, 60);
+        else window.scrollTo({ top: 0 });
       };
       requestAnimationFrame(descendre);
       return;
@@ -553,7 +544,6 @@ export function App() {
     // Le contenu peut s'allonger juste après le rendu : on réessaie une fois.
     if (y) requestAnimationFrame(() => window.scrollTo({ top: y }));
   }, [vueHaut]);
-  if (chargement) return <div className="contenu">Chargement…</div>;
   if (!ligue || !contexte) return <Accueil onOuvrir={ouvrir} erreur={erreur} />;
 
   const vue = historique[historique.length - 1];
@@ -887,7 +877,7 @@ export function App() {
                   <button
                     className="btn-lien"
                     onClick={() => {
-                      aller({ page: arret.page! } as Vue);
+                      aller({ page: arret.page!, id: arret.id, article: arret.id, ancre: arret.ancre } as Vue);
                       setArret(null);
                     }}
                   >
@@ -923,11 +913,11 @@ export function App() {
               {vue.page === 'calendrier' && <Calendrier jourInitial={vue.jour} />}
               {vue.page === 'classements' && <Classements />}
               {vue.page === 'leaders' && <Leaders />}
-              {vue.page === 'equipe' && <FicheEquipe id={vue.id ?? ligue.equipeJoueur} onglet={vue.onglet} />}
-              {vue.page === 'joueur' && <FicheJoueur id={vue.id} />}
+              {vue.page === 'equipe' && <FicheEquipe key={`${vue.id ?? ''}-${vue.onglet ?? ''}`} id={vue.id ?? ligue.equipeJoueur} onglet={vue.onglet} />}
+              {vue.page === 'joueur' && <FicheJoueur key={`${vue.id}-${vue.onglet ?? ''}`} id={vue.id} onglet={vue.onglet} />}
               {vue.page === 'match' && <BoxScore id={vue.id} />}
               {vue.page === 'playoffs' && <Playoffs />}
-              {vue.page === 'recompenses' && <Recompenses type={vue.type} />}
+              {vue.page === 'recompenses' && <Recompenses key={vue.type ?? ''} type={vue.type} />}
               {vue.page === 'evolutions' && <Evolutions />}
               {vue.page === 'transactions' && <Transactions />}
               {vue.page === 'draft' && <Draft />}
@@ -990,6 +980,7 @@ export function App() {
           <div className="carte">{progression}</div>
         </div>
       )}
+      {arrivee && ligue.mode !== 'commissaire' && <PriseDeFonction ligue={ligue} fermer={() => setArrivee(false)} />}
       {fenetrePro && (
         <FenetrePro
           fermer={() => setFenetrePro(false)}

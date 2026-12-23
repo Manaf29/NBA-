@@ -47,7 +47,7 @@ export function FicheEquipe({ id, onglet: ongletDemande }: { id: string; onglet?
     'onglet',
     ONGLETS.some(([o]) => o === ongletDemande) ? (ongletDemande as OngletEquipe) : id === ligue.equipeJoueur ? 'effectif' : 'apercu',
   );
-  const [vue, setVue] = useEtatVue<'general' | 'stats' | 'contrats'>('vueEffectif', 'general');
+  const [vue, setVue] = useEtatVue<'general' | 'stats' | 'contrats'>('vueEffectif', ongletDemande === 'contrats' ? 'contrats' : 'general');
   const equipe = equipeParId(ligue, id);
   const joueurs = effectif(ligue, id);
   const cinqTactique = ligue.tactiques?.[id]?.cinq?.filter((x) => joueurs.some((j) => j.id === x && !j.blessure));
@@ -284,7 +284,7 @@ export function FicheEquipe({ id, onglet: ongletDemande }: { id: string; onglet?
                             ? ['Moyen', 'var(--jaune)']
                             : ['Mauvais', 'var(--rouge)'];
                   return (
-                    <tr key={j.id} className="cliquable" onClick={() => aller({ page: 'joueur', id: j.id })}>
+                    <tr key={j.id} id={`eff-${j.id}`} className="cliquable" onClick={() => aller({ page: 'joueur', id: j.id })}>
                       <td className="sous-titre">{numeroDe(j)}</td>
                       <td className="gauche fm-nom">
                         <NomJoueur id={j.id} />

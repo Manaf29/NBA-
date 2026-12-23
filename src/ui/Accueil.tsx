@@ -1,6 +1,7 @@
 import { FenetrePro, PRIX_PRO, SAISONS_GRATUITES, estCreateur, estPro, quitterModeCreateur } from './Pro';
 import { VersionJeu } from './MiseAJour';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { annoncerPriseDeFonction } from './PriseDeFonction';
 import { chargerJoueurs, EQUIPES_SOURCE } from '../moteur/donnees';
 import { appliquerAjustement, type Ajustements } from '../moteur/editeur';
 import { noteEquipe } from '../moteur/notes';
@@ -53,16 +54,11 @@ function ilYA(date: string): string {
   return `il y a ${j} jour${j > 1 ? 's' : ''}`;
 }
 
-function introDejaVue(): boolean {
-  try {
-    return !!sessionStorage.getItem('fo27-intro-vue');
-  } catch {
-    return false;
-  }
-}
+/** L'intro passe à chaque lancement du jeu ; pas quand on revient au menu depuis une partie. */
+let introVue = false;
 
 export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; erreur: string | null }) {
-  const [ecran, setEcran] = useState<Ecran>(() => (introDejaVue() ? 'menu' : 'intro'));
+  const [ecran, setEcran] = useState<Ecran>(() => (introVue ? 'menu' : 'intro'));
   const [createur, setCreateur] = useState(estCreateur);
   const [, setProVersion] = useState(0);
   const [parties, setParties] = useState<ResumePartie[]>([]);
@@ -110,12 +106,7 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
       chargerAjustements()
         .then(setAjustements)
         .catch(() => undefined);
-    if (ecran !== 'intro')
-      try {
-        sessionStorage.setItem('fo27-intro-vue', '1');
-      } catch {
-        // rien
-      }
+    if (ecran !== 'intro') introVue = true;
   }, [ecran]);
 
   // Force de chaque équipe : tout l'effectif, titulaires pondérés plus fort.
@@ -153,7 +144,9 @@ export function Accueil({ onOuvrir, erreur }: { onOuvrir: (l: Ligue) => void; er
         difficulte,
       });
       await sauvegarder(l);
+      introVue = true;
       onOuvrir(l);
+      if (mode === 'gm') annoncerPriseDeFonction();
     } catch (e) {
       setMessage(`Impossible de créer la partie : ${(e as Error).message}`);
       setOccupe(false);
@@ -795,17 +788,35 @@ function PageSimple({ titre, retour, children }: { titre: string; retour: () => 
   );
 }
 
+/** Durée minimale du logo à l'écran, en ms. */
+const TEMPS_LOGO = 1700;
+
 /** Intro : le logo se dessine, puis « Cliquez pour commencer ». */
 function Intro({ onFin }: { onFin: () => void }) {
+  // Un clic trop rapide ne saute pas le logo : on attend qu'il se soit dessiné.
+  const [debut] = useState(() => performance.now());
+  const suite = useRef(onFin);
+  suite.current = onFin;
+  const attente = useRef<number | undefined>(undefined);
+  const passer = () => {
+    if (attente.current !== undefined) return;
+    attente.current = window.setTimeout(() => suite.current(), Math.max(0, TEMPS_LOGO - (performance.now() - debut)));
+  };
+  const passerRef = useRef(passer);
+  passerRef.current = passer;
   useEffect(() => {
     const t = (e: KeyboardEvent) => {
-      if (!e.repeat) onFin();
+      if (!e.repeat) passerRef.current();
     };
     window.addEventListener('keydown', t);
-    return () => window.removeEventListener('keydown', t);
-  }, [onFin]);
+    return () => {
+      window.removeEventListener('keydown', t);
+      window.clearTimeout(attente.current);
+      attente.current = undefined;
+    };
+  }, []);
   return (
-    <div className="fo-intro" onClick={onFin} role="button" tabIndex={0} aria-label="Commencer">
+    <div className="fo-intro" onClick={passer} role="button" tabIndex={0} aria-label="Commencer">
       <svg className="fo-intro-terrain" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
         <g fill="none" stroke="currentColor" strokeWidth="2">
           <circle cx="720" cy="450" r="150" />

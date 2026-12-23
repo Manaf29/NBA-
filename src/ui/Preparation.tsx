@@ -18,19 +18,19 @@ export function useEtapes() {
   const agir = async (e: EtapePreparation) => {
     const pages: Partial<Record<EtapePreparation['id'], Vue>> = {
       expansion: { page: 'expansion' },
-      camp: { page: 'trainingcamp' },
-      reunion: { page: 'vestiaire' },
+      camp: { page: 'trainingcamp', ancre: '~training camp' },
+      reunion: { page: 'vestiaire', ancre: '~reunion de debut' },
     };
     if (e.id === 'proprio') {
       rencontrerProprio(ligue);
       await actualiser();
-      return aller({ page: 'proprio' });
+      return aller({ page: 'proprio', ancre: '~objectif de la saison' });
     }
     if (pages[e.id]) return aller(pages[e.id]!);
     if (e.id === 'presaison') {
       planifierPresaison(ligue);
       await actualiser();
-      return aller({ page: 'mesmatchs' });
+      return aller({ page: 'mesmatchs', ancre: '~matchs de presaison' });
     }
     coupEnvoi(ligue);
     await actualiser();

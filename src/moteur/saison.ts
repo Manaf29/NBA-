@@ -44,6 +44,7 @@ import {
   preparerTournois,
   type Competition,
   type EtatInternational,
+  annoncerPreconvocations,
 } from './international';
 import { journeeGLeague, type EtatGLeague } from './gleague';
 import { finDeSaisonCoachs, intersaisonCoachs, type RegistreCoachs } from './coachsia';
@@ -1045,6 +1046,7 @@ function avancerPhase(ligue: Ligue) {
     // Sans play-in (règle votée par les propriétaires), les 8 premiers vont directement en playoffs.
     if (ligue.reglages?.playin === false) lancerPlayoffs(ligue, ligue.jour + 3);
     else lancerPlayIn(ligue, ligue.jour + 2);
+    annoncerPreconvocations(ligue);
   } else if (ligue.phase === 'playin' && toutJoue(ligue, 'playin') && ligue.playin.every((p) => p.vainqueur)) {
     const decisifsFinis = ligue.playin.filter((p) => p.type === 'decisif').length === 2;
     if (decisifsFinis) lancerPlayoffs(ligue, ligue.jour + 3);

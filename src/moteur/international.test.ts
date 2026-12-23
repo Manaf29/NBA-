@@ -4,6 +4,8 @@ import {
   convoquer,
   estProtege,
   mesAppelables,
+  annoncerPreconvocations,
+  convocationsOuvertes,
   carriereInternationale,
   competitionDeLAnnee,
   disputerTournoi,
@@ -97,5 +99,19 @@ describe('cycle FIBA réel', () => {
     expect(e.joueurs.some((s) => s.id === j.id)).toBe(false);
     basculerProtection(l, j.id, 2027);
     expect(estProtege(l, j.id, 2027)).toBe(false);
+  });
+
+  it('les joueurs appelés ne sont connus qu’à l’approche de la compétition', () => {
+    const l = nouvellePartie('DAL', 12);
+    expect(convocationsOuvertes(l)).toBe(false);
+    annoncerPreconvocations(l);
+    expect((l.notifications ?? []).some((n) => n.cat === 'selection')).toBe(false);
+    l.phase = 'playin';
+    expect(convocationsOuvertes(l)).toBe(true);
+    annoncerPreconvocations(l);
+    expect((l.notifications ?? []).filter((n) => n.cat === 'selection')).toHaveLength(1);
+    // Été sans compétition : rien.
+    l.saison = 2030;
+    expect(convocationsOuvertes(l)).toBe(false);
   });
 });

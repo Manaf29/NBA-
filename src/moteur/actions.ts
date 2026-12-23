@@ -14,6 +14,8 @@ export interface ActionRequise {
   titre: string;
   texte: string;
   page: 'allstar' | 'commissaire' | 'equipe';
+  /** endroit précis de la page où agir */
+  ancre?: string;
   /** libellé du bouton pour laisser le staff s'en charger */
   delegation: string;
 }
@@ -33,6 +35,7 @@ export function actionsRequises(ligue: Ligue): ActionRequise[] {
         titre: 'Vote des coachs pour les remplaçants All-Star',
         texte: `Choisis ${NB_VOTE_COACH} remplaçants dans chaque conférence avant de continuer.`,
         page: 'allstar',
+        ancre: 'vote-allstar',
         delegation: 'Laisser mon assistant voter',
       });
   }
@@ -44,6 +47,7 @@ export function actionsRequises(ligue: Ligue): ActionRequise[] {
       titre: `Option équipe à décider : ${options.map((j) => j.nom).join(', ')}`,
       texte: 'Lève l’option (il reste une saison de plus) ou refuse-la (il devient agent libre), ou propose-lui un nouveau contrat depuis sa fiche.',
       page: 'equipe',
+      ancre: 'actions-requises',
       delegation: 'Laisser mon staff décider',
     });
   // Réunion des propriétaires : tu votes à la place de ton propriétaire.
@@ -54,6 +58,7 @@ export function actionsRequises(ligue: Ligue): ActionRequise[] {
       titre: 'Réunion des propriétaires : ton vote est attendu',
       texte: 'Vote pour ou contre chaque proposition avant de lancer la saison.',
       page: 'commissaire',
+      ancre: '~reunion annuelle',
       delegation: 'Voter selon l’intérêt du club',
     });
   }

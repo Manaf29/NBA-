@@ -19,8 +19,9 @@ import {
   estProtege,
   hote,
   mesAppelables,
+  convocationsOuvertes,
 } from '../../moteur/international';
-import { dateDuJour } from '../../moteur/saison';
+import { dateDuJour, nomSaison } from '../../moteur/saison';
 import { Panneau } from '../panneau';
 import { Carte, NomEquipe, NomJoueur, useJeu } from '../commun';
 import { SelectionVue } from './SelectionVue';
@@ -263,8 +264,7 @@ export function InternationalVue() {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <InternationalResume />
-      <SelectionVue tournois={ete} />
+      <InternationalResume tournois={ete} />
       <Carte titre="Compétitions internationales">
         <p className="sous-titre">
           Comme dans la réalité, chaque compétition revient tous les 4 ans, l’été, entre les playoffs et l’intersaison : Coupe du monde (2027 au Qatar, 2031 en
@@ -394,7 +394,7 @@ function CodePays({ code, taille = 'normal' }: { code: string; taille?: 'normal'
 }
 
 /** International façon maquette : prochaine compétition, mes joueurs appelés (refus possible), classement des nations. */
-function InternationalResume() {
+function InternationalResume({ tournois }: { tournois: Tournoi[] }) {
   const { ligue, actualiser, aller } = useJeu();
   // Prochain été avec une compétition activée.
   let annee = ligue.saison;
@@ -415,7 +415,9 @@ function InternationalResume() {
   const convoques = deja
     ? deja.equipes.flatMap((e) => e.joueurs.filter((s) => s.id && ligue.joueurs[s.id]?.equipeId === ligue.equipeJoueur)).map((s) => ligue.joueurs[s.id!])
     : null;
-  const appeles = convoques ?? mesAppelables(ligue);
+  // Personne n'est appelé des mois à l'avance : les noms sortent quand la compétition approche.
+  const ouvertes = annee === ligue.saison && convocationsOuvertes(ligue);
+  const appeles = convoques ?? (ouvertes ? mesAppelables(ligue) : []);
   const nonProteges = appeles.filter((j) => !estProtege(ligue, j.id, annee));
   const nations = [...NATIONS_LISTE].sort((a, b) => b.force - a.force).slice(0, 10);
   const mesPays = new Set(appeles.map((j) => j.pays));
@@ -449,14 +451,16 @@ function InternationalResume() {
           )}
         </div>
         <div className="int-chiffres">
-          <div>
-            <strong>{nonProteges.length}</strong>
-            <small>
-              de mes joueurs
-              <br />
-              appelables
-            </small>
-          </div>
+          {(convoques || ouvertes) && (
+            <div>
+              <strong>{nonProteges.length}</strong>
+              <small>
+                de mes joueurs
+                <br />
+                {convoques ? 'convoqués' : 'attendus'}
+              </small>
+            </div>
+          )}
           <div>
             <strong>{jours}</strong>
             <small>
@@ -468,49 +472,71 @@ function InternationalResume() {
         </div>
       </section>
       <div className="int-grille">
-        <Panneau titre="Mes joueurs appelés" droite={convoques ? 'Convocations envoyées' : 'Tu peux refuser pour protéger un joueur'} plein>
-          {appeles.length === 0 && (
-            <div className="vide" style={{ padding: '10px 20px 18px' }}>
-              {convoques ? 'Aucun de tes joueurs n’a été convoqué.' : 'Aucun de tes joueurs n’est dans les 12 meilleurs de son pays.'}
-            </div>
-          )}
-          {appeles.map((j) => {
-            const [r, rc] = risque(j.id);
-            const protege = estProtege(ligue, j.id, annee);
-            const rang = Object.values(ligue.joueurs)
-              .filter((x) => x.pays === j.pays && x.general >= 60)
-              .sort((a, b) => b.general - a.general)
-              .findIndex((x) => x.id === j.id);
-            return (
-              <div key={j.id} className={`int-appele${protege ? ' protege' : ''}`}>
-                <CodePays code={j.pays!} />
-                <div>
-                  <button className="btn-lien" style={{ color: 'inherit', fontWeight: 600, fontSize: 14 }} onClick={() => aller({ page: 'joueur', id: j.id })}>
-                    {j.nom}
-                  </button>
-                  <small>
-                    {nation(j.pays!)?.nom ?? j.pays} ·{' '}
-                    {protege ? 'Reste au club' : rang === 0 ? 'Leader de la sélection' : rang < 5 ? 'Titulaire' : 'Remplaçant'}
-                  </small>
+        <div style={{ display: 'grid', gap: 20, alignContent: 'start' }}>
+          <div id="int-appeles" style={{ display: 'grid' }}>
+            <Panneau
+              titre="Mes joueurs appelés"
+              droite={convoques ? 'Convocations envoyées' : ouvertes ? 'Tu peux refuser pour protéger un joueur' : undefined}
+              plein
+            >
+              {!convoques && !ouvertes && (
+                <div className="vide" style={{ padding: '10px 20px 18px' }}>
+                  {comp
+                    ? `Les sélections annoncent leurs joueurs à la fin de la saison régulière ${nomSaison(annee)}. Tu recevras un message si tes joueurs sont attendus.`
+                    : 'Aucune compétition prévue : personne n’est appelé.'}
                 </div>
-                <span style={{ color: rc, fontSize: 12 }}>Fatigue : {r}</span>
-                {convoques ? (
-                  <span className="badge">{deja?.joue ? 'A joué' : 'Convoqué'}</span>
-                ) : (
-                  <button
-                    className="btn"
-                    onClick={async () => {
-                      basculerProtection(ligue, j.id, annee);
-                      await actualiser();
-                    }}
-                  >
-                    {protege ? 'Laisser partir' : 'Refuser'}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </Panneau>
+              )}
+              {(convoques || ouvertes) && appeles.length === 0 && (
+                <div className="vide" style={{ padding: '10px 20px 18px' }}>
+                  {convoques ? 'Aucun de tes joueurs n’a été convoqué.' : 'Aucun de tes joueurs n’est dans les 12 meilleurs de son pays.'}
+                </div>
+              )}
+              {appeles.map((j) => {
+                const [r, rc] = risque(j.id);
+                const protege = estProtege(ligue, j.id, annee);
+                const rang = Object.values(ligue.joueurs)
+                  .filter((x) => x.pays === j.pays && x.general >= 60)
+                  .sort((a, b) => b.general - a.general)
+                  .findIndex((x) => x.id === j.id);
+                return (
+                  <div key={j.id} className={`int-appele${protege ? ' protege' : ''}`}>
+                    <CodePays code={j.pays!} />
+                    <div>
+                      <button
+                        className="btn-lien"
+                        style={{ color: 'inherit', fontWeight: 600, fontSize: 14 }}
+                        onClick={() => aller({ page: 'joueur', id: j.id })}
+                      >
+                        {j.nom}
+                      </button>
+                      <small>
+                        {nation(j.pays!)?.nom ?? j.pays} ·{' '}
+                        {protege ? 'Reste au club' : rang === 0 ? 'Leader de la sélection' : rang < 5 ? 'Titulaire' : 'Remplaçant'}
+                      </small>
+                    </div>
+                    <span style={{ color: rc, fontSize: 12 }}>Fatigue : {r}</span>
+                    {convoques ? (
+                      <span className="badge">{deja?.joue ? 'A joué' : 'Convoqué'}</span>
+                    ) : (
+                      <button
+                        className="btn"
+                        onClick={async () => {
+                          basculerProtection(ligue, j.id, annee);
+                          await actualiser();
+                        }}
+                      >
+                        {protege ? 'Laisser partir' : 'Refuser'}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </Panneau>
+          </div>
+          <div id="int-selection">
+            <SelectionVue tournois={tournois} />
+          </div>
+        </div>
         <Panneau titre="Classement des nations" droite="Force des sélections" plein>
           <table className="pn-table">
             <thead>

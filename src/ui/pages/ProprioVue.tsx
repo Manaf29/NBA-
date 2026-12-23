@@ -1,3 +1,4 @@
+import { annoncerPriseDeFonction } from '../PriseDeFonction';
 import { useState } from 'react';
 import { formaterMillions } from '../../moteur/contrats';
 import {
@@ -58,6 +59,7 @@ export function ProprioVue() {
                   onClick={async () => {
                     accepterOffre(ligue, o.equipeId);
                     setMessage({ ok: true, texte: `Bienvenue chez les ${equipeParId(ligue, o.equipeId).nom} !` });
+                    annoncerPriseDeFonction();
                     await actualiser();
                   }}
                 >
