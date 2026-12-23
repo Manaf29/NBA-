@@ -49,7 +49,9 @@ export function CarteCauserie() {
         ))}
       </div>
       <p className="sous-titre" style={{ marginTop: 8 }}>
-        {choisi ? `Causerie prévue : ${LIBELLE_CAUSERIE[choisi].nom.toLowerCase()}. Elle agira juste avant le coup d’envoi.` : 'Sans causerie, les joueurs se préparent seuls.'}
+        {choisi
+          ? `Causerie prévue : ${LIBELLE_CAUSERIE[choisi].nom.toLowerCase()}. Elle agira juste avant le coup d’envoi.`
+          : 'Sans causerie, les joueurs se préparent seuls.'}
         {derniere && ` Dernière causerie : ${derniere.texte}`}
       </p>
     </Carte>
@@ -65,13 +67,17 @@ export function ReunionRentree() {
   const realiste = objectifRealiste(ligue);
   const [objectif, setObjectif] = useState<ObjectifGroupe>(realiste);
   const [regles, setRegles] = useState<Regles>('equilibree');
-  const [capitaine, setCapitaine] = useState(etatGroupe(ligue).capitaine && ligue.joueurs[etatGroupe(ligue).capitaine!]?.equipeId === ligue.equipeJoueur ? etatGroupe(ligue).capitaine! : joueurs[0]?.id ?? '');
+  const [capitaine, setCapitaine] = useState(
+    etatGroupe(ligue).capitaine && ligue.joueurs[etatGroupe(ligue).capitaine!]?.equipeId === ligue.equipeJoueur
+      ? etatGroupe(ligue).capitaine!
+      : (joueurs[0]?.id ?? ''),
+  );
   const [reactions, setReactions] = useState<string[] | null>(null);
   const g = etatGroupe(ligue);
 
   if (reactions)
     return (
-      <Carte titre="📋 Réunion de début de saison : compte rendu">
+      <Carte titre="Réunion de début de saison : compte rendu">
         <ul className="liste-simple">
           {reactions.map((r, i) => (
             <li key={i}>{r}</li>
@@ -82,7 +88,7 @@ export function ReunionRentree() {
 
   if (!reunionPossible(ligue))
     return g.reunion ? (
-      <Carte titre="📋 Le groupe">
+      <Carte titre="Le groupe">
         <p>
           Objectif annoncé : <strong>{g.objectif ? LIBELLE_OBJECTIF_GROUPE[g.objectif] : '–'}</strong> · {LIBELLE_REGLES[g.regles].nom} · Capitaine :{' '}
           {g.capitaine && ligue.joueurs[g.capitaine] ? <NomJoueur id={g.capitaine} /> : 'aucun'}
@@ -93,10 +99,10 @@ export function ReunionRentree() {
     ) : null;
 
   return (
-    <Carte titre="📋 Réunion de début de saison">
+    <Carte titre="Réunion de début de saison">
       <p className="sous-titre">
-        Une fois par saison (pendant l’été ou les deux premières semaines) : tu fixes l’objectif devant le groupe, les règles de vie et tu
-        choisis ton capitaine. Les rôles de chacun sont présentés, ce qui apaise les frustrations.
+        Une fois par saison (pendant l’été ou les deux premières semaines) : tu fixes l’objectif devant le groupe, les règles de vie et tu choisis ton
+        capitaine. Les rôles de chacun sont présentés, ce qui apaise les frustrations.
       </p>
       <div className="deux-colonnes">
         <label className="champ-tactique">

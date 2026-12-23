@@ -1260,6 +1260,13 @@ Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par 
 - **Pack de données** (`src/moteur/packNoms.ts`) : un fichier JSON importé depuis le menu remplace les noms (ligue, équipes, joueurs, salles, médias, clubs). Il s'applique aussi aux parties en cours, sauf les noms changés à la main ; on peut revenir à la ligue fictive. Exemple : `packs/pack-noms-reels.json` (non inclus dans le jeu).
 - Les anciennes sauvegardes (vrais noms) restent telles quelles.
 
+### Refonte 4 — pages principales ✅ (première passe)
+- Toutes les pages prennent le nouveau thème (polices, couleurs, cartes, onglets).
+- Émojis retirés des titres de cartes et de rubriques (135 titres), des étapes de la préparation et des compétitions internationales.
+- **Mon équipe** s'ouvre sur l'effectif façon jeu de gestion : vues Général / Statistiques / Contrats, note en pastille pleine, forme en 5 cases, moral en mots, étiquettes STAR / ROOKIE / JEUNE / BLESSÉ, chiffres clés (joueurs, masse salariale, marge sous la taxe, note d'équipe).
+- Avatars à initiales pour le GM et le propriétaire (plus d'émoji), choix d'« apparence » retiré de la création du GM.
+- Le rond « retour » flottant n'apparaît plus que sur téléphone (sur ordinateur, la flèche des onglets suffit).
+
 ### Reste à faire
-- Refonte 4 : pages principales au style des maquettes (Accueil, Moi, Effectif, Club, Ligue, Médias, International), sans émojis dans les titres.
-- Choisir le nom définitif de la ligue.
+- Retouches au fil des retours de Manaf (pages à refaire plus en profondeur si besoin).
+- Choisir le nom définitif de la ligue (PBL pour l'instant).

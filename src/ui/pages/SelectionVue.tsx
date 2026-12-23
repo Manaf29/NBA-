@@ -34,7 +34,7 @@ export function SelectionVue({ tournois }: { tournois: Tournoi[] }) {
   const selection = choix ?? eq?.joueurs.map((s) => s.nom) ?? [];
 
   return (
-    <Carte titre="🧥 Ta sélection nationale">
+    <Carte titre="Ta sélection nationale">
       {p ? (
         <>
           <p>
@@ -64,12 +64,22 @@ export function SelectionVue({ tournois }: { tournois: Tournoi[] }) {
                       title={forfait ? 'A décliné la convocation' : undefined}
                       onClick={() => setChoix(pris ? selection.filter((x) => x !== s.nom) : selection.length < 12 ? [...selection, s.nom] : selection)}
                     >
-                      {s.nom} <span className="sous-titre">{s.poste} · {s.general}{s.id ? '' : ` · ${s.club}`}{forfait ? ' · forfait' : ''}</span>
+                      {s.nom}{' '}
+                      <span className="sous-titre">
+                        {s.poste} · {s.general}
+                        {s.id ? '' : ` · ${s.club}`}
+                        {forfait ? ' · forfait' : ''}
+                      </span>
                     </button>
                   );
                 })}
               </div>
-              <button className="btn btn-principal" style={{ marginTop: 8 }} disabled={selection.length !== 12 || !choix} onClick={() => agir(() => convoquerMesJoueurs(ligue, t, selection))}>
+              <button
+                className="btn btn-principal"
+                style={{ marginTop: 8 }}
+                disabled={selection.length !== 12 || !choix}
+                onClick={() => agir(() => convoquerMesJoueurs(ligue, t, selection))}
+              >
                 Valider ma liste de 12
               </button>{' '}
               <span className="sous-titre">Force actuelle : {eq.force}</span>
@@ -124,9 +134,7 @@ export function SelectionVue({ tournois }: { tournois: Tournoi[] }) {
         </>
       )}
       {e.anciens.length > 0 && (
-        <p className="sous-titre">
-          Anciens postes : {e.anciens.map((a) => `${nomPays(a.pays)} ${a.de}-${a.a} (${a.raison.toLowerCase()})`).join(' · ')}
-        </p>
+        <p className="sous-titre">Anciens postes : {e.anciens.map((a) => `${nomPays(a.pays)} ${a.de}-${a.a} (${a.raison.toLowerCase()})`).join(' · ')}</p>
       )}
     </Carte>
   );

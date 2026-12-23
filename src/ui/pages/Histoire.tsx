@@ -287,7 +287,7 @@ function Coachs() {
           par rapport aux attentes risque sa place ; les plus âgés prennent leur retraite.
         </p>
       </Carte>
-      <Carte titre="🏛️ Hall of Fame des coachs">
+      <Carte titre="Hall of Fame des coachs">
         <p className="sous-titre">
           Élu l’année qui suit la retraite si la carrière le mérite (titres, trophées de coach de l’année, victoires, playoffs) ; deux au plus par an. Seuil :{' '}
           {SEUIL_HOF_COACH} points.

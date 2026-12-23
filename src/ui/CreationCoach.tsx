@@ -25,11 +25,21 @@ function nomPays(code: string): string {
 }
 
 /** Création du coach façon FM : identité, passé (réputation de départ) et points d'attributs. */
-export function CreationCoach({ equipe, occupe, onValider, onAnnuler }: { equipe: string; occupe: boolean; onValider: (c: Coach) => void; onAnnuler: () => void }) {
+export function CreationCoach({
+  equipe,
+  occupe,
+  onValider,
+  onAnnuler,
+}: {
+  equipe: string;
+  occupe: boolean;
+  onValider: (c: Coach) => void;
+  onAnnuler: () => void;
+}) {
   const [nom, setNom] = useState('');
   const [nationalite, setNationalite] = useState('FR');
   const [age, setAge] = useState(40);
-  const [apparence, setApparence] = useState(APPARENCES[0]);
+  const apparence = APPARENCES[0];
   const [passe, setPasse] = useState<Passe>('assistant');
   const [attributs, setAttributs] = useState<Record<AttributCoach, number>>({
     tactique: BASE_ATTRIBUT + 20,
@@ -71,18 +81,15 @@ export function CreationCoach({ equipe, occupe, onValider, onAnnuler }: { equipe
         </label>
         <label className="champ-tactique">
           <span>Âge</span>
-          <input className="saisie" type="number" min={28} max={75} value={age} onChange={(e) => setAge(Math.max(28, Math.min(75, Number(e.target.value) || 40)))} />
+          <input
+            className="saisie"
+            type="number"
+            min={28}
+            max={75}
+            value={age}
+            onChange={(e) => setAge(Math.max(28, Math.min(75, Number(e.target.value) || 40)))}
+          />
         </label>
-        <div className="champ-tactique">
-          <span>Apparence</span>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {APPARENCES.map((a) => (
-              <button key={a} className={`btn ${a === apparence ? 'btn-principal' : ''}`} style={{ fontSize: 20, padding: '2px 8px' }} onClick={() => setApparence(a)}>
-                {a}
-              </button>
-            ))}
-          </div>
-        </div>
         <label className="champ-tactique">
           <span>Passé</span>
           <select className="btn" value={passe} onChange={(e) => setPasse(e.target.value as Passe)}>
@@ -98,7 +105,10 @@ export function CreationCoach({ equipe, occupe, onValider, onAnnuler }: { equipe
         </label>
       </div>
       <h3>
-        Attributs <span className="sous-titre">— {restants} point{restants > 1 ? 's' : ''} à répartir</span>
+        Attributs{' '}
+        <span className="sous-titre">
+          — {restants} point{restants > 1 ? 's' : ''} à répartir
+        </span>
       </h3>
       <div style={{ display: 'grid', gap: 8 }}>
         {ATTRIBUTS_COACH.map((a) => (

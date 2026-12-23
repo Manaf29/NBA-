@@ -4200,9 +4200,10 @@ th.cliquable {
   opacity: 1;
   transform: scale(1.06);
 }
-@media (max-width: 1000px) {
+/* Sur ordinateur, la flèche de la barre d'onglets suffit : le rond flottant cachait le contenu. */
+@media (min-width: 641px) {
   .retour-flottant {
-    left: calc(72px + 12px);
+    display: none;
   }
 }
 @media (max-width: 640px) {
@@ -5161,4 +5162,122 @@ kbd {
     align-items: center;
     gap: 4px;
   }
+}
+
+/* ---------- Tableaux façon jeu de gestion (effectif) ---------- */
+.fm-barre {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fm-vues {
+  display: flex;
+  border: 1px solid var(--bord);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.fm-vues button {
+  height: 36px;
+  padding: 0 14px;
+  border: none;
+  border-left: 1px solid var(--bord);
+  background: transparent;
+  color: var(--texte-2);
+  font-size: 13px;
+}
+.fm-vues button:first-child {
+  border-left: none;
+}
+.fm-vues button.actif {
+  background: #1f2733;
+  color: #fff;
+  font-weight: 600;
+}
+.fm-chiffres {
+  margin-left: auto;
+  display: flex;
+  gap: 22px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--texte-2);
+}
+.fm-chiffres strong {
+  color: var(--texte);
+  margin-left: 4px;
+}
+.carte.fm-table {
+  padding: 0;
+  overflow: auto;
+}
+.fm-table table {
+  margin: 0;
+}
+.fm-table th {
+  background: #161c25;
+  padding: 10px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texte-2);
+}
+.fm-table td {
+  height: 40px;
+  padding: 0 8px;
+  border-top: 1px solid #1e2630;
+}
+.fm-table tr.cliquable:hover td {
+  background: #161c25;
+}
+.fm-nom {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.fm-tag {
+  margin-left: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.fm-note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 24px;
+  border-radius: 5px;
+  color: #0b0e13;
+  font-weight: 700;
+  font-size: 12px;
+}
+.fm-forme {
+  display: inline-flex;
+  gap: 3px;
+}
+.fm-forme i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: #2a3340;
+}
+.fm-forme i.v {
+  background: var(--vert);
+}
+.fm-forme i.j {
+  background: var(--jaune);
+}
+/* Avatar à initiales (GM, propriétaire, staff) */
+.avatar-initiales {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: linear-gradient(150deg, #2a3442, #171d26);
+  border: 1px solid var(--bord);
+  font-family: var(--titre);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--texte);
 }

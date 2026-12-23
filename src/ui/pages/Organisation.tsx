@@ -52,7 +52,7 @@ export function CalendrierSiege() {
   return (
     <div style={{ display: 'grid', gap: 14 }}>
       <Carte
-        titre={`🗓️ Calendrier ${ligue.saison - 1}-${String(ligue.saison).slice(2)}`}
+        titre={`Calendrier ${ligue.saison - 1}-${String(ligue.saison).slice(2)}`}
         actions={
           !c.valide && (
             <button className="btn btn-principal" onClick={() => agir(() => validerCalendrier(ligue))}>
@@ -118,7 +118,7 @@ export function CalendrierSiege() {
       </Carte>
 
       {!c.valide && !commence && (
-        <Carte titre="🔁 Demander une autre version">
+        <Carte titre="Demander une autre version">
           <div className="grille-tactique">
             <label className="champ-tactique">
               <span>Priorité</span>
@@ -155,7 +155,7 @@ export function CalendrierSiege() {
       )}
 
       <Carte
-        titre="📋 Le calendrier équipe par équipe"
+        titre="Le calendrier équipe par équipe"
         actions={
           <select className="btn" value={equipe} onChange={(e) => setEquipe(e.target.value)}>
             {[...ligue.equipes]
@@ -262,7 +262,7 @@ export function MatchsEtranger() {
   const v = ville ? villeEtranger(ville) : undefined;
   return (
     <div style={{ display: 'grid', gap: 14 }}>
-      <Carte titre={`✈️ Matchs à l’étranger ${ligue.saison - 1}-${String(ligue.saison).slice(2)}`}>
+      <Carte titre={`Matchs à l’étranger ${ligue.saison - 1}-${String(ligue.saison).slice(2)}`}>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <span>Nombre de matchs cette saison :</span>
           {Array.from({ length: NOMBRE_MAX_ETRANGER }, (_, i) => i + 1).map((n) => (
@@ -304,7 +304,7 @@ export function MatchsEtranger() {
         )}
       </Carte>
 
-      <Carte titre={`🏙️ Les villes candidates (${e.candidates.length})`}>
+      <Carte titre={`Les villes candidates (${e.candidates.length})`}>
         <p className="sous-titre" style={{ marginTop: 0 }}>
           Choisis une ville, puis l’affiche parmi celles qu’elle réclame. {dir.nom} te conseille.
         </p>

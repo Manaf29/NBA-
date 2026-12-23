@@ -26,7 +26,7 @@ export function PlansTactiques({ tactique }: { tactique: Tactique }) {
   };
   const actif = plans.find((p) => p.nom === ligue.planActif);
   return (
-    <Carte titre="💾 Mes plans de jeu">
+    <Carte titre="Mes plans de jeu">
       <p className="sous-titre" style={{ marginTop: 0 }}>
         Enregistre ta tactique actuelle (réglages, cinq de départ, minutes, fin de match) sous un nom, puis recharge-la en un clic selon l’adversaire.
         {actif && (

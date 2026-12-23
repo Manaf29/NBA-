@@ -68,7 +68,7 @@ function ReunionGM() {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <Carte titre="⚖️ Règles de la ligue">
+      <Carte titre="Règles de la ligue">
         <ul className="liste-simple">
           {(Object.keys(REGLES) as CleRegle[]).map((c) => (
             <li key={c}>
@@ -84,7 +84,7 @@ function ReunionGM() {
       </Carte>
 
       {r && !r.tenue && (
-        <Carte titre={`🏛️ Réunion annuelle ${nomSaison(r.saison)}`}>
+        <Carte titre={`Réunion annuelle ${nomSaison(r.saison)}`}>
           <p className="sous-titre" style={{ marginTop: 0 }}>
             Tu sièges à la place de ton propriétaire : ton vote est celui de ton club.
           </p>
@@ -172,7 +172,7 @@ function ReunionGM() {
       )}
 
       {r?.tenue && (
-        <Carte titre={`🏛️ Résultats de la réunion ${nomSaison(r.saison)}`}>
+        <Carte titre={`Résultats de la réunion ${nomSaison(r.saison)}`}>
           <Resultats r={r} />
         </Carte>
       )}
@@ -181,7 +181,7 @@ function ReunionGM() {
           <Resultats r={x} />
         </Carte>
       ))}
-      <Carte titre="⚙️ Options de la partie">
+      <Carte titre="Options de la partie">
         <p className="sous-titre">Réglages de jeu, à changer quand tu veux (ils ne passent pas par le vote des propriétaires).</p>
         <div className="grille-tactique">
           <label className="champ-tactique">

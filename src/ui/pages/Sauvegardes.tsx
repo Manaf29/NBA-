@@ -76,7 +76,7 @@ export function Sauvegardes() {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <VersionJeu />
-      <Carte titre="⏏️ Quitter la partie">
+      <Carte titre="Quitter la partie">
         <p className="sous-titre" style={{ marginTop: 0 }}>
           Revenir à l’écran d’accueil pour changer de partie ou en commencer une nouvelle. Ta partie est déjà sauvegardée : tu la retrouveras telle quelle.
         </p>

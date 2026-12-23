@@ -127,7 +127,7 @@ export function ListeJoueurs() {
           forcer((n) => n + 1);
         }}
       />
-      <Carte titre="🔎 Joueurs de la ligue">
+      <Carte titre="Joueurs de la ligue">
         <div className="ligne-actions">
           <input
             className="btn"
@@ -291,7 +291,7 @@ export function BarreEchange({ message, ouvrir, vider }: { message?: string | nu
       .join(', ');
   if (brouillonVide(o) && !message) return null;
   return (
-    <Carte titre="🔁 Échange en préparation">
+    <Carte titre="Échange en préparation">
       {message && <div className="succes">{message}</div>}
       {o && !brouillonVide(o) && (
         <p style={{ margin: '6px 0' }}>

@@ -37,7 +37,7 @@ function Entretien({ id, fermer }: { id: string; fermer: () => void }) {
   const refus = peutParler(ligue, j);
   return (
     <Carte
-      titre={`💬 Entretien avec ${j.nom}`}
+      titre={`Entretien avec ${j.nom}`}
       actions={
         <button className="btn" onClick={fermer}>
           Fermer
@@ -101,7 +101,7 @@ export function VestiaireVue({ joueurInitial }: { joueurInitial?: string }) {
     <div style={{ display: 'grid', gap: 16 }}>
       {choisi && <Entretien key={choisi} id={choisi} fermer={() => setChoisi(undefined)} />}
       <ReunionRentree />
-      <Carte titre="🏀 Le vestiaire">
+      <Carte titre="Le vestiaire">
         <p className="sous-titre">
           Chaque joueur attend un temps de jeu à la hauteur de son rang dans l’effectif. S’il joue moins, sa frustration monte : au-delà de {SEUIL_ENTRETIEN} il
           demande à te voir, à bout il peut demander son transfert (et sa valeur sur le marché baisse). Les jeunes et les vétérans acceptent plus facilement un
@@ -170,7 +170,7 @@ export function VestiaireVue({ joueurInitial }: { joueurInitial?: string }) {
         {!enSaison && <p className="sous-titre">Les entretiens reprennent avec la saison.</p>}
       </Carte>
       {v.journal.length > 0 && (
-        <Carte titre="📝 Journal des entretiens et promesses">
+        <Carte titre="Journal des entretiens et promesses">
           <ul className="liste-simple">
             {[...v.journal]
               .reverse()

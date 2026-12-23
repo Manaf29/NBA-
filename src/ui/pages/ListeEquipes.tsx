@@ -139,7 +139,7 @@ export function ListeEquipes() {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <Carte titre="🏀 Équipes de la ligue">
+      <Carte titre="Équipes de la ligue">
         <div className="ligne-actions">
           <div className="onglets">
             <button className={`btn ${groupes ? 'actif' : ''}`} onClick={() => setGroupes(true)}>

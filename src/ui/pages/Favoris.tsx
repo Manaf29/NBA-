@@ -9,7 +9,7 @@ export function Favoris() {
   const { ligue } = useJeu();
   const liste = (ligue.favoris ?? []).map((id) => ligue.joueurs[id]).filter(Boolean);
   return (
-    <Carte titre={`❤️ Mes favoris (${liste.length})`}>
+    <Carte titre={`Mes favoris (${liste.length})`}>
       {liste.length === 0 ? (
         <p className="sous-titre">
           Aucun joueur pour l’instant. Ouvre la fiche d’un joueur et clique sur le cœur ♡ à côté de son nom : il apparaîtra ici, pour le retrouver quand tu

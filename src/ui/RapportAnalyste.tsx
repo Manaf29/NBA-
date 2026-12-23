@@ -36,7 +36,7 @@ export function RapportAnalyste({ advId }: { advId: string }) {
   const faiblesses = profil.faiblesses.slice(0, nbMax);
   const t = tp.tactique;
   return (
-    <Carte titre={`🔎 Rapport de l’analyste : ${adv.ville} ${adv.nom}`}>
+    <Carte titre={`Rapport de l’analyste : ${adv.ville} ${adv.nom}`}>
       <div className="rapport-tete">
         <Logo equipe={adv} taille={40} />
         <div>

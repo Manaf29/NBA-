@@ -52,7 +52,7 @@ function LoterieCommissaire() {
     await actualiser();
   };
   return (
-    <Carte titre={`🎱 Loterie de la draft ${ligue.saison}`}>
+    <Carte titre={`Loterie de la draft ${ligue.saison}`}>
       <p>
         C’est toi qui procèdes au tirage, devant les caméras. Système en vigueur : <strong>{LIBELLE_LOTERIE[systeme]}</strong> ({tires} choix tirés au sort).
       </p>
@@ -519,7 +519,7 @@ function BigBoard() {
   return (
     <>
       {unes.length > 0 && (
-        <Carte titre="🎓 Les prospects dans les médias">
+        <Carte titre="Les prospects dans les médias">
           <div className="une-prospects">
             {unes.map((a) => (
               <LigneActu key={a.id} a={a} />
@@ -527,7 +527,7 @@ function BigBoard() {
           </div>
         </Carte>
       )}
-      <Carte titre={`📋 Big Board ${MEDIA_DRAFT} : draft ${ligue.saison}`}>
+      <Carte titre={`Big Board ${MEDIA_DRAFT} : draft ${ligue.saison}`}>
         <p className="sous-titre">
           {revelee
             ? `La classe est officielle : ${c.prospects.length} candidats sérieux inscrits, pour ${ligue.equipes.length * 2} choix. Les autres finiront agents libres, en training camp ou à l'étranger.`

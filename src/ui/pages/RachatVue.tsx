@@ -29,7 +29,7 @@ export function RachatFranchise() {
   if (estProprietaire(ligue) && e.propriete) {
     const p = e.propriete;
     return (
-      <Carte titre="🏛️ Tu es propriétaire">
+      <Carte titre="Tu es propriétaire">
         <div className="stat-cle">
           <div>
             <strong>{G(valeurFranchise(ligue, p.equipeId))}</strong>
@@ -49,20 +49,25 @@ export function RachatFranchise() {
     );
   }
   const a = Math.round(Number(apport.replace(',', '.')) * 1e6) || 0;
-  const offres: Vente[] = [...(venteOuverte(ligue) ? [venteOuverte(ligue)!] : []), ...(ligue.phase === 'intersaison' || ligue.phase === 'terminee' || ligue.phase === 'saison' ? projetsExpansion(ligue) : [])];
-  const passees = e.ventes.filter((v) => v.statut !== 'ouverte').slice(-5).reverse();
+  const offres: Vente[] = [
+    ...(venteOuverte(ligue) ? [venteOuverte(ligue)!] : []),
+    ...(ligue.phase === 'intersaison' || ligue.phase === 'terminee' || ligue.phase === 'saison' ? projetsExpansion(ligue) : []),
+  ];
+  const passees = e.ventes
+    .filter((v) => v.statut !== 'ouverte')
+    .slice(-5)
+    .reverse();
   return (
-    <Carte titre="🏛️ Devenir propriétaire">
+    <Carte titre="Devenir propriétaire">
       <p className="sous-titre">
-        Rarement, un propriétaire met sa franchise en vente (l’été). Avec ton argent, ta réputation (au moins 60) et ta popularité, tu montes un
-        groupe d’investisseurs : chaque dollar que tu apportes en attire environ {Math.round(capaciteGroupe(ligue, 1))}. Tu deviens alors
-        propriétaire et GM.
+        Rarement, un propriétaire met sa franchise en vente (l’été). Avec ton argent, ta réputation (au moins 60) et ta popularité, tu montes un groupe
+        d’investisseurs : chaque dollar que tu apportes en attire environ {Math.round(capaciteGroupe(ligue, 1))}. Tu deviens alors propriétaire et GM.
       </p>
       {offres.length === 0 && <p>Aucune franchise n’est à vendre pour l’instant. Les ventes sont annoncées dans les actualités.</p>}
       {offres.map((v) => (
         <div key={v.equipeId} style={{ borderTop: '1px solid var(--bord, #333)', padding: '8px 0' }}>
-          <strong>{nomEquipeVente(ligue, v)}</strong> {v.expansion ? '(projet d’expansion)' : `(vendue par ${v.vendeur})`} — prix {G(v.prix)}, apport
-          minimum {M(apportMinimum(v.prix))}
+          <strong>{nomEquipeVente(ligue, v)}</strong> {v.expansion ? '(projet d’expansion)' : `(vendue par ${v.vendeur})`} — prix {G(v.prix)}, apport minimum{' '}
+          {M(apportMinimum(v.prix))}
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}>
             <input value={apport} onChange={(x) => setApport(x.target.value)} placeholder="Ton apport (M$)" style={{ width: 140 }} inputMode="decimal" />
             <span className="sous-titre">
@@ -83,7 +88,9 @@ export function RachatFranchise() {
         </div>
       ))}
       {message && <p style={{ color: message.ok ? 'var(--vert, #3c3)' : 'var(--rouge, #e55)' }}>{message.texte}</p>}
-      <p className="sous-titre">Ta réputation : {c.reputation} · popularité : {c.popularite}</p>
+      <p className="sous-titre">
+        Ta réputation : {c.reputation} · popularité : {c.popularite}
+      </p>
       {passees.length > 0 && (
         <>
           <h4>Dernières ventes</h4>

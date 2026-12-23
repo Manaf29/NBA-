@@ -45,7 +45,7 @@ export function ExpansionSiege() {
   const [msg, setMsg] = useState<string | null>(null);
   if (!p) {
     return (
-      <Carte titre="🏗️ Expansion">
+      <Carte titre="Expansion">
         {ligue.expansion ? (
           <p>
             L’expansion a été décidée avant ta prise de fonctions : Seattle et Las Vegas arrivent en {nomSaison(ligue.expansion.options.annee)}.{' '}
@@ -67,7 +67,7 @@ export function ExpansionSiege() {
   return (
     <div style={{ display: 'grid', gap: 14 }}>
       <section className="carte">
-        <h2 style={{ margin: '0 0 4px' }}>🏗️ Expansion : Seattle et Las Vegas</h2>
+        <h2 style={{ margin: '0 0 4px' }}>Expansion : Seattle et Las Vegas</h2>
         <div className="sous-titre">
           Objectif : {nomSaison(p.saisonCible)}
           {p.droitEntree ? ` · droit d’entrée : ${(p.droitEntree / 1000).toFixed(1).replace('.', ',')} milliards par franchise` : ''}
@@ -139,7 +139,7 @@ export function ExpansionSiege() {
         </div>
       )}
       {p.etape !== 'cadrage' && p.etape !== 'candidatures' && !ligue.expansion?.active && (
-        <Carte titre="🎨 L’identité de Las Vegas">
+        <Carte titre="L’identité de Las Vegas">
           <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
             <Logo equipe={equipesExpansion(v)[1]} taille={56} />
             <label className="champ-tactique">
@@ -188,7 +188,7 @@ export function ExpansionSiege() {
         </Carte>
       )}
       {(p.etape === 'vote' || p.vote) && (
-        <Carte titre="🗳️ Le vote du Board of Governors">
+        <Carte titre="Le vote du Board of Governors">
           {p.vote && (
             <p>
               Dernier vote ({nomSaison(p.vote.saison)}) : <strong>{p.vote.pour} pour</strong>, {p.vote.contre} contre — il fallait {p.vote.requis} voix.
@@ -215,7 +215,7 @@ export function ExpansionSiege() {
           )}
         </Carte>
       )}
-      <Carte titre="📜 Le dossier, étape par étape">
+      <Carte titre="Le dossier, étape par étape">
         <ul className="liste-simple">
           {[...p.journal].reverse().map((j, i) => (
             <li key={i}>
@@ -264,7 +264,7 @@ function Consultations({ li }: { li: LigueInter }) {
   const clubs = [...li.clubs].sort((a, b) => (a.statut === 'membre' ? -1 : 0) - (b.statut === 'membre' ? -1 : 0) || b.popularite - a.popularite);
   return (
     <>
-      <Carte titre="📋 Tes conditions">
+      <Carte titre="Tes conditions">
         <div className="grille-tactique">
           <label className="champ-tactique">
             <span>Droit d’entrée par club</span>
@@ -300,7 +300,7 @@ function Consultations({ li }: { li: LigueInter }) {
         )}
       </Carte>
       <Carte
-        titre={`🤝 Les clubs (${membres.length} engagés, ${cfg.min} minimum, ${cfg.max} maximum)`}
+        titre={`Les clubs (${membres.length} engagés, ${cfg.min} minimum, ${cfg.max} maximum)`}
         actions={
           <button
             className="btn btn-principal"
@@ -407,7 +407,7 @@ function LigueActive({ li }: { li: LigueInter }) {
         </div>
       </div>
       {!s || s.saison !== ligue.saison ? (
-        <Carte titre="📅 Première saison">
+        <Carte titre="Première saison">
           <p>
             La {cfg.nom} démarrera avec la saison {nomSaison(li.saisonDebut ?? ligue.saison + 1)} : une journée par semaine, puis quarts de finale et Final
             Four.
@@ -415,7 +415,7 @@ function LigueActive({ li }: { li: LigueInter }) {
         </Carte>
       ) : (
         <div className="grille">
-          <Carte titre={`📊 Classement ${nomSaison(s.saison)} (journée ${s.journee}/${s.calendrier.length})`}>
+          <Carte titre={`Classement ${nomSaison(s.saison)} (journée ${s.journee}/${s.calendrier.length})`}>
             <div className="table-defile">
               <table>
                 <thead>
@@ -482,7 +482,7 @@ function LigueActive({ li }: { li: LigueInter }) {
         </div>
       )}
       {dev && membres.length > 0 && (
-        <Carte titre="🏟️ Les clubs et leurs académies">
+        <Carte titre="Les clubs et leurs académies">
           <div className="table-defile">
             <table>
               <thead>
@@ -522,7 +522,7 @@ function LigueActive({ li }: { li: LigueInter }) {
         </Carte>
       )}
       {li.palmares.length > 0 && (
-        <Carte titre="🏆 Palmarès">
+        <Carte titre="Palmarès">
           <ul className="liste-simple">
             {[...li.palmares].reverse().map((p) => (
               <li key={p.saison}>
@@ -587,7 +587,7 @@ export function LiguesInter() {
       {li.etape === 'consultations' && <Consultations key={onglet} li={li} />}
       {li.etape === 'active' && <LigueActive li={li} />}
       {li.journal.length > 0 && (
-        <Carte titre="📜 Journal du projet">
+        <Carte titre="Journal du projet">
           <ul className="liste-simple">
             {[...li.journal]
               .reverse()

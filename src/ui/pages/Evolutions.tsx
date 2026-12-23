@@ -123,10 +123,10 @@ export function Evolutions() {
           )}
         </div>
       </Carte>
-      <Carte titre={`📈 Ceux qui ont progressé${miens ? '' : ' (top 25)'}`}>
+      <Carte titre={`Ceux qui ont progressé${miens ? '' : ' (top 25)'}`}>
         <Tableau liste={donnees.progres} />
       </Carte>
-      <Carte titre={`📉 Ceux qui ont décliné${miens ? '' : ' (top 25)'}`}>
+      <Carte titre={`Ceux qui ont décliné${miens ? '' : ' (top 25)'}`}>
         <Tableau liste={donnees.declins} />
       </Carte>
       {miens && donnees.stables.length > 0 && (

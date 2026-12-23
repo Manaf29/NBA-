@@ -12,8 +12,6 @@ import {
 import { LIBELLE_FORMAT, type FormatSaison } from '../moteur/calendrier';
 import { Carte, useJeu, type Vue } from './commun';
 
-const ICONE: Record<EtapePreparation['id'], string> = { expansion: '🆕', proprio: '🎩', camp: '🏕️', presaison: '🏟️', reunion: '📋', coupEnvoi: '🏀' };
-
 /** Ce que fait le bouton d'une étape : ouvrir la bonne page, ou jouer l'étape. */
 export function useEtapes() {
   const { ligue, aller, actualiser } = useJeu();
@@ -83,7 +81,7 @@ export function CartePreparation() {
   const format = ligue.reglages?.format ?? 'nba';
   const matchs = Math.round((ligue.calendrier.filter((m) => m.phase === 'saison').length * 2) / ligue.equipes.length);
   return (
-    <Carte titre={`🗓️ Avant le coup d’envoi de la saison ${nomSaison(ligue.saison)}`}>
+    <Carte titre={`Avant le coup d’envoi de la saison ${nomSaison(ligue.saison)}`}>
       <p className="sous-titre">
         {ligue.equipes.length} équipes · {LIBELLE_FORMAT[format as FormatSaison]} : {matchs} matchs chacune, de fin octobre à mi-avril. Suis les étapes dans
         l’ordre ; le gros bouton orange en bas à gauche (ou la touche Espace) mène toujours à la suivante.
@@ -95,9 +93,7 @@ export function CartePreparation() {
             <li key={e.id} className={`prep-etape ${e.faite ? 'faite' : ''} ${courante ? 'courante' : ''}`}>
               <span className="prep-num">{e.faite ? '✓' : i + 1}</span>
               <div style={{ flex: 1 }}>
-                <strong>
-                  {ICONE[e.id]} {e.titre}
-                </strong>
+                <strong>{e.titre}</strong>
                 <span className="sous-titre" style={{ marginLeft: 8 }}>
                   {formaterDate(ligue, e.jour, true)}
                 </span>

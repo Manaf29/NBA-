@@ -61,7 +61,7 @@ function CartePresaison() {
     await actualiser();
   };
   return (
-    <Carte titre="🏟️ Matchs de présaison">
+    <Carte titre="Matchs de présaison">
       <p className="sous-titre" style={{ marginTop: 0 }}>
         Ils ne comptent pas au classement : c’est le moment de faire tourner ton effectif et de tester des choses. Règle tes minutes et ta tactique avant chaque
         match.
@@ -184,7 +184,7 @@ export function MesMatchs({ saison: saisonInitiale }: { saison?: number }) {
       {saison === ligue.saison && <CartePresaison />}
       <StatsDeMesMatchs saison={saison} />
       <Carte
-        titre={`📜 Mes matchs · ${nomSaison(saison)}`}
+        titre={`Mes matchs · ${nomSaison(saison)}`}
         actions={
           <select className="btn" value={saison} onChange={(e) => setSaison(Number(e.target.value))}>
             {saisons.map((s) => (

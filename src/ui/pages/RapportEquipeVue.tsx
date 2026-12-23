@@ -33,7 +33,7 @@ export function RapportEquipeVue() {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <div className="deux-colonnes">
-        <Carte titre="✅ Points forts">
+        <Carte titre="Points forts">
           <ul className="rapport-liste">
             {r.forces.map((l) => (
               <li key={l.domaine.cle}>
@@ -50,7 +50,7 @@ export function RapportEquipeVue() {
             ))}
           </ul>
         </Carte>
-        <Carte titre="❌ Points faibles">
+        <Carte titre="Points faibles">
           <ul className="rapport-liste">
             {r.faiblesses.map((l) => (
               <li key={l.domaine.cle}>
@@ -64,7 +64,7 @@ export function RapportEquipeVue() {
         </Carte>
       </div>
 
-      <Carte titre="🧠 Tactiques conseillées">
+      <Carte titre="Tactiques conseillées">
         <ul className="rapport-liste">
           {r.conseils.map((c) => (
             <li key={c}>👉 {c}</li>
@@ -76,7 +76,7 @@ export function RapportEquipeVue() {
         </p>
       </Carte>
 
-      <Carte titre="📊 Profil de l’équipe">
+      <Carte titre="Profil de l’équipe">
         <p className="sous-titre" style={{ marginTop: 0 }}>
           Moyenne des attributs de ta rotation (les 9 meilleurs joueurs valides, le cinq compte plus), comparée aux {n} équipes. Vert : dans le haut du
           classement ; rouge : dans le bas.
@@ -118,7 +118,7 @@ export function RapportEquipeVue() {
         </div>
       </Carte>
 
-      <Carte titre="🏀 En match cette saison">
+      <Carte titre="En match cette saison">
         {r.stats.length ? (
           <div className="table-defile">
             <table>

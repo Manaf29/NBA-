@@ -73,7 +73,7 @@ export function CarteVision({ id, compact = false }: { id: string; compact?: boo
   const gm = id === ligue.equipeJoueur ? null : gmDe(ligue, id);
   const coach = id === ligue.equipeJoueur ? null : coachDe(ligue, id);
   return (
-    <Carte titre="🎯 Le projet du club">
+    <Carte titre="Le projet du club">
       <div className="vision-grille">
         <div>
           <div className="sous-titre">Propriétaire</div>
@@ -140,7 +140,7 @@ export function ApercuEquipe({ id }: { id: string }) {
         </Carte>
       </div>
       <CarteVision id={id} compact />
-      <Carte titre="🏆 Palmarès">
+      <Carte titre="Palmarès">
         <div className="stat-cle">
           <div>
             <strong>{t.nba.length}</strong>

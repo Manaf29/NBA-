@@ -33,7 +33,7 @@ export function Conference({ c }: { c: ConferencePresse }) {
   const [erreur, setErreur] = useState<string | null>(null);
   return (
     <Carte
-      titre={`🎤 ${c.titre}`}
+      titre={`${c.titre}`}
       actions={
         <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <span className="sous-titre">{c.expire > ligue.jour ? `Réponds avant le ${formaterDate(ligue, c.expire, true)}` : 'Réponds avant le match'}</span>
@@ -206,7 +206,7 @@ export function Actualites({ depuis, article }: { depuis?: number; article?: str
         )}
       </Carte>
       {historique.length > 0 && (
-        <Carte titre="🎤 Tes dernières conférences de presse">
+        <Carte titre="Tes dernières conférences de presse">
           <ul className="liste-simple">
             {historique.map((h) => (
               <li key={h.id} style={{ padding: '4px 0' }}>
@@ -272,7 +272,7 @@ function ReglagesPresse() {
   const { ligue, actualiser } = useJeu();
   const p = etatPresse(ligue);
   return (
-    <Carte titre="🎤 Qui va en conférence de presse ?">
+    <Carte titre="Qui va en conférence de presse ?">
       <p className="sous-titre">
         Par défaut, c’est toi. Mets ton assistant pour qu’il y aille à ta place, sans conséquence. Pour un gros match précis, tu peux quand même y aller :
         bouton 🎤 dans « Prochains matchs » du tableau de bord. La conférence de rentrée, c’est toujours toi.

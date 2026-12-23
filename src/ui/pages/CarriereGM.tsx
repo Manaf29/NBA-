@@ -34,7 +34,7 @@ export function ContratGMCarte() {
   const restantes = ligue.saison <= c.fin ? c.fin - ligue.saison + (ligue.phase === 'terminee' ? 0 : 1) : 0;
   const fini = (c.tentatives ?? 0) >= TENTATIVES_MAX;
   return (
-    <Carte titre="📝 Ton contrat">
+    <Carte titre="Ton contrat">
       <p style={{ margin: '4px 0' }}>
         <strong>{m2(c.salaire)}</strong> par an · jusqu’à la fin de la saison <strong>{nomSaison(c.fin)}</strong>
         <span className="sous-titre">
@@ -110,7 +110,7 @@ export function BudgetsCarte() {
   const d = ouverte ? discussionBudget(ligue) : null;
   const vise = saisonVisee(ligue);
   return (
-    <Carte titre={`💰 Budgets ${ouverte ? `de la saison ${nomSaison(vise)}` : ''}`}>
+    <Carte titre={`Budgets ${ouverte ? `de la saison ${nomSaison(vise)}` : ''}`}>
       <p style={{ margin: '4px 0' }}>
         Budget staff actuel : <strong>{formaterMillions(ligue.budgetStaff)}</strong>
       </p>
@@ -178,7 +178,7 @@ export function DistinctionsCarte() {
   const liste = distinctions(ligue);
   const medaille = (r: number) => (r === 1 ? '🏆' : r === 2 ? '🥈' : r === 3 ? '🥉' : '🎖️');
   return (
-    <Carte titre="🏅 Distinctions">
+    <Carte titre="Distinctions">
       {liste.length === 0 ? (
         <div className="vide">Pas encore de distinction : finis dans le top 5 des votes de GM ou de Coach de l’année pour qu’elles apparaissent ici.</div>
       ) : (

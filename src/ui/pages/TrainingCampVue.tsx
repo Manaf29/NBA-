@@ -53,15 +53,32 @@ function StatsCampVue({ c }: { c: TrainingCamp }) {
   const nom = (s: StatsCamp) => (ligue.joueurs[s.joueurId] ? <NomJoueur id={s.joueurId} /> : s.nom);
   const invite = new Set(c.invites.map((i) => i.joueurId));
   const lignes = [...stats].sort((a, b) => (tri === 'nom' ? a.nom.localeCompare(b.nom) : Number(b[tri]) / b.mj - Number(a[tri]) / a.mj));
-  const colonnes: [keyof StatsCamp, string][] = [['min', 'MIN'], ['pts', 'PTS'], ['reb', 'RBD'], ['ast', 'PD'], ['stl', 'INT'], ['blk', 'CTR']];
+  const colonnes: [keyof StatsCamp, string][] = [
+    ['min', 'MIN'],
+    ['pts', 'PTS'],
+    ['reb', 'RBD'],
+    ['ast', 'PD'],
+    ['stl', 'INT'],
+    ['blk', 'CTR'],
+  ];
   return (
     <>
       <div className="camp-mvp">
         🏅 <strong>Meilleur joueur du camp :</strong> {nom(mvp)} — {moy(mvp.pts, mvp.mj)} pts, {moy(mvp.reb, mvp.mj)} rbd, {moy(mvp.ast, mvp.mj)} pd
-        {invite.has(mvp.joueurId) && <span className="badge orange" style={{ marginLeft: 6 }}>invité !</span>}
+        {invite.has(mvp.joueurId) && (
+          <span className="badge orange" style={{ marginLeft: 6 }}>
+            invité !
+          </span>
+        )}
       </div>
       <div className="camp-tops">
-        {([['pts', 'Points'], ['reb', 'Rebonds'], ['ast', 'Passes']] as const).map(([cle, titre]) => (
+        {(
+          [
+            ['pts', 'Points'],
+            ['reb', 'Rebonds'],
+            ['ast', 'Passes'],
+          ] as const
+        ).map(([cle, titre]) => (
           <div key={cle}>
             <h4>Top 5 {titre.toLowerCase()}</h4>
             <ol>
@@ -79,7 +96,9 @@ function StatsCampVue({ c }: { c: TrainingCamp }) {
         <table>
           <thead>
             <tr>
-              <th className="gauche cliquable" onClick={() => setTri('nom')}>Joueur</th>
+              <th className="gauche cliquable" onClick={() => setTri('nom')}>
+                Joueur
+              </th>
               <th>MJ</th>
               {colonnes.map(([cle, lib]) => (
                 <th key={cle} className="cliquable" onClick={() => setTri(cle)} style={{ textDecoration: tri === cle ? 'underline' : undefined }}>
@@ -200,7 +219,7 @@ export function TrainingCampVue() {
     <div style={{ display: 'grid', gap: 16 }}>
       {!refus && (
         <>
-          <Carte titre="🏕️ Training camp">
+          <Carte titre="Training camp">
             <p className="sous-titre">
               À la fin de l’été, prépare la saison chez toi (sereinement, sans voyage) ou pars en tournée : le groupe se soude, la franchise gagne des fans, les
               joueurs du continent jouent devant leur public, mais le voyage fatigue. Choisis une destination sur la carte.
@@ -243,7 +262,7 @@ export function TrainingCampVue() {
             </button>
             {lieu !== 'domicile' && clubs.length < 3 && <span className="sous-titre">Choisis d’abord 3 ou 4 clubs à affronter.</span>}
           </div>
-          <Carte titre={`🧪 Agents libres à tester — facultatif (${invites.length}/3)`}>
+          <Carte titre={`Agents libres à tester — facultatif (${invites.length}/3)`}>
             <details>
               <summary className="btn">Voir les agents libres à inviter</summary>
 
@@ -290,7 +309,7 @@ export function TrainingCampVue() {
         </>
       )}
       {actuel && <Resultat c={actuel} />}
-      {refus && !actuel && <Carte titre="🏕️ Training camp">{refus}</Carte>}
+      {refus && !actuel && <Carte titre="Training camp">{refus}</Carte>}
       {camps
         .filter((c) => c !== actuel)
         .slice(0, 3)

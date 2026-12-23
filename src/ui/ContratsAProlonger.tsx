@@ -8,7 +8,7 @@ export function ContratsAProlonger() {
   const { ligue, aller } = useJeu();
   const liste = contratsAProlonger(ligue);
   return (
-    <Carte titre="✍️ Contrats à prolonger">
+    <Carte titre="Contrats à prolonger">
       <p className="sous-titre" style={{ marginTop: 0 }}>
         Tu peux prolonger un joueur à partir de 2 saisons de la fin de son contrat. Ouvre sa fiche (carte « Contrat ») pour négocier. Sans prolongation, il
         devient agent libre l’été venu (tu gardes ses Bird rights pour la free agency).

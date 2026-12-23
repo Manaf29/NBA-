@@ -212,7 +212,7 @@ function ValidationAwards({ awards }: { awards: ResultatAward[] }) {
   };
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <Carte titre={`📨 Résultats des votes ${nomSaison(ligue.saison)} (confidentiel)`}>
+      <Carte titre={`Résultats des votes ${nomSaison(ligue.saison)} (confidentiel)`}>
         <p>
           Environ {awards[0]?.votants ?? 100} journalistes ont voté ; le cabinet d’audit t’apporte l’enveloppe. Le vote leur appartient : tu ne changes pas les
           résultats, tu les valides et tu décides comment la presse les annonce.

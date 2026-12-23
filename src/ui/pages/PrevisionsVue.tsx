@@ -9,13 +9,18 @@ import { COULEUR_MEDIA } from './Recompenses';
 function ListeJoueurs({ titre, liste }: { titre: string; liste: PrevisionJoueur[] }) {
   return (
     <div>
-      <h3 className="mag-section" style={{ fontSize: 18 }}>{titre}</h3>
+      <h3 className="mag-section" style={{ fontSize: 18 }}>
+        {titre}
+      </h3>
       <ol className="mag-ladder">
         {liste.map((p, i) => (
           <li key={p.joueurId}>
             <span className="mag-rang">{i + 1}</span>
             <span>
-              <NomJoueur id={p.joueurId} /> <span className="sous-titre">· <NomEquipe id={p.equipeId} court /></span>
+              <NomJoueur id={p.joueurId} />{' '}
+              <span className="sous-titre">
+                · <NomEquipe id={p.equipeId} court />
+              </span>
               <div className="sous-titre">{p.commentaire}</div>
             </span>
           </li>
@@ -74,7 +79,9 @@ export function PrevisionsVue({ previsions, complet = true }: { previsions: Prev
           </strong>
         </div>
       </div>
-      <p className="sous-titre" style={{ textAlign: 'center' }}>{previsions.commentaireChampion}</p>
+      <p className="sous-titre" style={{ textAlign: 'center' }}>
+        {previsions.commentaireChampion}
+      </p>
       {complet && (
         <>
           <div className="grille">
@@ -86,17 +93,19 @@ export function PrevisionsVue({ previsions, complet = true }: { previsions: Prev
           </div>
           {(previsions.surprise || previsions.deception) && (
             <div className="grille" style={{ marginTop: 8 }}>
-              {previsions.surprise && <ListeJoueurs titre="🚀 La révélation" liste={[previsions.surprise]} />}
+              {previsions.surprise && <ListeJoueurs titre="La révélation" liste={[previsions.surprise]} />}
               {previsions.deception && (
                 <div>
-                  <h3>😬 La déception possible</h3>
+                  <h3>La déception possible</h3>
                   <NomEquipe id={previsions.deception} />
                   <div className="sous-titre">Beaucoup d'attentes, mais je ne suis pas convaincu par l'équilibre de l'effectif.</div>
                 </div>
               )}
             </div>
           )}
-          <h3 className="mag-section" style={{ fontSize: 18 }}>Classements prévus {rangsActuels && <span className="sous-titre">(entre parenthèses : la place actuelle)</span>}</h3>
+          <h3 className="mag-section" style={{ fontSize: 18 }}>
+            Classements prévus {rangsActuels && <span className="sous-titre">(entre parenthèses : la place actuelle)</span>}
+          </h3>
           <div className="grille">
             {(['Est', 'Ouest'] as const).map((c) => (
               <div key={c}>

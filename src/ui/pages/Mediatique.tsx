@@ -104,7 +104,7 @@ export function Audiences() {
           <div className="sous-titre">moyenne par match</div>
         </div>
       </div>
-      <Carte titre="⭐ Popularité et audiences des équipes">
+      <Carte titre="Popularité et audiences des équipes">
         <div className="table-defile">
           <table>
             <thead>
@@ -149,7 +149,7 @@ export function Audiences() {
           </table>
         </div>
       </Carte>
-      <Carte titre="🔥 Les plus grosses audiences de la saison">
+      <Carte titre="Les plus grosses audiences de la saison">
         {(!encours || !a.top.length) && <p className="sous-titre">Pas encore de match cette saison.</p>}
         {encours && a.top.length > 0 && (
           <div className="table-defile">
@@ -184,7 +184,7 @@ export function Audiences() {
         )}
       </Carte>
       {a.historique.length > 0 && (
-        <Carte titre="📈 Saison après saison">
+        <Carte titre="Saison après saison">
           <div className="table-defile">
             <table>
               <thead>
@@ -285,7 +285,7 @@ export function DroitsTV() {
         baisse, et aux États-Unis il peut même activer sa clause de sortie. Les contrats se renégocient pendant leur dernière saison (ou un an avant, à ta
         demande) : ton département des médias t’apporte alors les offres.
       </p>
-      <h3 style={{ margin: '4px 0 0' }}>🇺🇸 Les diffuseurs nationaux</h3>
+      <h3 style={{ margin: '4px 0 0' }}>Les diffuseurs nationaux</h3>
       <div className="grille">
         {us.map((c) => {
           const d = diffuseur(c.diffuseur);
@@ -323,7 +323,7 @@ export function DroitsTV() {
           );
         })}
       </div>
-      <Carte titre="🌍 Les contrats internationaux">
+      <Carte titre="Les contrats internationaux">
         <div className="table-defile">
           <table>
             <thead>
@@ -370,7 +370,7 @@ export function DroitsTV() {
         </div>
       </Carte>
       {libres.length > 0 && (
-        <Carte titre="🗺️ Marchés sans diffuseur (League Pass seulement)">
+        <Carte titre="Marchés sans diffuseur (League Pass seulement)">
           <p className="sous-titre" style={{ marginTop: 0 }}>
             Ces pays ne voient la {LIGUE} que sur le League Pass. Un contrat rapporte de l’argent tout de suite et fait grimper la popularité mondiale.
           </p>
@@ -391,7 +391,7 @@ export function DroitsTV() {
         </Carte>
       )}
       {tv.archives.length > 0 && (
-        <Carte titre="🗄️ Contrats terminés">
+        <Carte titre="Contrats terminés">
           <ul className="liste-simple">
             {[...tv.archives].reverse().map((x, i) => (
               <li key={i}>

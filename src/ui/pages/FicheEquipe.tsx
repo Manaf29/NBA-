@@ -30,9 +30,24 @@ import { PhotoSalle } from '../PhotoSalle';
 import { ContratsAProlonger } from '../ContratsAProlonger';
 import { Carte, Logo, Note, NoteEquipe, NomJoueur, Potentiel, f1, nomComplet, pct, useJeu, useEtatVue } from '../commun';
 
+/** Note en pastille pleine, façon jeu de gestion. */
+function NoteFm({ valeur }: { valeur: number }) {
+  const n = Math.round(valeur);
+  const fond = n >= 85 ? 'var(--accent)' : n >= 75 ? 'var(--vert)' : n >= 68 ? 'var(--jaune)' : '#9aa4b2';
+  return (
+    <span className="fm-note" style={{ background: fond }}>
+      {n}
+    </span>
+  );
+}
+
 export function FicheEquipe({ id, onglet: ongletDemande }: { id: string; onglet?: string }) {
   const { ligue, version, aller } = useJeu();
-  const [onglet, setOnglet] = useEtatVue<OngletEquipe>('onglet', ONGLETS.some(([o]) => o === ongletDemande) ? (ongletDemande as OngletEquipe) : 'apercu');
+  const [onglet, setOnglet] = useEtatVue<OngletEquipe>(
+    'onglet',
+    ONGLETS.some(([o]) => o === ongletDemande) ? (ongletDemande as OngletEquipe) : id === ligue.equipeJoueur ? 'effectif' : 'apercu',
+  );
+  const [vue, setVue] = useEtatVue<'general' | 'stats' | 'contrats'>('vueEffectif', 'general');
   const equipe = equipeParId(ligue, id);
   const joueurs = effectif(ligue, id);
   const cinqTactique = ligue.tactiques?.[id]?.cinq?.filter((x) => joueurs.some((j) => j.id === x && !j.blessure));
@@ -166,94 +181,193 @@ export function FicheEquipe({ id, onglet: ongletDemande }: { id: string; onglet?
           </Carte>
         </>
       )}
-      {onglet === 'effectif' && id === ligue.equipeJoueur && <ContratsAProlonger />}
       {onglet === 'effectif' && (
-        <Carte titre="Effectif">
-          <div className="table-defile">
+        <>
+          <div className="fm-barre">
+            <div className="fm-vues" role="group" aria-label="Vue">
+              {(
+                [
+                  ['general', 'Général'],
+                  ['stats', 'Statistiques'],
+                  ['contrats', 'Contrats'],
+                ] as const
+              ).map(([v, nom]) => (
+                <button key={v} className={vue === v ? 'actif' : ''} onClick={() => setVue(v)}>
+                  {nom}
+                </button>
+              ))}
+            </div>
+            <div className="fm-chiffres">
+              <span>
+                Joueurs <strong>{joueurs.length} / 15</strong>
+              </span>
+              <span>
+                Masse salariale <strong>{formaterMillions(masse)}</strong>
+              </span>
+              <span>
+                {masse < seuils.taxe ? 'Sous la taxe' : 'Au-dessus de la taxe'}{' '}
+                <strong style={{ color: masse < seuils.taxe ? 'var(--jaune)' : 'var(--rouge)' }}>{formaterMillions(Math.abs(seuils.taxe - masse))}</strong>
+              </span>
+              <span>
+                Note d’équipe <strong style={{ color: 'var(--accent)' }}>{Math.round(force)}</strong>
+              </span>
+            </div>
+          </div>
+          <div className="carte fm-table table-defile">
             <table>
               <thead>
                 <tr>
-                  <th>N°</th>
+                  <th>#</th>
                   <th className="gauche">Joueur</th>
                   <th>Poste</th>
                   <th>Âge</th>
-                  <th className="masque-mobile">Taille</th>
                   <th>Note</th>
                   <th>Pot.</th>
-                  <th className="gauche masque-mobile">Profil</th>
-                  <th className="gauche">État</th>
-                  <th>Salaire</th>
-                  <th className="masque-mobile">Contrat</th>
-                  <th>MJ</th>
-                  <th>Min</th>
-                  <th>Pts</th>
-                  <th>Rbd</th>
-                  <th>Pd</th>
-                  <th className="masque-mobile">Int</th>
-                  <th className="masque-mobile">Ctr</th>
-                  <th className="masque-mobile">TR%</th>
-                  <th className="masque-mobile">3P%</th>
+                  {vue === 'general' && (
+                    <>
+                      <th className="gauche">Forme</th>
+                      <th className="gauche">Moral</th>
+                      <th className="gauche masque-mobile">Profil</th>
+                      <th>Min</th>
+                      <th>Pts</th>
+                      <th>Rbd</th>
+                      <th>Pd</th>
+                      <th className="gauche masque-mobile">Contrat</th>
+                      <th>Salaire</th>
+                    </>
+                  )}
+                  {vue === 'stats' && (
+                    <>
+                      <th>MJ</th>
+                      <th>Min</th>
+                      <th>Pts</th>
+                      <th>Rbd</th>
+                      <th>Pd</th>
+                      <th>Int</th>
+                      <th>Ctr</th>
+                      <th>TR%</th>
+                      <th>3P%</th>
+                    </>
+                  )}
+                  {vue === 'contrats' && (
+                    <>
+                      <th className="masque-mobile">Taille</th>
+                      <th>Salaire</th>
+                      <th className="gauche">Contrat</th>
+                      <th className="gauche masque-mobile">Profil</th>
+                    </>
+                  )}
                 </tr>
               </thead>
               <tbody>
                 {joueurs.map((j) => {
                   const s = ligue.stats.saison[j.id];
                   const m = s ? moyennes(s) : null;
+                  const tag = j.blessure
+                    ? (['BLESSÉ', 'var(--rouge)'] as const)
+                    : franchisePlayer(ligue, id)?.id === j.id || j.general >= 88
+                      ? (['STAR', 'var(--accent)'] as const)
+                      : j.rookie
+                        ? (['ROOKIE', '#9bb4ff'] as const)
+                        : j.age <= 23 && j.potentiel - j.general >= 6
+                          ? (['JEUNE', '#9bb4ff'] as const)
+                          : null;
+                  const pleins = Math.max(0, Math.min(5, Math.round((j.forme + 10) / 4)));
+                  const moral =
+                    j.moral >= 75
+                      ? ['Très bon', 'var(--vert)']
+                      : j.moral >= 60
+                        ? ['Bon', '#a7d98c']
+                        : j.moral >= 45
+                          ? ['Correct', '#c5ccd6']
+                          : j.moral >= 32
+                            ? ['Moyen', 'var(--jaune)']
+                            : ['Mauvais', 'var(--rouge)'];
                   return (
                     <tr key={j.id} className="cliquable" onClick={() => aller({ page: 'joueur', id: j.id })}>
                       <td className="sous-titre">{numeroDe(j)}</td>
-                      <td className="gauche">
-                        <NomJoueur id={j.id} /> {cinq.has(j.id) && <span className="badge orange">5</span>}
+                      <td className="gauche fm-nom">
+                        <NomJoueur id={j.id} />
+                        {cinq.has(j.id) && (
+                          <span className="fm-tag" style={{ color: 'var(--texte-2)' }} title="Cinq de départ">
+                            5
+                          </span>
+                        )}
+                        {tag && (
+                          <span
+                            className="fm-tag"
+                            style={{ color: tag[1] }}
+                            title={j.blessure ? `${j.blessure.nom} : ${j.blessure.joursRestants} j` : undefined}
+                          >
+                            {tag[0]}
+                          </span>
+                        )}
                       </td>
                       <td>{j.poste}</td>
                       <td>{j.age}</td>
-                      <td className="masque-mobile">{(j.taille / 100).toFixed(2).replace('.', ',')} m</td>
                       <td>
-                        <Note valeur={j.general} />
+                        <NoteFm valeur={j.general} />
                       </td>
-                      <td>
+                      <td className="sous-titre">
                         <Potentiel j={j} />
                       </td>
-                      <td className="gauche masque-mobile sous-titre">
-                        {profilJoueur(j).archetype}
-                        {j.rookie && (
-                          <span className="badge" style={{ marginLeft: 6 }}>
-                            R
-                          </span>
-                        )}
-                      </td>
-                      <td className="gauche">
-                        {j.blessure ? (
-                          <span className="badge rouge" title={j.blessure.nom}>
-                            Blessé {j.blessure.joursRestants} j
-                          </span>
-                        ) : j.forme >= 3 ? (
-                          <span className="badge vert">En forme</span>
-                        ) : j.forme <= -3 ? (
-                          <span className="badge">Méforme</span>
-                        ) : (
-                          ''
-                        )}
-                      </td>
-                      <td>{j.contrat ? formaterMillions(j.contrat.salaire) : '–'}</td>
-                      <td className="masque-mobile sous-titre">{libelleContrat(j.contrat)}</td>
-                      <td>{m?.mj ?? 0}</td>
-                      <td>{m ? f1(m.min) : '–'}</td>
-                      <td>{m ? f1(m.pts) : '–'}</td>
-                      <td>{m ? f1(m.reb) : '–'}</td>
-                      <td>{m ? f1(m.ast) : '–'}</td>
-                      <td className="masque-mobile">{m ? f1(m.stl) : '–'}</td>
-                      <td className="masque-mobile">{m ? f1(m.blk) : '–'}</td>
-                      <td className="masque-mobile">{m ? pct(m.fgPct) : '–'}</td>
-                      <td className="masque-mobile">{m ? pct(m.tpPct) : '–'}</td>
+                      {vue === 'general' && (
+                        <>
+                          <td className="gauche">
+                            <span className="fm-forme" title={`Forme : ${j.forme > 0 ? '+' : ''}${Math.round(j.forme)}`}>
+                              {[0, 1, 2, 3, 4].map((i) => (
+                                <i key={i} className={i < pleins ? (pleins >= 3 ? 'v' : 'j') : ''} />
+                              ))}
+                            </span>
+                          </td>
+                          <td className="gauche" style={{ color: moral[1] }}>
+                            {moral[0]}
+                          </td>
+                          <td className="gauche masque-mobile sous-titre">{profilJoueur(j).archetype}</td>
+                          <td className="sous-titre">{m ? f1(m.min) : '–'}</td>
+                          <td>
+                            <strong>{m ? f1(m.pts) : '–'}</strong>
+                          </td>
+                          <td>{m ? f1(m.reb) : '–'}</td>
+                          <td>{m ? f1(m.ast) : '–'}</td>
+                          <td className="gauche masque-mobile sous-titre">{libelleContrat(j.contrat)}</td>
+                          <td>{j.contrat ? formaterMillions(j.contrat.salaire) : '–'}</td>
+                        </>
+                      )}
+                      {vue === 'stats' && (
+                        <>
+                          <td>{m?.mj ?? 0}</td>
+                          <td>{m ? f1(m.min) : '–'}</td>
+                          <td>
+                            <strong>{m ? f1(m.pts) : '–'}</strong>
+                          </td>
+                          <td>{m ? f1(m.reb) : '–'}</td>
+                          <td>{m ? f1(m.ast) : '–'}</td>
+                          <td>{m ? f1(m.stl) : '–'}</td>
+                          <td>{m ? f1(m.blk) : '–'}</td>
+                          <td>{m ? pct(m.fgPct) : '–'}</td>
+                          <td>{m ? pct(m.tpPct) : '–'}</td>
+                        </>
+                      )}
+                      {vue === 'contrats' && (
+                        <>
+                          <td className="masque-mobile">{(j.taille / 100).toFixed(2).replace('.', ',')} m</td>
+                          <td>{j.contrat ? formaterMillions(j.contrat.salaire) : '–'}</td>
+                          <td className="gauche">{libelleContrat(j.contrat)}</td>
+                          <td className="gauche masque-mobile sous-titre">{profilJoueur(j).archetype}</td>
+                        </>
+                      )}
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
-          <p className="sous-titre">« R » : rookie. « 5 » : cinq de départ actuel (réglable dans l'onglet Tactique).</p>
-        </Carte>
+          <p className="sous-titre" style={{ margin: 0 }}>
+            « 5 » : cinq de départ actuel (réglable dans l’onglet Tactique). Forme : les cinq cases se remplissent quand le joueur est en confiance.
+          </p>
+          {id === ligue.equipeJoueur && <ContratsAProlonger />}
+        </>
       )}
     </div>
   );

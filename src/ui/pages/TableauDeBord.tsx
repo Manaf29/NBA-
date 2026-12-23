@@ -222,7 +222,7 @@ export function TableauDeBord() {
           </div>
         )}
         {ligue.presaison?.saison === ligue.saison && ligue.presaison.matchs.length > 0 && preparation && (
-          <Carte titre="🏟️ Présaison">
+          <Carte titre="Présaison">
             <p className="sous-titre">Quatre matchs amicaux pour roder les automatismes (ils ne comptent pas au classement).</p>
             {ligue.presaison.matchs
               .filter((m) => m.pour !== undefined && m.contre !== undefined)
@@ -264,7 +264,7 @@ export function TableauDeBord() {
           </div>
         )}
         {enVacances(ligue) && (
-          <Carte titre="🏖️ Tu es en vacances">
+          <Carte titre="Tu es en vacances">
             <p>Ton staff dirige l’équipe jusqu’au {formaterDate(ligue, ligue.viePerso!.vacances!.fin)}. Simule les jours pour revenir.</p>
           </Carte>
         )}
@@ -323,7 +323,7 @@ export function TableauDeBord() {
           if (!p || ligue.jour > 20 || ligue.phase !== 'saison') return null;
           return (
             <Carte
-              titre="📰 Les prévisions des médias"
+              titre="Les prévisions des médias"
               actions={
                 <button className="btn-lien" onClick={() => aller({ page: 'recompenses' })}>
                   Tout lire
@@ -351,7 +351,7 @@ export function TableauDeBord() {
           </Carte>
         )}
         {conferences.length > 0 && (
-          <Carte titre="🎤 Conférence de presse">
+          <Carte titre="Conférence de presse">
             <p>
               {conferences.length === 1 ? 'Les journalistes t’attendent' : `${conferences.length} conférences t’attendent`} :{' '}
               <strong>{conferences[0].titre}</strong>. Tes réponses jouent sur le moral du groupe, ta popularité et parfois la confiance du proprio.
@@ -374,7 +374,7 @@ export function TableauDeBord() {
           </Carte>
         )}
         {!preparation && ligue.expansion && !ligue.expansion.terminee && (ligue.expansion.active || ligue.phase === 'terminee') && (
-          <Carte titre="🆕 Draft d’expansion">
+          <Carte titre="Draft d’expansion">
             <p>
               {ligue.expansion.active
                 ? moi === 'LVG' || moi === 'SEA'
@@ -388,7 +388,7 @@ export function TableauDeBord() {
           </Carte>
         )}
         {ligue.phase === 'terminee' && (ligue.awards ?? []).some((a) => a.saison === ligue.saison) && (ligue.ceremonieVue ?? 0) < ligue.saison && (
-          <Carte titre="🏆 Cérémonie des awards">
+          <Carte titre="Cérémonie des awards">
             <p>Les votes des journalistes sont tombés : MVP, DPOY, Rookie de l’année, All-{LIGUE}… Découvre les lauréats un par un.</p>
             <button className="btn btn-principal" onClick={() => aller({ page: 'ceremonie' })}>
               Lancer la cérémonie
@@ -402,7 +402,7 @@ export function TableauDeBord() {
             .flatMap((c) => [...as.selections[c].titulaires, ...as.selections[c].remplacants, ...as.selections[c].remplacesBlesses])
             .filter((id) => ligue.joueurs[id]?.equipeId === moi);
           return (
-            <Carte titre="⭐ All-Star Weekend">
+            <Carte titre="All-Star Weekend">
               <p>
                 {as.match.scoreA > as.match.scoreB ? 'L’Est' : 'L’Ouest'} remporte le All-Star Game {Math.max(as.match.scoreA, as.match.scoreB)}-
                 {Math.min(as.match.scoreA, as.match.scoreB)}. MVP : <NomJoueur id={as.match.mvp} />.
@@ -427,7 +427,7 @@ export function TableauDeBord() {
           </Carte>
         )}
         {renegociationOuverte(ligue) && (
-          <Carte titre="📝 Ton contrat est à renégocier">
+          <Carte titre="Ton contrat est à renégocier">
             <p>Ton contrat de GM arrive à échéance : discute ton salaire et ta durée avec {ligue.proprio?.nom ?? 'le proprio'}.</p>
             <button className="btn btn-principal" onClick={() => aller({ page: 'proprio' })}>
               Renégocier
@@ -435,7 +435,7 @@ export function TableauDeBord() {
           </Carte>
         )}
         {ligue.phase === 'intersaison' && (
-          <Carte titre="☀️ Été : free agency">
+          <Carte titre="Été : free agency">
             <p>
               Les agents libres attendent tes offres. Tes joueurs en fin de contrat peuvent être re-signés grâce aux Bird rights. Quand tu as fini, lance la
               nouvelle saison depuis le bouton orange en bas à gauche.
@@ -466,7 +466,7 @@ export function TableauDeBord() {
           </Carte>
         )}
         {champion && ligue.phase === 'terminee' && (
-          <Carte titre={`🏆 Champion ${nomSaison(ligue.saison)}`}>
+          <Carte titre={`Champion ${nomSaison(ligue.saison)}`}>
             <div style={{ fontSize: 20, fontWeight: 800 }}>
               <NomEquipe id={champion} />
             </div>
@@ -482,7 +482,7 @@ export function TableauDeBord() {
         )}
         {bilanRecent && (
           <Carte
-            titre="🔔 Intersaison : progressions et déclins"
+            titre="Intersaison : progressions et déclins"
             actions={
               <button className="btn-lien" onClick={() => aller({ page: 'evolutions' })}>
                 Tout voir
@@ -531,7 +531,7 @@ export function TableauDeBord() {
             );
           })()}
         {ligue.phase === 'intersaison' && reunionAnnuelle(ligue) && !reunionAnnuelle(ligue)!.tenue && (
-          <Carte titre="🏛️ Réunion des propriétaires">
+          <Carte titre="Réunion des propriétaires">
             <p>
               Tu y représentes ton propriétaire : c’est toi qui votes pour le club sur les propositions du commissaire, et tu peux proposer ta propre réforme.
             </p>
@@ -541,7 +541,7 @@ export function TableauDeBord() {
           </Carte>
         )}
         {!preparation && !campPossible(ligue) && (
-          <Carte titre="🏕️ Training camp">
+          <Carte titre="Training camp">
             <p>Avant de lancer la saison, organise ton camp d’entraînement : à domicile ou en tournée à l’étranger, avec des agents libres à l’essai.</p>
             <button className="btn btn-principal" onClick={() => aller({ page: 'trainingcamp' })}>
               Préparer le camp
@@ -549,7 +549,7 @@ export function TableauDeBord() {
           </Carte>
         )}
         {!preparation && reunionPossible(ligue) && (
-          <Carte titre="📋 Réunion de début de saison">
+          <Carte titre="Réunion de début de saison">
             <p>Fixe l’objectif devant le groupe, les règles de vie et choisis ton capitaine.</p>
             <button className="btn btn-principal" onClick={() => aller({ page: 'vestiaire' })}>
               Réunir le groupe
@@ -557,7 +557,7 @@ export function TableauDeBord() {
           </Carte>
         )}
         {aVoir.length > 0 && (
-          <Carte titre="✋ Le vestiaire gronde">
+          <Carte titre="Le vestiaire gronde">
             <ul className="liste-simple">
               {aVoir.map((j) => (
                 <li key={j.id}>
@@ -718,7 +718,7 @@ export function TableauDeBord() {
           })}
         </Carte>
         {ligue.proprio && (
-          <Carte titre="🎩 Le proprio">
+          <Carte titre="Le proprio">
             <p style={{ margin: '4px 0' }}>
               <strong>Objectif :</strong> {libelleObjectif(ligue.proprio)}
             </p>

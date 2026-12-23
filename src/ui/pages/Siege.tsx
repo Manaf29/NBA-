@@ -261,7 +261,7 @@ export function Bureau() {
       <section className="carte siege-entete">
         <div>
           <div className="sous-titre">Bureau du commissaire · 645 Fifth Avenue, New York</div>
-          <h2 style={{ margin: '2px 0' }}>🏛️ {ligue.coach.nom}</h2>
+          <h2 style={{ margin: '2px 0' }}>{ligue.coach.nom}</h2>
           <div className="sous-titre">
             Mandat {siege.mandat.debut - 1}-{siege.mandat.fin}
             {siege.mandat.renouvellements ? ` (renouvelé ${siege.mandat.renouvellements} fois)` : ''} · Revenus de la ligue : {milliards(siege.revenus)} par an
@@ -280,7 +280,7 @@ export function Bureau() {
       <Indicateurs />
       <div className="grille">
         <Carte
-          titre={`📁 Sur ton bureau (${ouverts.length})`}
+          titre={`Sur ton bureau (${ouverts.length})`}
           actions={
             <button className="btn" onClick={() => aller({ page: 'dossiers' } as Vue)}>
               Tous les dossiers
@@ -306,7 +306,7 @@ export function Bureau() {
           )}
         </Carte>
         <Carte
-          titre="🗓️ Agenda"
+          titre="Agenda"
           actions={
             <button className="btn" onClick={() => aller({ page: 'agenda' })}>
               Tout l’agenda
@@ -325,7 +325,7 @@ export function Bureau() {
       </div>
       <div className="grille">
         <Carte
-          titre="🗂️ Dernier rapport de ton cabinet"
+          titre="Dernier rapport de ton cabinet"
           actions={
             <button className="btn" onClick={() => aller({ page: 'rapports' } as Vue)}>
               Tous les rapports
@@ -354,7 +354,7 @@ export function Bureau() {
           )}
         </Carte>
         <Carte
-          titre="🏀 La ligue"
+          titre="La ligue"
           actions={
             <button className="btn" onClick={() => aller({ page: 'classements' })}>
               Classements
@@ -425,7 +425,7 @@ function GrandsChantiers() {
   return (
     <div className="grille">
       <Carte
-        titre="📺 Audiences et droits TV"
+        titre="Audiences et droits TV"
         actions={
           <span style={{ display: 'flex', gap: 6 }}>
             <button className="btn" onClick={() => aller({ page: 'audiences' })}>
@@ -454,7 +454,7 @@ function GrandsChantiers() {
             ))}
         </ul>
       </Carte>
-      <Carte titre="🌍 Les grands chantiers">
+      <Carte titre="Les grands chantiers">
         <button className="siege-ligne" onClick={() => aller({ page: 'expansionsiege' })}>
           <span>
             🏗️ <strong>Expansion Seattle et Las Vegas</strong>
@@ -625,7 +625,7 @@ export function EquipeDirection() {
   const siege = siegeDe(ligue);
   return (
     <div style={{ display: 'grid', gap: 14 }}>
-      <Carte titre="🏛️ Le siège de la ligue">
+      <Carte titre="Le siège de la ligue">
         <p className="sous-titre" style={{ marginTop: 0 }}>
           Neuf départements, neuf directeurs. Plus un directeur est compétent, meilleurs sont ses conseils et ses missions, et mieux son département tient ses
           indicateurs au quotidien. Un directeur dont tu ignores souvent l’avis perd le moral et peut démissionner.
@@ -661,7 +661,7 @@ export function AgendaSiege() {
   }
   return (
     <div style={{ display: 'grid', gap: 14 }}>
-      <Carte titre={`🗓️ Ton agenda · aujourd’hui ${libelleInstant(maintenant)}`}>
+      <Carte titre={`Ton agenda · aujourd’hui ${libelleInstant(maintenant)}`}>
         <p className="sous-titre" style={{ marginTop: 0 }}>
           Tenu par ton chef de cabinet : les grands rendez-vous de la ligue, les échéances de tes dossiers et les rapports de mission attendus.
         </p>
@@ -750,7 +750,7 @@ export function ReunionCommissaire() {
   const passees = (ligue.reunionsAnnuelles ?? []).filter((x) => x.tenue).reverse();
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <Carte titre="⚖️ Règles de la ligue">
+      <Carte titre="Règles de la ligue">
         <ul className="liste-simple">
           {(Object.keys(REGLES) as CleRegle[]).map((c) => (
             <li key={c}>
@@ -764,7 +764,7 @@ export function ReunionCommissaire() {
         </p>
       </Carte>
       {!r?.tenue && (
-        <Carte titre={`🗳️ Réunion ${nomSaison(saison)}${ligue.phase === 'intersaison' ? '' : ' (l’été prochain)'}`}>
+        <Carte titre={`Réunion ${nomSaison(saison)}${ligue.phase === 'intersaison' ? '' : ' (l’été prochain)'}`}>
           {(!r || r.propositions.length === 0) && <p className="sous-titre">Aucune proposition à l’ordre du jour.</p>}
           <div style={{ display: 'grid', gap: 10 }}>
             {r?.propositions.map((p) => {

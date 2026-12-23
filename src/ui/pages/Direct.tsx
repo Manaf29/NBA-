@@ -375,7 +375,7 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
       </Carte>
       {horlogeJeu === 0 && !termine && <RapportAnalyste advId={moi === dom.id ? ext.id : dom.id} />}
       {conseils.length > 0 && (
-        <Carte titre="🧠 Tes assistants">
+        <Carte titre="Tes assistants">
           {conseils.map((c) => (
             <p key={c} style={{ margin: '4px 0' }}>
               « {c} »

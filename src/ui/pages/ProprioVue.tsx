@@ -18,7 +18,7 @@ import {
   refuserOffres,
 } from '../../moteur/proprio';
 import { equipeParId, nomSaison } from '../../moteur/saison';
-import { Carte, NomEquipe, couleurNote, useJeu } from '../commun';
+import { Carte, NomEquipe, couleurNote, useJeu, Avatar } from '../commun';
 import { RachatFranchise } from './RachatVue';
 import { BudgetsCarte, ContratGMCarte } from './CarriereGM';
 
@@ -81,7 +81,7 @@ export function ProprioVue() {
       )}
       <Carte titre="Ton propriétaire">
         <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-          <div style={{ fontSize: 48 }}>🎩</div>
+          <Avatar nom={p.nom} taille={56} />
           <div style={{ flex: 1, minWidth: 200 }}>
             <h2 style={{ margin: 0 }}>{p.nom}</h2>
             <div className="sous-titre">

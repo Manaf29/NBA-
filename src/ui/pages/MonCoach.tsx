@@ -1,7 +1,7 @@
 import { ATTRIBUTS_COACH, LIBELLE_PASSE, libelleReputation } from '../../moteur/coach';
 import { nomSaison } from '../../moteur/saison';
 import { INFOS_AWARD, palmaresDe } from '../../moteur/awards';
-import { Carte, NomEquipe, couleurNote, useJeu } from '../commun';
+import { Carte, NomEquipe, couleurNote, useJeu, Avatar } from '../commun';
 import { DistinctionsCarte } from './CarriereGM';
 import { contratGM } from '../../moteur/carriereGM';
 
@@ -30,7 +30,7 @@ export function MonCoach() {
     <div style={{ display: 'grid', gap: 16 }}>
       <Carte>
         <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-          <div style={{ fontSize: 56 }}>{c.apparence}</div>
+          <Avatar nom={c.nom} taille={64} />
           <div style={{ flex: 1 }}>
             <h1 style={{ margin: 0 }}>{c.nom}</h1>
             <div className="sous-titre">

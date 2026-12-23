@@ -46,7 +46,7 @@ export function ViePersoVue() {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <div className="deux-colonnes">
-        <Carte titre="💰 Finances">
+        <Carte titre="Finances">
           <div className="stat-cle">
             <div>
               <strong>{M(v.argent)}</strong>
@@ -67,7 +67,7 @@ export function ViePersoVue() {
               : 'Ton salaire dépend de ta réputation ; il est versé en fin de saison avec les primes : objectif du proprio (+15 %), playoffs, titre, Coach ou GM de l’année.'}
           </p>
         </Carte>
-        <Carte titre="🧘 Bien-être">
+        <Carte titre="Bien-être">
           <div className="jauge" style={{ width: '100%', height: 12 }}>
             <div style={{ width: `${v.bienEtre}%`, background: v.bienEtre >= 60 ? 'var(--vert)' : v.bienEtre >= 40 ? 'var(--accent)' : 'var(--rouge)' }} />
           </div>
@@ -91,7 +91,7 @@ export function ViePersoVue() {
 
       {erreur && <div className="erreur">{erreur}</div>}
 
-      <Carte titre="🏖️ Vacances">
+      <Carte titre="Vacances">
         {enVacances(ligue) ? (
           <p>
             Tu es en vacances jusqu’au <strong>{formaterDate(ligue, v.vacances!.fin)}</strong>.{' '}
@@ -178,7 +178,7 @@ export function ViePersoVue() {
       </Carte>
 
       <div className="deux-colonnes">
-        <Carte titre="🎉 Petits plaisirs">
+        <Carte titre="Petits plaisirs">
           <p className="sous-titre">Un peu de bien-être, une fois tous les 20 jours environ.</p>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {PLAISIRS.map((p) => (
@@ -188,7 +188,7 @@ export function ViePersoVue() {
             ))}
           </div>
         </Carte>
-        <Carte titre="💚 Ta fondation">
+        <Carte titre="Ta fondation">
           <p className="sous-titre">
             Finance des terrains et des programmes pour les jeunes : +1 de popularité par 0,25 M$ donnés (au plus +5 par saison). Total donné : {M(v.dons ?? 0)}
             .
@@ -203,7 +203,7 @@ export function ViePersoVue() {
         </Carte>
       </div>
 
-      <Carte titre="🛍️ Achats">
+      <Carte titre="Achats">
         <div className="table-defile">
           <table>
             <thead>
@@ -246,7 +246,7 @@ export function ViePersoVue() {
         <p className="sous-titre">Pour le confort comptent ta meilleure maison, ta meilleure voiture et tes loisirs (jusqu’à +6).</p>
       </Carte>
 
-      <Carte titre="📈 Placements">
+      <Carte titre="Placements">
         <div className="table-defile">
           <table>
             <thead>
@@ -300,7 +300,7 @@ export function ViePersoVue() {
       </Carte>
 
       {v.historique.length > 0 && (
-        <Carte titre="🧾 Relevé">
+        <Carte titre="Relevé">
           <ul className="liste-simple">
             {[...v.historique]
               .reverse()

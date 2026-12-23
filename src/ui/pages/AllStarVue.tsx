@@ -182,7 +182,7 @@ function Recap() {
       </Carte>
 
       {editions.some((x) => x.saison !== saison) && (
-        <Carte titre="📚 Éditions précédentes">
+        <Carte titre="Éditions précédentes">
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {editions
               .filter((x) => x.saison !== saison)
@@ -204,10 +204,10 @@ function Recap() {
 
       {a && (
         <>
-          <Exhibition titre="⭐ All-Star Game" m={a.match} />
+          <Exhibition titre="All-Star Game" m={a.match} />
           <Selections a={a} />
           <div className="deux-colonnes">
-            <Carte titre="🎯 Concours à 3 points">
+            <Carte titre="Concours à 3 points">
               {a.troisPoints.tours.map((t, i) => (
                 <div key={i}>
                   <h3>{i === 0 ? '1er tour' : 'Finale'}</h3>
@@ -221,7 +221,7 @@ function Recap() {
                 </div>
               ))}
             </Carte>
-            <Carte titre="🚀 Concours de dunk">
+            <Carte titre="Concours de dunk">
               {a.dunk.tours.map((t, i) => (
                 <div key={i}>
                   <h3>{i === 0 ? '1er tour' : 'Finale'}</h3>
@@ -235,7 +235,7 @@ function Recap() {
               ))}
             </Carte>
           </div>
-          <Exhibition titre="🌱 Match des rookies" m={a.rookies} />
+          <Exhibition titre="Match des rookies" m={a.rookies} />
         </>
       )}
     </div>
@@ -313,7 +313,7 @@ function Weekend({ a }: { a: AllStar }) {
         </section>
       )}
       {etape === 1 && (
-        <Carte titre="🌱 Match des rookies : les équipes">
+        <Carte titre="Match des rookies : les équipes">
           <div className="deux-colonnes">
             <Effectif titre={a.rookies.nomA} ids={a.rookies.boxA.map((l) => l.id)} />
             <Effectif titre={a.rookies.nomB} ids={a.rookies.boxB.map((l) => l.id)} />
@@ -324,12 +324,12 @@ function Weekend({ a }: { a: AllStar }) {
       )}
       {etape === 2 && (
         <>
-          <Exhibition titre="🌱 Match des rookies" m={a.rookies} ouvertInit />
+          <Exhibition titre="Match des rookies" m={a.rookies} ouvertInit />
           <div>{bouton('Concours à 3 points')}</div>
         </>
       )}
       {etape >= 3 && etape <= 5 && (
-        <Carte titre="🎯 Concours à 3 points">
+        <Carte titre="Concours à 3 points">
           {etape === 3 && (
             <>
               <p>Huit tireurs, 27 ballons chacun (racks « money » à 2 points, ballons « Starry » à 3). Les trois meilleurs vont en finale.</p>
@@ -378,7 +378,7 @@ function Weekend({ a }: { a: AllStar }) {
         </Carte>
       )}
       {etape >= 6 && etape <= 8 && (
-        <Carte titre="🚀 Concours de dunk">
+        <Carte titre="Concours de dunk">
           {etape === 6 && (
             <>
               <p>Quatre athlètes, deux dunks chacun au 1er tour, notés par 5 juges (de 30 à 50). Les deux meilleurs vont en finale.</p>
@@ -419,7 +419,7 @@ function Weekend({ a }: { a: AllStar }) {
         </Carte>
       )}
       {etape === 9 && (
-        <Carte titre="⭐ All-Star Game : Est contre Ouest">
+        <Carte titre="All-Star Game : Est contre Ouest">
           <div className="deux-colonnes">
             {(['Est', 'Ouest'] as Conference[]).map((c) => (
               <div key={c}>
@@ -436,7 +436,7 @@ function Weekend({ a }: { a: AllStar }) {
       )}
       {etape === 10 && (
         <>
-          <Exhibition titre="⭐ All-Star Game" m={a.match} ouvertInit />
+          <Exhibition titre="All-Star Game" m={a.match} ouvertInit />
           <div>
             <button className="btn btn-principal" onClick={() => avancer(FIN_WEEKEND)}>
               Terminer le week-end ▸
@@ -514,7 +514,7 @@ function AvantWeekend() {
                 ) : (
                   <>
                     <h3>
-                      🗳️ Ton vote de coach ({mesVotes.length}/{NB_VOTE_COACH})
+                      Ton vote de coach ({mesVotes.length}/{NB_VOTE_COACH})
                     </h3>
                     <p className="sous-titre">
                       Choisis {NB_VOTE_COACH} remplaçants. Annonce le {formaterDate(ligue, jourJ - 10)}.

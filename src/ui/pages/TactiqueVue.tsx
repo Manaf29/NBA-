@@ -114,7 +114,7 @@ export function TactiqueVue() {
         </div>
       </Carte>
 
-      <Carte titre="🏀 Cinq de départ et minutes">
+      <Carte titre="Cinq de départ et minutes">
         <p className="sous-titre" style={{ marginTop: 0 }}>
           Clique sur un poste du terrain puis sur un joueur du banc pour les échanger (ou l’inverse). Règle les minutes avec − / + (vide = automatique).
         </p>

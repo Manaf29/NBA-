@@ -125,7 +125,9 @@ function Resultats({ t }: { t: Tournoi }) {
   const e = t.equipes.find((x) => x.pays === pays);
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <Carte titre={`${INFOS_COMPETITION[t.comp].emoji} ${INFOS_COMPETITION[t.comp].nom} ${t.annee} · ${[t.hote, ...(t.coHotes ?? [])].map((c) => `${drapeau(c)} ${nation(c)?.nom}`).join(', ')}`}>
+      <Carte
+        titre={`${INFOS_COMPETITION[t.comp].emoji} ${INFOS_COMPETITION[t.comp].nom} ${t.annee} · ${[t.hote, ...(t.coHotes ?? [])].map((c) => `${drapeau(c)} ${nation(c)?.nom}`).join(', ')}`}
+      >
         <div className="stat-cle">
           {[0, 1, 2].map((i) => (
             <div key={i}>
@@ -201,8 +203,8 @@ function Avenir({ t }: { t: Tournoi }) {
   return (
     <Carte titre={`${INFOS_COMPETITION[t.comp].emoji} ${INFOS_COMPETITION[t.comp].nom} ${t.annee} · ${hotes}`}>
       <p className="sous-titre">
-        {t.equipes.length} sélections qualifiées. La « force » tient compte des notes, de la fatigue des playoffs, du moral, de la cohésion et de
-        l’habitude du jeu international.
+        {t.equipes.length} sélections qualifiées. La « force » tient compte des notes, de la fatigue des playoffs, du moral, de la cohésion et de l’habitude du
+        jeu international.
       </p>
       {mes.length > 0 && (
         <p>
@@ -257,12 +259,12 @@ export function InternationalVue() {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <SelectionVue tournois={ete} />
-      <Carte titre="🌐 Compétitions internationales">
+      <Carte titre="Compétitions internationales">
         <p className="sous-titre">
-          Comme dans la réalité, chaque compétition revient tous les 4 ans, l’été, entre les playoffs et l’intersaison : Coupe du monde (2027 au
-          Qatar, 2031 en France…), Tournoi mondial d’été (2028 à Los Angeles, 2032 à Brisbane…), championnats continentaux (Europe, Amériques,
-          Afrique, Asie : 2029, 2033…), et un été sans rien (2030, 2034…). Ensuite, les pays hôtes changent à chaque édition. Tes joueurs
-          sélectionnés en reviennent avec du moral en plus… ou de la fatigue, parfois une blessure.
+          Comme dans la réalité, chaque compétition revient tous les 4 ans, l’été, entre les playoffs et l’intersaison : Coupe du monde (2027 au Qatar, 2031 en
+          France…), Tournoi mondial d’été (2028 à Los Angeles, 2032 à Brisbane…), championnats continentaux (Europe, Amériques, Afrique, Asie : 2029, 2033…), et
+          un été sans rien (2030, 2034…). Ensuite, les pays hôtes changent à chaque édition. Tes joueurs sélectionnés en reviennent avec du moral en plus… ou de
+          la fatigue, parfois une blessure.
         </p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {(Object.keys(INFOS_COMPETITION) as Competition[]).map((c) => (
@@ -274,7 +276,7 @@ export function InternationalVue() {
                 await actualiser();
               }}
             >
-              {INFOS_COMPETITION[c].emoji} {INFOS_COMPETITION[c].nom} : {competitionActive(ligue, c) ? 'activée' : 'désactivée'}
+              {INFOS_COMPETITION[c].nom} : {competitionActive(ligue, c) ? 'activée' : 'désactivée'}
             </button>
           ))}
         </div>

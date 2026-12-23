@@ -123,7 +123,7 @@ export function Messages() {
   const nb = nonLues(ligue).length;
   return (
     <Carte
-      titre={`📬 Messages${nb ? ` (${nb} non lu${nb > 1 ? 's' : ''})` : ''}`}
+      titre={`Messages${nb ? ` (${nb} non lu${nb > 1 ? 's' : ''})` : ''}`}
       actions={
         nb > 0 && (
           <button

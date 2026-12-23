@@ -364,3 +364,18 @@ export function EtoileFavori({ id }: { id: string }) {
     </button>
   );
 }
+
+/** Avatar sobre : les initiales dans un rond (GM, propriétaire, staff). */
+export function Avatar({ nom, taille = 56 }: { nom: string; taille?: number }) {
+  const ini = nom
+    .split(/[\s-]+/)
+    .filter((m) => /^[A-Za-zÀ-ÿ]/.test(m))
+    .slice(0, 2)
+    .map((m) => m[0].toUpperCase())
+    .join('');
+  return (
+    <span className="avatar-initiales" style={{ width: taille, height: taille, fontSize: taille * 0.4 }} aria-hidden="true">
+      {ini || '?'}
+    </span>
+  );
+}

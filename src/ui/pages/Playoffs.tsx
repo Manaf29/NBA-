@@ -99,7 +99,7 @@ export function Playoffs() {
     <div style={{ display: 'grid', gap: 16 }}>
       {playInDabord && carteBloc}
       {ligue.champion && (
-        <Carte titre={`🏆 Champion ${LIGUE} ${nomSaison(ligue.saison)}`}>
+        <Carte titre={`Champion ${LIGUE} ${nomSaison(ligue.saison)}`}>
           <div style={{ fontSize: 22, fontWeight: 800 }}>
             <NomEquipe id={ligue.champion} />
           </div>

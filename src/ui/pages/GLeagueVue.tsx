@@ -15,7 +15,7 @@ export function GLeagueVue() {
     .slice(0, 10);
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <Carte titre={`🏀 ${nomAffilie(ligue, moi)} (ton équipe de ${LIGUE_DEV})`}>
+      <Carte titre={`${nomAffilie(ligue, moi)} (ton équipe de ${LIGUE_DEV})`}>
         {mes.length === 0 ? (
           <p className="sous-titre">
             Aucun de tes joueurs n’y joue en ce moment. Envoie un jeune en {LIGUE_DEV} depuis sa fiche ou l’entraînement ; tes two-way y jouent aussi.

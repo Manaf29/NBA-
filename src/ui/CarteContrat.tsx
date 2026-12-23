@@ -157,7 +157,7 @@ function NegociationProlongation({ j }: { j: Joueur }) {
   const debut = saisonDebutProlongation(ligue, j);
   return (
     <div className="prolongation">
-      <h3 style={{ margin: '12px 0 4px' }}>✍️ Prolonger son contrat</h3>
+      <h3 style={{ margin: '12px 0 4px' }}>Prolonger son contrat</h3>
       <p className="sous-titre" style={{ marginTop: 0 }}>
         Nouveau contrat à partir de {nomSaison(debut)}. Son agent demande environ <strong>{formaterMillions(demande.salaire)}</strong> sur {demande.annees} an
         {demande.annees > 1 ? 's' : ''} (max autorisé : {formaterMillions(max)}).
@@ -232,7 +232,7 @@ function DecisionOptionEquipe({ j }: { j: Joueur }) {
   };
   return (
     <div style={{ marginTop: 10 }}>
-      <h3 style={{ margin: '0 0 4px' }}>🔒 Option équipe {nomSaison(ligue.saison + 1)}</h3>
+      <h3 style={{ margin: '0 0 4px' }}>Option équipe {nomSaison(ligue.saison + 1)}</h3>
       <p className="sous-titre" style={{ marginTop: 0 }}>
         À toi de décider avant l’été : lever l’option ({formaterMillions(Math.round(c.salaire * 1.05))} la saison prochaine) ou la refuser (il devient agent
         libre, tu gardes ses Bird rights). Décision actuelle : <strong>{refusee ? 'refusée' : 'levée'}</strong>.

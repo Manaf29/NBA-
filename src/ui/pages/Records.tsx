@@ -81,7 +81,7 @@ export function Records() {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <Carte titre="📜 Records de la ligue">
+      <Carte titre="Records de la ligue">
         <p className="sous-titre" style={{ marginTop: 0 }}>
           Records établis depuis le début de ta partie ({debut} pour les saisons et les carrières, {nomSaison(rec.depuis)} pour les matchs). Mes joueurs sont
           surlignés.
@@ -172,7 +172,7 @@ function Titres() {
   const trophees: (TypeAward | 'finales')[] = ['mvp', 'finales', 'dpoy', 'roy', 'sixieme', 'mip'];
   return (
     <>
-      <Carte titre="🏆 Équipes les plus titrées">
+      <Carte titre="Équipes les plus titrées">
         {equipes.length === 0 && <p className="sous-titre">Aucun titre attribué pour l’instant.</p>}
         <table>
           <tbody>
@@ -190,7 +190,7 @@ function Titres() {
           </tbody>
         </table>
       </Carte>
-      <Carte titre="💍 Joueurs avec le plus de bagues">
+      <Carte titre="Joueurs avec le plus de bagues">
         <ListeRecords lignes={joueurs.map((j) => ({ id: j.id, valeur: String(j.titres), detail: <span className="sous-titre">{saisons(j.saisons)}</span> }))} />
       </Carte>
       {trophees.map((t) => {
@@ -256,7 +256,7 @@ export function CarteRecordsPerso({ id }: { id: string }) {
   if (rienSaison && rienPO) return null;
   const vide = !Object.keys(r.match).length && !Object.keys(r.saison).length;
   return (
-    <Carte titre="🏅 Records perso">
+    <Carte titre="Records perso">
       <ChoixPhase phase={phase} changer={setPhase} />
       {vide ? (
         <p className="sous-titre">{phase === 'playoffs' ? 'Pas encore de match de playoffs.' : 'Pas encore de match en saison régulière.'}</p>
@@ -382,7 +382,7 @@ function RecordsEquipes({ phase }: { phase: PhaseRecords }) {
         <Carte titre="Plus larges victoires en playoffs">
           <ListeMatchsEquipe lignes={table.equipes.ecart} />
         </Carte>
-        <Carte titre="🏆 Équipes les plus titrées">
+        <Carte titre="Équipes les plus titrées">
           <TableTitresEquipes />
         </Carte>
       </>
@@ -403,7 +403,7 @@ function RecordsEquipes({ phase }: { phase: PhaseRecords }) {
       <Carte titre="Plus larges victoires">
         <ListeMatchsEquipe lignes={table.equipes.ecart} />
       </Carte>
-      <Carte titre="🏆 Équipes les plus titrées">
+      <Carte titre="Équipes les plus titrées">
         <TableTitresEquipes />
       </Carte>
     </>
@@ -460,7 +460,7 @@ export function RecordsFranchise({ id }: { id: string }) {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <div className="deux-colonnes">
-        <Carte titre="🏛️ La franchise">
+        <Carte titre="La franchise">
           <p style={{ marginTop: 0 }}>
             <strong>{b.titres}</strong> titre{b.titres > 1 ? 's' : ''} · <strong>{b.finales}</strong> finale{b.finales > 1 ? 's' : ''} ·{' '}
             <strong>{b.playoffs}</strong> participation{b.playoffs > 1 ? 's' : ''} aux playoffs en {b.saisons} saison{b.saisons > 1 ? 's' : ''} terminée
