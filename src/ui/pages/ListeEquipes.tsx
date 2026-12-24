@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { classementLigue } from '../../moteur/classement';
-import { EFFECTIF_MAX, LIBELLE_STATUT_CAP, formaterMillions, masseSalariale, seuilsCap, statutCap } from '../../moteur/contrats';
+import { EFFECTIF_MAX, LIBELLE_STATUT_CAP, formaterMillions, masseCoupes, masseSalariale, seuilsCap, statutCap } from '../../moteur/contrats';
 import { franchisePlayer, forcesEquipes, statutEquipe, type StatutEquipe } from '../../moteur/trades';
 import type { Joueur } from '../../moteur/types';
 import { Carte, NomEquipe, NomJoueur, NoteEquipe, useEtatVue, useJeu } from '../commun';
@@ -43,7 +43,7 @@ export function ListeEquipes() {
     return forces.map((f) => {
       const eff = Object.values(ligue.joueurs).filter((j) => j.equipeId === f.id);
       const standard = eff.filter((j) => j.contrat?.type !== 'twoWay');
-      const masse = masseSalariale(eff);
+      const masse = masseSalariale(eff) + masseCoupes(ligue, f.id);
       const top8 = [...eff].sort((a, b) => b.general - a.general).slice(0, 8);
       const b = bilans.get(f.id);
       return {

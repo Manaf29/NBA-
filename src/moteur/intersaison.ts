@@ -2,7 +2,7 @@ import { LIGUE } from './marque';
 // Intersaison : retraites, fins de contrat, prolongations et marché des agents libres.
 // Les équipes de l'IA décident selon la valeur du joueur, son coût, leurs besoins et leur masse salariale.
 
-import { EFFECTIF_MAX, masseSalariale, seuilsCap, valeurMarche, type Contrat } from './contrats';
+import { EFFECTIF_MAX, contratGaranti, masseCoupes, masseSalariale, seuilsCap, valeurMarche, type Contrat } from './contrats';
 import { bruitStable, type Aleatoire } from './rng';
 import { publier } from './actualites';
 import { notifier } from './notifications';
@@ -343,7 +343,7 @@ export function marcheAgentsLibres(ligue: Ligue, rng: Aleatoire, inclureJoueur =
       if (moi && (!inclureJoueur || effectif.length >= EFFECTIF_MIN)) continue;
       if (effectif.length >= EFFECTIF_MAX) continue;
       if (effectif.length >= EFFECTIF_MIN && rng.chance(0.6)) continue;
-      const masse = masseSalariale(effectif);
+      const masse = masseSalariale(effectif) + masseCoupes(ligue, e.id);
       const espace = Math.max(0, s.cap - masse);
       // Au-dessus du cap : exception (mid-level) une fois, sinon minimum.
       const budget = moi ? s.minimum : espace > s.minimum ? espace : masse < s.apron1 ? s.cap * 0.087 : s.minimum;
@@ -351,7 +351,10 @@ export function marcheAgentsLibres(ligue: Ligue, rng: Aleatoire, inclureJoueur =
       const candidats = libres()
         .map((j) => ({ j, prix: valeurMarche(j, ligue.saison) }))
         .filter((c) => c.prix <= budget * 1.05 || c.prix <= s.minimum * 1.1)
-        .sort((a, b) => b.j.general + (b.j.poste === besoin ? 2 : 0) - (a.j.general + (a.j.poste === besoin ? 2 : 0)));
+        .sort(
+          (a, b) =>
+            b.j.general + (b.j.poste === besoin ? 2 : 0) - malusAffilie(ligue, b.j) - (a.j.general + (a.j.poste === besoin ? 2 : 0) - malusAffilie(ligue, a.j)),
+        );
       const choix = candidats[0];
       if (!choix) continue;
       const salaire = Math.min(choix.prix, Math.max(s.minimum, budget));
@@ -359,6 +362,7 @@ export function marcheAgentsLibres(ligue: Ligue, rng: Aleatoire, inclureJoueur =
       choix.j.equipeId = e.id;
       choix.j.contrat = nouveauContrat(choix.j, salaire, annees, ligue.saison);
       choix.j.moral = 65;
+      delete choix.j.affilie;
       noter(ligue, {
         type: 'signature',
         joueurId: choix.j.id,
@@ -421,6 +425,7 @@ export function envoyerEtranger(ligue: Ligue, j: Joueur, rng: Aleatoire, club?: 
   delete j.contrat;
   delete j.droitsBird;
   delete j.gLeague;
+  delete j.affilie;
   ligue.etranger ??= {};
   ligue.etranger[j.id] = { joueur: j, depuis: ligue.saison, ou };
 }
@@ -428,7 +433,7 @@ export function envoyerEtranger(ligue: Ligue, j: Joueur, rng: Aleatoire, club?: 
 /** Agents libres trop justes pour la NBA : la plupart partent jouer ailleurs (Europe, G League, Chine…). */
 export function departsEtranger(ligue: Ligue, rng: Aleatoire, exclure: (j: Joueur) => boolean = () => false): void {
   for (const j of Object.values(ligue.joueurs)) {
-    if (j.equipeId !== AGENT_LIBRE || exclure(j)) continue;
+    if (j.equipeId !== AGENT_LIBRE || exclure(j) || affilieA(ligue, j)) continue;
     const p = j.general < 60 ? 0.85 : j.general < 64 ? 0.6 : j.general < 68 ? 0.25 : 0.05;
     if (rng.chance(p)) {
       const ou = DESTINATIONS_ETRANGER[rng.entier(0, DESTINATIONS_ETRANGER.length - 1)];
@@ -481,14 +486,43 @@ export function retoursEtranger(ligue: Ligue, rng: Aleatoire, evoluer: (j: Joueu
  * Effectifs trop longs (plus de 16 contrats standard) : l'équipe coupe ses joueurs les moins utiles,
  * en protégeant les choix de 1er tour et les gros contrats.
  */
-/** Joueurs en trop dans ton effectif (contrats standard, 16 au maximum au début de la saison). */
+/** Club dont il porte le maillot en équipe de développement, sans contrat pro (null sinon). */
+export function affilieA(ligue: Ligue, j: Joueur): string | null {
+  return j.equipeId === AGENT_LIBRE && j.affilie?.saison === ligue.saison ? j.affilie.equipeId : null;
+}
+
+/** Les autres clubs regardent d'abord les joueurs qui ne jouent nulle part. */
+export function malusAffilie(ligue: Ligue, j: Joueur): number {
+  return affilieA(ligue, j) ? 5 : 0;
+}
+
+/** Joueurs en trop dans ton effectif (contrats standard, 16 au maximum au coup d'envoi de la saison). */
 export function excedentEffectif(ligue: Ligue): number {
   return Math.max(0, sousContrat(Object.values(ligue.joueurs).filter((j) => j.equipeId === ligue.equipeJoueur)).length - EFFECTIF_MAX);
 }
 
-export function ajusterEffectifs(ligue: Ligue, sauf?: string): void {
+/** Coupe un joueur : il devient agent libre. Un salaire garanti reste compté jusqu'à la fin du contrat. */
+export function couper(ligue: Ligue, j: Joueur, texte?: string): void {
+  const club = ligue.equipes.find((e) => e.id === j.equipeId);
+  if (!club) return;
+  if (j.contrat && contratGaranti(j.contrat, ligue.saison)) {
+    ligue.salairesMorts = (ligue.salairesMorts ?? []).filter((s) => s.fin >= ligue.saison);
+    ligue.salairesMorts.push({ equipeId: club.id, joueurId: j.id, nom: j.nom, salaire: j.contrat.salaire, fin: ligue.saison + j.contrat.annees - 1 });
+  }
+  noter(ligue, { type: 'coupe', joueurId: j.id, nom: j.nom, equipeId: club.id, texte: texte ?? `${j.nom} est coupé par les ${club.nom}.` });
+  j.equipeId = AGENT_LIBRE;
+  j.contrat = undefined;
+  j.frustration = 0;
+  delete j.gLeague;
+  delete j.affilie;
+  delete j.griefs;
+  delete j.demandeTransfert;
+}
+
+/** `sauf` : club laissé tel quel ; `seulement` : ne s'occuper que de ces clubs. */
+export function ajusterEffectifs(ligue: Ligue, sauf?: string, seulement?: string[]): void {
   for (const e of ligue.equipes) {
-    if (e.id === sauf) continue;
+    if (e.id === sauf || (seulement && !seulement.includes(e.id))) continue;
     const effectif = sousContrat(Object.values(ligue.joueurs).filter((j) => j.equipeId === e.id));
     if (effectif.length <= EFFECTIF_MAX) continue;
     const utilite = (j: Joueur) =>
@@ -499,14 +533,12 @@ export function ajusterEffectifs(ligue: Ligue, sauf?: string): void {
         j.contrat = { salaire: seuilsCap(ligue.saison).twoWay, annees: 1, type: 'twoWay' };
         continue;
       }
-      noter(ligue, { type: 'coupe', joueurId: j.id, nom: j.nom, equipeId: e.id, texte: `${j.nom} est coupé par les ${e.nom}.` });
-      j.equipeId = AGENT_LIBRE;
-      j.contrat = undefined;
+      couper(ligue, j);
     }
   }
 }
 
-function sousTwoWay(ligue: Ligue, equipeId: string): number {
+export function sousTwoWay(ligue: Ligue, equipeId: string): number {
   return Object.values(ligue.joueurs).filter((j) => j.equipeId === equipeId && j.contrat?.type === 'twoWay').length;
 }
 
@@ -514,14 +546,18 @@ function sousTwoWay(ligue: Ligue, equipeId: string): number {
 export function completerTwoWay(ligue: Ligue): void {
   const s = seuilsCap(ligue.saison);
   const libres = Object.values(ligue.joueurs)
-    .filter((j) => j.equipeId === AGENT_LIBRE && j.age <= 24 && (j.experience ?? 0) <= 3)
+    .filter((j) => j.equipeId === AGENT_LIBRE && j.age <= 24 && (j.experience ?? 0) <= 3 && !affilieA(ligue, j))
     .sort((a, b) => b.general + b.potentiel - a.general - a.potentiel);
+  // Tu as renvoyé un two-way en équipe de développement : sa place reste libre, à toi de la donner.
+  const aMoi = Object.values(ligue.joueurs).some((j) => affilieA(ligue, j) === ligue.equipeJoueur);
   for (const e of ligue.equipes) {
+    if (aMoi && e.id === ligue.equipeJoueur) continue;
     let n = sousTwoWay(ligue, e.id);
     while (n < 3 && libres.length) {
       const j = libres.shift()!;
       j.equipeId = e.id;
       j.contrat = { salaire: s.twoWay, annees: 1, type: 'twoWay' };
+      delete j.affilie;
       noter(ligue, {
         type: 'signature',
         joueurId: j.id,

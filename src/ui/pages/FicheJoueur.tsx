@@ -874,28 +874,23 @@ function StatsCarriere({ j, saison, po }: { j: Joueur; saison: ReturnType<typeof
 }
 
 /** Recherche d'échange : ce que les autres équipes proposent pour mon joueur, ou ce qu'on me demande pour le leur. */
-/** Ajoute le joueur (ou le retire) de l'échange en préparation, pour composer sa propre proposition. */
+/** Met le joueur dans l'échange en préparation et ouvre la page Échanges (on l'en retire là-bas). */
 function MettreDansEchange({ joueurId }: { joueurId: string }) {
   const { ligue, aller } = useJeu();
-  const [message, setMessage] = useState<string | null>(null);
   const dedans = dansBrouillon(ligue, joueurId);
   return (
     <>
       <button
         className={`btn ${dedans ? 'btn-principal' : ''}`}
-        onClick={() => setMessage(basculerDansBrouillon(ligue, joueurId))}
-        title={dedans ? 'Retirer de l’échange en préparation' : 'Mettre dans l’échange en préparation'}
+        onClick={() => {
+          // Le joueur est mis dans l'échange, et la page Échanges s'ouvre aussitôt.
+          if (!dedans) basculerDansBrouillon(ligue, joueurId);
+          aller({ page: 'echanges', ancre: '~la proposition' });
+        }}
+        title={dedans ? 'Ouvrir l’échange en préparation' : 'Mettre dans l’échange en préparation'}
       >
         {dedans ? '✓ Dans l’échange' : 'Proposer en échange'}
       </button>
-      {message && (
-        <span className="sous-titre">
-          {message}{' '}
-          <button className="btn-lien" onClick={() => aller({ page: 'echanges', ancre: '~la proposition' })}>
-            Ouvrir l’échange →
-          </button>
-        </span>
-      )}
     </>
   );
 }

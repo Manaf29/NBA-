@@ -7233,6 +7233,12 @@ button.fil-match:hover {
   gap: 6px;
   margin-top: 10px;
 }
+.tri-effectif .ligne-actions {
+  margin: 0;
+}
+.action-requise:has(.tri-effectif) {
+  align-items: flex-start;
+}
 .option-ligne {
   display: flex;
   justify-content: space-between;

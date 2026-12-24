@@ -3,7 +3,7 @@ import { LIGUE } from './marque';
 // te donne un objectif chaque saison et te juge dessus. Si sa confiance s'effondre, il te renvoie ;
 // d'autres clubs te font alors des offres selon ta réputation.
 
-import { masseSalariale, seuilsCap, taxeDeLuxe } from './contrats';
+import { masseCoupes, masseSalariale, seuilsCap, taxeDeLuxe } from './contrats';
 import { ORIGINES_US } from './noms';
 import { Aleatoire, hacher } from './rng';
 import { effectif, matchsSaison, type Ligue } from './saison';
@@ -377,7 +377,7 @@ export function finances(ligue: Ligue, _victoires: number, niveau: number, id = 
   const shop = boutique(ligue, id);
   const primePlayoffs = Math.max(0, niveau - 1) * 4e6 * echelle;
   const revenus = b.prevue + sponsors + tv + shop + primePlayoffs;
-  const salaires = masseSalariale(effectif(ligue, id));
+  const salaires = masseSalariale(effectif(ligue, id)) + masseCoupes(ligue, id);
   const taxe = taxeDeLuxe(salaires, ligue.saison);
   const staff = id === ligue.equipeJoueur ? ligue.staff.reduce((s, m) => s + m.salaire, 0) : 9e6 * echelle;
   const fs = fraisSalle(ligue, id);

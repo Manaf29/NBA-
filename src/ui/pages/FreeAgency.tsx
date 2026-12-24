@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EFFECTIF_MAX, LIBELLE_STATUT_CAP, formaterMillions, masseSalariale, seuilsCap, statutCap } from '../../moteur/contrats';
+import { EFFECTIF_MAX, LIBELLE_STATUT_CAP, formaterMillions, masseCoupes, masseSalariale, seuilsCap, statutCap } from '../../moteur/contrats';
 import {
   LIBELLE_ROLE,
   avisJoueur,
@@ -32,7 +32,7 @@ export function FreeAgency() {
 
   const s = seuilsCap(ligue.saison);
   const monEffectif = Object.values(ligue.joueurs).filter((j) => j.equipeId === moi && j.contrat?.type !== 'twoWay');
-  const masse = masseSalariale(monEffectif);
+  const masse = masseSalariale(monEffectif) + masseCoupes(ligue, moi);
   const libres = Object.values(ligue.joueurs)
     .filter((j) => j.equipeId === 'FA' && (!filtre || j.poste === filtre))
     .sort((a, b) => b.general - a.general);
@@ -336,7 +336,8 @@ function MarcheEnSaison() {
               : 'Plus de signatures pendant les playoffs. Le marché rouvre cet été.'}
         </p>
         <p className="sous-titre">
-          Tes contrats : {nbContrats}/{EFFECTIF_MAX}. Les invitations au training camp se font en fin d’été (Mon équipe → Training camp).
+          Tes contrats : {nbContrats}/{EFFECTIF_MAX} (tu peux dépasser jusqu’au coup d’envoi de la saison). Les invitations au training camp se font en fin
+          d’été (Mon équipe → Training camp).
         </p>
         {message && <p style={{ color: 'var(--vert)' }}>{message}</p>}
       </Carte>

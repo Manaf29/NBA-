@@ -21,7 +21,7 @@ import { effectif, equipeParId } from '../../moteur/saison';
 import { noteEquipe } from '../../moteur/notes';
 import { profilJoueur } from '../../moteur/profils';
 import { moyennes } from '../../moteur/stats';
-import { LIBELLE_STATUT_CAP, formaterMillions, masseSalariale, seuilsCap, statutCap, taxeDeLuxe } from '../../moteur/contrats';
+import { EFFECTIF_MAX, LIBELLE_STATUT_CAP, formaterMillions, masseCoupes, masseSalariale, seuilsCap, statutCap, taxeDeLuxe } from '../../moteur/contrats';
 import { libelleContrat } from '../contrat';
 import { LIBELLE_STATUT, choixFranchiseIA, designerFranchise, franchisePlayer, statutEquipe } from '../../moteur/trades';
 import { CarteMaillots } from '../Maillots';
@@ -59,7 +59,8 @@ export function FicheEquipe({ id, onglet: ongletDemande }: { id: string; onglet?
   );
   const coach = coachDe(ligue, id);
   const force = noteEquipe(joueurs.map((j) => j.general));
-  const masse = masseSalariale(joueurs);
+  const coupes = masseCoupes(ligue, id);
+  const masse = masseSalariale(joueurs) + coupes;
   const seuils = seuilsCap(ligue.saison);
   const statut = statutCap(masse, ligue.saison);
   const taxe = taxeDeLuxe(masse, ligue.saison);
@@ -175,6 +176,7 @@ export function FicheEquipe({ id, onglet: ongletDemande }: { id: string; onglet?
                 </span>
               ))}
             </div>
+            {coupes > 0 && <p className="sous-titre">Dont {formaterMillions(coupes)} pour des joueurs coupés.</p>}
             <p className="sous-titre">
               Statut : <strong>{LIBELLE_STATUT_CAP[statut]}</strong> · cap {formaterMillions(seuils.cap)}, taxe {formaterMillions(seuils.taxe)}, 1er apron{' '}
               {formaterMillions(seuils.apron1)}, 2e apron {formaterMillions(seuils.apron2)} (saison {ligue.saison - 1}-{String(ligue.saison).slice(2)}).
@@ -200,7 +202,10 @@ export function FicheEquipe({ id, onglet: ongletDemande }: { id: string; onglet?
             </div>
             <div className="fm-chiffres">
               <span>
-                Joueurs <strong>{joueurs.length} / 15</strong>
+                Contrats{' '}
+                <strong>
+                  {joueurs.filter((j) => j.contrat?.type !== 'twoWay').length} / {EFFECTIF_MAX}
+                </strong>
               </span>
               <span>
                 Masse salariale <strong>{formaterMillions(masse)}</strong>

@@ -1,11 +1,13 @@
 import { publierTransactionsEnAttente } from '../../moteur/actualites';
 import { useEffect, useState } from 'react';
-import { formaterMillions, masseSalariale } from '../../moteur/contrats';
+import { EFFECTIF_MAX, formaterMillions, masseSalariale } from '../../moteur/contrats';
 import { dateDuJour } from '../../moteur/saison';
 import {
   LIBELLE_STATUT,
+  avantCoupEnvoi,
   choixDe,
   completerOffre,
+  contratsApres,
   evaluerTrade,
   jourDeadline,
   executerTrade,
@@ -67,6 +69,9 @@ export function Echanges({ initiale }: { initiale?: OffreTrade }) {
   const signature = JSON.stringify(offre);
   useEffect(() => ecrireBrouillon(JSON.parse(signature) as OffreTrade), [signature]);
   const bilan = evaluerTrade(ligue, offre);
+  const avant = avantCoupEnvoi(ligue);
+  const surplusMoi = contratsApres(ligue, offre, moi) - EFFECTIF_MAX;
+  const surplusEux = contratsApres(ligue, offre, partenaire) - EFFECTIF_MAX;
   const ratio = bilan.recuB / Math.max(0.01, bilan.donneB);
   const vide = !mesJ.length && !leursJ.length && !offre.choixA.length && !offre.choixB.length;
 
@@ -150,6 +155,18 @@ export function Echanges({ initiale }: { initiale?: OffreTrade }) {
           </div>
         )}
         {bilan.probleme && !vide && <div className="erreur">{bilan.probleme}</div>}
+        {!vide && !bilan.probleme && (surplusMoi > 0 || surplusEux > 0) && (
+          <p className="sous-titre">
+            {surplusMoi > 0 &&
+              (avant
+                ? `Après l’échange tu aurais ${EFFECTIF_MAX + surplusMoi} contrats : ça passe, tu devras revenir à ${EFFECTIF_MAX} au coup d’envoi de la saison.`
+                : `Après l’échange tu aurais ${EFFECTIF_MAX + surplusMoi} contrats : tu devras revenir à ${EFFECTIF_MAX} avant ton prochain match.`)}{' '}
+            {surplusEux > 0 &&
+              (avant
+                ? `Eux dépasseraient ${EFFECTIF_MAX} contrats : ils feront le tri avant le coup d’envoi.`
+                : `Eux dépasseraient ${EFFECTIF_MAX} contrats : ils couperont aussitôt leurs joueurs les moins utiles.`)}
+          </p>
+        )}
         {message && <div className={message.ok ? 'succes' : 'erreur'}>{message.texte}</div>}
         <div className="ligne-actions">
           <button

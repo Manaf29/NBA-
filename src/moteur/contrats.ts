@@ -130,6 +130,25 @@ export function masseSalariale(joueurs: Joueur[]): number {
   return joueurs.reduce((t, j) => t + (j.contrat && j.contrat.type !== 'twoWay' ? j.contrat.salaire : 0), 0);
 }
 
+/** Salaire d'un joueur coupé, encore compté dans la masse salariale de son ancien club jusqu'à la saison `fin` comprise. */
+export interface SalaireMort {
+  equipeId: string;
+  joueurId: string;
+  nom: string;
+  salaire: number;
+  fin: number;
+}
+
+/** Ce que les joueurs coupés pèsent encore dans la masse salariale d'un club. */
+export function masseCoupes(ligue: { saison: number; salairesMorts?: SalaireMort[] }, equipeId: string): number {
+  return (ligue.salairesMorts ?? []).filter((s) => s.equipeId === equipeId && s.fin >= ligue.saison).reduce((t, s) => t + s.salaire, 0);
+}
+
+/** Un petit contrat (jusqu'à deux fois le minimum) n'est pas garanti : le couper ne coûte rien. */
+export function contratGaranti(c: Contrat, saison: number): boolean {
+  return c.type !== 'twoWay' && c.salaire > seuilsCap(saison).minimum * 2;
+}
+
 export type StatutCap = 'sousCap' | 'auDessusCap' | 'taxe' | 'apron1' | 'apron2';
 
 export function statutCap(masse: number, saison: number): StatutCap {

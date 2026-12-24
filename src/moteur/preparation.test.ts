@@ -4,7 +4,17 @@ import { EQUIPES_SOURCE } from './donnees';
 import { equipesExpansion, realigner, VEGAS_PAR_DEFAUT } from './expansion';
 import { Aleatoire } from './rng';
 import { campPossible, invitables, organiserCamp, signerInvite } from './trainingcamp';
-import { coupEnvoi, enPreparation, etapesPreparation, jouerMatchsPresaison, nouvellePartie, passerEtape, prochaineEtape, rencontrerProprio, simulerJours } from './saison';
+import {
+  coupEnvoi,
+  enPreparation,
+  etapesPreparation,
+  jouerMatchsPresaison,
+  nouvellePartie,
+  passerEtape,
+  prochaineEtape,
+  rencontrerProprio,
+  simulerJours,
+} from './saison';
 
 const ligue32 = () => nouvellePartie('LVG', 99, {}, undefined, { format: 'courte', expansion: { annee: 2027, versEst: 'MEM', vegas: VEGAS_PAR_DEFAUT } });
 
@@ -13,7 +23,7 @@ describe('préparation de la saison', () => {
     const l = ligue32();
     expect(l.equipes).toHaveLength(32);
     expect(enPreparation(l)).toBe(true);
-    expect(etapesPreparation(l).map((e) => e.id)).toEqual(['expansion', 'proprio', 'camp', 'presaison', 'reunion', 'coupEnvoi']);
+    expect(etapesPreparation(l).map((e) => e.id)).toEqual(['expansion', 'proprio', 'camp', 'presaison', 'reunion', 'effectif', 'coupEnvoi']);
     expect(prochaineEtape(l)?.id).toBe('expansion');
     // Pas de pronostics ni de présaison tant que les effectifs ne sont pas faits.
     expect(l.previsions.some((p) => p.saison === l.saison)).toBe(false);
@@ -38,11 +48,15 @@ describe('préparation de la saison', () => {
   it('le training camp se fait aussi avant la première saison', () => {
     const l = nouvellePartie('DAL', 5);
     expect(campPossible(l)).toBeNull();
-    const invites = invitables(l).slice(0, 1).map((j) => j.id);
+    const invites = invitables(l)
+      .slice(0, 1)
+      .map((j) => j.id);
     expect(organiserCamp(l, 'domicile', [], invites).ok).toBe(true);
     expect(etatsFaits(l)).toContain('camp');
     // Une place libre dans l'effectif pour signer l'invité.
-    Object.values(l.joueurs).filter((j) => j.equipeId === 'DAL' && j.contrat?.type !== 'twoWay').sort((a, b) => a.general - b.general)[0].equipeId = 'FA';
+    Object.values(l.joueurs)
+      .filter((j) => j.equipeId === 'DAL' && j.contrat?.type !== 'twoWay')
+      .sort((a, b) => a.general - b.general)[0].equipeId = 'FA';
     expect(signerInvite(l, invites[0])).toBeNull();
     coupEnvoi(l);
     expect(campPossible(l)).not.toBeNull();
@@ -77,5 +91,7 @@ describe('calendrier aéré', () => {
 });
 
 function etatsFaits(l: ReturnType<typeof nouvellePartie>) {
-  return etapesPreparation(l).filter((e) => e.faite).map((e) => e.id);
+  return etapesPreparation(l)
+    .filter((e) => e.faite)
+    .map((e) => e.id);
 }

@@ -4,6 +4,7 @@ import { LIGUE_DEV } from './marque';
 // (les jeunes envoyés, les two-way) complétés par des joueurs de G-League.
 
 import { publier } from './actualites';
+import { affilieA } from './intersaison';
 import { Aleatoire, hacher } from './rng';
 import { dernierJourSaison, type Ligue } from './saison';
 import type { Joueur } from './types';
@@ -73,9 +74,11 @@ export function etatGLeague(ligue: Ligue): EtatGLeague {
   return e;
 }
 
-/** Joueurs réels qui jouent en G-League pour un club : envoyés (ton équipe) et contrats two-way. */
+/** Joueurs réels qui jouent en G-League pour un club : envoyés (ton équipe), contrats two-way et joueurs sans contrat pro. */
 export function joueursGLeague(ligue: Ligue, equipeId: string): Joueur[] {
-  return Object.values(ligue.joueurs).filter((j) => j.equipeId === equipeId && !j.blessure && (j.gLeague || j.contrat?.type === 'twoWay'));
+  return Object.values(ligue.joueurs).filter(
+    (j) => !j.blessure && ((j.equipeId === equipeId && (j.gLeague || j.contrat?.type === 'twoWay')) || affilieA(ligue, j) === equipeId),
+  );
 }
 
 function force(ligue: Ligue, equipeId: string): number {

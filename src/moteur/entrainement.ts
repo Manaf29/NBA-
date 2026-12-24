@@ -6,6 +6,7 @@
 //   (l'assistant applique ta tactique et l'ajuste à l'adversaire ; sa note décide de la qualité de ses choix).
 
 import { generalCalcule } from './editeur';
+import { affilieA } from './intersaison';
 import type { Ligue } from './saison';
 import { noteStaff } from './staff';
 import type { Tactique } from './tactiques';
@@ -263,8 +264,10 @@ export function basculerGLeague(ligue: Ligue, joueurId: string): void {
 
 /** Bonus de progression pour une saison en G-League (vrai temps de jeu + staff G-League). */
 export function bonusGLeague(ligue: Ligue, j: Joueur): number {
-  if (!j.gLeague || j.equipeId !== ligue.equipeJoueur) return 0;
-  return 0.8 + (noteStaff(ligue, j.equipeId, 'coachGLeague') - 60 + (noteStaff(ligue, j.equipeId, 'assistantGLeague') - 60) * 0.5) / 15;
+  const moi = ligue.equipeJoueur;
+  // Envoyé avec un contrat pro, ou dans ton équipe de développement sans contrat pro.
+  if (!(j.gLeague && j.equipeId === moi) && affilieA(ligue, j) !== moi) return 0;
+  return 0.8 + (noteStaff(ligue, moi, 'coachGLeague') - 60 + (noteStaff(ligue, moi, 'assistantGLeague') - 60) * 0.5) / 15;
 }
 
 // ---------- Délégation des matchs ----------

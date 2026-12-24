@@ -4,13 +4,16 @@
 import { candidatsVoteCoach, NB_VOTE_COACH } from './allstar';
 import { reunionAnnuelle, voteConseille } from './commissaire';
 import { valeurMarche } from './contrats';
+import { EFFECTIF_MAX } from './contrats';
+import { ajusterEffectifs, excedentEffectif } from './intersaison';
 import { optionEquipeADecider } from './prolongations';
+import { enPreparation, prochaineEtape } from './saison';
 import type { Joueur } from './types';
 import type { Ligue } from './saison';
 import type { Conference } from './types';
 
 export interface ActionRequise {
-  id: 'voteAllStar' | 'reunionProprietaires' | 'optionsEquipe';
+  id: 'voteAllStar' | 'reunionProprietaires' | 'optionsEquipe' | 'effectif';
   titre: string;
   texte: string;
   page: 'allstar' | 'commissaire' | 'equipe';
@@ -25,6 +28,17 @@ const CONFS: Conference[] = ['Est', 'Ouest'];
 export function actionsRequises(ligue: Ligue): ActionRequise[] {
   const res: ActionRequise[] = [];
   if (ligue.mode === 'commissaire') return res;
+  // Effectif trop long : à régler au coup d'envoi de la saison, ou avant le prochain match si elle est lancée.
+  const trop = ligue.phase === 'saison' ? excedentEffectif(ligue) : 0;
+  if (trop && (!enPreparation(ligue) || prochaineEtape(ligue)?.id === 'effectif'))
+    res.push({
+      id: 'effectif',
+      titre: `Effectif à valider : ${trop} joueur(s) de trop`,
+      texte: `${EFFECTIF_MAX} contrats au maximum pour jouer (les two-way ne comptent pas). Coupe, passe en two-way ou envoie en équipe de développement les joueurs de ton choix ; tu peux aussi les échanger.`,
+      page: 'equipe',
+      ancre: 'actions-requises',
+      delegation: 'Laisser mon staff trier',
+    });
   // Vote des coachs pour les remplaçants All-Star : entre l'annonce des titulaires et celle des remplaçants.
   const prep = ligue.allStarPrep?.saison === ligue.saison ? ligue.allStarPrep : undefined;
   if (ligue.phase === 'saison' && prep?.titulaires && !prep.remplacants) {
@@ -73,7 +87,8 @@ export function optionsAChoisir(ligue: Ligue): Joueur[] {
 
 /** Confie l'action au staff : ton assistant vote pour toi, selon l'intérêt du club. */
 export function deleguerAction(ligue: Ligue, id: ActionRequise['id']): void {
-  if (id === 'voteAllStar') {
+  if (id === 'effectif') ajusterEffectifs(ligue, undefined, [ligue.equipeJoueur]);
+  else if (id === 'voteAllStar') {
     const prep = (ligue.allStarPrep ??= { saison: ligue.saison });
     const v = (prep.voteMoi ??= { Est: [], Ouest: [] });
     for (const c of CONFS) {

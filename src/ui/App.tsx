@@ -69,7 +69,6 @@ import { Evolutions } from './pages/Evolutions';
 import { Direct } from './pages/Direct';
 import type { ResultatMatch } from '../moteur/types';
 import type { Intervention } from '../moteur/match';
-import { excedentEffectif } from '../moteur/intersaison';
 import { TableauDeBord } from './pages/TableauDeBord';
 import { InternationalVue } from './pages/InternationalVue';
 import { GLeagueVue } from './pages/GLeagueVue';
@@ -472,6 +471,11 @@ export function App() {
   /** Ouvre (ou reprend) mon match du jour en direct : rien n'est inscrit avant la fin. */
   const jouerEnDirect = useCallback(() => {
     if (!ligue || progression) return;
+    const requise = actionsRequises(ligue).find((a) => a.id === 'effectif');
+    if (requise) {
+      bloquer(requise);
+      return;
+    }
     setErreur(null);
     try {
       if (!directEnAttente(ligue)) {
@@ -810,19 +814,9 @@ export function App() {
                         setFenetrePro(true);
                         return;
                       }
-                      const trop = excedentEffectif(ligue);
-                      if (trop > 0) {
-                        const ok = window.confirm(
-                          `Tu as ${trop} joueur(s) de trop : 16 contrats au maximum pour commencer la saison (les two-way ne comptent pas).\n\n` +
-                            `OK : ton assistant coupe les ${trop} moins utiles.\nAnnuler : tu choisis toi-même (libérer, échanger, two-way) dans l’effectif.`,
-                        );
-                        if (!ok) {
-                          aller({ page: 'equipe' });
-                          return;
-                        }
-                      }
                       setArret(null);
-                      lancerSaison(ligue, { couperAuto: true });
+                      // Ton effectif est validé plus tard, au coup d'envoi (étape « Effectif à valider »).
+                      lancerSaison(ligue, { couperAuto: false });
                       await actualiser();
                       aller({ page: 'tableau' });
                     }}

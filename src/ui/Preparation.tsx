@@ -32,6 +32,7 @@ export function useEtapes() {
       await actualiser();
       return aller({ page: 'mesmatchs', ancre: '~matchs de presaison' });
     }
+    if (e.id === 'effectif') return aller({ page: 'equipe', ancre: 'actions-requises' });
     coupEnvoi(ligue);
     await actualiser();
     aller({ page: 'tableau' });
@@ -46,6 +47,7 @@ export function useEtapes() {
 export function libelleEtape(e: EtapePreparation): string {
   if (e.id === 'presaison') return 'Matchs de présaison';
   if (e.id === 'coupEnvoi') return 'Coup d’envoi de la saison';
+  if (e.id === 'effectif') return 'Valider l’effectif';
   if (e.id === 'expansion') return 'Draft d’expansion';
   if (e.id === 'proprio') return 'Voir le proprio';
   return e.titre;

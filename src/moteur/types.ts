@@ -137,6 +137,8 @@ export interface Joueur {
   droitsBird?: string;
   /** envoyé en G-League par ton club (ne joue pas en NBA, progresse avec le staff G-League) */
   gLeague?: boolean;
+  /** sans contrat pro, mais il joue dans l'équipe de développement de ce club jusqu'à la fin de la saison indiquée */
+  affilie?: { equipeId: string; saison: number };
   /** frustration (0-100) : rôle ou temps de jeu en dessous de ses attentes */
   frustration?: number;
   /** a demandé son transfert (saison, jour) */

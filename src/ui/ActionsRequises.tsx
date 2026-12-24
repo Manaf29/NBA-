@@ -3,6 +3,7 @@
 import { actionsRequises, deleguerAction, optionsAChoisir } from '../moteur/actions';
 import { deciderOptionEquipe } from '../moteur/prolongations';
 import { formaterMillions } from '../moteur/contrats';
+import { TriEffectif } from './DecisionsEffectif';
 import { NomJoueur, useJeu, type Vue } from './commun';
 
 export function ActionsRequises() {
@@ -16,6 +17,7 @@ export function ActionsRequises() {
           <div style={{ flex: 1 }}>
             <strong>{a.titre}</strong>
             <div className="sous-titre">{a.texte} « Continuer » est bloqué tant que ce n’est pas fait.</div>
+            {a.id === 'effectif' && <TriEffectif />}
             {a.id === 'optionsEquipe' && (
               // Décision sur place, joueur par joueur.
               <div className="options-a-choisir">
@@ -56,7 +58,12 @@ export function ActionsRequises() {
             )}
           </div>
           <div className="ligne-actions">
-            {a.id !== 'optionsEquipe' && (
+            {a.id === 'effectif' && (
+              <button className="btn" onClick={() => aller({ page: 'echanges' })}>
+                Échanger
+              </button>
+            )}
+            {a.id !== 'optionsEquipe' && a.id !== 'effectif' && (
               <button className="btn btn-principal" onClick={() => aller({ page: a.page, ancre: a.ancre } as Vue)}>
                 Y aller
               </button>

@@ -1,6 +1,7 @@
 import { LIGUE, LIGUE_DEV } from '../../moteur/marque';
 import { classementGLeague, etatGLeague, joueursGLeague, nomAffilie } from '../../moteur/gleague';
 import { nomSaison } from '../../moteur/saison';
+import { BoutonsEffectif } from '../DecisionsEffectif';
 import { Carte, NomEquipe, NomJoueur, f1, useJeu } from '../commun';
 
 export function GLeagueVue() {
@@ -31,6 +32,7 @@ export function GLeagueVue() {
                   <th>PTS</th>
                   <th>RBD</th>
                   <th>PD</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>
@@ -40,12 +42,14 @@ export function GLeagueVue() {
                     <tr key={j.id}>
                       <td className="gauche">
                         <NomJoueur id={j.id} /> {j.contrat?.type === 'twoWay' && <span className="sous-titre">(two-way)</span>}
+                        {!j.contrat && <span className="sous-titre">(sans contrat pro)</span>}
                       </td>
                       <td>{j.general}</td>
                       <td>{l?.mj ?? 0}</td>
                       <td>{l?.mj ? f1(l.pts / l.mj) : '–'}</td>
                       <td>{l?.mj ? f1(l.reb / l.mj) : '–'}</td>
                       <td>{l?.mj ? f1(l.ast / l.mj) : '–'}</td>
+                      <td>{(!j.contrat || j.contrat.type === 'twoWay') && <BoutonsEffectif j={j} />}</td>
                     </tr>
                   );
                 })}

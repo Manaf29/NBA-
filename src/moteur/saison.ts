@@ -81,6 +81,7 @@ import {
 } from './draft';
 import {
   AGENT_LIBRE,
+  affilieA,
   ajusterEffectifs,
   excedentEffectif,
   respecterPlancher,
@@ -319,6 +320,10 @@ export interface Ligue {
   international?: EtatInternational;
   /** G-League (équipes affiliées) */
   gLeague?: EtatGLeague;
+  /** clubs qui suivent un joueur de près : ils lui donnent plus de valeur (facteur) dans un échange */
+  interets?: { equipeId: string; joueurId: string; facteur: number }[];
+  /** salaires garantis de joueurs coupés, encore comptés dans la masse salariale */
+  salairesMorts?: import('./contrats').SalaireMort[];
   /** ton poste en sélection nationale (étape 7b) */
   selectionCoach?: EtatSelection;
   /** matchs de présaison de ton équipe */
@@ -385,6 +390,16 @@ export function nomSaison(saison: number): string {
 }
 
 /** Met à niveau une sauvegarde d'une version précédente. */
+/**
+ * Partie de Manaf (Las Vegas, 2028-29) : Golden State suit Julius Randle de près, une seule fois, pour rendre possible
+ * l'échange contre Yaxel Lendeborg. L'intérêt disparaît dès que l'un des deux change de club.
+ */
+function interetGoldenState(l: Ligue): void {
+  if (l.interets || l.equipeJoueur !== 'LVG' || l.saison !== 2029) return;
+  if (l.joueurs['julius-randle']?.equipeId !== 'LVG' || l.joueurs['yaxel-lendeborg']?.equipeId !== 'GSW') return;
+  l.interets = [{ equipeId: 'GSW', joueurId: 'julius-randle', facteur: 2.05 }];
+}
+
 /** Remplace l'ancien nom de la ligue dans les textes déjà écrits (messages, articles, palmarès), une seule fois par partie. */
 function renommerAncienneLigue(l: Ligue): void {
   if (l.nomLigueAJour) return;
@@ -402,6 +417,7 @@ function renommerAncienneLigue(l: Ligue): void {
 }
 
 export function migrerLigue(l: Ligue): Ligue {
+  interetGoldenState(l);
   renommerAncienneLigue(l);
   if (l.version < 2) {
     l.recompenses ??= [];
@@ -1362,6 +1378,7 @@ export function ouvrirIntersaison(ligue: Ligue): void {
   const biais = biaisPerformance(tous, ligue.stats.saison);
   // Le sens du développement de ton coach pèse sur la progression de tes joueurs.
   const bonusDev = (j: Joueur) => {
+    if (affilieA(ligue, j) === ligue.equipeJoueur) return bonusGLeague(ligue, j);
     if (j.equipeId !== ligue.equipeJoueur) return 0;
     let b = (attributCoach(ligue, j.equipeId, 'developpement') - 60) / 20;
     if (j.age <= 25) b += (noteStaff(ligue, j.equipeId, 'developpement') - 60) / 30;
@@ -1448,14 +1465,12 @@ export function ouvrirIntersaison(ligue: Ligue): void {
 /** Termine la free agency et lance la saison régulière. */
 export function lancerSaison(ligue: Ligue, options: { couperAuto?: boolean } = { couperAuto: true }): void {
   if (ligue.phase !== 'intersaison') throw new Error("Ce n'est pas l'intersaison.");
-  // L'été, peu importe le nombre ; au début de la saison, 16 contrats standard au maximum.
-  const trop = excedentEffectif(ligue);
-  if (trop > 0 && !options.couperAuto) throw new Error(`Tu as ${trop} joueur(s) de trop : ${EFFECTIF_MAX} contrats au maximum pour commencer la saison.`);
   terminerFreeAgency(ligue);
   // La réunion des propriétaires se tient avant la saison (ton assistant vote si tu n'y es pas allé).
   tenirReunionAnnuelle(ligue);
   const rng = new Aleatoire(ligue.graine);
-  ajusterEffectifs(ligue);
+  // Ton effectif n'est validé qu'au coup d'envoi : jusque-là, tu peux dépasser 16 contrats.
+  ajusterEffectifs(ligue, options.couperAuto ? undefined : ligue.equipeJoueur);
   marcheAgentsLibres(ligue, rng);
   completerTwoWay(ligue);
   respecterPlancher(ligue);
@@ -1529,7 +1544,7 @@ export interface Preparation {
   proprioVu?: boolean;
 }
 
-export type IdEtape = 'expansion' | 'proprio' | 'camp' | 'presaison' | 'reunion' | 'coupEnvoi';
+export type IdEtape = 'expansion' | 'proprio' | 'camp' | 'presaison' | 'reunion' | 'effectif' | 'coupEnvoi';
 
 export interface EtapePreparation {
   id: IdEtape;
@@ -1573,6 +1588,7 @@ export function etapesPreparation(ligue: Ligue): EtapePreparation[] {
     });
     return etapes;
   }
+  const trop = excedentEffectif(ligue);
   etapes.push(
     {
       id: 'proprio',
@@ -1605,6 +1621,16 @@ export function etapesPreparation(ligue: Ligue): EtapePreparation[] {
       faite: !!p.reunionPassee || etatGroupe(ligue).reunion === ligue.saison,
       jour: -2,
       facultative: true,
+    },
+    {
+      id: 'effectif',
+      titre: 'Effectif à valider',
+      texte: trop
+        ? `Tu as ${trop} joueur(s) de trop : ${EFFECTIF_MAX} contrats au maximum au coup d’envoi (les two-way ne comptent pas).`
+        : `${EFFECTIF_MAX} contrats au maximum au coup d’envoi : ton effectif est en règle.`,
+      faite: !trop,
+      jour: -1,
+      facultative: false,
     },
     {
       id: 'coupEnvoi',
@@ -1649,6 +1675,8 @@ export function jouerMatchsPresaison(ligue: Ligue): Presaison {
 /** Coup d'envoi : ce qui reste se fait automatiquement, puis pronostics, news et conférence de presse. */
 export function coupEnvoi(ligue: Ligue): void {
   if (!enPreparation(ligue)) return;
+  // Validation des effectifs : chaque club revient à 16 contrats (le tien aussi si tu ne l'as pas fait).
+  ajusterEffectifs(ligue);
   if (!ligue.preparation?.proprioVu) rencontrerProprio(ligue);
   jouerMatchsPresaison(ligue);
   prolongationAutomatique(ligue);

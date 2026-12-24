@@ -14,6 +14,8 @@ import {
   proposerProlongation,
   saisonDebutProlongation,
 } from '../moteur/prolongations';
+import { affilieA } from '../moteur/intersaison';
+import { BoutonsEffectif } from './DecisionsEffectif';
 import { avisJoueur } from '../moteur/freeagency';
 
 const TYPE: Record<string, { nom: string; texte: string }> = {
@@ -41,6 +43,12 @@ export function CarteContrat({ j }: { j: Joueur }) {
           ) : null}
           .
         </p>
+        {affilieA(ligue, j) && (
+          <p className="sous-titre">
+            Il joue dans l’équipe de {LIGUE_DEV} de <NomEquipe id={affilieA(ligue, j)!} court />, sans contrat pro.
+          </p>
+        )}
+        {affilieA(ligue, j) === ligue.equipeJoueur && <BoutonsEffectif j={j} />}
       </Carte>
     );
   }
@@ -136,6 +144,11 @@ export function CarteContrat({ j }: { j: Joueur }) {
         </p>
       )}
       {j.equipeId === ligue.equipeJoueur && !c.prolongation && <NegociationProlongation j={j} />}
+      {j.equipeId === ligue.equipeJoueur && (
+        <div style={{ marginTop: 10 }}>
+          <BoutonsEffectif j={j} />
+        </div>
+      )}
     </Carte>
   );
 }

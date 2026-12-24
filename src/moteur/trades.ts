@@ -3,9 +3,11 @@
 // contrat… et du projet de l'équipe qui le reçoit (une équipe qui reconstruit préfère la jeunesse et les choix).
 
 import { attribuerNumeros } from './maillots';
-import { EFFECTIF_MAX, masseSalariale, seuilsCap, valeurMarche } from './contrats';
+import { EFFECTIF_MAX, masseCoupes, masseSalariale, seuilsCap, valeurMarche } from './contrats';
 import { noteEquipe } from './notes';
+import { awardsPublies } from './awards';
 import { attributCoach } from './coach';
+import { ajusterEffectifs } from './intersaison';
 import { Aleatoire, hacher } from './rng';
 import { dernierJourSaison, type Ligue } from './saison';
 import type { Joueur } from './types';
@@ -47,6 +49,18 @@ export function jourDeadline(ligue: Ligue): number {
 export function tradesOuverts(ligue: Ligue): boolean {
   if (ligue.phase === 'saison') return ligue.jour <= jourDeadline(ligue);
   return ligue.phase === 'terminee' || ligue.phase === 'intersaison';
+}
+
+/** Les effectifs ne sont pas encore validés : on peut dépasser 16 contrats jusqu'au coup d'envoi de la saison. */
+export function avantCoupEnvoi(ligue: Ligue): boolean {
+  return ligue.phase !== 'saison' || ligue.preparation?.saison === ligue.saison;
+}
+
+/** Nombre de contrats (hors two-way) d'un club après l'échange. */
+export function contratsApres(ligue: Ligue, o: OffreTrade, equipe: string): number {
+  const compte = (ids: string[]) => standard(ids.map((id) => ligue.joueurs[id]).filter(Boolean)).length;
+  const [donne, recoit] = equipe === o.equipeA ? [o.joueursA, o.joueursB] : [o.joueursB, o.joueursA];
+  return standard(effectif(ligue, equipe)).length - compte(donne) + compte(recoit);
 }
 
 const effectif = (ligue: Ligue, id: string) => Object.values(ligue.joueurs).filter((j) => j.equipeId === id);
@@ -146,10 +160,48 @@ function valeurNiveau(n: number): number {
   return Math.exp((n - 70) / 6.5);
 }
 
+const cachePrestige = new WeakMap<Ligue, { cle: string; n: Map<string, number> }>();
+
+/**
+ * Prestige récent (saison en cours et les deux d'avant) : MVP, MVP des Finales ou des finales de conférence,
+ * All-NBA, All-Star. De 0 à 0,45, avec la même règle pour tous les joueurs et tous les clubs.
+ */
+export function prestige(ligue: Ligue, joueurId: string): number {
+  const awards = awardsPublies(ligue);
+  const cle = `${ligue.saison}-${ligue.palmares.length}-${awards.length}-${ligue.allStar?.length ?? 0}`;
+  let c = cachePrestige.get(ligue);
+  if (c?.cle !== cle) {
+    const n = new Map<string, number>();
+    const plus = (id: string | undefined, v: number) => id && n.set(id, Math.min(0.45, (n.get(id) ?? 0) + v));
+    const recent = (saison: number) => saison >= ligue.saison - 2;
+    for (const p of ligue.palmares.filter((x) => recent(x.saison))) {
+      plus(p.mvpFinales, 0.25);
+      for (const id of Object.values(p.mvpConference ?? {})) plus(id, 0.2);
+    }
+    for (const a of awards.filter((x) => recent(x.saison))) {
+      if (a.type === 'mvp') plus(a.votes[0]?.id, 0.25);
+      if (a.type === 'allNba') for (const e of a.equipes ?? []) for (const id of e.ids) plus(id, 0.1);
+    }
+    for (const a of (ligue.allStar ?? []).filter((x) => recent(x.saison)))
+      for (const s of Object.values(a.selections)) for (const id of new Set([...s.titulaires, ...s.remplacants, ...s.remplacesBlesses])) plus(id, 0.1);
+    c = { cle, n };
+    cachePrestige.set(ligue, c);
+  }
+  return c.n.get(joueurId) ?? 0;
+}
+
+/** Un club peut suivre un joueur de près : il lui donne alors plus de valeur que les autres. */
+function interetClub(ligue: Ligue, equipeId: string, joueurId: string): number {
+  return ligue.interets?.find((i) => i.equipeId === equipeId && i.joueurId === joueurId)?.facteur ?? 1;
+}
+
 export function valeurJoueur(ligue: Ligue, j: Joueur, statut: StatutEquipe): number {
   const w = POIDS_PRESENT[statut];
-  const niveau = w * j.general + (1 - w) * niveauFutur(j);
-  let v = valeurNiveau(niveau);
+  // Un joueur récompensé récemment garde sa cote : il décline moins vite aux yeux des clubs, et vaut plus.
+  const p = j.general >= 76 ? prestige(ligue, j.id) : 0;
+  const futur = niveauFutur(j);
+  const niveau = w * j.general + (1 - w) * (futur < j.general ? futur + (j.general - futur) * p : futur);
+  let v = valeurNiveau(niveau) * (1 + p);
   if (j.contrat?.type === 'twoWay') v *= 0.5;
   // Contrat : un joueur payé moins que sa valeur est un atout, un contrat trop cher pèse.
   const c = j.contrat;
@@ -158,7 +210,7 @@ export function valeurJoueur(ligue: Ligue, j: Joueur, statut: StatutEquipe): num
     const ecart = (valeurMarche(j, ligue.saison) - c.salaire) / s.cap;
     v += ecart * Math.min(3, c.annees) * (statut === 'reconstruction' ? 9 : statut === 'contender' ? 4 : 6);
   }
-  if (statut === 'reconstruction' && j.age >= 30) v *= 0.6;
+  if (statut === 'reconstruction' && j.age >= 30) v *= 0.6 + p * 0.6;
   if (statut === 'contender' && j.age <= 22 && j.general < 72) v *= 0.85;
   if (j.blessure && j.blessure.joursRestants > 30) v *= 0.8;
   // Toute la ligue sait qu'il veut partir : son équipe a moins de poids pour négocier.
@@ -232,7 +284,7 @@ export interface Bilan {
 /** Règle des salaires (simplifiée) : au-dessus du cap, on reçoit au plus 125 % de ce qu'on envoie (100 % au-dessus du 1er apron). */
 function salairesOk(ligue: Ligue, equipe: string, sortants: Joueur[], entrants: Joueur[]): string | null {
   const s = seuilsCap(ligue.saison);
-  const masse = masseSalariale(standard(effectif(ligue, equipe)));
+  const masse = masseSalariale(standard(effectif(ligue, equipe))) + masseCoupes(ligue, equipe);
   const sort = masseSalariale(sortants);
   const entr = masseSalariale(entrants);
   const apres = masse - sort + entr;
@@ -254,22 +306,23 @@ export function evaluerTrade(ligue: Ligue, o: OffreTrade): Bilan {
   const fpA = franchisePlayer(ligue, o.equipeA);
   const fpB = franchisePlayer(ligue, o.equipeB);
   const val = (j: Joueur, statut: StatutEquipe) => valeurJoueur(ligue, j, statut);
-  const somme = (js: Joueur[], cs: ChoixFutur[], statut: StatutEquipe, fp: Joueur | null, donne: boolean) =>
-    js.reduce((t, j) => t + val(j, statut) * (donne && fp?.id === j.id ? 1.6 : 1), 0) + cs.reduce((t, c) => t + valeurChoix(ligue, c, statut, forces), 0);
+  const somme = (js: Joueur[], cs: ChoixFutur[], statut: StatutEquipe, fp: Joueur | null, recoit: string | null) =>
+    js.reduce((t, j) => t + val(j, statut) * (recoit ? interetClub(ligue, recoit, j.id) : fp?.id === j.id ? 1.6 : 1), 0) +
+    cs.reduce((t, c) => t + valeurChoix(ligue, c, statut, forces), 0);
   const bilan: Bilan = {
-    recuB: somme(jA, o.choixA, statB, null, false),
-    donneB: somme(jB, o.choixB, statB, fpB, true),
-    recuA: somme(jB, o.choixB, statA, null, false),
-    donneA: somme(jA, o.choixA, statA, fpA, true),
+    recuB: somme(jA, o.choixA, statB, null, o.equipeB),
+    donneB: somme(jB, o.choixB, statB, fpB, null),
+    recuA: somme(jB, o.choixB, statA, null, o.equipeA),
+    donneA: somme(jA, o.choixA, statA, fpA, null),
     probleme: null,
   };
   if (!jA.length && !jB.length && !o.choixA.length && !o.choixB.length) bilan.probleme = 'Échange vide.';
   else if (!tradesOuverts(ligue)) bilan.probleme = `La trade deadline est passée : les échanges reprendront après la saison.`;
   else {
-    const tailleA = standard(effectif(ligue, o.equipeA)).length - standard(jA).length + standard(jB).length;
-    const tailleB = standard(effectif(ligue, o.equipeB)).length - standard(jB).length + standard(jA).length;
-    if (tailleA > EFFECTIF_MAX || tailleB > EFFECTIF_MAX) bilan.probleme = `Un effectif dépasserait ${EFFECTIF_MAX} contrats.`;
-    else if (tailleA < 12 || tailleB < 12) bilan.probleme = 'Un effectif passerait sous 12 joueurs.';
+    const tailleA = contratsApres(ligue, o, o.equipeA);
+    const tailleB = contratsApres(ligue, o, o.equipeB);
+    // Trop de joueurs n'annule jamais un échange : les effectifs sont validés au coup d'envoi (voir executerTrade ensuite).
+    if (tailleA < 12 || tailleB < 12) bilan.probleme = 'Un effectif passerait sous 12 joueurs.';
     else bilan.probleme = salairesOk(ligue, o.equipeA, jA, jB) ?? salairesOk(ligue, o.equipeB, jB, jA);
   }
   return bilan;
@@ -284,7 +337,7 @@ export const LIBELLE_DIFFICULTE: Record<Difficulte, string> = {
 const EXIGENCE_DIFFICULTE: Record<Difficulte, number> = { facile: -0.05, normal: 0, difficile: 0.08 };
 
 /** L'équipe B accepte-t-elle ? Elle veut gagner l'échange (de son point de vue). */
-export function reponseIA(ligue: Ligue, o: OffreTrade): { accepte: boolean; raison: string } {
+export function reponseIA(ligue: Ligue, o: OffreTrade, exigenceFixe?: number): { accepte: boolean; raison: string } {
   const b = evaluerTrade(ligue, o);
   if (b.probleme) return { accepte: false, raison: b.probleme };
   const fp = franchisePlayer(ligue, o.equipeB);
@@ -294,7 +347,7 @@ export function reponseIA(ligue: Ligue, o: OffreTrade): { accepte: boolean; rais
   // Un bon négociateur obtient un peu plus des autres GM.
   // Difficulté (paramètres) : ce que les GM de l'IA exigent de toi en plus. La valeur des joueurs ne change pas.
   const difficulte = o.equipeA === ligue.equipeJoueur ? (EXIGENCE_DIFFICULTE[ligue.reglages?.difficulte ?? 'normal'] ?? 0) : 0;
-  const exigence = 1.08 + difficulte - (attributCoach(ligue, o.equipeA, 'negociation') - 60) * 0.0008;
+  const exigence = exigenceFixe ?? 1.08 + difficulte - (attributCoach(ligue, o.equipeA, 'negociation') - 60) * 0.0008;
   if (ratio >= exigence) return { accepte: true, raison: 'Offre acceptée !' };
   if (ratio >= 0.92) return { accepte: false, raison: 'Presque : il manque un petit quelque chose (un choix de 2e tour, un jeune…).' };
   if (ratio >= 0.7) return { accepte: false, raison: 'Pas assez : ils attendent nettement plus.' };
@@ -320,6 +373,7 @@ export function executerTrade(ligue: Ligue, o: OffreTrade): void {
     if (o.choixA.some((x) => meme(x, c))) c.proprietaire = o.equipeB;
     else if (o.choixB.some((x) => meme(x, c))) c.proprietaire = o.equipeA;
   }
+  if (ligue.interets) ligue.interets = ligue.interets.filter((i) => !o.joueursA.includes(i.joueurId) && !o.joueursB.includes(i.joueurId));
   for (const id of [...o.joueursA, ...o.joueursB]) {
     const j = ligue.joueurs[id];
     // Un joueur qui voulait partir est ravi ; les autres encaissent le choc du départ.
@@ -333,6 +387,8 @@ export function executerTrade(ligue: Ligue, o: OffreTrade): void {
   }
   if (!o.joueursA.length && !o.joueursB.length)
     ligue.transactions.push({ saison: ligue.saison, type: 'trade', joueurId: '', nom: 'Choix de draft', equipeId: o.equipeB, texte, echange });
+  // La saison est lancée : le club de l'IA qui dépasse 16 contrats coupe aussitôt (le tien, c'est à toi de choisir).
+  if (!avantCoupEnvoi(ligue)) ajusterEffectifs(ligue, ligue.equipeJoueur, [o.equipeA, o.equipeB]);
   attribuerNumeros(ligue);
 }
 
@@ -348,20 +404,15 @@ export function choixDe(ligue: Ligue, equipe: string): ChoixFutur[] {
  * « Qu'est-ce qu'il vous faudrait ? » : l'IA complète l'offre avec des éléments de l'équipe A
  * (joueurs ou choix), en commençant par ceux qui comblent l'écart au plus juste.
  */
-export function completerOffre(ligue: Ligue, o: OffreTrade): OffreTrade | null {
+export function completerOffre(ligue: Ligue, o: OffreTrade, exigence?: number): OffreTrade | null {
   const res: OffreTrade = { ...o, joueursA: [...o.joueursA], choixA: [...o.choixA] };
   const statB = statutEquipe(ligue, o.equipeB);
   const fpA = franchisePlayer(ligue, o.equipeA);
-  // Reste-t-il une place dans l'effectif de l'équipe après l'échange en cours ?
-  const placeChez = (id: string) => {
-    const recoit = id === o.equipeB ? res.joueursA : res.joueursB;
-    const donne = id === o.equipeB ? res.joueursB : res.joueursA;
-    const n = standard(effectif(ligue, id)).length - standard(donne.map((x) => ligue.joueurs[x])).length + standard(recoit.map((x) => ligue.joueurs[x])).length;
-    return n < EFFECTIF_MAX;
-  };
+  // En pleine saison, un club à 16 contrats demande plutôt des choix que des joueurs (il devrait en couper).
+  const placeChez = (id: string) => avantCoupEnvoi(ligue) || contratsApres(ligue, res, id) < EFFECTIF_MAX;
   for (let essai = 0; essai < 12; essai++) {
     const b = evaluerTrade(ligue, res);
-    if (!b.probleme && reponseIA(ligue, res).accepte) return res;
+    if (!b.probleme && reponseIA(ligue, res, exigence).accepte) return res;
     if (b.probleme?.startsWith('Salaires') && b.probleme.includes(nomEquipe(ligue, o.equipeA))) {
       // A reçoit trop de salaire : il ajoute le joueur qui équilibre le mieux, au moindre coût en valeur.
       const sortants = res.joueursA.map((id) => ligue.joueurs[id]);
@@ -382,7 +433,7 @@ export function completerOffre(ligue: Ligue, o: OffreTrade): OffreTrade | null {
       continue;
     }
     if (b.probleme) return null;
-    const manque = b.donneB * 1.1 - b.recuB;
+    const manque = b.donneB * (exigence ? exigence + 0.01 : 1.1) - b.recuB;
     const candidats: { v: number; ajouter: () => void }[] = [];
     for (const j of effectif(ligue, o.equipeA)) {
       if (res.joueursA.includes(j.id) || j.id === fpA?.id) continue;
@@ -409,7 +460,7 @@ export function completerOffre(ligue: Ligue, o: OffreTrade): OffreTrade | null {
       res.choixA.push(choixSeuls.sort((a, b) => valeurChoix(ligue, b, statB) - valeurChoix(ligue, a, statB))[0]);
     }
   }
-  return reponseIA(ligue, res).accepte ? res : null;
+  return reponseIA(ligue, res, exigence).accepte ? res : null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -480,6 +531,9 @@ export interface PropositionRecherche {
   gain: number;
 }
 
+/** Une offre spontanée vaut au moins cette part de la valeur de mon joueur. */
+const OFFRE_MIN = 0.85;
+
 /**
  * Mon joueur est sur le marché : ce que chaque équipe de l'IA serait prête à donner.
  * L'équipe ne propose que si l'échange l'intéresse vraiment (de son point de vue) et s'il est valable pour moi.
@@ -490,13 +544,14 @@ export function rechercherPreneurs(ligue: Ligue, joueurId: string, max = 6): Pro
   const res: PropositionRecherche[] = [];
   for (const e of ligue.equipes) {
     if (e.id === moi) continue;
-    // L'équipe de l'IA construit son offre pour que je l'accepte (règle commune), au plus juste.
-    const o = completerOffre(ligue, { equipeA: e.id, equipeB: moi, joueursA: [], choixA: [], joueursB: [joueurId], choixB: [] });
+    // C'est moi qui vends : l'offre peut être un peu sous la valeur que je donne au joueur, à moi de négocier.
+    const o = completerOffre(ligue, { equipeA: e.id, equipeB: moi, joueursA: [], choixA: [], joueursB: [joueurId], choixB: [] }, OFFRE_MIN);
     if (!o) continue;
     const b = evaluerTrade(ligue, o);
     if (b.probleme) continue;
-    // Elle doit y trouver son compte : ce qu'elle reçoit vaut au moins ce qu'elle donne, pour son projet.
-    if (b.recuA < b.donneA * 1.0) continue;
+    // Elle doit y trouver son compte : si je propose cet échange tel quel, elle l'accepte.
+    const inverse: OffreTrade = { equipeA: moi, equipeB: e.id, joueursA: o.joueursB, choixA: o.choixB, joueursB: o.joueursA, choixB: o.choixA };
+    if (!reponseIA(ligue, inverse).accepte) continue;
     res.push({ offre: o, gain: b.recuB - b.donneB });
   }
   return res.sort((a, b) => b.gain - a.gain).slice(0, max);

@@ -2,8 +2,8 @@
 // l'argent, l'ambition (jouer pour gagner), le temps de jeu, le marché et la fidélité comptent.
 // Les offres de l'IA et les tiennes sont jugées avec exactement la même règle.
 
-import { EFFECTIF_MAX, masseSalariale, seuilsCap, valeurMarche, type Contrat } from './contrats';
-import { AGENT_LIBRE, nouveauContrat } from './intersaison';
+import { EFFECTIF_MAX, masseCoupes, masseSalariale, seuilsCap, valeurMarche, type Contrat } from './contrats';
+import { AGENT_LIBRE, malusAffilie, nouveauContrat } from './intersaison';
 import { noteEquipe } from './notes';
 import { attributCoach } from './coach';
 import { Aleatoire, bruitStable, hacher } from './rng';
@@ -52,6 +52,14 @@ export interface Personnalite {
 /** Grands marchés : un petit plus pour attirer les joueurs. */
 const GRANDS_MARCHES = new Set(['LAL', 'LAC', 'NYK', 'BKN', 'GSW', 'MIA', 'CHI', 'BOS', 'PHI', 'DAL', 'HOU', 'TOR']);
 export const EFFECTIF_MAX_FA = EFFECTIF_MAX;
+/** Avant le coup d'envoi, tu peux signer au-delà de 16 contrats (comme en vrai l'été) : tu tries ensuite. */
+export const EFFECTIF_MAX_ETE = 21;
+
+/** Nombre de contrats jusqu'auquel ce club peut encore signer aujourd'hui. */
+export function limiteContrats(ligue: Ligue, equipeId: string): number {
+  const avantCoupEnvoi = ligue.phase === 'intersaison' || (ligue.phase === 'saison' && ligue.preparation?.saison === ligue.saison);
+  return equipeId === ligue.equipeJoueur && avantCoupEnvoi ? EFFECTIF_MAX_ETE : EFFECTIF_MAX_FA;
+}
 
 export function personnalite(j: Pick<Joueur, 'id'>): Personnalite {
   const u = (sel: string) => (bruitStable(j.id, sel) + 1) / 2;
@@ -84,7 +92,7 @@ const effectifStandard = (ligue: Ligue, equipeId: string) =>
 /** Ce que l'équipe peut proposer à ce joueur : espace sous le cap, Bird rights, mid-level ou minimum. */
 export function budgetPour(ligue: Ligue, equipeId: string, j: Joueur): { max: number; moyen: string } {
   const s = seuilsCap(ligue.saison);
-  const masse = masseSalariale(effectifStandard(ligue, equipeId));
+  const masse = masseSalariale(effectifStandard(ligue, equipeId)) + masseCoupes(ligue, equipeId);
   const maxContrat = s.cap * (j.age >= 30 ? 0.35 : j.age >= 26 ? 0.3 : 0.25);
   if (j.droitsBird === equipeId) return { max: maxContrat, moyen: 'Bird rights' };
   const espace = s.cap - masse;
@@ -165,7 +173,8 @@ export function faireOffre(ligue: Ligue, o: Omit<OffreFA, 'jour' | 'equipeId'>):
   if (o.salaire < s.minimum) return `Le salaire minimum est de ${(s.minimum / 1e6).toFixed(2).replace('.', ',')} M$.`;
   const b = budgetPour(ligue, equipeId, j);
   if (o.salaire > b.max + 1) return `Trop cher pour ta masse salariale : maximum ${(b.max / 1e6).toFixed(1).replace('.', ',')} M$ (${b.moyen}).`;
-  if (effectifStandard(ligue, equipeId).length >= EFFECTIF_MAX_FA) return `Ton effectif est complet (${EFFECTIF_MAX} contrats).`;
+  const limite = limiteContrats(ligue, equipeId);
+  if (effectifStandard(ligue, equipeId).length >= limite) return `Ton effectif est complet (${limite} contrats).`;
   if (o.annees < 1 || o.annees > 5) return 'Durée possible : 1 à 5 ans.';
   fa.offres = fa.offres.filter((x) => !(x.joueurId === o.joueurId && x.equipeId === equipeId));
   fa.offres.push({ ...o, equipeId, jour: fa.jour });
@@ -178,7 +187,8 @@ export function signerMinimum(ligue: Ligue, joueurId: string, salaire: number): 
   if (!j || j.equipeId !== AGENT_LIBRE) return 'Ce joueur n’est plus libre.';
   const avantCoupEnvoi = ligue.phase === 'saison' && ligue.preparation?.saison === ligue.saison;
   if (!ligue.freeAgency && !avantCoupEnvoi) return 'Les signatures se font pendant l’été.';
-  if (effectifStandard(ligue, ligue.equipeJoueur).length >= EFFECTIF_MAX_FA) return `Ton effectif est complet (${EFFECTIF_MAX} contrats).`;
+  const limite = limiteContrats(ligue, ligue.equipeJoueur);
+  if (effectifStandard(ligue, ligue.equipeJoueur).length >= limite) return `Ton effectif est complet (${limite} contrats).`;
   signer(ligue, j, { joueurId, equipeId: ligue.equipeJoueur, salaire, annees: 1, role: 'banc', jour: ligue.freeAgency?.jour ?? 0 });
   return null;
 }
@@ -191,7 +201,7 @@ export function retirerOffre(ligue: Ligue, joueurId: string): void {
 function signer(ligue: Ligue, j: Joueur, o: OffreFA): void {
   const fa = ligue.freeAgency;
   const s = seuilsCap(ligue.saison);
-  const masse = masseSalariale(effectifStandard(ligue, o.equipeId));
+  const masse = masseSalariale(effectifStandard(ligue, o.equipeId)) + masseCoupes(ligue, o.equipeId);
   if (j.droitsBird !== o.equipeId && o.salaire > s.cap - masse && o.salaire > s.minimum * 1.01) fa?.mleUtilisee.push(o.equipeId);
   const ancien = j.droitsBird;
   j.equipeId = o.equipeId;
@@ -203,6 +213,7 @@ function signer(ligue: Ligue, j: Joueur, o: OffreFA): void {
   delete j.griefs;
   delete j.demandeTransfert;
   delete j.droitsBird;
+  delete j.affilie;
   if (fa) {
     fa.offres = fa.offres.filter((x) => x.joueurId !== j.id);
     delete fa.demandes[j.id];
@@ -238,7 +249,10 @@ function offresIA(ligue: Ligue, rng: Aleatoire): void {
         const d = fa.demandes[j.id];
         return d && d.salaire <= budgetPour(ligue, e.id, j).max * 1.08;
       })
-      .map((j) => ({ j, s: j.general + (j.poste === besoin ? 2 : 0) + (j.age <= 24 ? (j.potentiel - j.general) * 0.3 : 0) + rng.normale(0, 1.2) }))
+      .map((j) => ({
+        j,
+        s: j.general + (j.poste === besoin ? 2 : 0) - malusAffilie(ligue, j) + (j.age <= 24 ? (j.potentiel - j.general) * 0.3 : 0) + rng.normale(0, 1.2),
+      }))
       .sort((a, b) => b.s - a.s)[0]?.j;
     if (!cible) continue;
     const d = fa.demandes[cible.id];
@@ -287,7 +301,7 @@ export function jourFreeAgency(ligue: Ligue): void {
     // On ne garde que les offres encore possibles (effectif, masse salariale).
     const valides = (parJoueur.get(id) ?? []).filter(
       (o) =>
-        effectifStandard(ligue, o.equipeId).length < EFFECTIF_MAX_FA &&
+        effectifStandard(ligue, o.equipeId).length < limiteContrats(ligue, o.equipeId) &&
         (o.salaire <= s.minimum * 1.01 || o.salaire <= budgetPour(ligue, o.equipeId, j).max + 1),
     );
     const notees = valides.map((o) => ({ o, score: evaluerOffre(ligue, j, o, forces) })).sort((a, b) => b.score - a.score);
@@ -359,8 +373,8 @@ export function signerEnSaison(ligue: Ligue, joueurId: string, salaire: number, 
   if (!j || j.equipeId !== AGENT_LIBRE) return 'Ce joueur n’est plus libre.';
   const moi = ligue.equipeJoueur;
   const s = seuilsCap(ligue.saison);
-  if (effectifStandard(ligue, moi).length >= EFFECTIF_MAX_FA)
-    return `Ton effectif est complet (${EFFECTIF_MAX} contrats) : coupe ou échange un joueur d’abord.`;
+  const limite = limiteContrats(ligue, moi);
+  if (effectifStandard(ligue, moi).length >= limite) return `Ton effectif est complet (${limite} contrats) : coupe ou échange un joueur d’abord.`;
   if (salaire < s.minimum) return `Le salaire minimum est de ${(s.minimum / 1e6).toFixed(2).replace('.', ',')} M$.`;
   const b = budgetPour(ligue, moi, j);
   if (salaire > b.max + 1) return `Trop cher pour ta masse salariale : maximum ${(b.max / 1e6).toFixed(1).replace('.', ',')} M$ (${b.moyen}).`;
@@ -375,6 +389,7 @@ function conclureSignatureEnSaison(ligue: Ligue, j: Joueur, equipeId: string, sa
   j.contrat = nouveauContrat(j, salaire, annees, ligue.saison);
   j.moral = 70;
   j.frustration = 0;
+  delete j.affilie;
   delete j.droitsBird;
   delete j.demandeTransfert;
   const e = ligue.equipes.find((x) => x.id === equipeId)!;
@@ -408,7 +423,7 @@ export function signaturesIAEnSaison(ligue: Ligue): void {
     const besoin = posteFaible(effectif.filter((j) => !j.blessure));
     const cible = Object.values(ligue.joueurs)
       .filter((j) => j.equipeId === AGENT_LIBRE && demandeEnSaison(ligue, j).salaire <= Math.max(s.minimum, budgetPour(ligue, e.id, j).max))
-      .map((j) => ({ j, v: j.general + (j.poste === besoin ? 2 : 0) + rng.normale(0, 1.5) }))
+      .map((j) => ({ j, v: j.general + (j.poste === besoin ? 2 : 0) - malusAffilie(ligue, j) + rng.normale(0, 1.5) }))
       .sort((a, b) => b.v - a.v)[0]?.j;
     if (!cible || cible.general < 55) continue;
     const d = demandeEnSaison(ligue, cible);

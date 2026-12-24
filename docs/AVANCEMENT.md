@@ -1346,3 +1346,14 @@ Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par 
 - `FrontOffice27-Linux.AppImage` (Linux, Steam Deck), `FrontOffice27-Chromebook.deb` (Chromebook Intel/AMD, Ubuntu, Debian) et `FrontOffice27-Chromebook-ARM.deb` (Chromebook ARM). Même jeu, mêmes sauvegardes et même mise à jour automatique que sous Windows (`~/.config/Front Office 27`).
 - Fabriqués et essayés par `.github/workflows/pc.yml` comme la version Windows (tâche `linux`), et mis dans la même version « pc » des Releases.
 - Mac : reporté (compte Apple payant nécessaire pour une ouverture sans blocage).
+
+## Effectifs validés au coup d’envoi, cote de Randle (24 décembre 2026) ✅
+
+- Un échange n’est plus jamais refusé parce qu’un club dépasserait 16 contrats. Les effectifs sont validés au **coup d’envoi** : nouvelle étape « Effectif à valider » de la préparation ; les clubs de l’IA font leur tri tout seuls. Avant le coup d’envoi, on peut aussi signer jusqu’à 21 contrats.
+- Saison lancée : le club de l’IA qui dépasse coupe aussitôt ; toi, « Continuer » est bloqué jusqu’à ce que tu reviennes à 16.
+- Tri (`src/moteur/effectif.ts`, `src/ui/DecisionsEffectif.tsx`) : couper, passer en two-way, ou envoyer en équipe de développement **sans contrat pro** (possible aussi pour un two-way). Il y joue jusqu’à la fin de la saison et peut re-signer en two-way (page Ligue de développement ou sa fiche) ; un autre club peut aussi le signer.
+- Un contrat garanti (plus de deux fois le minimum) reste dans la masse salariale quand on coupe le joueur, pour toi comme pour l’IA.
+- Valeur d’échange : le **prestige récent** compte (MVP, MVP des Finales ou des finales de conférence, All-NBA, All-Star sur la saison en cours et les deux précédentes). Même règle pour tous les joueurs et tous les clubs.
+- « Mettre sur le marché » montre aussi les offres un peu sous la valeur du joueur, et seulement des offres que le club accepte telles quelles.
+- Partie Las Vegas 2028-29 de Manaf : à sa demande, Golden State suit Julius Randle de près (`interetGoldenState` dans `saison.ts`), pour rendre possible Randle + Jović + un 2e tour contre Yaxel Lendeborg.
+- « Proposer en échange » sur une fiche ouvre directement la page Échanges.
