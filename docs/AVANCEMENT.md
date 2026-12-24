@@ -1368,3 +1368,12 @@ Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par 
 - Feuille de match : un bandeau par équipe, cinq de départ et banc séparés, absents sur une ligne, comparaison des deux équipes en haut.
 - Calendrier (`agendaPerso.ts`) : le curseur suit la préparation (proprio, camp, chaque amical, réunion, coup d’envoi) et l’été (cérémonie, loterie, draft, free agency) ; tous mes événements y sont, avec la liste « À venir ». L’avant-saison reste affichée une fois la saison lancée.
 - Moteur : quand un titulaire manque et que les minutes sont réglées à la main, c’est le remplaçant qui a le plus de minutes qui débute (avant, un joueur à 0 minute pouvait être titulaire sans jouer).
+
+## Retour de l’appli Android, au niveau du PC (24 décembre 2026) ✅
+
+- Le mobile est de nouveau suivi : même jeu, même version que sur PC (à la demande de Manaf).
+- L’appli s’appelle **Front Office 27**, avec l’icône « FO » et l’écran de démarrage de la version PC. L’identifiant et la signature n’ont pas changé : elle s’installe **par-dessus** l’ancienne, la partie est gardée. Fichier : `FrontOffice27-Android.apk` (page Releases « android » ; `nba-gm.apk` est le même fichier, pour l’ancien lien).
+- Android 15 et plus : le jeu ne passe plus sous l’heure ni sous les boutons du téléphone (`adjustMarginsForEdgeToEdge`), fond sombre (`mobile/styles.xml`).
+- Écran de téléphone (bloc « Téléphone » à la fin de `styles.css`) : en-tête sur une ligne ; Continuer, Simuler et ⋯ (un jour, une semaine, un mois, une date) sur une seule barre ; barre cachée pendant le direct ; duel de l’accueil, terrain, banc, calendrier, points par quart-temps et feuille de match revus ; le nom du joueur reste visible quand on fait glisser une feuille de match.
+- Téléphone à l’horizontale : icônes à gauche, bouton Continuer toujours visible.
+- Les touches du clavier ne s’affichent pas sur téléphone.

@@ -678,7 +678,7 @@ export function App() {
 
   return (
     <Jeu.Provider value={contexte}>
-      <div className="cadre">
+      <div className={`cadre ${vue.page === 'direct' && directEnAttente(ligue) ? 'en-direct' : ''}`}>
         {aideTouches && <AideRaccourcis pages={new Set(rubriques.flatMap((r) => r.pages.map((p) => p.page)))} onFermer={() => setAideTouches(false)} />}
         <aside className="menu-lateral">
           <div className="menu-marque">

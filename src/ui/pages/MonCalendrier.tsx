@@ -148,7 +148,12 @@ export function MonCalendrier() {
                     )}
                   </div>
                 )}
-                {!match && typeJour(j) && <div className="cal-type-jour">{typeJour(j)}</div>}
+                {!match && typeJour(j) && (
+                  <div className="cal-type-jour">
+                    <span className="grand-ecran">{typeJour(j)}</span>
+                    <span className="petit-ecran">{typeJour(j) === 'Entraînement' ? 'Entr.' : typeJour(j)}</span>
+                  </div>
+                )}
                 {ev.map((e) => (
                   <div key={e.titre} className={`cal-evenement g-${e.genre} ${e.fait ? 'fait' : ''}`}>
                     {e.titre}

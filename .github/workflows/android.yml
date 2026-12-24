@@ -37,7 +37,9 @@ jobs:
           npx cap add android
           npx cap sync android
           # Icône et écran de démarrage (depuis assets/icon.png).
-          npx -y @capacitor/assets@3 generate --android --iconBackgroundColor '#0b1020' --splashBackgroundColor '#0b1020'
+          npx -y @capacitor/assets@3 generate --android --iconBackgroundColor '#10141b' --splashBackgroundColor '#0b0d11'
+          # Thème sombre de l'appli (barres du téléphone comprises).
+          cp mobile/styles.xml android/app/src/main/res/values/styles.xml
           # Numéro de version qui augmente à chaque construction (pour que la mise à jour s'installe par-dessus).
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
           # Toujours la même signature (clé du dépôt, mobile/debug.keystore) : les mises à jour s'installent
@@ -69,10 +71,14 @@ jobs:
           obtenu=$(unzip -p nba-gm.apk META-INF/CERT.RSA | openssl pkcs7 -inform DER -print_certs | openssl x509 -noout -fingerprint -sha256 | cut -d= -f2)
           echo "attendu $attendu / obtenu $obtenu"
           test "$attendu" = "$obtenu"
+      - name: Nom, icône et version de l'appli
+        run: |
+          cp nba-gm.apk FrontOffice27-Android.apk
+          "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt2" dump badging FrontOffice27-Android.apk | grep -E "^package|application-label:|targetSdk"
       - uses: actions/upload-artifact@v4
         with:
-          name: nba-gm-apk
-          path: nba-gm.apk
+          name: FrontOffice27-Android
+          path: FrontOffice27-Android.apk
       - name: Publier dans les Releases
         env:
           GH_TOKEN: ${{ github.token }}
@@ -80,4 +86,5 @@ jobs:
           if ! gh release view android >/dev/null 2>&1; then
             gh release create android --title "Appli Android" --notes "Télécharge nba-gm.apk sur ton téléphone Android et ouvre-le pour l'installer (autorise l'installation depuis cette source). Mise à jour automatiquement à chaque nouvelle version du jeu." --target main
           fi
-          gh release upload android nba-gm.apk --clobber
+          # Même fichier sous les deux noms : l'ancien lien (nba-gm.apk) continue de marcher.
+          gh release upload android FrontOffice27-Android.apk nba-gm.apk --clobber

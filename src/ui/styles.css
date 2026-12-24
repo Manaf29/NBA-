@@ -8377,3 +8377,372 @@ table.quarts {
   width: 52px;
   min-width: 0;
 }
+.recherche input[type],
+.recherche input {
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.bx-affiche {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin: 10px 0;
+}
+
+/* ---------- Téléphone : même jeu que sur PC, rangé pour un petit écran ---------- */
+.petit-ecran {
+  display: none;
+}
+@media (max-width: 1000px) {
+  .menu-raccourcis,
+  .nav button kbd,
+  .direct-banc kbd {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .petit-ecran {
+    display: inline;
+  }
+  .grand-ecran {
+    display: none;
+  }
+
+  /* En-tête : une seule ligne */
+  .entete-haut {
+    flex-wrap: nowrap;
+    min-height: 52px;
+    gap: 10px;
+    padding: 6px 12px;
+  }
+  .titre-jeu {
+    flex: none;
+    width: auto;
+    white-space: nowrap;
+    font-size: 19px;
+  }
+  .recherche {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    padding: 0 10px;
+  }
+  .recherche-liste {
+    position: fixed;
+    top: 56px;
+    left: 12px;
+    right: 12px;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+  .entete-partie {
+    flex: none;
+    gap: 6px;
+  }
+  .nav-retour {
+    display: none;
+  }
+
+  /* Bas de l'écran : avancer, puis les rubriques */
+  .cadre {
+    padding-bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+  }
+  .cadre.en-direct {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  .en-direct .menu-pied {
+    display: none;
+  }
+  .menu-lateral .menu-pied {
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 10px;
+  }
+  .menu-lateral .barre-sim {
+    flex-flow: row nowrap;
+    align-items: stretch;
+  }
+  .menu-lateral .barre-sim > .btn {
+    width: auto;
+    flex: 0 1 auto;
+  }
+  .menu-lateral .barre-sim > .btn-continuer {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 46px;
+    font-size: 18px;
+    padding: 6px 10px;
+  }
+  .menu-lateral .menu-sim {
+    display: block;
+    flex: none;
+  }
+  .menu-lateral .barre-sim > .menu-sim > summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 100%;
+    padding: 0;
+    border-radius: 8px;
+  }
+  .menu-lateral .menu-sim-liste {
+    left: auto;
+    right: 0;
+    bottom: calc(100% + 12px);
+    width: min(320px, calc(100vw - 20px));
+  }
+  .menu-sim-liste .btn {
+    min-height: 42px;
+  }
+  .retour-flottant {
+    bottom: calc(132px + env(safe-area-inset-bottom, 0px));
+    opacity: 0.92;
+  }
+  .en-direct .retour-flottant {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Actions à faire avant de continuer : toute la largeur */
+  .action-requise {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .action-requise .btn {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  /* Accueil */
+  .tdb-match .tdb-ligne {
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+  .tdb-affiche {
+    gap: 8px;
+  }
+  .tdb-camp {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .tdb-camp.droite {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .tdb-camp small {
+    white-space: nowrap;
+  }
+  .tdb-vs {
+    flex: none;
+    align-self: center;
+  }
+  .tdb-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .tdb-actions .btn {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .tdb-actions .btn:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .tdb-clt:nth-of-type(n + 6):not(.moi):not(.tdb-clt-tete) {
+    display: none;
+  }
+
+  /* Calendrier */
+  .cal-grille {
+    gap: 3px;
+  }
+  .cal-case {
+    min-height: 74px;
+    padding: 3px;
+    min-width: 0;
+  }
+  .cal-ici,
+  .cal-sim {
+    display: none;
+  }
+  .cal-num {
+    font-size: 11px;
+  }
+  .cal-evenement,
+  .cal-etape {
+    font-size: 9px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+
+  /* Tactique : le terrain en entier, puis le banc avec les noms */
+  .tac-haut .ter-zone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tac-haut .ter-terrain {
+    height: 350px;
+  }
+  .tac-haut .ter-banc {
+    max-height: none;
+  }
+  .ter-remplacant .ter-nom {
+    flex: 1;
+    text-align: left;
+  }
+  .ter-min button {
+    min-width: 34px;
+    min-height: 32px;
+  }
+
+  /* Match en direct et feuille de match : tout le tableau des quart-temps tient, le nom reste visible */
+  .quarts th,
+  .quarts td {
+    padding: 7px 5px;
+  }
+  .direct-commandes,
+  .direct-banc {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .direct-commandes .btn,
+  .direct-banc .btn {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  .direct-commandes > .btn-principal:first-child,
+  .direct-commandes > :not(.btn) {
+    grid-column: 1 / -1;
+  }
+  .direct-commandes > .direct-vitesses {
+    justify-content: space-between;
+  }
+  .direct-commandes > .direct-vitesses button {
+    flex: 1;
+    padding: 8px 4px;
+  }
+  .bx-table th:first-child,
+  .bx-table tr:not(.bx-groupe) td:first-child,
+  .direct-box th:first-child,
+  .direct-box td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    padding-left: 12px;
+    background: #141920;
+  }
+  .bx-bandeau {
+    padding: 10px 14px;
+  }
+  .bx-table th,
+  .bx-table td {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  .bx-affiche {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .bx-affiche > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .bx-affiche > :nth-child(2) {
+    flex: none;
+    font-size: 30px !important;
+    white-space: nowrap;
+  }
+
+  .rac-aide {
+    display: none;
+  }
+
+  /* Fiche joueur : boutons deux par deux, repères sur une grille */
+  .fjn-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .fjn-tuiles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    justify-items: stretch;
+    width: 100%;
+  }
+  .fjn-tuiles > div {
+    min-width: 0;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+}
+
+/* Téléphone à l'horizontale : icônes à gauche, avancer toujours visible */
+@media (max-height: 500px) and (min-width: 641px) and (max-width: 1000px) {
+  .menu-marque,
+  .menu-lateral .menu-logo {
+    display: none;
+  }
+  .menu-lateral .menu-rubriques {
+    padding: 4px 0;
+    gap: 0;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .menu-lateral .menu-item {
+    flex: none;
+    height: 30px;
+    padding: 0;
+  }
+  .menu-lateral .menu-pied {
+    padding: 5px 0;
+  }
+  .menu-lateral .barre-sim {
+    gap: 4px;
+  }
+  .menu-lateral .menu-sim {
+    display: block;
+  }
+  .menu-lateral .menu-sim > summary {
+    padding: 2px 0;
+  }
+  .menu-lateral .menu-sim-liste {
+    left: calc(100% + 10px);
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+  }
+  .menu-lateral .barre-sim > .btn {
+    padding-left: 2px;
+    padding-right: 2px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    font-size: 12px;
+  }
+  .menu-lateral .btn-continuer {
+    min-height: 36px;
+    padding: 4px 0;
+  }
+  .entete-haut {
+    flex-wrap: nowrap;
+    min-height: 46px;
+    padding: 4px 12px;
+  }
+  .titre-jeu {
+    flex: none;
+    width: auto;
+    white-space: nowrap;
+    font-size: 20px;
+  }
+  .recherche {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .entete-partie span {
+    display: none;
+  }
+}

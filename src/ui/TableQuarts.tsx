@@ -30,7 +30,9 @@ export function TableQuarts({
     <table className="quarts" aria-label="Points par quart-temps">
       <thead>
         <tr>
-          <th className="gauche">Points par quart-temps</th>
+          <th className="gauche">
+            <span className="grand-ecran">Points par quart-temps</span>
+          </th>
           {periodes.map((p, i) => (
             <th key={p} className={i === enCours ? 'en-cours' : ''}>
               {p}

@@ -157,7 +157,7 @@ export function BoxScore({ id }: { id: string }) {
         <div className="sous-titre" style={{ textAlign: 'center' }}>
           {trouve.libelle ?? libellePhase} · {trouve.date ?? formaterDate(ligue, r.jour)}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, margin: '10px 0', flexWrap: 'wrap' }}>
+        <div className="bx-affiche">
           <div style={{ textAlign: 'center' }}>
             <Logo equipe={ext} taille={52} />
             <div>{nomComplet(ext)}</div>

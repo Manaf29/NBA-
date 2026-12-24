@@ -1,4 +1,4 @@
-# 🏀 NBA GM — jeu de simulation NBA
+# Front Office 27 · Basketball Manager
 
 Jeu de simulation NBA en texte, inspiré de Football Manager, jouable directement dans le navigateur
 (ordinateur, Chromebook, tablette, téléphone), sans installation et sans serveur.

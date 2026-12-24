@@ -1,9 +1,11 @@
 {
   "appId": "com.manaf.nbagm",
-  "appName": "NBA GM",
+  "appName": "Front Office 27",
   "webDir": "dist",
+  "backgroundColor": "#0b0d11",
   "android": {
-    "backgroundColor": "#0b1020"
+    "backgroundColor": "#0b0d11",
+    "adjustMarginsForEdgeToEdge": "auto"
   },
   "plugins": {
     "CapacitorUpdater": {
