@@ -15,7 +15,7 @@ import {
   rencontrerProprio,
   type Ligue,
 } from './saison';
-import { evaluerTrade, executerTrade, prestige, rechercherPreneurs, reponseIA, valeurJoueur, type OffreTrade } from './trades';
+import { evaluerTrade, executerTrade, rechercherPreneurs, reponseIA, valeurJoueur, type OffreTrade } from './trades';
 
 const contrats = (l: Ligue, id: string) => Object.values(l.joueurs).filter((j) => j.equipeId === id && j.contrat?.type !== 'twoWay');
 /** Remplit un effectif jusqu'à n contrats avec des joueurs au minimum. */
@@ -138,16 +138,21 @@ describe('effectifs : 16 contrats seulement au coup d’envoi', () => {
   });
 });
 
-describe('prestige et intérêt d’un club', () => {
-  it('un joueur récompensé récemment vaut plus, même en fin de carrière', () => {
+describe('cote et intérêt d’un club', () => {
+  it('les récompenses ne changent pas la valeur ; seule une cote propre à la partie la monte', () => {
     const l = nouvellePartie('DAL', 5);
-    const j = Object.values(l.joueurs).find((x) => x.equipeId !== 'FA' && x.general >= 79 && x.age >= 31)!;
+    const [j, autre] = Object.values(l.joueurs).filter((x) => x.equipeId !== 'FA' && x.general >= 79 && x.age >= 31);
     const avant = valeurJoueur(l, j, 'playoffs');
-    l.palmares.push({ saison: l.saison - 1, champion: 'BOS', finaliste: 'DAL', meilleurBilan: 'BOS', mvpConference: { Ouest: j.id } });
-    expect(prestige(l, j.id)).toBeCloseTo(0.2);
-    expect(valeurJoueur(l, j, 'playoffs')).toBeGreaterThan(avant * 1.15);
-    l.saison += 3; // trop vieux pour compter
-    expect(prestige(l, j.id)).toBe(0);
+    const avantAutre = valeurJoueur(l, autre, 'playoffs');
+    l.palmares.push({ saison: l.saison - 1, champion: 'BOS', finaliste: 'DAL', meilleurBilan: 'BOS', mvpConference: { Ouest: autre.id } });
+    l.cotes = { [j.id]: { bonus: 0.3, jusqua: l.saison } };
+    expect(valeurJoueur(l, j, 'playoffs')).toBeGreaterThan(avant * 1.25);
+    expect(valeurJoueur(l, autre, 'playoffs')).toBe(avantAutre);
+    l.saison++;
+    l.cotes[j.id].jusqua = l.saison - 1;
+    const fini = valeurJoueur(l, j, 'playoffs');
+    delete l.cotes;
+    expect(valeurJoueur(l, j, 'playoffs')).toBe(fini);
   });
 
   it('un club qui suit un joueur lui donne plus de valeur, jusqu’à l’échange', () => {

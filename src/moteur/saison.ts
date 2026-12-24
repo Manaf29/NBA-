@@ -320,6 +320,8 @@ export interface Ligue {
   international?: EtatInternational;
   /** G-League (équipes affiliées) */
   gLeague?: EtatGLeague;
+  /** cote particulière de certains joueurs dans les échanges, jusqu'à une saison */
+  cotes?: Record<string, { bonus: number; jusqua: number }>;
   /** clubs qui suivent un joueur de près : ils lui donnent plus de valeur (facteur) dans un échange */
   interets?: { equipeId: string; joueurId: string; facteur: number }[];
   /** salaires garantis de joueurs coupés, encore comptés dans la masse salariale */
@@ -400,6 +402,13 @@ function interetGoldenState(l: Ligue): void {
   l.interets = [{ equipeId: 'GSW', joueurId: 'julius-randle', facteur: 2.05 }];
 }
 
+/** Même partie : Julius Randle, All-Star et MVP des finales de conférence 2028, garde une cote plus haute. Lui seul. */
+function coteRandle(l: Ligue): void {
+  if (l.cotes || l.equipeJoueur !== 'LVG' || !l.joueurs['julius-randle']) return;
+  if (!l.palmares.some((p) => p.saison === 2028 && p.mvpConference?.Ouest === 'julius-randle')) return;
+  l.cotes = { 'julius-randle': { bonus: 0.3, jusqua: 2030 } };
+}
+
 /** Remplace l'ancien nom de la ligue dans les textes déjà écrits (messages, articles, palmarès), une seule fois par partie. */
 function renommerAncienneLigue(l: Ligue): void {
   if (l.nomLigueAJour) return;
@@ -418,6 +427,7 @@ function renommerAncienneLigue(l: Ligue): void {
 
 export function migrerLigue(l: Ligue): Ligue {
   interetGoldenState(l);
+  coteRandle(l);
   renommerAncienneLigue(l);
   if (l.version < 2) {
     l.recompenses ??= [];

@@ -5,7 +5,6 @@
 import { attribuerNumeros } from './maillots';
 import { EFFECTIF_MAX, masseCoupes, masseSalariale, seuilsCap, valeurMarche } from './contrats';
 import { noteEquipe } from './notes';
-import { awardsPublies } from './awards';
 import { attributCoach } from './coach';
 import { ajusterEffectifs } from './intersaison';
 import { Aleatoire, hacher } from './rng';
@@ -160,34 +159,10 @@ function valeurNiveau(n: number): number {
   return Math.exp((n - 70) / 6.5);
 }
 
-const cachePrestige = new WeakMap<Ligue, { cle: string; n: Map<string, number> }>();
-
-/**
- * Prestige récent (saison en cours et les deux d'avant) : MVP, MVP des Finales ou des finales de conférence,
- * All-NBA, All-Star. De 0 à 0,45, avec la même règle pour tous les joueurs et tous les clubs.
- */
-export function prestige(ligue: Ligue, joueurId: string): number {
-  const awards = awardsPublies(ligue);
-  const cle = `${ligue.saison}-${ligue.palmares.length}-${awards.length}-${ligue.allStar?.length ?? 0}`;
-  let c = cachePrestige.get(ligue);
-  if (c?.cle !== cle) {
-    const n = new Map<string, number>();
-    const plus = (id: string | undefined, v: number) => id && n.set(id, Math.min(0.45, (n.get(id) ?? 0) + v));
-    const recent = (saison: number) => saison >= ligue.saison - 2;
-    for (const p of ligue.palmares.filter((x) => recent(x.saison))) {
-      plus(p.mvpFinales, 0.25);
-      for (const id of Object.values(p.mvpConference ?? {})) plus(id, 0.2);
-    }
-    for (const a of awards.filter((x) => recent(x.saison))) {
-      if (a.type === 'mvp') plus(a.votes[0]?.id, 0.25);
-      if (a.type === 'allNba') for (const e of a.equipes ?? []) for (const id of e.ids) plus(id, 0.1);
-    }
-    for (const a of (ligue.allStar ?? []).filter((x) => recent(x.saison)))
-      for (const s of Object.values(a.selections)) for (const id of new Set([...s.titulaires, ...s.remplacants, ...s.remplacesBlesses])) plus(id, 0.1);
-    c = { cle, n };
-    cachePrestige.set(ligue, c);
-  }
-  return c.n.get(joueurId) ?? 0;
+/** Cote particulière d'un joueur dans cette partie (0 pour tous les autres) : la même pour tous les clubs. */
+function coteJoueur(ligue: Ligue, joueurId: string): number {
+  const c = ligue.cotes?.[joueurId];
+  return c && ligue.saison <= c.jusqua ? c.bonus : 0;
 }
 
 /** Un club peut suivre un joueur de près : il lui donne alors plus de valeur que les autres. */
@@ -197,8 +172,8 @@ function interetClub(ligue: Ligue, equipeId: string, joueurId: string): number {
 
 export function valeurJoueur(ligue: Ligue, j: Joueur, statut: StatutEquipe): number {
   const w = POIDS_PRESENT[statut];
-  // Un joueur récompensé récemment garde sa cote : il décline moins vite aux yeux des clubs, et vaut plus.
-  const p = j.general >= 76 ? prestige(ligue, j.id) : 0;
+  // Une cote particulière : il décline moins vite aux yeux des clubs, et vaut plus.
+  const p = j.general >= 76 ? coteJoueur(ligue, j.id) : 0;
   const futur = niveauFutur(j);
   const niveau = w * j.general + (1 - w) * (futur < j.general ? futur + (j.general - futur) * p : futur);
   let v = valeurNiveau(niveau) * (1 + p);

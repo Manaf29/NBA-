@@ -1353,7 +1353,7 @@ Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par 
 - Saison lancée : le club de l’IA qui dépasse coupe aussitôt ; toi, « Continuer » est bloqué jusqu’à ce que tu reviennes à 16.
 - Tri (`src/moteur/effectif.ts`, `src/ui/DecisionsEffectif.tsx`) : couper, passer en two-way, ou envoyer en équipe de développement **sans contrat pro** (possible aussi pour un two-way). Il y joue jusqu’à la fin de la saison et peut re-signer en two-way (page Ligue de développement ou sa fiche) ; un autre club peut aussi le signer.
 - Un contrat garanti (plus de deux fois le minimum) reste dans la masse salariale quand on coupe le joueur, pour toi comme pour l’IA.
-- Valeur d’échange : le **prestige récent** compte (MVP, MVP des Finales ou des finales de conférence, All-NBA, All-Star sur la saison en cours et les deux précédentes). Même règle pour tous les joueurs et tous les clubs.
+- Valeur d’échange : la hausse liée aux récompenses, essayée pour tous, a été **retirée à la demande de Manaf**. Seul Julius Randle garde sa cote, dans la partie Las Vegas de Manaf (`coteRandle` dans `saison.ts`, jusqu’à la saison 2029-30). Tous les autres valent comme avant.
 - « Mettre sur le marché » montre aussi les offres un peu sous la valeur du joueur, et seulement des offres que le club accepte telles quelles.
 - Partie Las Vegas 2028-29 de Manaf : à sa demande, Golden State suit Julius Randle de près (`interetGoldenState` dans `saison.ts`), pour rendre possible Randle + Jović + un 2e tour contre Yaxel Lendeborg.
 - « Proposer en échange » sur une fiche ouvre directement la page Échanges.
