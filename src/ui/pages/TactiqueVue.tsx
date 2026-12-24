@@ -76,131 +76,129 @@ export function TactiqueVue() {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <PlansTactiques tactique={t} />
-      <Carte titre="Tactique de l'équipe">
-        <p className="sous-titre">
-          {perso
-            ? 'Ta tactique est appliquée à chaque match.'
-            : 'Mode automatique : ton staff applique la tactique conseillée ci-dessous. Modifie un réglage pour prendre la main.'}{' '}
-          Les tactiques pèsent sur chaque possession et ont des contres : l'IA adapte aussi sa défense à ton équipe.
-        </p>
-        <div className="grille-tactique">
-          <Choix<Rythme> titre="Rythme" valeur={t.rythme} options={LIBELLES.rythme} onChange={(v) => changer({ rythme: v })} />
-          <Choix<SystemeAttaque> titre="Attaque" valeur={t.attaque} options={LIBELLES.attaque} onChange={(v) => changer({ attaque: v })} />
-          <Choix<Volume3> titre="Volume de tirs à 3 pts" valeur={t.volume3} options={LIBELLES.volume3} onChange={(v) => changer({ volume3: v })} />
-          <Choix<SystemeDefense> titre="Défense" valeur={t.defense} options={LIBELLES.defense} onChange={(v) => changer({ defense: v })} />
-          <label className="champ-tactique">
-            <span>Prise à deux sur la star adverse</span>
-            <select className="btn" value={t.priseADeux ? 'oui' : 'non'} onChange={(e) => changer({ priseADeux: e.target.value === 'oui' })}>
-              <option value="non">Non</option>
-              <option value="oui">Oui</option>
-            </select>
-            <small className="sous-titre">{EXPLICATIONS.priseADeux}</small>
-          </label>
-        </div>
-        <p className="sous-titre">
-          Conseil du staff : rythme {LIBELLES.rythme[conseil.rythme].toLowerCase()}, attaque {LIBELLES.attaque[conseil.attaque].toLowerCase()}, volume à 3 pts{' '}
-          {LIBELLES.volume3[conseil.volume3].toLowerCase()}.
-        </p>
-        <div className="ligne-actions">
-          <button className="btn" onClick={() => enregistrer({ ...TACTIQUE_DEFAUT, ...conseil, cinq: t.cinq, minutes: t.minutes, finDeMatch: t.finDeMatch })}>
-            Appliquer le conseil du staff
-          </button>
-          {perso && (
-            <button className="btn" onClick={() => enregistrer(null)}>
-              Tout repasser en automatique
+      <div className="tac-haut">
+        <Carte titre="Cinq de départ et minutes">
+          <p className="sous-titre" style={{ marginTop: 0 }}>
+            Clique sur un titulaire puis sur un remplaçant pour les échanger. Règle les minutes avec − et +.
+          </p>
+          <Terrain
+            joueurs={joueurs}
+            cinq={t.cinqOrdonne ? cinq : ordonnerParPoste(cinq, joueurs)}
+            minutes={minutes}
+            setCinq={(c) => changer({ cinq: c, cinqOrdonne: true })}
+            setMinutes={(m) => changer({ minutes: Object.keys(m).length ? m : undefined })}
+          />
+          <p className="sous-titre">
+            Total des minutes saisies : {totalMinutes} / 240 {totalMinutes && totalMinutes !== 240 ? '(ramené à 240 en match)' : ''}
+          </p>
+        </Carte>
+        <Carte titre="Tactique de l'équipe">
+          <p className="sous-titre" style={{ marginTop: 0 }}>
+            {perso ? 'Appliquée à chaque match.' : 'Automatique : ton staff décide. Change un réglage pour prendre la main.'}
+          </p>
+          <div className="tac-reglages">
+            <Choix<Rythme> titre="Rythme" valeur={t.rythme} options={LIBELLES.rythme} onChange={(v) => changer({ rythme: v })} />
+            <Choix<SystemeAttaque> titre="Attaque" valeur={t.attaque} options={LIBELLES.attaque} onChange={(v) => changer({ attaque: v })} />
+            <Choix<Volume3> titre="Tirs à 3 pts" valeur={t.volume3} options={LIBELLES.volume3} onChange={(v) => changer({ volume3: v })} />
+            <Choix<SystemeDefense> titre="Défense" valeur={t.defense} options={LIBELLES.defense} onChange={(v) => changer({ defense: v })} />
+            <label className="champ-tactique">
+              <span>Prise à deux</span>
+              <select className="btn" value={t.priseADeux ? 'oui' : 'non'} onChange={(e) => changer({ priseADeux: e.target.value === 'oui' })}>
+                <option value="non">Non</option>
+                <option value="oui">Oui</option>
+              </select>
+              <small className="sous-titre">{EXPLICATIONS.priseADeux}</small>
+            </label>
+          </div>
+          <p className="sous-titre">
+            Conseil du staff : rythme {LIBELLES.rythme[conseil.rythme].toLowerCase()}, attaque {LIBELLES.attaque[conseil.attaque].toLowerCase()}, volume à 3 pts{' '}
+            {LIBELLES.volume3[conseil.volume3].toLowerCase()}.
+          </p>
+          <div className="ligne-actions">
+            <button className="btn" onClick={() => enregistrer({ ...TACTIQUE_DEFAUT, ...conseil, cinq: t.cinq, minutes: t.minutes, finDeMatch: t.finDeMatch })}>
+              Appliquer le conseil du staff
+            </button>
+            {perso && (
+              <button className="btn" onClick={() => enregistrer(null)}>
+                Tout repasser en automatique
+              </button>
+            )}
+          </div>
+        </Carte>
+      </div>
+      <div className="tac-bas">
+        <PlansTactiques tactique={t} />
+        <Carte titre="Rotation">
+          <p className="sous-titre">
+            Sans minutes saisies, le staff décide. Coche aussi tes 5 joueurs de fin de match serrée. Un titulaire blessé est remplacé automatiquement.
+          </p>
+          <div className="table-defile">
+            <table className="tac-rotation">
+              <thead>
+                <tr>
+                  <th className="gauche">Joueur</th>
+                  <th>Poste</th>
+                  <th>Note</th>
+                  <th>Titulaire</th>
+                  <th>Minutes</th>
+                  <th>Fin de match</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ordreRotation.map((j) => (
+                  <tr key={j.id}>
+                    <td className="gauche">
+                      <NomJoueur id={j.id} /> {j.blessure && <span className="badge rouge">Blessé</span>}
+                    </td>
+                    <td>{j.poste}</td>
+                    <td>
+                      <Note valeur={j.general} />
+                    </td>
+                    <td>
+                      <input type="checkbox" checked={cinq.includes(j.id)} onChange={() => changer({ cinq: basculer(cinq, j.id, 5) })} />
+                    </td>
+                    <td>
+                      <input
+                        className="saisie"
+                        type="number"
+                        min={0}
+                        max={48}
+                        style={{ width: 64 }}
+                        value={minutes[j.id] ?? ''}
+                        placeholder="auto"
+                        onChange={(e) => {
+                          const m = { ...minutes };
+                          const v = e.target.value === '' ? NaN : Math.max(0, Math.min(48, Number(e.target.value)));
+                          if (Number.isNaN(v)) delete m[j.id];
+                          else m[j.id] = v;
+                          changer({ minutes: Object.keys(m).length ? m : undefined });
+                        }}
+                      />
+                    </td>
+                    <td>
+                      <input type="checkbox" checked={fin.includes(j.id)} onChange={() => changer({ finDeMatch: basculer(fin, j.id, 5) })} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="sous-titre">
+            {enGLeague.length > 0 && (
+              <>
+                En {LIGUE_DEV} (non disponibles jusqu’à leur rappel) : {enGLeague.map((j) => j.nom).join(', ')}.
+                <br />
+              </>
+            )}
+            Titulaires : {cinq.length}/5 · Fin de match : {fin.length}/5{t.minutes ? ` · Minutes saisies : ${totalMinutes} (ramenées à 240)` : ''}
+          </p>
+          {t.minutes && (
+            <button className="btn" onClick={() => changer({ minutes: undefined })}>
+              Minutes automatiques
             </button>
           )}
-        </div>
-      </Carte>
-
-      <Carte titre="Cinq de départ et minutes">
-        <p className="sous-titre" style={{ marginTop: 0 }}>
-          Clique sur un poste du terrain puis sur un joueur du banc pour les échanger (ou l’inverse). Règle les minutes avec − / + (vide = automatique).
-        </p>
-        <Terrain
-          joueurs={joueurs}
-          cinq={t.cinqOrdonne ? cinq : ordonnerParPoste(cinq, joueurs)}
-          minutes={minutes}
-          setCinq={(c) => changer({ cinq: c, cinqOrdonne: true })}
-          setMinutes={(m) => changer({ minutes: Object.keys(m).length ? m : undefined })}
-        />
-        <p className="sous-titre">
-          Total des minutes saisies : {totalMinutes} / 240 {totalMinutes && totalMinutes !== 240 ? '(ramené à 240 en match)' : ''}
-        </p>
-      </Carte>
-
-      <Carte titre="Rotation">
-        <p className="sous-titre">
-          Coche ton cinq de départ (5 joueurs) et tes joueurs de fin de match serrée (5 joueurs). Les minutes sont optionnelles : vide = automatique ; le total
-          est ramené à 240 minutes. Un joueur blessé est remplacé automatiquement.
-        </p>
-        <div className="table-defile">
-          <table>
-            <thead>
-              <tr>
-                <th className="gauche">Joueur</th>
-                <th>Poste</th>
-                <th>Note</th>
-                <th>Titulaire</th>
-                <th>Minutes</th>
-                <th>Fin de match</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ordreRotation.map((j) => (
-                <tr key={j.id}>
-                  <td className="gauche">
-                    <NomJoueur id={j.id} /> {j.blessure && <span className="badge rouge">Blessé</span>}
-                  </td>
-                  <td>{j.poste}</td>
-                  <td>
-                    <Note valeur={j.general} />
-                  </td>
-                  <td>
-                    <input type="checkbox" checked={cinq.includes(j.id)} onChange={() => changer({ cinq: basculer(cinq, j.id, 5) })} />
-                  </td>
-                  <td>
-                    <input
-                      className="saisie"
-                      type="number"
-                      min={0}
-                      max={48}
-                      style={{ width: 64 }}
-                      value={minutes[j.id] ?? ''}
-                      placeholder="auto"
-                      onChange={(e) => {
-                        const m = { ...minutes };
-                        const v = e.target.value === '' ? NaN : Math.max(0, Math.min(48, Number(e.target.value)));
-                        if (Number.isNaN(v)) delete m[j.id];
-                        else m[j.id] = v;
-                        changer({ minutes: Object.keys(m).length ? m : undefined });
-                      }}
-                    />
-                  </td>
-                  <td>
-                    <input type="checkbox" checked={fin.includes(j.id)} onChange={() => changer({ finDeMatch: basculer(fin, j.id, 5) })} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="sous-titre">
-          {enGLeague.length > 0 && (
-            <>
-              En {LIGUE_DEV} (non disponibles jusqu’à leur rappel) : {enGLeague.map((j) => j.nom).join(', ')}.
-              <br />
-            </>
-          )}
-          Titulaires : {cinq.length}/5 · Fin de match : {fin.length}/5{t.minutes ? ` · Minutes saisies : ${totalMinutes} (ramenées à 240)` : ''}
-        </p>
-        {t.minutes && (
-          <button className="btn" onClick={() => changer({ minutes: undefined })}>
-            Minutes automatiques
-          </button>
-        )}
-      </Carte>
+        </Carte>
+      </div>
     </div>
   );
 }
@@ -219,12 +217,15 @@ export function ordonnerParPoste(cinq: string[], joueurs: JoueurTerrain[]): stri
 }
 
 const POSTES_TERRAIN = [
-  { lib: 'Meneur', x: 50, y: 80 },
-  { lib: 'Arrière', x: 18, y: 60 },
-  { lib: 'Ailier', x: 82, y: 60 },
-  { lib: 'Ailier fort', x: 30, y: 26 },
-  { lib: 'Pivot', x: 66, y: 22 },
+  { lib: 'Meneur', x: 50, y: 84 },
+  { lib: 'Arrière', x: 19, y: 60 },
+  { lib: 'Ailier', x: 81, y: 60 },
+  { lib: 'Ailier fort', x: 26, y: 21 },
+  { lib: 'Pivot', x: 74, y: 21 },
 ];
+
+/** « Giannis Antetokounmpo » → « G. Antetokounmpo » : tient dans une case du terrain. */
+const nomCourt = (nom: string) => nom.replace(/^(\S)\S*\s+(?=\S)/, '$1. ');
 
 type JoueurTerrain = { id: string; nom: string; poste: string; general: number; blessure?: unknown };
 
@@ -295,10 +296,11 @@ function Terrain({
               <div className="ter-poste">{p.lib}</div>
               {j ? (
                 <>
-                  <div className="ter-nom">{j.nom}</div>
+                  <div className="ter-nom" title={j.nom}>
+                    {nomCourt(j.nom)}
+                  </div>
                   <div>
-                    <Note valeur={j.general} /> <span className="sous-titre">{j.poste}</span>
-                    {j.blessure ? ' ' : ''}
+                    <Note valeur={j.general} /> {j.blessure ? <span className="ter-blesse">Blessé</span> : <span className="sous-titre">{j.poste}</span>}
                   </div>
                   <Minutes id={j.id} />
                 </>
@@ -317,8 +319,11 @@ function Terrain({
             className={`ter-remplacant ${sel?.banc === j.id ? 'actif' : ''}`}
             onClick={() => (sel?.slot !== undefined ? placer(sel.slot, j.id) : setSel(sel?.banc === j.id ? null : { banc: j.id }))}
           >
-            <span className="ter-nom">{j.nom}</span> <Note valeur={j.general} /> <span className="sous-titre">{j.poste}</span>
-            {j.blessure ? ' ' : ''}
+            <Note valeur={j.general} />
+            <span className="ter-nom" title={j.nom}>
+              {nomCourt(j.nom)}
+            </span>
+            {j.blessure ? <span className="ter-blesse">Blessé</span> : <span className="sous-titre">{j.poste}</span>}
             <Minutes id={j.id} />
           </div>
         ))}

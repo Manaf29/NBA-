@@ -28,7 +28,7 @@ export function PlansTactiques({ tactique }: { tactique: Tactique }) {
   return (
     <Carte titre="Mes plans de jeu">
       <p className="sous-titre" style={{ marginTop: 0 }}>
-        Enregistre ta tactique actuelle (réglages, cinq de départ, minutes, fin de match) sous un nom, puis recharge-la en un clic selon l’adversaire.
+        Enregistre ta tactique du moment sous un nom, puis recharge-la en un clic selon l’adversaire.
         {actif && (
           <>
             {' '}
@@ -65,59 +65,48 @@ export function PlansTactiques({ tactique }: { tactique: Tactique }) {
       </div>
       {message && <p className="sous-titre">{message}</p>}
       {plans.length > 0 ? (
-        <div className="table-defile">
-          <table>
-            <thead>
-              <tr>
-                <th className="gauche">Plan</th>
-                <th className="gauche">Contenu</th>
-                <th>Enregistré</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {plans.map((p) => {
-                const absents = absentsDuPlan(ligue, p);
-                return (
-                  <tr key={p.nom} style={p.nom === ligue.planActif ? { background: 'var(--accent-doux, rgba(255,140,0,.12))' } : undefined}>
-                    <td className="gauche">
-                      <strong>{p.nom}</strong>
-                      {absents.length > 0 && (
-                        <div className="sous-titre">
-                          {absents.length} joueur{absents.length > 1 ? 's' : ''} indisponible(s) (parti ou en {LIGUE_DEV})
-                        </div>
-                      )}
-                    </td>
-                    <td className="gauche sous-titre">{resume(p.tactique)}</td>
-                    <td className="sous-titre">{p.saison === ligue.saison ? formaterDate(ligue, p.jour) : `saison ${p.saison}`}</td>
-                    <td style={{ whiteSpace: 'nowrap' }}>
-                      <button className="btn btn-principal" onClick={() => agir(chargerPlan(ligue, p.nom))}>
-                        Charger
-                      </button>{' '}
-                      <button
-                        className="btn"
-                        title="Supprimer"
-                        onClick={() => {
-                          if (confirm(`Supprimer le plan « ${p.nom} » ?`)) {
-                            supprimerPlan(ligue, p.nom);
-                            agir({ message: `Plan « ${p.nom} » supprimé.` });
-                          }
-                        }}
-                      >
-                        Suppr.
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <ul className="plans-liste">
+          {plans.map((p) => {
+            const absents = absentsDuPlan(ligue, p);
+            return (
+              <li key={p.nom} className={p.nom === ligue.planActif ? 'actif' : ''}>
+                <div>
+                  <strong>{p.nom}</strong>
+                  <small>{resume(p.tactique)}</small>
+                  {absents.length > 0 && (
+                    <small className="plans-absents">
+                      {absents.length} joueur{absents.length > 1 ? 's' : ''} indisponible(s) (parti ou en {LIGUE_DEV})
+                    </small>
+                  )}
+                </div>
+                <button
+                  className="btn btn-principal"
+                  title={`Enregistré : ${p.saison === ligue.saison ? formaterDate(ligue, p.jour) : `saison ${p.saison}`}`}
+                  onClick={() => agir(chargerPlan(ligue, p.nom))}
+                >
+                  Charger
+                </button>
+                <button
+                  className="btn"
+                  title="Supprimer"
+                  onClick={() => {
+                    if (confirm(`Supprimer le plan « ${p.nom} » ?`)) {
+                      supprimerPlan(ligue, p.nom);
+                      agir({ message: `Plan « ${p.nom} » supprimé.` });
+                    }
+                  }}
+                >
+                  Suppr.
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       ) : (
         <p className="sous-titre">Aucun plan pour l’instant.</p>
       )}
       <p className="sous-titre">
-        {plans.length}/{PLANS_MAX} plans. Un joueur parti ou envoyé en {LIGUE_DEV} est retiré au chargement et le staff complète automatiquement.
+        {plans.length}/{PLANS_MAX} plans.
       </p>
     </Carte>
   );
@@ -130,8 +119,8 @@ export function ChoixPlanRapide() {
   const [message, setMessage] = useState<string | null>(null);
   if (!plans.length) return null;
   return (
-    <div className="ligne-actions" style={{ marginTop: 8 }}>
-      <span className="sous-titre">Plan de jeu pour ce match :</span>
+    <div className="ligne-actions">
+      <span className="sous-titre">Plan de jeu :</span>
       <select
         className="btn"
         value={plans.some((p) => p.nom === ligue.planActif) ? ligue.planActif : ''}

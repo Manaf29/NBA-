@@ -203,13 +203,17 @@ function preparerEquipe(ctx: ContexteEquipe, domicile: boolean, opts: OptionsMat
   const t = ctx.tactique ?? TACTIQUE_DEFAUT;
   // Cinq de départ : celui de la tactique si ses joueurs sont disponibles, complété automatiquement.
   const choisis = (t.cinq ?? []).map((id) => ctx.joueurs.find((j) => j.id === id)).filter((j): j is Joueur => !!j);
+  const minutesManuelles = t.minutes && Object.keys(t.minutes).length > 0;
+  // Un titulaire manque : c'est le remplaçant à qui tu donnes le plus de minutes qui débute, pas un joueur sans temps de jeu.
+  const relais = ctx.joueurs
+    .filter((j) => !choisis.includes(j) && (t.minutes?.[j.id] ?? 0) > 0)
+    .sort((a, b) => t.minutes![b.id] - t.minutes![a.id] || b.general - a.general);
   const cinq =
     choisis.length === 5
       ? choisis
       : choisis.length
-        ? [...choisis, ...choisirCinq(ctx.joueurs.filter((j) => !choisis.includes(j)))].slice(0, 5)
+        ? [...new Set([...choisis, ...relais, ...choisirCinq(ctx.joueurs.filter((j) => !choisis.includes(j)))])].slice(0, 5)
         : choisirCinq(ctx.joueurs);
-  const minutesManuelles = t.minutes && Object.keys(t.minutes).length > 0;
   const banc = ctx.joueurs
     .filter((j) => !cinq.includes(j))
     .sort((a, b) => (minutesManuelles ? (t.minutes![b.id] ?? 0) - (t.minutes![a.id] ?? 0) : 0) || b.general - a.general);

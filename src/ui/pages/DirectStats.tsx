@@ -97,7 +97,8 @@ export function BoxLive({ lignes, terrain, energie }: { lignes: LigneStats[]; te
             return (
               <tr key={l.joueurId} style={surTerrain ? { background: 'rgba(242,140,40,0.08)' } : undefined}>
                 <td className="gauche" style={{ whiteSpace: 'nowrap' }}>
-                  {surTerrain && <span className="badge orange">●</span>} <NomJoueur id={l.joueurId} />
+                  <i className={`sur-terrain ${surTerrain ? 'oui' : ''}`} title={surTerrain ? 'Sur le terrain' : undefined} />
+                  <NomJoueur id={l.joueurId} />
                 </td>
                 <td>{Math.floor(l.sec / 60)}</td>
                 <td>

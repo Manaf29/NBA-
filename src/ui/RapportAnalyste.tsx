@@ -1,4 +1,3 @@
-import { ChoixPlanRapide } from './PlansTactiques';
 import { TactiqueDuMatch } from './TactiqueDuMatch';
 import { rapportAdversaire, statsEquipes, type StatsEq } from '../moteur/analyste';
 import { classementConference } from '../moteur/classement';
@@ -104,8 +103,8 @@ export function RapportAnalyste({ advId }: { advId: string }) {
           {r.absents.length > 0 && <p className="ra-absents">Absents : {r.absents.join(', ')}</p>}
         </div>
 
-        <div className="ra-cles">
-          <div className="ra-danger">
+        <div className="ra-danger">
+          <div>
             <h3>À surveiller</h3>
             <ul>
               {profil.forces.slice(0, nbMax).map((l) => (
@@ -113,7 +112,9 @@ export function RapportAnalyste({ advId }: { advId: string }) {
               ))}
             </ul>
           </div>
-          <div className="ra-faille">
+        </div>
+        <div className="ra-faille">
+          <div>
             <h3>Où les attaquer</h3>
             <ul>
               {profil.faiblesses.slice(0, nbMax).map((l) => (
@@ -157,11 +158,7 @@ export function RapportAnalyste({ advId }: { advId: string }) {
       </div>
       <p className="ra-contre">{tp.contreToi.join(' ')}</p>
 
-      <details className="ra-reponse">
-        <summary>Préparer ma tactique pour ce match</summary>
-        <ChoixPlanRapide />
-        <TactiqueDuMatch advId={advId} />
-      </details>
+      <TactiqueDuMatch advId={advId} />
     </section>
   );
 }

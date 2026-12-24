@@ -1,6 +1,6 @@
 # Avancement du projet
 
-Dernière mise à jour : 3 décembre 2026.
+Dernière mise à jour : 24 décembre 2026.
 
 ## Feuille de route (section 13 du cahier des charges)
 
@@ -1357,3 +1357,14 @@ Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par 
 - « Mettre sur le marché » montre aussi les offres un peu sous la valeur du joueur, et seulement des offres que le club accepte telles quelles.
 - Partie Las Vegas 2028-29 de Manaf : à sa demande, Golden State suit Julius Randle de près (`interetGoldenState` dans `saison.ts`), pour rendre possible Randle + Jović + un 2e tour contre Yaxel Lendeborg.
 - « Proposer en échange » sur une fiche ouvre directement la page Échanges.
+
+## Écrans compacts, raccourcis, calendrier vivant (24 décembre 2026) ✅
+
+- Rapport de l’analyste : les suggestions de l’assistant sont **toujours visibles**, dans le même cadre (une ligne par réglage : mon choix, le conseil, la raison). Plus rien à déplier.
+- Accueil : l’encadré de droite montre la presse. Le magazine n’y prend la place que pour une grosse nouvelle de moins de 3 jours (`couvertureDuJour` dans `actualites.ts` : gros transfert, rachat, record, 50 points, star blessée, portrait). Environ un jour sur trois sur 120 jours simulés.
+- Tactique et minutes : en haut le cinq (terrain réduit), le banc et la tactique ; en bas les plans de jeu et la rotation.
+- Raccourcis clavier (`src/ui/raccourcis.tsx`) : E effectif, T tactique, M messages, X échanges, C calendrier, V vestiaire, A accueil, N actualités, G magazine, D entraînement, R résultats, K classements, J joueurs, F free agency, S statistiques, ← retour, / recherche, ? liste. En direct : Espace pause, T tactique, C changements, P parler.
+- Match en direct : points par quart-temps sous le score, mis à jour avec l’horloge (`quarts.ts`), sans dévoiler la suite.
+- Feuille de match : un bandeau par équipe, cinq de départ et banc séparés, absents sur une ligne, comparaison des deux équipes en haut.
+- Calendrier (`agendaPerso.ts`) : le curseur suit la préparation (proprio, camp, chaque amical, réunion, coup d’envoi) et l’été (cérémonie, loterie, draft, free agency) ; tous mes événements y sont, avec la liste « À venir ». L’avant-saison reste affichée une fois la saison lancée.
+- Moteur : quand un titulaire manque et que les minutes sont réglées à la main, c’est le remplaçant qui a le plus de minutes qui débute (avant, un joueur à 0 minute pouvait être titulaire sans jouer).

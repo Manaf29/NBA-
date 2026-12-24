@@ -3,7 +3,7 @@ import { descendreA } from '../ancres';
 import { LIGUE } from '../../moteur/marque';
 import { renegociationOuverte } from '../../moteur/carriereGM';
 import { RapportAnalyste } from '../RapportAnalyste';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { classementConference } from '../../moteur/classement';
 import { enPreparation, effectif, equipeParId, formaterDate, matchsJouesMax, nomSaison, type MatchCalendrier } from '../../moteur/saison';
 import { libelleRecompense, mediaParId } from '../../moteur/recompenses';
@@ -17,15 +17,15 @@ import { CarteCauserie } from './Groupe';
 import { reunionAnnuelle } from '../../moteur/commissaire';
 import { INFOS_COMPETITION, nation } from '../../moteur/international';
 import { enVacances } from '../../moteur/vieperso';
-import { filActualites } from '../../moteur/actualites';
+import { couvertureDuJour, filActualites, LIBELLE_ACTU, type Actu } from '../../moteur/actualites';
 import { demandesEntretien } from '../../moteur/vestiaire';
 import { basculerJeVais, deleguerConference, jeVaisAuMatch } from '../../moteur/presse';
 import { PrevisionsVue } from './PrevisionsVue';
-import { BadgeEquipe, Carte, LigneMatch, NomEquipe, NomJoueur, f1, nomComplet, useJeu } from '../commun';
+import { Lecteur } from '../Lecteur';
+import { BadgeEquipe, Carte, LigneMatch, Logo, NomEquipe, NomJoueur, f1, nomComplet, useJeu } from '../commun';
 import { salleDe } from '../../moteur/salles';
 import { destinationMessage } from './Messages';
 import { INFOS_NOTIF, nonLues } from '../../moteur/notifications';
-import { actuALaUne } from '../../moteur/actualites';
 
 export function TableauDeBord() {
   const { ligue, version, aller, actualiser } = useJeu();
@@ -87,7 +87,9 @@ export function TableauDeBord() {
   })();
 
   const conferences = ligue.presse?.enAttente ?? [];
-  const aLaUne = filActualites(ligue, { importanceMin: 2 }).slice(0, 4);
+  const aLaUne = filActualites(ligue, { importanceMin: 2 })
+    .filter((a) => a.id !== couvertureDuJour(ligue)?.id)
+    .slice(0, 4);
   const aVoir = ligue.phase === 'intersaison' || ligue.phase === 'terminee' ? [] : demandesEntretien(ligue);
 
   const prochain = aVenir[0];
@@ -146,7 +148,8 @@ export function TableauDeBord() {
   const extraitClassement = conf.slice(debut, debut + 10);
   const nonLus = nonLues(ligue).length;
   const derniersMessages = [...(ligue.notifications ?? [])].reverse().slice(0, 5);
-  const une = actuALaUne(ligue) ?? aLaUne[0];
+  // Grosse nouvelle : le magazine prend la place. Sinon, le fil de la presse.
+  const couverture = couvertureDuJour(ligue);
   const mesJoueurs = effectif(ligue, moi);
   const moyMoral = mesJoueurs.length ? mesJoueurs.reduce((t, j) => t + j.moral, 0) / mesJoueurs.length : 60;
   const moralGroupe: [string, string] =
@@ -357,31 +360,7 @@ export function TableauDeBord() {
           ))}
         </section>
 
-        <section className="tdb-carte tdb-une">
-          <div className="tdb-une-tete">
-            <div>À la une</div>
-            <small>
-              {une ? `${une.media ? (mediaParId(une.media)?.media ?? 'Le Parquet') : 'Le Parquet'} · ${formaterDate(ligue, une.jour)}` : 'Le Parquet'}
-            </small>
-          </div>
-          {une ? (
-            <>
-              <h3>{une.titre}</h3>
-              {une.texte
-                .split(/\n+/)
-                .filter(Boolean)
-                .slice(0, 2)
-                .map((p, i) => (
-                  <p key={i}>{p}</p>
-                ))}
-              <button className="tdb-lire" onClick={() => aller({ page: 'magazine' })}>
-                Lire le magazine →
-              </button>
-            </>
-          ) : (
-            <p>Le premier numéro du Parquet sortira avec les premiers matchs de la saison.</p>
-          )}
-        </section>
+        <AccueilPresse couverture={couverture} />
       </div>
       <div className="grille">
         {ligue.presaison?.saison === ligue.saison && ligue.presaison.matchs.length > 0 && preparation && (
@@ -471,12 +450,12 @@ export function TableauDeBord() {
             </Carte>
           );
         })()}
-        {aLaUne.length > 0 && (
+        {couverture && aLaUne.length > 0 && (
           <Carte
-            titre="À la une"
+            titre="Actualités et presse"
             actions={
-              <button className="btn" onClick={() => aller({ page: 'magazine' })}>
-                Ouvrir le magazine
+              <button className="btn" onClick={() => aller({ page: 'actualites' })}>
+                Tout lire
               </button>
             }
           >
@@ -870,5 +849,72 @@ function FilMatchs({ joues, aVenir }: { joues: MatchCalendrier[]; aVenir: MatchC
         );
       })}
     </div>
+  );
+}
+
+/**
+ * L'encadré de presse de l'accueil. D'habitude : les dernières actualités, mes matchs compris.
+ * Quand une grosse nouvelle tombe (gros transfert, record, star blessée, portrait…) : la couverture du magazine.
+ */
+function AccueilPresse({ couverture }: { couverture?: Actu }) {
+  const { ligue, aller } = useJeu();
+  const [lu, setLu] = useState<Actu | null>(null);
+  const ouvrir = (a: Actu) => (a.corps ? setLu(a) : aller({ page: 'actualites', article: a.id }));
+  const quand = (a: Actu) => (a.jour === ligue.jour ? 'Aujourd’hui' : a.jour === ligue.jour - 1 ? 'Hier' : formaterDate(ligue, a.jour, true));
+  if (couverture) {
+    const eq = ligue.equipes.find((e) => e.id === couverture.equipes[0]);
+    return (
+      <section className="tdb-carte tdb-une">
+        {lu && <Lecteur a={lu} onFermer={() => setLu(null)} />}
+        <div className="tdb-une-tete">
+          <div>Le Parquet</div>
+          <small>{`${LIBELLE_ACTU[couverture.type]} · ${quand(couverture)}`}</small>
+        </div>
+        {eq && (
+          <div className="tdb-une-visuel" style={{ background: `linear-gradient(135deg, ${eq.couleurs[0]}, #1b1d22)` }}>
+            <Logo equipe={eq} taille={64} />
+          </div>
+        )}
+        <h3>{couverture.titre}</h3>
+        <p>{couverture.texte}</p>
+        <div className="tdb-une-liens">
+          <button className="tdb-lire" onClick={() => ouvrir(couverture)}>
+            Lire l’article →
+          </button>
+          <button className="tdb-lire" onClick={() => aller({ page: 'magazine' })}>
+            Le magazine →
+          </button>
+        </div>
+      </section>
+    );
+  }
+  const fil = filActualites(ligue).slice(0, 6);
+  return (
+    <section className="tdb-carte tdb-liste">
+      {lu && <Lecteur a={lu} onFermer={() => setLu(null)} />}
+      <div className="tdb-tete">
+        <div className="tdb-sur">Actualités et presse</div>
+        <button className="btn-lien" onClick={() => aller({ page: 'actualites' })}>
+          Tout lire
+        </button>
+      </div>
+      {fil.length === 0 && (
+        <div className="vide" style={{ padding: '12px 20px' }}>
+          Les premières actualités arriveront avec la saison.
+        </div>
+      )}
+      {fil.map((a) => (
+        <button key={a.id} className="tdb-msg tdb-actu" onClick={() => ouvrir(a)}>
+          <i style={{ background: ligue.equipes.find((e) => e.id === a.equipes[0])?.couleurs[1] ?? 'var(--bord)' }} />
+          <span>
+            <small>
+              <span>{LIBELLE_ACTU[a.type]}</span>
+              <span>{quand(a)}</span>
+            </small>
+            <b>{a.titre}</b>
+          </span>
+        </button>
+      ))}
+    </section>
   );
 }

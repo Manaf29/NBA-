@@ -16,6 +16,8 @@ import {
   simulerMatchDirect,
   prochainMatch,
   estCommissaire,
+  planifierPresaison,
+  prochaineEtape,
   type Ligue,
 } from '../moteur/saison';
 import { AgendaSiege, Bureau, Dossiers, EquipeDirection, Rapports } from './pages/Siege';
@@ -84,6 +86,8 @@ import { NOMS_TOURS_DE, arretCalendrier, preparerContinuer, tourEnCours, type Ar
 import { actionsRequises, type ActionRequise } from '../moteur/actions';
 import { ActionsRequises } from './ActionsRequises';
 import { annonceDue, type Annonce } from '../moteur/annonces';
+import { jourCourant } from '../moteur/agendaPerso';
+import { AideRaccourcis, RACCOURCIS, raccourciDe } from './raccourcis';
 import { AnnonceEcran } from './AnnonceEcran';
 
 const CLE_DERNIERE = 'nba-gm:derniere-partie';
@@ -310,6 +314,9 @@ export function App() {
     setAnnonce(annonceDue(ligue));
   }, [ligue]);
 
+  /** La fenêtre qui liste les raccourcis clavier. */
+  const [aideTouches, setAideTouches] = useState(false);
+
   // Façon FM : la touche Espace appuie sur le grand bouton Continuer (sauf pendant une saisie).
   useEffect(() => {
     const touche = (e: KeyboardEvent) => {
@@ -317,7 +324,7 @@ export function App() {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const cible = e.target as HTMLElement | null;
       if (cible && (cible.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(cible.tagName))) return;
-      if (document.querySelector('.annonce-ecran, .progression, .pf')) return;
+      if (e.defaultPrevented || document.querySelector('.annonce-ecran, .progression, .pf, .lecteur-fond, [data-direct-en-cours]')) return;
       const bouton = document.querySelector<HTMLButtonElement>('.menu-lateral .btn-continuer');
       if (!bouton || bouton.disabled) return;
       e.preventDefault();
@@ -518,6 +525,45 @@ export function App() {
     await sauvegarder(ligue);
     setVersion((v) => v + 1);
   }, [ligue]);
+
+  // Une lettre ouvre une page (E effectif, T tactique, M messages…). Pendant un direct, les touches pilotent le match.
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      const cible = e.target as HTMLElement | null;
+      if (cible && (cible.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(cible.tagName))) return;
+      if (aideTouches && (e.key === 'Escape' || e.key === '?')) return setAideTouches(false);
+      if (!ligue || document.querySelector('.annonce-ecran, .progression, .pf, .lecteur-fond, .modal-fond')) return;
+      const k = e.key.toLowerCase();
+      if (document.querySelector('[data-direct-en-cours]')) {
+        const bouton = document.querySelector<HTMLButtonElement>(`[data-touche="${CSS.escape(k)}"]`);
+        if (bouton) {
+          e.preventDefault();
+          bouton.click();
+        }
+        return;
+      }
+      if (k === '?') return setAideTouches(true);
+      if (k === '/') {
+        e.preventDefault();
+        document.querySelector<HTMLInputElement>('.entete input')?.focus();
+        return;
+      }
+      if (k === 'arrowleft') return document.querySelector<HTMLButtonElement>('.nav .nav-retour')?.click();
+      const r = RACCOURCIS.find((x) => x.touche === k);
+      const rubriques = estCommissaire(ligue) ? RUBRIQUES_COMMISSAIRE : RUBRIQUES;
+      if (r && rubriques.some((x) => x.pages.some((p) => p.page === r.page))) aller({ page: r.page } as Vue);
+    };
+    window.addEventListener('keydown', touche);
+    return () => window.removeEventListener('keydown', touche);
+  }, [ligue, aller, aideTouches]);
+
+  // Arrivée à la présaison : les quatre matchs amicaux sont programmés et s'affichent au calendrier.
+  useEffect(() => {
+    if (!ligue || prochaineEtape(ligue)?.id !== 'presaison' || ligue.presaison?.saison === ligue.saison) return;
+    planifierPresaison(ligue);
+    void actualiser();
+  }, [ligue, version, actualiser]);
   const simulerJusqua = useCallback((jour: number) => simuler((l) => l.jour >= jour, 'Simulation', true), [simuler]);
   const contexte = useMemo(
     () => (ligue ? { ligue, version, aller, actualiser, remplacer: ouvrir, simulerJusqua, enSimulation: !!progression, quitter } : null),
@@ -633,6 +679,7 @@ export function App() {
   return (
     <Jeu.Provider value={contexte}>
       <div className="cadre">
+        {aideTouches && <AideRaccourcis pages={new Set(rubriques.flatMap((r) => r.pages.map((p) => p.page)))} onFermer={() => setAideTouches(false)} />}
         <aside className="menu-lateral">
           <div className="menu-marque">
             <span className="menu-mono" data-sans-traduction>
@@ -676,6 +723,14 @@ export function App() {
               </button>
             ))}
           </nav>
+          <div className="menu-raccourcis">
+            {RACCOURCIS.filter((r) => r.epingle && rubriques.some((x) => x.pages.some((p) => p.page === r.page))).map((r) => (
+              <button key={r.touche} className={pageActive(r.page) ? 'actif' : ''} onClick={() => aller({ page: r.page } as Vue)}>
+                <kbd data-sans-traduction>{r.touche.toUpperCase()}</kbd>
+                <span>{r.nom}</span>
+              </button>
+            ))}
+          </div>
           <div className="menu-pied">
             <div className="menu-date" title={`${nomSaison(ligue.saison)} · ${LIBELLE_PHASE[phase]}`}>
               <span>
@@ -684,7 +739,7 @@ export function App() {
                   : phase === 'intersaison'
                     ? 'Été : free agency'
                     : preparation
-                      ? `Présaison · ${formaterDate(ligue, 0, false, true)}`
+                      ? `Présaison · ${formaterDate(ligue, jourCourant(ligue), false, true)}`
                       : formaterDate(ligue, ligue.jour, false, true)}
               </span>
               {!commissaire && (
@@ -826,7 +881,12 @@ export function App() {
                 </>
               )}
             </div>
-            <div className="menu-espace">ou touche Espace</div>
+            <div className="menu-espace">
+              ou touche Espace ·{' '}
+              <button className="btn-lien" onClick={() => setAideTouches(true)}>
+                Tous les raccourcis
+              </button>
+            </div>
           </div>
         </aside>
         <div className="zone">
@@ -851,13 +911,14 @@ export function App() {
             </div>
             <nav className="nav">
               {historique.length > 1 && (
-                <button onClick={retour} title="Retour">
+                <button className="nav-retour" onClick={retour} title="Retour">
                   ←
                 </button>
               )}
               {pagesVisibles.map((o) => (
                 <button key={o.page} className={pageActive(o.page) ? 'actif' : ''} onClick={() => aller({ page: o.page } as Vue)}>
                   {o.nom}
+                  {raccourciDe(o.page) && <kbd data-sans-traduction>{raccourciDe(o.page)}</kbd>}
                   {o.page === 'dossiers' && dossiersOuverts(ligue).length > 0 && (
                     <span className="pastille pastille-ligne">{dossiersOuverts(ligue).length}</span>
                   )}

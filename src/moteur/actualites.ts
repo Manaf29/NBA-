@@ -662,6 +662,31 @@ export function actuALaUne(ligue: Ligue): Actu | undefined {
   return recentes(3, 10) ?? recentes(2, 3);
 }
 
+/**
+ * Une grosse nouvelle, digne de la couverture du magazine : gros titre, star transférée, longue blessure d'une star,
+ * grand portrait d'un des meilleurs joueurs.
+ */
+export function grosseNouvelle(ligue: Ligue, a: Actu): boolean {
+  if (a.type === 'match' || a.type === 'serie') return false;
+  if (a.importance >= 3) return !a.titre.startsWith('Joueurs de la semaine');
+  if (a.importance < 2) return false;
+  const niveau = Math.max(0, ...a.joueurs.map((id) => ligue.joueurs[id]?.general ?? 0));
+  if (a.type === 'blessure') return niveau >= 85;
+  return a.type === 'article' && a.titre.startsWith('Portrait') && niveau >= 85;
+}
+
+/** La couverture du magazine sur l'accueil : une grosse nouvelle des 2 derniers jours, sinon rien (l'accueil montre la presse). */
+export function couvertureDuJour(ligue: Ligue): Actu | undefined {
+  const saison = saisonCalendrier(ligue);
+  const grosses = filActualites(ligue, { importanceMin: 2 }).filter(
+    (a) => a.saison === saison && a.jour <= ligue.jour + 1 && ligue.jour - a.jour <= 2 && grosseNouvelle(ligue, a),
+  );
+  if (!grosses.length) return undefined;
+  // Le jour même passe d'abord ; à égalité, la couverture change d'un jour à l'autre.
+  const recentes = grosses.filter((a) => a.jour === grosses[0].jour);
+  return recentes[ligue.jour % recentes.length];
+}
+
 /** Parties existantes : les news de l'intersaison rangées par erreur dans la saison suivante reviennent dans la leur. */
 export function corrigerSaisonActus(ligue: Ligue): void {
   if (!['saison', 'playin', 'playoffs'].includes(ligue.phase)) return;

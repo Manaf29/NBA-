@@ -3,7 +3,10 @@ import type { ActionMatch, ResultatMatch } from '../../moteur/types';
 import type { Discours, Intervention } from '../../moteur/match';
 import { LIBELLES, TACTIQUE_DEFAUT, type Tactique } from '../../moteur/tactiques';
 import { Carte, Logo, useJeu } from '../commun';
+import { pointsParPeriode } from '../../moteur/quarts';
 import { RapportAnalyste } from '../RapportAnalyste';
+import { TableQuarts } from '../TableQuarts';
+import { BandeauEquipe } from './BoxScore';
 import { BoxLive, conseilsAssistants, StatsEquipesLive, totaux, useNomsJoueurs } from './DirectStats';
 
 /** Secondes de jeu écoulées depuis le début du match au moment d'une action. */
@@ -115,6 +118,9 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
   const periode = horlogeJeu < 2880 ? Math.min(3, Math.floor(horlogeJeu / 720)) : 4 + Math.floor((horlogeJeu - 2880) / 300);
   const restant = periode < 4 ? 720 - (horlogeJeu - periode * 720) : 300 - (horlogeJeu - 2880 - (periode - 4) * 300);
 
+  // Points de chaque quart-temps, jusqu'à l'action affichée : la suite du match n'est jamais dévoilée.
+  const quarts = useMemo(() => pointsParPeriode(actions, idx, termine && a ? a.periode : periode), [actions, idx, termine, a, periode]);
+
   // Momentum : points marqués par chaque équipe sur les 3 dernières minutes de jeu.
   const momentum = useMemo(() => {
     if (!a) return 0;
@@ -188,6 +194,17 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
             <strong className="masque-mobile">{dom.nom}</strong>
           </div>
         </div>
+        <div className="direct-quarts">
+          <TableQuarts
+            ext={ext}
+            dom={dom}
+            quartsExt={quarts.ext}
+            quartsDom={quarts.dom}
+            scoreExt={scoreExt}
+            scoreDom={scoreDom}
+            enCours={termine ? undefined : periode}
+          />
+        </div>
         <div style={{ marginTop: 12 }}>
           <div className="sous-titre" style={{ display: 'flex', justifyContent: 'space-between' }}>
             <span>Momentum {ext.nom}</span>
@@ -209,8 +226,8 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
           </div>
         </div>
         {!termine ? (
-          <div className="direct-commandes">
-            <button className="btn btn-principal" onClick={() => setPause(!pause)}>
+          <div className="direct-commandes" data-direct-en-cours>
+            <button className="btn btn-principal" data-touche=" " title="Touche Espace" onClick={() => setPause(!pause)}>
               {pause ? '▶ Reprendre' : '⏸ Pause'}
             </button>
             <button
@@ -246,8 +263,13 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
         )}
         {!termine && (
           <div className="direct-banc">
-            <button className={`btn ${panneau === 'banc' ? 'actif' : ''}`} onClick={() => setPanneau(panneau === 'banc' ? null : 'banc')}>
-              Parler aux joueurs
+            <button
+              data-touche="p"
+              title="Touche P"
+              className={`btn ${panneau === 'banc' ? 'actif' : ''}`}
+              onClick={() => setPanneau(panneau === 'banc' ? null : 'banc')}
+            >
+              Parler aux joueurs <kbd>P</kbd>
             </button>
             <button
               className="btn"
@@ -257,17 +279,24 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
             >
               Temps mort ({7 - tempsMorts} restants)
             </button>
-            <button className={`btn ${panneau === 'tactique' ? 'actif' : ''}`} onClick={() => setPanneau(panneau === 'tactique' ? null : 'tactique')}>
-              Tactique
+            <button
+              data-touche="t"
+              title="Touche T"
+              className={`btn ${panneau === 'tactique' ? 'actif' : ''}`}
+              onClick={() => setPanneau(panneau === 'tactique' ? null : 'tactique')}
+            >
+              Tactique <kbd>T</kbd>
             </button>
             <button
+              data-touche="c"
+              title="Touche C"
               className={`btn ${panneau === 'cinq' ? 'actif' : ''}`}
               onClick={() => {
                 setCinq(surTerrain.filter((id) => mesJoueurs.some((l) => l.joueurId === id)));
                 setPanneau(panneau === 'cinq' ? null : 'cinq');
               }}
             >
-              ⇄ Changements
+              ⇄ Changements <kbd>C</kbd>
             </button>
           </div>
         )}
@@ -383,7 +412,7 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
           ))}
         </Carte>
       )}
-      <div className="grille">
+      <div className="direct-bas">
         <Carte
           titre="Stats en direct"
           actions={
@@ -405,16 +434,16 @@ export function Direct({ resultat, interventions, valide, onIntervenir, onTermin
               nomB={dom.nom}
             />
           ) : (
-            <>
-              <h4 style={{ margin: '4px 0' }}>
-                {ext.ville} {ext.nom}
-              </h4>
-              <BoxLive lignes={box.filter((l) => l.equipeId === ext.id)} terrain={terrainExt} energie={energie} />
-              <h4 style={{ margin: '12px 0 4px' }}>
-                {dom.ville} {dom.nom}
-              </h4>
-              <BoxLive lignes={box.filter((l) => l.equipeId === dom.id)} terrain={terrainDom} energie={energie} />
-            </>
+            <div className="direct-box">
+              <section className="bx-equipe">
+                <BandeauEquipe equipe={ext} lieu="Extérieur" score={scoreExt} gagne={scoreExt > scoreDom} />
+                <BoxLive lignes={box.filter((l) => l.equipeId === ext.id)} terrain={terrainExt} energie={energie} />
+              </section>
+              <section className="bx-equipe">
+                <BandeauEquipe equipe={dom} lieu="Domicile" score={scoreDom} gagne={scoreDom > scoreExt} />
+                <BoxLive lignes={box.filter((l) => l.equipeId === dom.id)} terrain={terrainDom} energie={energie} />
+              </section>
+            </div>
           )}
         </Carte>
         <Carte titre="Commentaire">

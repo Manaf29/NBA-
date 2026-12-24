@@ -225,7 +225,7 @@ export function Note({ valeur }: { valeur: number }) {
 
 export const f1 = (x: number) => x.toFixed(1);
 export const pct = (x: number) => (x * 100).toFixed(1);
-export const minutes = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+export const minutes = (sec: number) => `${Math.floor(Math.round(sec) / 60)}:${String(Math.round(sec) % 60).padStart(2, '0')}`;
 
 /** `classe="sans-surlignage"` : carte qui ne parle que de mon équipe (mes joueurs n'y sont pas surlignés). */
 export function Carte({ titre, children, actions, classe }: { titre?: ReactNode; children: ReactNode; actions?: ReactNode; classe?: string }) {
