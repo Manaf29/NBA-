@@ -9,6 +9,7 @@ import { gmDe } from './reconversion';
 import { classementConference, classementLigue } from './classement';
 import { coachDe } from './coachsia';
 import { ORIGINES_US } from './noms';
+import { facteurEquipeMvp, production, scoreMvp } from './mvp';
 import { Aleatoire, hacher } from './rng';
 import { matchsSaison, resultatEquipe, type BilanArchive, type Ligue } from './saison';
 import { minimumMatchs, moyennes, type Moyennes } from './stats';
@@ -101,11 +102,7 @@ export function nomDirigeant(ligue: Ligue, equipeId: string, role: 'coach' | 'gm
 }
 
 /** Production individuelle par match (points, rebonds, passes, efficacité, interceptions, contres, pertes). */
-export function production(m: Moyennes): number {
-  const efficacite = (m.tsPct - 0.575) * m.pts * 1.5;
-  // Un point marqué pèse plus qu'une passe décisive (1,2 contre 1), comme pour les votants réels.
-  return 1.2 * m.pts + 0.9 * m.reb + m.ast + 2 * m.stl + 1.6 * m.blk - 1.6 * m.tov + efficacite;
-}
+export { production };
 
 /**
  * Dossier défensif : seulement ce qui se voit sur le terrain, jamais la note de défense. L'impact réel (points encaissés
@@ -281,27 +278,9 @@ export function calculerAwards(ligue: Ligue): ResultatAward[] {
   const ajouter = (type: TypeAward, votes: VoteAward[], equipes?: EquipeAward[]) =>
     res.push({ saison, type, votants: NB_VOTANTS, votes, ...(equipes ? { equipes } : {}) });
 
-  // MVP : production × bilan de l'équipe, avec un bonus de « saison historique » (moyennes rarissimes dans une équipe du haut).
-  const historique = (m: Moyennes, equipeId: string) => {
-    let h = 0;
-    if (m.pts >= 25 && m.reb >= 10 && m.ast >= 10)
-      h = 0.22; // triple-double de moyenne
-    else if (m.pts >= 33 && (m.reb >= 9 || m.ast >= 9)) h = 0.18;
-    else if (m.pts >= 30 && m.reb + m.ast >= 18) h = 0.12;
-    else if (m.pts >= 35) h = 0.1;
-    const r = rangConf[equipeId] ?? 15;
-    return r <= 4 ? h : r <= 6 ? h / 2 : 0;
-  };
-  // La performance individuelle d'abord ; le bilan compte (une équipe du haut, un vrai leader), sans écraser les stats :
-  // un joueur à 32 points dans une équipe 5e reste dans la course face à un 23 points du leader.
-  const facteurEquipe = (id: string) => {
-    const r = rangConf[id] ?? 15;
-    return (0.8 + 0.4 * pctEquipe(id)) * (r <= 6 ? 1 : r <= 10 ? 0.88 : 0.7);
-  };
-  // Les points pèsent un peu plus pour le MVP : à bilans proches, un joueur à 30 pts passe devant un joueur à 22 pts.
-  const scoreMvp = (x: (typeof lignes)[number]) =>
-    Math.pow(Math.max(0, production(x.m) + 0.3 * x.m.pts), 1.5) * facteurEquipe(x.s.equipeId) * Math.min(1, x.m.min / 30) * (1 + historique(x.m, x.s.equipeId));
-  const mvp = tri(eligibles.map((x) => cand(x, scoreMvp(x))));
+  // MVP : production × bilan de l'équipe (voir mvp.ts).
+  const facteurEquipe = (id: string) => facteurEquipeMvp(pctEquipe(id), rangConf[id] ?? 15);
+  const mvp = tri(eligibles.map((x) => cand(x, scoreMvp(x.m, pctEquipe(x.s.equipeId), rangConf[x.s.equipeId] ?? 15))));
   // Certains votants pèsent un peu plus le bilan, d'autres les stats pures.
   const voteMvp = voter(rng, mvp, BAREMES.mvp!, 0.06, (c, r) => Math.pow(facteurEquipe(c.equipeId), r.normale(0, 0.6)));
   ajouter('mvp', voteMvp);

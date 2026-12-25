@@ -5,6 +5,8 @@
 import mediasJson from '../data/medias.json';
 import { Aleatoire } from './rng';
 import { publier } from './actualites';
+import { classementLigue } from './classement';
+import { production, scoreMvp } from './mvp';
 import { notifier } from './notifications';
 import type { Ligue } from './saison';
 import type { Conference, ResultatMatch } from './types';
@@ -71,6 +73,8 @@ export interface Ladder {
   titre: string;
   intro: string;
   entrees: EntreeLadder[];
+  /** 2 : critères proches du vote de MVP (absent : ancienne formule) */
+  formule?: number;
 }
 
 // ---------- Outils ----------
@@ -205,20 +209,6 @@ function designer(ligue: Ligue, type: TypeRecompense, debut: number, fin: number
 
 // ---------- MVP ladder ----------
 
-function bilans(ligue: Ligue) {
-  const b: Record<string, { v: number; d: number }> = {};
-  for (const r of Object.values(ligue.resultats)) {
-    if (r.phase !== 'saison') continue;
-    const g = r.scoreDom > r.scoreExt ? r.domicile : r.exterieur;
-    for (const id of [r.domicile, r.exterieur]) {
-      const e = (b[id] ??= { v: 0, d: 0 });
-      if (id === g) e.v++;
-      else e.d++;
-    }
-  }
-  return b;
-}
-
 function choisir<T>(rng: Aleatoire, liste: T[]): T {
   return liste[Math.floor(rng.suivant() * liste.length)];
 }
@@ -275,36 +265,44 @@ function commentaire(rng: Aleatoire, ligue: Ligue, e: EntreeLadder): string {
   ]);
 }
 
-export function publierLadder(ligue: Ligue, final: boolean): Ladder | null {
-  const b = bilans(ligue);
-  const matchsEquipe = Math.max(0, ...Object.values(b).map((x) => x.v + x.d));
-  if (matchsEquipe < 8) return null;
-  const precedents = ligue.ladders.filter((l) => l.saison === ligue.saison);
-  const numero = precedents.length + 1;
+/** Le classement d'un journaliste au matin d'un jour donné : les critères du vote de MVP, vus par lui seul. */
+function construireLadder(ligue: Ligue, numero: number, jour: number, final: boolean, avant: Ladder | undefined): Ladder | null {
+  const resultats = Object.values(ligue.resultats).filter((r) => r.phase === 'saison' && r.jour < jour);
+  const classement = classementLigue(ligue.equipes, resultats);
+  const bilan = Object.fromEntries(classement.map((l) => [l.equipeId, l]));
+  if (Math.max(0, ...classement.map((l) => l.v + l.d)) < 8) return null;
+  const rangConf: Record<string, number> = {};
+  const parConf: Record<string, number> = {};
+  for (const l of classement) {
+    const conf = conferenceDe(ligue, l.equipeId);
+    rangConf[l.equipeId] = parConf[conf] = (parConf[conf] ?? 0) + 1;
+  }
   const media = MEDIAS[(ligue.saison * 7 + numero * 3) % MEDIAS.length];
-  const rng = new Aleatoire((ligue.saison * 1000 + numero * 37 + ligue.jour) >>> 0);
+  const rng = new Aleatoire((ligue.saison * 1000 + numero * 37 + jour) >>> 0);
   const p = media.preferences;
-  const candidats = Object.values(ligue.stats.saison)
+  const candidats = Object.values(statsPeriode(ligue, 0, jour - 1).joueurs)
+    .filter((s) => bilan[s.equipeId])
     .map((s) => {
-      const eq = b[s.equipeId] ?? { v: 0, d: 0 };
-      const mjEq = eq.v + eq.d;
+      const l = bilan[s.equipeId];
       const n = Math.max(1, s.mj);
-      const pts = s.pts / n;
-      const reb = (s.oreb + s.dreb) / n;
-      const ast = s.ast / n;
-      const stl = s.stl / n;
-      const blk = s.blk / n;
-      const tov = s.tov / n;
       const ts = s.fga + s.fta ? s.pts / (2 * (s.fga + 0.44 * s.fta)) : 0;
-      const pct = mjEq ? eq.v / mjEq : 0.5;
-      const production = (1.2 * pts + 0.9 * reb + ast - 1.2 * tov) * p.stats + (1.8 * stl + 1.5 * blk) * p.defense + (ts - 0.58) * 60 * p.efficacite;
-      const score = production * (0.5 + 1.0 * Math.pow(pct, 1.2) * p.victoires) * (1 + rng.normale(0, 0.025));
-      return { s, eq, pts, reb, ast, ts, score, eligible: s.mj >= Math.max(1, 0.7 * mjEq) };
+      const m = { pts: s.pts / n, reb: s.reb / n, ast: s.ast / n, stl: s.stl / n, blk: s.blk / n, tov: s.tov / n, tsPct: ts, min: s.sec / n / 60 };
+      // C'est l'avis d'une seule personne : ses goûts et son impression du mois pèsent, le vote final (100 journalistes)
+      // peut donc donner autre chose. Mais il part des mêmes critères, pour ne pas s'en éloigner trop.
+      const total = Math.max(1, production(m));
+      const gouts =
+        1 +
+        (p.stats - 1) * ((1.2 * m.pts) / total) +
+        (p.defense - 1) * 2 * ((2 * m.stl + 1.6 * m.blk) / total) +
+        (p.efficacite - 1) * (ts - 0.575) * 4 +
+        (p.victoires - 1) * 1.5 * (l.pct - 0.5);
+      const impression = 1 + Math.max(-0.14, Math.min(0.14, rng.normale(0, 0.07)));
+      const score = scoreMvp(m, l.pct, rangConf[s.equipeId]) * gouts * impression;
+      return { s, eq: { v: l.v, d: l.d }, pts: m.pts, reb: m.reb, ast: m.ast, ts, score, eligible: s.mj >= Math.max(1, 0.7 * (l.v + l.d)) };
     })
     .filter((c) => c.eligible)
     .sort((x, y) => y.score - x.score)
     .slice(0, 10);
-  const avant = precedents[precedents.length - 1];
   const entrees: EntreeLadder[] = candidats.map((c, i) => {
     const ancien = avant?.entrees.find((e) => e.joueurId === c.s.joueurId);
     const e: EntreeLadder = {
@@ -327,7 +325,7 @@ export function publierLadder(ligue: Ligue, final: boolean): Ladder | null {
   if (!entrees.length) return null;
   const leader = ligue.joueurs[entrees[0].joueurId]?.nom ?? '';
   const second = ligue.joueurs[entrees[1]?.joueurId]?.nom ?? '';
-  const moisPublication = MOIS[date(ligue, ligue.jour).getUTCMonth()];
+  const moisPublication = MOIS[date(ligue, jour).getUTCMonth()];
   const titre = final
     ? `MVP ladder final : le classement de ${media.journaliste} avant le vote`
     : `MVP ladder n°${numero} (${moisPublication}) : ${leader} ${avant && avant.entrees[0]?.joueurId === entrees[0].joueurId ? 'garde la tête' : 'en tête'}`;
@@ -346,19 +344,47 @@ export function publierLadder(ligue: Ligue, final: boolean): Ladder | null {
           `Le débat est lancé : ${leader} ou ${second} ? Voici ma hiérarchie du moment.`,
           `Le classement bouge encore. ${leader} occupe la première place ce mois-ci.`,
         ]);
-  const ladder: Ladder = { saison: ligue.saison, numero, jour: ligue.jour, final, mediaId: media.id, titre, intro, entrees };
-  ligue.ladders.push(ladder);
-  // Chaque publication arrive dans tes messages (un clic ouvre le classement).
-  const mien = entrees.find((e) => e.equipeId === ligue.equipeJoueur);
-  notifier(ligue, {
-    cat: 'recompense',
-    titre: final ? `MVP ladder final : ${leader} en tête` : `MVP ladder de ${moisPublication} : ${leader} en tête`,
-    texte: `${media.journaliste} (${media.media}) publie son classement : 1. ${leader}${second ? `, 2. ${second}` : ''}.${
+  return { saison: ligue.saison, numero, jour, final, mediaId: media.id, titre, intro, entrees, formule: 2 };
+}
+
+/** Le message qui annonce un ladder. */
+function messageLadder(ligue: Ligue, l: Ladder) {
+  const media = mediaParId(l.mediaId);
+  const nom = (i: number) => ligue.joueurs[l.entrees[i]?.joueurId]?.nom ?? '';
+  const mien = l.entrees.find((e) => e.equipeId === ligue.equipeJoueur);
+  return {
+    titre: l.final ? `MVP ladder final : ${nom(0)} en tête` : `MVP ladder de ${MOIS[date(ligue, l.jour).getUTCMonth()]} : ${nom(0)} en tête`,
+    texte: `${media.journaliste} (${media.media}) publie son classement : 1. ${nom(0)}${nom(1) ? `, 2. ${nom(1)}` : ''}.${
       mien ? ` Ton joueur ${ligue.joueurs[mien.joueurId]?.nom} est ${mien.rang === 1 ? '1er' : `${mien.rang}e`}.` : ' Aucun de tes joueurs dans le top 10.'
     }`,
-    page: 'recompenses',
-  });
+  };
+}
+
+export function publierLadder(ligue: Ligue, final: boolean): Ladder | null {
+  const precedents = ligue.ladders.filter((l) => l.saison === ligue.saison);
+  const ladder = construireLadder(ligue, precedents.length + 1, ligue.jour, final, precedents[precedents.length - 1]);
+  if (!ladder) return null;
+  ligue.ladders.push(ladder);
+  // Chaque publication arrive dans tes messages (un clic ouvre le classement).
+  notifier(ligue, { cat: 'recompense', ...messageLadder(ligue, ladder), page: 'recompenses' });
   return ladder;
+}
+
+/** Parties d'avant la nouvelle formule : les ladders de la saison en cours sont recalculés à leur date, avec leurs messages. */
+export function corrigerLadders(ligue: Ligue): void {
+  const saison = ligue.ladders.filter((l) => l.saison === ligue.saison);
+  if (saison.every((l) => l.formule === 2)) return;
+  let avant: Ladder | undefined;
+  for (const l of saison) {
+    const ancien = messageLadder(ligue, l);
+    const neuf = construireLadder(ligue, l.numero, l.jour, l.final, avant);
+    if (neuf) {
+      const message = ligue.notifications?.find((m) => m.titre === ancien.titre && m.texte === ancien.texte);
+      Object.assign(l, neuf);
+      if (message) Object.assign(message, messageLadder(ligue, l));
+    }
+    avant = l;
+  }
 }
 
 // ---------- Publications automatiques ----------

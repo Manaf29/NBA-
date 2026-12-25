@@ -112,7 +112,7 @@ import {
   niveauProfondeur,
   type BilanEvolutions,
 } from './progression';
-import { publierRecompenses, type Ladder, type Recompense } from './recompenses';
+import { corrigerLadders, publierRecompenses, type Ladder, type Recompense } from './recompenses';
 import { Aleatoire, hacher } from './rng';
 import { ajusterContre, tactiqueAuto, type PlanTactique, type Tactique } from './tactiques';
 import type { Conference, Equipe, Joueur, LigneStats, PhaseMatch, Poste, ResultatMatch, StatsCumul } from './types';
@@ -511,6 +511,7 @@ export function migrerLigue(l: Ligue): Ligue {
     l.classeDraft?.prospects.forEach((p) => recaler(p.joueur));
     (l.correctifs ??= []).push('part3');
   }
+  corrigerLadders(l);
   return l;
 }
 

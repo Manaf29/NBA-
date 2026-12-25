@@ -1,6 +1,6 @@
 # Avancement du projet
 
-Dernière mise à jour : 24 décembre 2026.
+Dernière mise à jour : 25 décembre 2026.
 
 ## Feuille de route (section 13 du cahier des charges)
 
@@ -1377,3 +1377,10 @@ Nom du jeu validé : **Front Office 27 · Basketball Manager** (une version par 
 - Écran de téléphone (bloc « Téléphone » à la fin de `styles.css`) : en-tête sur une ligne ; Continuer, Simuler et ⋯ (un jour, une semaine, un mois, une date) sur une seule barre ; barre cachée pendant le direct ; duel de l’accueil, terrain, banc, calendrier, points par quart-temps et feuille de match revus ; le nom du joueur reste visible quand on fait glisser une feuille de match.
 - Téléphone à l’horizontale : icônes à gauche, bouton Continuer toujours visible.
 - Les touches du clavier ne s’affichent pas sur téléphone.
+
+## MVP ladder plus logique (25 décembre 2026) ✅
+
+- Erreur signalée par Manaf : des joueurs de complément (11 à 15 points) de la meilleure équipe étaient dans le top 10. L’ancienne formule multipliait la note par le bilan (jusqu’à ×1,5) et ajoutait un bonus d’adresse qui ne dépendait pas du nombre de tirs.
+- Le ladder part maintenant des critères du vote de MVP (`src/moteur/mvp.ts`), mais reste **l’avis d’un seul journaliste** : ses goûts et son impression du mois. Mesuré : environ 9 noms sur 10 en commun avec les critères du vote, le même premier un peu plus d’une fois sur deux.
+- Le vote de fin de saison n’a pas changé. Parties en cours : les ladders de la saison sont recalculés à leur date (`corrigerLadders`), avec leurs messages.
+- Ne jamais révéler à Manaf un classement ou un vainqueur à venir de sa partie.
